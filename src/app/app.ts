@@ -1,0 +1,545 @@
+import { History } from '../history/history';
+import { compatibility, keep, listKept, MAX_KEPT, type KeptExperiment, type Model } from '../persist/storage';
+import { Renderer, type Camera, type Pattern, type Rect } from '../render/renderer';
+import { RULE_ID } from '../sim/rules';
+import { initialCells, MODEL_VERSION, SEED_ID, WORLD } from '../sim/world';
+
+type Mode = 'touch' | 'select' | 'place';
+
+const SPEEDS = [4, 8, 16, 30];
+const MAX_STEPS_PER_FRAME = 8;
+const MODEL: Model = { modelVersion: MODEL_VERSION, rule: RULE_ID, seedId: SEED_ID, dims: WORLD };
+
+function $<T extends HTMLElement = HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el as T;
+}
+
+export class App {
+  private history = new History(initialCells(), WORLD);
+  private cur = 0;
+  private cmp = -1;
+  private t = 0;
+  private playing = false;
+  private speedIdx = 1;
+  private mode: Mode = 'touch';
+  private selection: Rect | null = null;
+  private clipboard: Pattern | null = null;
+  private hover: { x: number; y: number } | null = null;
+  private undoStack: Array<{ thread: number; t: number; cells: number[] }> = [];
+  private cam: Camera = { x: WORLD.width / 2, y: WORLD.height / 2, zoom: 1 };
+  private dirty = true;
+  private acc = 0;
+  private last = 0;
+  private messageTimer = 0;
+
+  private readonly canvas = $<HTMLCanvasElement>('world');
+  private readonly renderer = new Renderer(this.canvas, WORLD);
+  private readonly scrub = $<HTMLInputElement>('scrub');
+
+  start(): void {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) this.speedIdx = 0;
+    this.renderer.resize();
+    this.cam.zoom = window.innerWidth < 700 ? this.renderer.coverZoom() : this.renderer.fitZoom();
+    window.addEventListener('resize', () => {
+      this.renderer.resize();
+      this.dirty = true;
+    });
+    this.bindPointer();
+    this.bindControls();
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    this.setPlaying(!reduced);
+    requestAnimationFrame((ts) => this.frame(ts));
+  }
+
+  // ---- loop -------------------------------------------------------------
+
+  /** Simulation advances at a fixed rate in steps; frame timing only decides when we draw. */
+  private frame(ts: number): void {
+    const dt = this.last ? Math.min(0.25, (ts - this.last) / 1000) : 0;
+    this.last = ts;
+    if (this.playing) {
+      this.acc += dt;
+      const per = 1 / SPEEDS[this.speedIdx];
+      let n = 0;
+      while (this.acc >= per && n < MAX_STEPS_PER_FRAME && this.playing) {
+        this.advance();
+        this.acc -= per;
+        n++;
+      }
+      if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
+    }
+    if (this.dirty) {
+      this.draw();
+      this.updateBand();
+      this.dirty = false;
+    }
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  private advance(): void {
+    if (this.t >= this.history.limits.maxTime) {
+      this.setPlaying(false);
+      this.say('the end of this thread — branch from earlier to continue');
+      return;
+    }
+    this.t++;
+    this.history.reach(this.cur, this.t);
+    if (this.cmp >= 0) this.history.reach(this.cmp, this.t);
+    this.dirty = true;
+  }
+
+  private draw(): void {
+    const h = this.history;
+    const th = h.threads[this.cur];
+    const recent = [];
+    for (let s = Math.max(0, this.t - 5); s <= this.t; s++) {
+      const cells = th.interventions.get(s);
+      if (cells) recent.push({ age: this.t - s, cells });
+    }
+    const prev2 = this.t >= 2 ? h.stateAt(this.cur, this.t - 2) : null;
+    const prev1 = this.t >= 1 ? h.stateAt(this.cur, this.t - 1) : null;
+    this.renderer.draw(
+      {
+        now: h.stateAt(this.cur, this.t),
+        prev1,
+        prev2,
+        recent,
+        diff: this.cmp >= 0 ? h.diff(this.cur, this.cmp, this.t) : null,
+        selection: this.selection,
+        ghost: this.mode === 'place' && this.clipboard && this.hover ? { ...this.hover, pattern: this.clipboard } : null,
+      },
+      this.cam,
+    );
+  }
+
+  // ---- actions ----------------------------------------------------------
+
+  private setPlaying(on: boolean): void {
+    this.playing = on;
+    this.acc = 0;
+    this.dirty = true;
+  }
+
+  private seek(t: number): void {
+    this.setPlaying(false);
+    this.t = Math.max(0, Math.min(t, this.history.threads[this.cur].maxT));
+  }
+
+  private intervene(cells: number[]): void {
+    if (!cells.length) return;
+    const t = this.t;
+    const r = this.history.intervene(this.cur, t, cells);
+    if (r.forked) {
+      this.cmp = this.cur;
+      this.cur = r.thread;
+      this.say(`new thread ${this.name(this.cur)} — compared with ${this.name(this.cmp)}`);
+    }
+    this.undoStack.push({ thread: r.thread, t, cells });
+    this.dirty = true;
+  }
+
+  private undo(): void {
+    const u = this.undoStack.pop();
+    if (!u) return;
+    this.history.toggleAt(u.thread, u.t, u.cells);
+    this.cur = u.thread;
+    if (this.cmp === this.cur) this.cmp = -1;
+    this.t = Math.min(u.t, this.history.threads[u.thread].maxT);
+    this.setPlaying(false);
+    this.say('undone');
+  }
+
+  private branchNow(): void {
+    if (!this.history.canFork) return this.say('six threads is the limit');
+    const nb = this.history.fork(this.cur, this.t);
+    this.cmp = this.cur;
+    this.cur = nb;
+    this.dirty = true;
+  }
+
+  private toggleCompare(): void {
+    if (this.cmp >= 0) this.cmp = -1;
+    else {
+      const p = this.history.threads[this.cur].parent;
+      this.cmp = p >= 0 ? p : this.history.threads.findIndex((_, i) => i !== this.cur);
+    }
+    this.dirty = true;
+  }
+
+  private selectThread(i: number): void {
+    if (i === this.cur) return;
+    if (i === this.cmp) this.cmp = this.cur;
+    this.cur = i;
+    this.t = Math.min(this.t, this.history.threads[i].maxT);
+    this.dirty = true;
+  }
+
+  private setMode(m: Mode): void {
+    this.mode = this.mode === m ? 'touch' : m;
+    if (this.mode !== 'select') this.selection = this.mode === 'place' ? null : this.selection;
+    this.dirty = true;
+  }
+
+  private copySelection(): void {
+    const sel = this.selection;
+    if (!sel) return this.say('choose a region first');
+    const now = this.history.stateAt(this.cur, this.t);
+    const w = sel.x1 - sel.x0 + 1;
+    const h = sel.y1 - sel.y0 + 1;
+    const cells = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) cells[j * w + k] = now[(sel.y0 + j) * WORLD.width + sel.x0 + k];
+    this.clipboard = { w, h, cells };
+    this.selection = null;
+    this.mode = 'place';
+    this.say('place the copy · esc to cancel');
+    this.dirty = true;
+  }
+
+  /** A copy lands as an ordinary intervention: only the cells that differ are flipped. */
+  private place(at: { x: number; y: number }): void {
+    const p = this.clipboard;
+    if (!p) return;
+    const now = this.history.stateAt(this.cur, this.t);
+    const flips: number[] = [];
+    for (let j = 0; j < p.h; j++) {
+      for (let k = 0; k < p.w; k++) {
+        const i = ((at.y + j) % WORLD.height) * WORLD.width + ((at.x + k) % WORLD.width);
+        if (now[i] !== p.cells[j * p.w + k]) flips.push(i);
+      }
+    }
+    this.mode = 'touch';
+    this.intervene(flips);
+  }
+
+  private resetAll(): void {
+    this.history = new History(initialCells(), WORLD);
+    this.cur = 0;
+    this.cmp = -1;
+    this.t = 0;
+    this.undoStack = [];
+    this.selection = null;
+    this.mode = 'touch';
+    this.setPlaying(false);
+  }
+
+  private keepNow(): void {
+    const entry: KeptExperiment = {
+      format: 1,
+      modelVersion: MODEL.modelVersion,
+      rule: MODEL.rule,
+      seedId: MODEL.seedId,
+      dims: MODEL.dims,
+      savedAt: new Date().toISOString(),
+      current: { thread: this.cur, t: this.t },
+      threads: this.history.serialize(),
+    };
+    this.say(keep(entry) ? `kept · ${listKept().length} of ${MAX_KEPT}` : 'this browser won’t keep anything here');
+    this.renderShelf();
+  }
+
+  private restore(e: KeptExperiment): void {
+    const c = compatibility(e, MODEL);
+    if (!c.ok) return this.say(c.reason);
+    this.history = History.restore(initialCells(), WORLD, e.threads);
+    this.cur = Math.min(e.current.thread, this.history.threads.length - 1);
+    this.cmp = -1;
+    this.t = Math.min(e.current.t, this.history.threads[this.cur].maxT);
+    this.undoStack = [];
+    this.setPlaying(false);
+    $('shelf').hidden = true;
+  }
+
+  // ---- input ------------------------------------------------------------
+
+  private bindPointer(): void {
+    let down: { px: number; py: number; cell: { x: number; y: number } | null; cam: Camera; moved: boolean } | null = null;
+    const local = (e: PointerEvent | WheelEvent) => {
+      const r = this.canvas.getBoundingClientRect();
+      return { px: e.clientX - r.left, py: e.clientY - r.top };
+    };
+    this.canvas.addEventListener('pointerdown', (e) => {
+      const { px, py } = local(e);
+      down = { px, py, cell: this.renderer.screenToCell(px, py, this.cam), cam: { ...this.cam }, moved: false };
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      const { px, py } = local(e);
+      const cell = this.renderer.screenToCell(px, py, this.cam);
+      if (this.mode === 'place') {
+        this.hover = cell;
+        this.dirty = true;
+      }
+      if (!down) return;
+      if (Math.hypot(px - down.px, py - down.py) > 4) down.moved = true;
+      if (!down.moved) return;
+      if (this.mode === 'select' && down.cell) {
+        const c = this.clampCell(px, py);
+        this.selection = {
+          x0: Math.min(down.cell.x, c.x), y0: Math.min(down.cell.y, c.y),
+          x1: Math.max(down.cell.x, c.x), y1: Math.max(down.cell.y, c.y),
+        };
+      } else {
+        const s = this.renderer.cellSize(this.cam);
+        this.cam.x = down.cam.x - (px - down.px) / s;
+        this.cam.y = down.cam.y - (py - down.py) / s;
+      }
+      this.dirty = true;
+    });
+    this.canvas.addEventListener('pointerup', () => {
+      const d = down;
+      down = null;
+      if (!d || d.moved) return;
+      if (this.mode === 'select') {
+        this.selection = null;
+        this.dirty = true;
+        return;
+      }
+      if (!d.cell) return;
+      if (this.mode === 'place') this.place(d.cell);
+      else this.intervene([d.cell.y * WORLD.width + d.cell.x]);
+    });
+    this.canvas.addEventListener('pointerleave', () => {
+      if (this.mode === 'place') {
+        this.hover = null;
+        this.dirty = true;
+      }
+    });
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const { px, py } = local(e);
+        this.zoomAt(px, py, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+      },
+      { passive: false },
+    );
+  }
+
+  private clampCell(px: number, py: number): { x: number; y: number } {
+    const s = this.renderer.cellSize(this.cam);
+    const r = this.canvas.getBoundingClientRect();
+    const x = Math.floor((px - r.width / 2) / s + this.cam.x);
+    const y = Math.floor((py - r.height / 2) / s + this.cam.y);
+    return { x: Math.max(0, Math.min(WORLD.width - 1, x)), y: Math.max(0, Math.min(WORLD.height - 1, y)) };
+  }
+
+  private zoomAt(px: number, py: number, factor: number): void {
+    const r = this.canvas.getBoundingClientRect();
+    const s0 = this.renderer.cellSize(this.cam);
+    const wx = (px - r.width / 2) / s0 + this.cam.x;
+    const wy = (py - r.height / 2) / s0 + this.cam.y;
+    const fit = this.renderer.fitZoom();
+    this.cam.zoom = Math.max(fit * 0.5, Math.min(Math.max(fit * 8, this.renderer.coverZoom() * 2), this.cam.zoom * factor));
+    const s1 = this.renderer.cellSize(this.cam);
+    this.cam.x = wx - (px - r.width / 2) / s1;
+    this.cam.y = wy - (py - r.height / 2) / s1;
+    this.dirty = true;
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    const onControl = target.tagName === 'BUTTON' || target.tagName === 'INPUT';
+    if (onControl && (e.key === ' ' || e.key === 'Enter' || target.tagName === 'INPUT')) return;
+    const help = $('help');
+    const pan = 4 / this.cam.zoom;
+    const actions: Record<string, () => void> = {
+      ' ': () => this.setPlaying(!this.playing),
+      '.': () => { this.setPlaying(false); this.advance(); },
+      ',': () => this.seek(this.t - 1),
+      ']': () => this.cycleSpeed(1),
+      '[': () => this.cycleSpeed(-1),
+      r: () => this.seek(0),
+      b: () => this.branchNow(),
+      c: () => this.toggleCompare(),
+      s: () => this.setMode('select'),
+      d: () => this.copySelection(),
+      z: () => this.undo(),
+      k: () => this.keepNow(),
+      o: () => this.toggleShelf(),
+      '?': () => { help.hidden = !help.hidden; },
+      '+': () => this.zoomCenter(1.25),
+      '=': () => this.zoomCenter(1.25),
+      '-': () => this.zoomCenter(0.8),
+      ArrowLeft: () => { this.cam.x -= pan; },
+      ArrowRight: () => { this.cam.x += pan; },
+      ArrowUp: () => { this.cam.y -= pan; },
+      ArrowDown: () => { this.cam.y += pan; },
+      Escape: () => {
+        help.hidden = true;
+        $('shelf').hidden = true;
+        this.mode = 'touch';
+        this.selection = null;
+      },
+    };
+    const run = actions[e.key] ?? actions[e.key.toLowerCase()];
+    if (!run) return;
+    e.preventDefault();
+    run();
+    this.dirty = true;
+  }
+
+  private zoomCenter(f: number): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.zoomAt(r.width / 2, r.height / 2, f);
+  }
+
+  private cycleSpeed(dir: number): void {
+    this.speedIdx = (this.speedIdx + dir + SPEEDS.length) % SPEEDS.length;
+    this.dirty = true;
+  }
+
+  private toggleShelf(): void {
+    const shelf = $('shelf');
+    shelf.hidden = !shelf.hidden;
+    if (!shelf.hidden) this.renderShelf();
+  }
+
+  // ---- controls ---------------------------------------------------------
+
+  private bindControls(): void {
+    const on = (id: string, fn: () => void) =>
+      $(id).addEventListener('click', () => {
+        fn();
+        this.dirty = true;
+      });
+    on('btn-start', () => this.seek(0));
+    on('btn-back', () => this.seek(this.t - 1));
+    on('btn-play', () => this.setPlaying(!this.playing));
+    on('btn-fwd', () => { this.setPlaying(false); this.advance(); });
+    on('btn-speed', () => this.cycleSpeed(1));
+    on('btn-select', () => this.setMode('select'));
+    on('btn-copy', () => this.copySelection());
+    on('btn-branch', () => this.branchNow());
+    on('btn-compare', () => this.toggleCompare());
+    on('btn-undo', () => this.undo());
+    on('btn-keep', () => this.keepNow());
+    on('btn-kept', () => this.toggleShelf());
+    on('btn-forget', () => this.resetAll());
+    on('btn-help', () => { $('help').hidden = !$('help').hidden; });
+    on('help-close', () => { $('help').hidden = true; });
+    on('shelf-close', () => { $('shelf').hidden = true; });
+    this.scrub.addEventListener('input', () => {
+      this.seek(parseInt(this.scrub.value, 10) || 0);
+      this.dirty = true;
+    });
+  }
+
+  private name(i: number): string {
+    return this.history.threads[i]?.name ?? '';
+  }
+
+  private say(text: string): void {
+    const el = $('message');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(this.messageTimer);
+    this.messageTimer = window.setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  private updateBand(): void {
+    const h = this.history;
+    const maxAll = Math.max(...h.threads.map((t) => t.maxT));
+    const T = Math.ceil(Math.max(240, maxAll) * 1.08);
+    const pct = (v: number) => `${Math.min(100, (v / T) * 100)}%`;
+    const rowTop = (i: number) => 8 + i * 15;
+
+    const threads = $('threads');
+    threads.replaceChildren();
+    h.threads.forEach((th, i) => {
+      const isCur = i === this.cur;
+      const isCmp = i === this.cmp;
+      const top = rowTop(i);
+      const btn = document.createElement('button');
+      btn.className = 'thread-hit';
+      btn.style.top = `${top - 7}px`;
+      btn.setAttribute('aria-label', `Thread ${th.name}${isCur ? ', current' : ''}${isCmp ? ', compared' : ''}`);
+      btn.addEventListener('click', () => this.selectThread(i));
+      threads.append(btn);
+      if (th.parent >= 0) {
+        const pt = rowTop(th.parent);
+        const conn = this.el('thread-conn', { left: pct(th.forkT), top: `${Math.min(top, pt)}px`, height: `${Math.abs(top - pt)}px` });
+        threads.append(conn);
+      }
+      const kind = isCur ? 'cur' : isCmp ? 'cmp' : '';
+      threads.append(this.el(`thread-line ${kind}`, { left: pct(th.forkT), width: `calc(${pct(th.maxT)} - ${pct(th.forkT)} + 1px)`, top: `${top}px` }));
+      let shown = 0;
+      for (const k of th.interventions.keys()) {
+        if (i > 0 && k < th.forkT) continue;
+        if (shown++ > 80) break;
+        threads.append(this.el('thread-iv', { left: pct(k), top: `${top - 3}px` }));
+      }
+      const label = this.el(`thread-label ${kind}`, { left: `calc(${pct(th.maxT)} + 8px)`, top: `${top - 7}px` });
+      label.textContent = th.name;
+      threads.append(label);
+    });
+    threads.append(this.el('thread-now', { left: pct(this.t), top: `${rowTop(this.cur) - 5}px` }));
+
+    this.scrub.max = String(T);
+    this.scrub.value = String(this.t);
+
+    const diff = this.cmp >= 0 ? h.diff(this.cur, this.cmp, this.t) : null;
+    $('readout-t').textContent = `t ${String(this.t).padStart(4, '0')}`;
+    $('readout-thread').textContent = `thread ${this.name(this.cur)}`;
+    $('readout-diff').textContent = diff ? `vs ${this.name(this.cmp)} · Δ ${diff.count} cells` : '';
+    $('readout-mode').textContent =
+      this.mode === 'select' ? 'drag to choose a region' : this.mode === 'place' ? 'click to place the copy' : '';
+
+    $('btn-play').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
+    $('icon-pause').toggleAttribute('hidden', !this.playing);
+    $('icon-play').toggleAttribute('hidden', this.playing);
+    $('btn-speed').textContent = `${SPEEDS[this.speedIdx]} / s`;
+    $('btn-select').setAttribute('aria-pressed', String(this.mode === 'select'));
+    ($('btn-copy') as HTMLButtonElement).disabled = !this.selection;
+    ($('btn-branch') as HTMLButtonElement).disabled = !h.canFork;
+    ($('btn-compare') as HTMLButtonElement).disabled = h.threads.length < 2;
+    $('btn-compare').setAttribute('aria-pressed', String(this.cmp >= 0));
+    ($('btn-undo') as HTMLButtonElement).disabled = !this.undoStack.length;
+  }
+
+  private renderShelf(): void {
+    const list = $('shelf-list');
+    list.replaceChildren();
+    const kept = listKept();
+    $('shelf-count').textContent = `kept on this device · ${kept.length} of ${MAX_KEPT}`;
+    if (!kept.length) {
+      const empty = document.createElement('p');
+      empty.className = 'shelf-empty';
+      empty.textContent = 'nothing kept yet';
+      list.append(empty);
+    }
+    for (const e of kept) {
+      const item = document.createElement('div');
+      item.className = 'shelf-item';
+      const c = compatibility(e, MODEL);
+      const title = document.createElement('div');
+      title.className = 'shelf-title';
+      title.textContent = new Date(e.savedAt).toLocaleString();
+      const meta = document.createElement('div');
+      meta.className = 'shelf-meta';
+      meta.textContent = c.ok
+        ? `${e.seedId} · t ${e.current.t} · ${e.threads.length} thread${e.threads.length === 1 ? '' : 's'}`
+        : c.reason;
+      const btn = document.createElement('button');
+      btn.className = 'pill';
+      btn.textContent = 'return to it';
+      btn.disabled = !c.ok;
+      btn.addEventListener('click', () => {
+        this.restore(e);
+        this.dirty = true;
+      });
+      item.append(title, meta, btn);
+      list.append(item);
+    }
+  }
+
+  private el(className: string, style: Record<string, string>): HTMLDivElement {
+    const d = document.createElement('div');
+    d.className = className;
+    Object.assign(d.style, style);
+    return d;
+  }
+}
