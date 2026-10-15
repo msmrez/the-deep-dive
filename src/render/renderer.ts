@@ -1,5 +1,5 @@
 import type { Diff } from '../history/history';
-import type { Cells, Dims } from '../sim/rules';
+import type { Boundary, Cells, Dims } from '../sim/rules';
 
 /**
  * Draws a frame. Reads simulation state, never writes it: halos, trails and
@@ -33,6 +33,8 @@ export interface Frame {
   /** Interventions on this thread in the last few steps, newest last. */
   recent: Array<{ age: number; cells: readonly number[] }>;
   diff: Diff | null;
+  /** The boundary in force: it shapes the next step. */
+  boundary: Boundary | null;
   selection: Rect | null;
   ghost: { x: number; y: number; pattern: Pattern } | null;
 }
@@ -83,6 +85,16 @@ export class Renderer {
     const y = Math.floor((py - this.h / 2) / s + cam.y);
     if (x < 0 || y < 0 || x >= this.dims.width || y >= this.dims.height) return null;
     return { x, y };
+  }
+
+  /** Top-left corner of a cell, in canvas pixels. */
+  cellToScreen(x: number, y: number, cam: Camera): { x: number; y: number } {
+    const s = BASE_CELL * cam.zoom;
+    return { x: this.w / 2 + (x - cam.x) * s, y: this.h / 2 + (y - cam.y) * s };
+  }
+
+  get size(): { w: number; h: number } {
+    return { w: this.w, h: this.h };
   }
 
   cellSize(cam: Camera): number {
@@ -171,6 +183,44 @@ export class Renderer {
         const q = r(3);
         g.fillRect(cx(i) - q, cy(i) - q, q * 2, q * 2);
       }
+    }
+
+    if (f.boundary) {
+      const { x0, y0, x1, y1, mode } = f.boundary;
+      const bx = ox + x0 * s, by = oy + y0 * s, bw = (x1 - x0 + 1) * s, bh = (y1 - y0 + 1) * s;
+      g.fillStyle = 'rgba(5,6,8,0.45)';
+      g.beginPath();
+      g.rect(0, 0, this.w, this.h);
+      g.rect(bx, by, bw, bh);
+      g.fill('evenodd');
+      if (mode === 'wall') {
+        g.strokeStyle = C.live;
+        g.lineWidth = 2;
+        g.strokeRect(bx, by, bw, bh);
+      } else {
+        // Edges that join: a dashed frame with paired ticks on opposite sides.
+        g.strokeStyle = C.cyan;
+        g.lineWidth = 1;
+        g.setLineDash([6, 4]);
+        g.strokeRect(bx + 0.5, by + 0.5, bw, bh);
+        g.setLineDash([]);
+        const t = 7;
+        g.beginPath();
+        for (const [x, y, dx, dy] of [
+          [bx + bw / 2, by, 0, t], [bx + bw / 2, by + bh, 0, -t],
+          [bx, by + bh / 2, t, 0], [bx + bw, by + bh / 2, -t, 0],
+        ]) {
+          g.moveTo(x - dy / 2, y - dx / 2);
+          g.lineTo(x + dx, y + dy);
+          g.lineTo(x + dy / 2, y + dx / 2);
+        }
+        g.stroke();
+      }
+      g.lineWidth = 1;
+      g.fillStyle = mode === 'wall' ? C.live : C.cyan;
+      g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+      g.textBaseline = 'bottom';
+      g.fillText(mode === 'wall' ? 'wall' : 'wrap · edges join', bx, by - 6);
     }
 
     if (f.selection) {

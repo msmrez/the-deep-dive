@@ -20,6 +20,8 @@ export interface KeptExperiment {
 
 export interface Model {
   modelVersion: number;
+  /** Older versions this model replays identically. */
+  readable: readonly number[];
   rule: string;
   seedId: string;
   dims: Dims;
@@ -51,7 +53,7 @@ export function keep(entry: KeptExperiment): boolean {
 
 export function compatibility(e: KeptExperiment, m: Model): { ok: true } | { ok: false; reason: string } {
   if (e.format !== 1) return { ok: false, reason: 'unknown save format' };
-  if (e.modelVersion !== m.modelVersion || e.rule !== m.rule || e.seedId !== m.seedId) {
+  if (!m.readable.includes(e.modelVersion) || e.rule !== m.rule || e.seedId !== m.seedId) {
     return { ok: false, reason: `made with world v${e.modelVersion}; this is v${m.modelVersion} — it can't replay exactly` };
   }
   if (e.dims.width !== m.dims.width || e.dims.height !== m.dims.height) {

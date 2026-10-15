@@ -1,7 +1,11 @@
 import { createCells, type Cells, type Dims } from './rules';
 
-/** Bump when the rule, the dimensions or the initial world change: saved experiments record it. */
-export const MODEL_VERSION = 1;
+/**
+ * Bump when the rule, the dimensions or the initial world change: saved experiments record it.
+ * v2 added region boundaries. A v1 save has none, so it replays identically under v2.
+ */
+export const MODEL_VERSION = 2;
+export const READABLE_VERSIONS: readonly number[] = [1, 2];
 export const SEED_ID = 'quiet-six';
 export const WORLD: Dims = { width: 120, height: 60 };
 

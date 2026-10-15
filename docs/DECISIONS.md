@@ -13,7 +13,8 @@ Design canvas (all screens, private until shared): https://claude.ai/artifact/Mq
 | Neighbourhood | Moore (8 cells), wrapping on a **torus**. No hidden walls. |
 | World | **120 × 60** cells (`src/sim/world.ts`, `WORLD`). |
 | Randomness | None. The initial world is a fixed layout (`SEED_ID = 'quiet-six'`). |
-| Versioning | `MODEL_VERSION = 1`. Bump it when the rule, size or initial world changes; saves record it. |
+| Boundaries | An optional rectangular region with a **wall** or **wrap** edge; see §2a. |
+| Versioning | `MODEL_VERSION = 2` (v2 added boundaries). Bump it when the rule, size or initial world changes; saves record it. `READABLE_VERSIONS = [1, 2]`: a v1 save has no boundaries and replays identically. |
 
 **Why Life and not a reversible lattice gas (the README's option B).** Life's
 universality has a published, defensible basis (Berlekamp–Conway–Guy 1982; Rendell's
@@ -52,12 +53,45 @@ structures; nothing is scripted.
 
 Limits: 6 threads, 4,000 steps per thread, 24 kept experiments.
 
+## 2a. Region boundaries (isolation)
+
+A boundary is part of a thread's recorded history, like an intervention. It is not a
+view setting, and it changes only which cells count as neighbours, never the
+birth/survival rule.
+
+| Mode | Inside cells | Outside cells |
+| --- | --- | --- |
+| **wall** | A neighbour outside the region counts as empty. | A neighbour inside the region counts as empty. |
+| **wrap** | The region is its own torus: past one edge is the opposite edge. | A neighbour inside the region counts as empty. |
+| **open** | No boundary: removes it. Selecting a region alone only dims the surroundings. | — |
+
+- **Timing:** a boundary set at time t governs the step from t to t+1, so the state
+  shown at t is unchanged:
+  `state(t) = step(state(t−1), B(t−1)) ⊕ I(t)`, where B(t) is the latest boundary event ≤ t.
+- **One boundary per thread at a time.** Setting a new one replaces it; an event of
+  `null` removes it. An event that wouldn't change what's in force isn't recorded.
+- **Past changes fork**, exactly like interventions, so "the same experiment with a wall"
+  can be compared with the original. Undo restores precisely what was recorded at that time.
+- **Region:** an inclusive rectangle inside the world. It never crosses the torus seam
+  (selection is clamped).
+- **Visual:** the outside is dimmed. A wall is a solid cool-white frame labelled "wall".
+  Wrap is a dashed cyan frame with paired ticks on opposite edges, labelled "wrap · edges
+  join". Boundary events show on threads as amber squares (interventions are diamonds).
+- **Controls:** a chip under the selection holds copy / wall / wrap / open. It also shows
+  under an active boundary while paused, and hides while the world runs. W cycles
+  wall → wrap → open.
+
+**Why both directions are blocked.** Isolation has to mean the region's fate depends
+only on what's inside it. A one-way wall would let the outside leak in, and that leak
+is exactly what the player is trying to rule out.
+
 ## 3. Interaction
 
 - No tutorial and no achievements. One optional overlay (`?`) lists every control.
 - Click flips a cell; drag pans; wheel or +/− zooms; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
   `[` `]` speed.
+- Clicking a control with the pointer releases its focus, so Space always plays or pauses.
 - The simulation steps at a fixed rate (4/8/16/30 per second) via an accumulator,
   independent of frame rate. Rendering never feeds back into state.
 - With reduced motion, it starts paused at the slowest speed.
@@ -76,28 +110,27 @@ Limits: 6 threads, 4,000 steps per thread, 24 kept experiments.
 
 `localStorage['unwritten.kept']` holds up to 24 entries:
 `{format, modelVersion, rule, seedId, dims, savedAt, current, threads[]}`. No states are
-stored. On load, a different model version, rule, seed or size is refused with a plain
+stored. Threads also store their boundary events (absent in v1 saves). On load, a model version
+outside `READABLE_VERSIONS`, or a different rule, seed or size, is refused with a plain
 reason ("made with world v0 … can't replay exactly") rather than replayed wrongly.
 
 ## 6. Code boundaries
 
 | Area | Path | Notes |
 | --- | --- | --- |
-| Rule | `src/sim/rules.ts` | Pure functions only. |
+| Rule, boundaries | `src/sim/rules.ts` | Pure functions only. The bounded step is a separate path; the unbounded fast path is unchanged. |
 | World and version | `src/sim/world.ts` | |
 | History, branching, diff | `src/history/history.ts` | No DOM. |
 | Rendering | `src/render/renderer.ts` | Reads state only. |
 | Input, controls, loop | `src/app/app.ts` | |
 | Saving | `src/persist/storage.ts` | |
-| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization. |
+| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization, wall/wrap semantics, boundary history, v1 save compatibility. |
 
 Stack: TypeScript, Vite, Canvas 2D, Vitest. No framework, no worker yet: one step of
 7,200 cells costs well under a millisecond.
 
 ## Not built yet
 
-- Isolation with explicit boundary modes (wall / wrap / open). Designed on the canvas,
-  not implemented. Selection currently exists only for copying.
 - Following a moving structure; sound; an optional seed picker.
 - Bookmarks on a thread (kept experiments cover the whole set of threads instead).
 - First-time-visitor testing (README §8). Not done; it's the next real validation.

@@ -1,14 +1,23 @@
-import { History } from '../history/history';
+import { History, type BoundaryEvent } from '../history/history';
 import { compatibility, keep, listKept, MAX_KEPT, type KeptExperiment, type Model } from '../persist/storage';
 import { Renderer, type Camera, type Pattern, type Rect } from '../render/renderer';
-import { RULE_ID } from '../sim/rules';
-import { initialCells, MODEL_VERSION, SEED_ID, WORLD } from '../sim/world';
+import { RULE_ID, type Boundary, type BoundaryMode } from '../sim/rules';
+import { initialCells, MODEL_VERSION, READABLE_VERSIONS, SEED_ID, WORLD } from '../sim/world';
 
 type Mode = 'touch' | 'select' | 'place';
+type Undo =
+  | { kind: 'cells'; thread: number; t: number; cells: number[] }
+  | { kind: 'bound'; thread: number; t: number; previous: BoundaryEvent };
+
+const BOUNDARY_SAYS: Record<BoundaryMode | 'open', string> = {
+  wall: 'wall · neither side can see the other',
+  wrap: 'wrap · the region’s edges join; outside it is empty',
+  open: 'open · no boundary',
+};
 
 const SPEEDS = [4, 8, 16, 30];
 const MAX_STEPS_PER_FRAME = 8;
-const MODEL: Model = { modelVersion: MODEL_VERSION, rule: RULE_ID, seedId: SEED_ID, dims: WORLD };
+const MODEL: Model = { modelVersion: MODEL_VERSION, readable: READABLE_VERSIONS, rule: RULE_ID, seedId: SEED_ID, dims: WORLD };
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -27,7 +36,7 @@ export class App {
   private selection: Rect | null = null;
   private clipboard: Pattern | null = null;
   private hover: { x: number; y: number } | null = null;
-  private undoStack: Array<{ thread: number; t: number; cells: number[] }> = [];
+  private undoStack: Undo[] = [];
   private cam: Camera = { x: WORLD.width / 2, y: WORLD.height / 2, zoom: 1 };
   private dirty = true;
   private acc = 0;
@@ -108,6 +117,7 @@ export class App {
         prev2,
         recent,
         diff: this.cmp >= 0 ? h.diff(this.cur, this.cmp, this.t) : null,
+        boundary: h.boundaryAt(this.cur, this.t),
         selection: this.selection,
         ghost: this.mode === 'place' && this.clipboard && this.hover ? { ...this.hover, pattern: this.clipboard } : null,
       },
@@ -132,19 +142,60 @@ export class App {
     if (!cells.length) return;
     const t = this.t;
     const r = this.history.intervene(this.cur, t, cells);
-    if (r.forked) {
-      this.cmp = this.cur;
-      this.cur = r.thread;
-      this.say(`new thread ${this.name(this.cur)} — compared with ${this.name(this.cmp)}`);
-    }
-    this.undoStack.push({ thread: r.thread, t, cells });
+    this.followFork(r);
+    this.undoStack.push({ kind: 'cells', thread: r.thread, t, cells });
     this.dirty = true;
+  }
+
+  private followFork(r: { thread: number; forked: boolean }): void {
+    if (!r.forked) return;
+    this.cmp = this.cur;
+    this.cur = r.thread;
+    this.say(`new thread ${this.name(this.cur)} — compared with ${this.name(this.cmp)}`);
+  }
+
+  /**
+   * Put a boundary around the selection (or re-mode the one in force), or with
+   * 'open' remove it. Recorded at the current time like any other change.
+   */
+  private setBoundary(mode: BoundaryMode | 'open'): void {
+    const active = this.history.boundaryAt(this.cur, this.t);
+    const region = this.selection ?? active;
+    if (!region) return this.say('choose a region first · S');
+    const value: Boundary | null =
+      mode === 'open' ? null : { x0: region.x0, y0: region.y0, x1: region.x1, y1: region.y1, mode };
+    if (!value && !active) {
+      this.selection = null;
+      this.mode = 'touch';
+      this.dirty = true;
+      return;
+    }
+    const t = this.t;
+    const r = this.history.bound(this.cur, t, value);
+    this.followFork(r);
+    this.undoStack.push({ kind: 'bound', thread: r.thread, t, previous: r.previous });
+    this.selection = null;
+    this.mode = 'touch';
+    if (!r.forked) this.say(BOUNDARY_SAYS[mode]);
+    this.dirty = true;
+  }
+
+  /** W: none → wall → wrap → open, for the selection or the boundary in force. */
+  private cycleBoundary(): void {
+    const active = this.history.boundaryAt(this.cur, this.t);
+    const sameRegion =
+      active && (!this.selection ||
+        (this.selection.x0 === active.x0 && this.selection.y0 === active.y0 &&
+         this.selection.x1 === active.x1 && this.selection.y1 === active.y1));
+    const current = sameRegion && active ? active.mode : 'open';
+    this.setBoundary(current === 'open' ? 'wall' : current === 'wall' ? 'wrap' : 'open');
   }
 
   private undo(): void {
     const u = this.undoStack.pop();
     if (!u) return;
-    this.history.toggleAt(u.thread, u.t, u.cells);
+    if (u.kind === 'cells') this.history.toggleAt(u.thread, u.t, u.cells);
+    else this.history.setBoundaryEvent(u.thread, u.t, u.previous);
     this.cur = u.thread;
     if (this.cmp === this.cur) this.cmp = -1;
     this.t = Math.min(u.t, this.history.threads[u.thread].maxT);
@@ -357,6 +408,7 @@ export class App {
       c: () => this.toggleCompare(),
       s: () => this.setMode('select'),
       d: () => this.copySelection(),
+      w: () => this.cycleBoundary(),
       z: () => this.undo(),
       k: () => this.keepNow(),
       o: () => this.toggleShelf(),
@@ -402,8 +454,10 @@ export class App {
 
   private bindControls(): void {
     const on = (id: string, fn: () => void) =>
-      $(id).addEventListener('click', () => {
+      $(id).addEventListener('click', (e) => {
         fn();
+        // A pointer click shouldn't leave focus behind, or Space would press the button again.
+        if (e.detail > 0) (e.currentTarget as HTMLElement).blur();
         this.dirty = true;
       });
     on('btn-start', () => this.seek(0));
@@ -413,6 +467,9 @@ export class App {
     on('btn-speed', () => this.cycleSpeed(1));
     on('btn-select', () => this.setMode('select'));
     on('btn-copy', () => this.copySelection());
+    on('btn-wall', () => this.setBoundary('wall'));
+    on('btn-wrap', () => this.setBoundary('wrap'));
+    on('btn-open', () => this.setBoundary('open'));
     on('btn-branch', () => this.branchNow());
     on('btn-compare', () => this.toggleCompare());
     on('btn-undo', () => this.undo());
@@ -472,6 +529,10 @@ export class App {
         if (shown++ > 80) break;
         threads.append(this.el('thread-iv', { left: pct(k), top: `${top - 3}px` }));
       }
+      for (const k of th.boundaries.keys()) {
+        if (i > 0 && k < th.forkT) continue;
+        threads.append(this.el('thread-bd', { left: pct(k), top: `${top - 4}px` }));
+      }
       const label = this.el(`thread-label ${kind}`, { left: `calc(${pct(th.maxT)} + 8px)`, top: `${top - 7}px` });
       label.textContent = th.name;
       threads.append(label);
@@ -485,8 +546,12 @@ export class App {
     $('readout-t').textContent = `t ${String(this.t).padStart(4, '0')}`;
     $('readout-thread').textContent = `thread ${this.name(this.cur)}`;
     $('readout-diff').textContent = diff ? `vs ${this.name(this.cmp)} · Δ ${diff.count} cells` : '';
+    const bound = h.boundaryAt(this.cur, this.t);
     $('readout-mode').textContent =
-      this.mode === 'select' ? 'drag to choose a region' : this.mode === 'place' ? 'click to place the copy' : '';
+      this.mode === 'select' ? 'drag to choose a region'
+      : this.mode === 'place' ? 'click to place the copy'
+      : bound ? `${bound.mode} ${bound.x1 - bound.x0 + 1}×${bound.y1 - bound.y0 + 1}`
+      : '';
 
     $('btn-play').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
     $('icon-pause').toggleAttribute('hidden', !this.playing);
@@ -494,10 +559,38 @@ export class App {
     $('btn-speed').textContent = `${SPEEDS[this.speedIdx]} / s`;
     $('btn-select').setAttribute('aria-pressed', String(this.mode === 'select'));
     ($('btn-copy') as HTMLButtonElement).disabled = !this.selection;
+    this.placeRegionTools(bound);
+    const canBound = !!(this.selection || bound);
+    for (const m of ['wall', 'wrap', 'open'] as const) {
+      const b = $(`btn-${m}`) as HTMLButtonElement;
+      b.disabled = !canBound;
+      b.setAttribute('aria-checked', String(!this.selection && (bound ? bound.mode === m : m === 'open')));
+    }
     ($('btn-branch') as HTMLButtonElement).disabled = !h.canFork;
     ($('btn-compare') as HTMLButtonElement).disabled = h.threads.length < 2;
     $('btn-compare').setAttribute('aria-pressed', String(this.cmp >= 0));
     ($('btn-undo') as HTMLButtonElement).disabled = !this.undoStack.length;
+  }
+
+  /**
+   * The region chip sits under the selection, or under the boundary in force while
+   * paused (it stays out of the way of a running world); above it if there's no room.
+   */
+  private placeRegionTools(bound: Boundary | null): void {
+    const chip = $('region-tools');
+    const rect = this.selection ?? bound;
+    const show = this.mode !== 'place' && (!!this.selection || (!!bound && !this.playing && this.mode === 'touch'));
+    chip.hidden = !show;
+    if (!show || !rect) return;
+    const { w, h } = this.renderer.size;
+    const tl = this.renderer.cellToScreen(rect.x0, rect.y0, this.cam);
+    const br = this.renderer.cellToScreen(rect.x1 + 1, rect.y1 + 1, this.cam);
+    const cw = chip.offsetWidth || 300;
+    const ch = chip.offsetHeight || 48;
+    let top = br.y + 10;
+    if (top + ch > h - 8) top = tl.y - ch - 28;
+    chip.style.left = `${Math.max(8, Math.min(w - cw - 8, tl.x))}px`;
+    chip.style.top = `${Math.max(8, Math.min(h - ch - 8, top))}px`;
   }
 
   private renderShelf(): void {

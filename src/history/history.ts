@@ -1,4 +1,4 @@
-import { step, toggleCells, type Cells, type Dims } from '../sim/rules';
+import { sameBoundary, step, toggleCells, type Boundary, type Cells, type Dims } from '../sim/rules';
 
 /**
  * Experiment history: threads of time made of a seed plus recorded interventions.
@@ -8,9 +8,11 @@ import { step, toggleCells, type Cells, type Dims } from '../sim/rules';
  * `snapEvery` steps and a few recent states are cached purely to make replay cheap;
  * dropping every cache never changes a result.
  *
- * An intervention at time t is applied after the step that produces t:
- *   state(0) = seed ⊕ I(0),  state(t) = step(state(t-1)) ⊕ I(t)
- * where ⊕ flips the listed cells.
+ * An intervention at time t is applied after the step that produces t, and a
+ * boundary set at time t governs the step from t to t+1:
+ *   state(0) = seed ⊕ I(0),  state(t) = step(state(t-1), B(t-1)) ⊕ I(t)
+ * where ⊕ flips the listed cells and B(t) is the latest boundary event at or
+ * before t (none until one is set; an event of null removes the boundary).
  */
 
 export interface Thread {
@@ -22,7 +24,12 @@ export interface Thread {
   /** Furthest time this thread has been run to. */
   maxT: number;
   readonly interventions: Map<number, number[]>;
+  /** Boundary events by time; null removes the boundary from that time on. */
+  readonly boundaries: Map<number, Boundary | null>;
 }
+
+/** What was recorded at a time before a boundary change: used to undo it exactly. */
+export type BoundaryEvent = { readonly recorded: false } | { readonly recorded: true; readonly value: Boundary | null };
 
 export interface HistoryLimits {
   readonly snapEvery: number;
@@ -48,6 +55,8 @@ export interface SerializedThread {
   forkT: number;
   maxT: number;
   interventions: Array<[number, number[]]>;
+  /** Absent in saves made before boundaries existed (model v1). */
+  boundaries?: Array<[number, Boundary | null]>;
 }
 
 interface Cache {
@@ -68,7 +77,7 @@ export class History {
     readonly dims: Dims,
     readonly limits: HistoryLimits = DEFAULT_LIMITS,
   ) {
-    this.addThread(-1, 0, 0, new Map());
+    this.addThread(-1, 0, 0, new Map(), new Map());
   }
 
   get canFork(): boolean {
@@ -103,15 +112,30 @@ export class History {
         a = ra;
       }
     }
+    let bound = this.boundaryAt(index, k);
     for (let s = k + 1; s <= t; s++) {
-      a = step(a, this.dims);
+      a = step(a, this.dims, bound);
       const iv = th.interventions.get(s);
       if (iv) toggleCells(a, iv);
       if (s % every === 0) cache.snaps.set(s, a);
+      if (th.boundaries.has(s)) bound = th.boundaries.get(s)!;
     }
     cache.recent.set(t, a);
     for (const rt of [...cache.recent.keys()]) if (Math.abs(rt - t) > RECENT_WINDOW) cache.recent.delete(rt);
     return a;
+  }
+
+  /** The boundary in force at time t: it governs the step from t to t+1. */
+  boundaryAt(index: number, t: number): Boundary | null {
+    let best = -1;
+    let value: Boundary | null = null;
+    for (const [k, v] of this.threads[index].boundaries) {
+      if (k <= t && k > best) {
+        best = k;
+        value = v;
+      }
+    }
+    return value;
   }
 
   /** Record that a thread has been run to time t. */
@@ -126,7 +150,9 @@ export class History {
     const parent = this.threads[index];
     const interventions = new Map<number, number[]>();
     for (const [k, v] of parent.interventions) if (k <= t) interventions.set(k, v.slice());
-    const child = this.addThread(index, t, t, interventions);
+    const boundaries = new Map<number, Boundary | null>();
+    for (const [k, v] of parent.boundaries) if (k <= t) boundaries.set(k, v);
+    const child = this.addThread(index, t, t, interventions, boundaries);
     const from = this.caches.get(parent.id)!;
     const to = this.caches.get(this.threads[child].id)!;
     for (const [k, v] of from.snaps) if (k <= t) to.snaps.set(k, v);
@@ -152,24 +178,45 @@ export class History {
    * comparison; at the thread limit the current thread's future is rewritten instead.
    */
   intervene(index: number, t: number, cells: readonly number[]): { thread: number; forked: boolean } {
-    let target = index;
-    let forked = false;
-    if (t < this.threads[index].maxT) {
-      if (this.canFork) {
-        target = this.fork(index, t);
-        forked = true;
-      } else {
-        this.truncate(index, t);
-      }
-    }
-    this.toggleAt(target, t, cells);
-    return { thread: target, forked };
+    const r = this.branchIfPast(index, t);
+    this.toggleAt(r.thread, t, cells);
+    return r;
+  }
+
+  /**
+   * Set (or with null, remove) the boundary from time t on, with the same
+   * fork-if-past rule as interventions. Returns what was recorded at t before.
+   */
+  bound(index: number, t: number, boundary: Boundary | null): { thread: number; forked: boolean; previous: BoundaryEvent } {
+    const r = this.branchIfPast(index, t);
+    const previous = this.setBoundaryEvent(r.thread, t, { recorded: true, value: boundary });
+    return { ...r, previous };
+  }
+
+  /** Write or erase the boundary event at time t exactly. Returns what was there. */
+  setBoundaryEvent(index: number, t: number, event: BoundaryEvent): BoundaryEvent {
+    const th = this.threads[index];
+    const previous: BoundaryEvent = th.boundaries.has(t)
+      ? { recorded: true, value: th.boundaries.get(t)! }
+      : { recorded: false };
+    th.boundaries.delete(t);
+    if (event.recorded && !sameBoundary(event.value, this.boundaryAt(index, t))) th.boundaries.set(t, event.value);
+    this.invalidate(th.id, t + 1);
+    return previous;
+  }
+
+  private branchIfPast(index: number, t: number): { thread: number; forked: boolean } {
+    if (t >= this.threads[index].maxT) return { thread: index, forked: false };
+    if (this.canFork) return { thread: this.fork(index, t), forked: true };
+    this.truncate(index, t);
+    return { thread: index, forked: false };
   }
 
   /** Forget a thread's future after time t. */
   truncate(index: number, t: number): void {
     const th = this.threads[index];
     for (const k of [...th.interventions.keys()]) if (k > t) th.interventions.delete(k);
+    for (const k of [...th.boundaries.keys()]) if (k > t) th.boundaries.delete(k);
     th.maxT = Math.min(th.maxT, t);
     this.invalidate(th.id, t + 1);
   }
@@ -201,6 +248,7 @@ export class History {
       forkT: th.forkT,
       maxT: th.maxT,
       interventions: [...th.interventions].map(([k, v]) => [k, v.slice()] as [number, number[]]),
+      boundaries: [...th.boundaries],
     }));
   }
 
@@ -210,15 +258,25 @@ export class History {
     h.caches.clear();
     h.nextId = 0;
     for (const s of threads.slice(0, limits.maxThreads)) {
-      h.addThread(s.parent, s.forkT, s.maxT, new Map(s.interventions.map(([k, v]) => [k, v.slice()])));
+      h.addThread(
+        s.parent, s.forkT, s.maxT,
+        new Map(s.interventions.map(([k, v]) => [k, v.slice()])),
+        new Map(s.boundaries ?? []),
+      );
     }
-    if (!h.threads.length) h.addThread(-1, 0, 0, new Map());
+    if (!h.threads.length) h.addThread(-1, 0, 0, new Map(), new Map());
     return h;
   }
 
-  private addThread(parent: number, forkT: number, maxT: number, interventions: Map<number, number[]>): number {
+  private addThread(
+    parent: number,
+    forkT: number,
+    maxT: number,
+    interventions: Map<number, number[]>,
+    boundaries: Map<number, Boundary | null>,
+  ): number {
     const id = this.nextId++;
-    this.threads.push({ id, name: NAMES[this.threads.length] ?? `t${id}`, parent, forkT, maxT, interventions });
+    this.threads.push({ id, name: NAMES[this.threads.length] ?? `t${id}`, parent, forkT, maxT, interventions, boundaries });
     this.caches.set(id, { snaps: new Map(), recent: new Map() });
     return this.threads.length - 1;
   }
