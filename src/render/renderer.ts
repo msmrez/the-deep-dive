@@ -37,6 +37,8 @@ export interface Frame {
   boundary: Boundary | null;
   selection: Rect | null;
   ghost: { x: number; y: number; pattern: Pattern } | null;
+  /** The structure the camera follows; `coasting` when its position is an estimate. */
+  follow: { x: number; y: number; radius: number; coasting: boolean } | null;
 }
 
 const BASE_CELL = 12;
@@ -234,6 +236,19 @@ export class Renderer {
       g.strokeStyle = 'rgba(232,241,244,0.75)';
       g.lineWidth = 1;
       g.strokeRect(sx + 0.5, sy + 0.5, sw, sh);
+    }
+
+    if (f.follow) {
+      const { x, y, radius, coasting } = f.follow;
+      const fx = ox + x * s, fy = oy + y * s;
+      const fr = (radius + 1.8) * s;
+      g.strokeStyle = 'rgba(159,216,224,0.7)';
+      g.lineWidth = 1;
+      if (coasting) g.setLineDash([3, 4]);
+      g.beginPath();
+      g.arc(fx, fy, fr, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
     }
 
     if (f.ghost) {

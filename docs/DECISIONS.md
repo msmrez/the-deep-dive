@@ -85,10 +85,37 @@ birth/survival rule.
 only on what's inside it. A one-way wall would let the outside leak in, and that leak
 is exactly what the player is trying to rule out.
 
+## 2b. Following a structure (discovery analysis)
+
+Following is **observation only**: `src/analysis/follow.ts` reads states and moves the
+camera. Nothing in `src/sim` or `src/history` depends on it.
+
+- **What counts as a structure:** live cells linked by gaps of at most one empty cell
+  (Chebyshev distance ≤ 2), so a glider's or oscillator's changing shape stays one
+  cluster. Distances wrap on the torus. Over 160 cells it is "merged": no longer
+  meaningfully the same thing.
+- **Picking:** F follows the cluster within 3 cells of the pointer, or the one under the
+  selection (the region panel's "follow" button). Nothing near → "nothing there to follow".
+- **Tracking:** each time the shown state changes, it looks within 6 cells of where the
+  structure should be. Velocity is estimated only from same-size observations, because
+  a shape change moves the centre without any motion.
+- **Near misses:** if the cluster suddenly grows past 1.5× its usual size, the follower
+  **coasts** on its estimate for up to 40 steps instead of jumping to the merged blob's
+  centre. This is what keeps it on the glider when it brushes past the beehive at
+  t ≈ 263 instead of swapping to the bystander. While coasting, the ring is dashed and
+  the readout says "following · estimated".
+- **Time jumps** (scrubbing, switching threads, stepping back): the estimate is
+  discarded and it re-finds the structure near its last position.
+- **Camera:** eases toward the structure, snaps when it crosses the world's seam, and
+  always snaps with reduced motion. Dragging, arrow keys or F stops following.
+- **Known limit:** the tracker uses whole-world geometry, not a wrap region's joined
+  edges, so a structure crossing such an edge is usually lost. The message says only
+  "lost it", never that the structure died.
+
 ## 3. Interaction
 
 - No tutorial and no achievements. One optional overlay (`?`) lists every control.
-- Click flips a cell; drag pans; wheel or +/− zooms; S select, D copy, B branch,
+- Click flips a cell; drag pans; wheel or +/− zooms; F follow; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
   `[` `]` speed.
 - Clicking a control with the pointer releases its focus, so Space always plays or pauses.
@@ -124,13 +151,14 @@ reason ("made with world v0 … can't replay exactly") rather than replayed wron
 | Rendering | `src/render/renderer.ts` | Reads state only. |
 | Input, controls, loop | `src/app/app.ts` | |
 | Saving | `src/persist/storage.ts` | |
-| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization, wall/wrap semantics, boundary history, v1 save compatibility. |
+| Discovery analysis | `src/analysis/follow.ts` | Reads states only; never written back. |
+| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization, wall/wrap semantics, boundary history, v1 save compatibility, following (seam, near miss, time jumps). |
 
 Stack: TypeScript, Vite, Canvas 2D, Vitest. No framework, no worker yet: one step of
 7,200 cells costs well under a millisecond.
 
 ## Not built yet
 
-- Following a moving structure; sound; an optional seed picker.
+- Sound; an optional seed picker.
 - Bookmarks on a thread (kept experiments cover the whole set of threads instead).
 - First-time-visitor testing (README §8). Not done; it's the next real validation.

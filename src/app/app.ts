@@ -1,3 +1,4 @@
+import { Follower, locate, PICK_RADIUS } from '../analysis/follow';
 import { History, type BoundaryEvent } from '../history/history';
 import { compatibility, keep, listKept, MAX_KEPT, type KeptExperiment, type Model } from '../persist/storage';
 import { Renderer, type Camera, type Pattern, type Rect } from '../render/renderer';
@@ -36,6 +37,10 @@ export class App {
   private selection: Rect | null = null;
   private clipboard: Pattern | null = null;
   private hover: { x: number; y: number } | null = null;
+  /** Camera follow: observation only, it never feeds back into the simulation. */
+  private follower: Follower | null = null;
+  private followedAt: { thread: number; t: number } | null = null;
+  private reducedMotion = false;
   private undoStack: Undo[] = [];
   private cam: Camera = { x: WORLD.width / 2, y: WORLD.height / 2, zoom: 1 };
   private dirty = true;
@@ -49,6 +54,7 @@ export class App {
 
   start(): void {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reducedMotion = reduced;
     if (reduced) this.speedIdx = 0;
     this.renderer.resize();
     this.cam.zoom = window.innerWidth < 700 ? this.renderer.coverZoom() : this.renderer.fitZoom();
@@ -80,6 +86,7 @@ export class App {
       }
       if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
     }
+    this.trackFollowed();
     if (this.dirty) {
       this.draw();
       this.updateBand();
@@ -120,6 +127,7 @@ export class App {
         boundary: h.boundaryAt(this.cur, this.t),
         selection: this.selection,
         ghost: this.mode === 'place' && this.clipboard && this.hover ? { ...this.hover, pattern: this.clipboard } : null,
+        follow: this.follower ? { ...this.follower.at, coasting: this.follower.coasting } : null,
       },
       this.cam,
     );
@@ -265,7 +273,66 @@ export class App {
     this.intervene(flips);
   }
 
+  // ---- follow -----------------------------------------------------------
+
+  /** Follow the structure under the selection, or under the pointer. */
+  private startFollow(): void {
+    const sel = this.selection;
+    const near = sel
+      ? { x: (sel.x0 + sel.x1 + 1) / 2, y: (sel.y0 + sel.y1 + 1) / 2 }
+      : this.hover
+        ? { x: this.hover.x + 0.5, y: this.hover.y + 0.5 }
+        : null;
+    if (!near) return this.say('point at something, then F');
+    const radius = sel ? Math.max(PICK_RADIUS, (sel.x1 - sel.x0 + sel.y1 - sel.y0) / 4 + 1) : PICK_RADIUS;
+    const r = locate(this.history.stateAt(this.cur, this.t), WORLD, near, radius);
+    if (!r.found) return this.say(r.reason === 'merged' ? 'too large to follow' : 'nothing there to follow');
+    this.follower = new Follower(r.at, WORLD);
+    this.followedAt = { thread: this.cur, t: this.t };
+    this.selection = null;
+    this.mode = 'touch';
+    this.say('following · drag or F to stop');
+    this.dirty = true;
+  }
+
+  private stopFollow(message?: string): void {
+    if (!this.follower) return;
+    this.follower = null;
+    this.followedAt = null;
+    if (message) this.say(message);
+    this.dirty = true;
+  }
+
+  /** Re-find the followed structure whenever the shown state changes, and steer the camera. */
+  private trackFollowed(): void {
+    const f = this.follower;
+    const last = this.followedAt;
+    if (!f || !last) return;
+    if (last.thread !== this.cur || last.t !== this.t) {
+      const steps = last.thread === this.cur ? this.t - last.t : 0;
+      const r = f.update(this.history.stateAt(this.cur, this.t), steps);
+      this.followedAt = { thread: this.cur, t: this.t };
+      if (!r.found) {
+        // "gone" only means nothing is near where it should be: it may have died, or
+        // jumped across a wrap region's joined edge, which the tracker doesn't model.
+        return this.stopFollow(r.reason === 'merged' ? 'lost it — it merged into something larger' : 'lost it');
+      }
+      this.dirty = true;
+    }
+    const dx = f.at.x - this.cam.x;
+    const dy = f.at.y - this.cam.y;
+    // Crossing the world's seam: cut rather than sweep the camera across the world.
+    const snap = this.reducedMotion || Math.abs(dx) > WORLD.width / 3 || Math.abs(dy) > WORLD.height / 3;
+    const k = snap ? 1 : 0.2;
+    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+      this.cam.x += dx * k;
+      this.cam.y += dy * k;
+      this.dirty = true;
+    }
+  }
+
   private resetAll(): void {
+    this.stopFollow();
     this.history = new History(initialCells(), WORLD);
     this.cur = 0;
     this.cmp = -1;
@@ -294,6 +361,7 @@ export class App {
   private restore(e: KeptExperiment): void {
     const c = compatibility(e, MODEL);
     if (!c.ok) return this.say(c.reason);
+    this.stopFollow();
     this.history = History.restore(initialCells(), WORLD, e.threads);
     this.cur = Math.min(e.current.thread, this.history.threads.length - 1);
     this.cmp = -1;
@@ -319,10 +387,8 @@ export class App {
     this.canvas.addEventListener('pointermove', (e) => {
       const { px, py } = local(e);
       const cell = this.renderer.screenToCell(px, py, this.cam);
-      if (this.mode === 'place') {
-        this.hover = cell;
-        this.dirty = true;
-      }
+      this.hover = cell;
+      if (this.mode === 'place') this.dirty = true;
       if (!down) return;
       if (Math.hypot(px - down.px, py - down.py) > 4) down.moved = true;
       if (!down.moved) return;
@@ -333,6 +399,7 @@ export class App {
           x1: Math.max(down.cell.x, c.x), y1: Math.max(down.cell.y, c.y),
         };
       } else {
+        this.stopFollow('stopped following');
         const s = this.renderer.cellSize(this.cam);
         this.cam.x = down.cam.x - (px - down.px) / s;
         this.cam.y = down.cam.y - (py - down.py) / s;
@@ -353,10 +420,8 @@ export class App {
       else this.intervene([d.cell.y * WORLD.width + d.cell.x]);
     });
     this.canvas.addEventListener('pointerleave', () => {
-      if (this.mode === 'place') {
-        this.hover = null;
-        this.dirty = true;
-      }
+      this.hover = null;
+      if (this.mode === 'place') this.dirty = true;
     });
     this.canvas.addEventListener(
       'wheel',
@@ -409,6 +474,7 @@ export class App {
       s: () => this.setMode('select'),
       d: () => this.copySelection(),
       w: () => this.cycleBoundary(),
+      f: () => (this.follower ? this.stopFollow('stopped following') : this.startFollow()),
       z: () => this.undo(),
       k: () => this.keepNow(),
       o: () => this.toggleShelf(),
@@ -416,10 +482,10 @@ export class App {
       '+': () => this.zoomCenter(1.25),
       '=': () => this.zoomCenter(1.25),
       '-': () => this.zoomCenter(0.8),
-      ArrowLeft: () => { this.cam.x -= pan; },
-      ArrowRight: () => { this.cam.x += pan; },
-      ArrowUp: () => { this.cam.y -= pan; },
-      ArrowDown: () => { this.cam.y += pan; },
+      ArrowLeft: () => { this.stopFollow('stopped following'); this.cam.x -= pan; },
+      ArrowRight: () => { this.stopFollow('stopped following'); this.cam.x += pan; },
+      ArrowUp: () => { this.stopFollow('stopped following'); this.cam.y -= pan; },
+      ArrowDown: () => { this.stopFollow('stopped following'); this.cam.y += pan; },
       Escape: () => {
         help.hidden = true;
         $('shelf').hidden = true;
@@ -467,6 +533,7 @@ export class App {
     on('btn-speed', () => this.cycleSpeed(1));
     on('btn-select', () => this.setMode('select'));
     on('btn-copy', () => this.copySelection());
+    on('btn-follow', () => this.startFollow());
     on('btn-wall', () => this.setBoundary('wall'));
     on('btn-wrap', () => this.setBoundary('wrap'));
     on('btn-open', () => this.setBoundary('open'));
@@ -550,8 +617,10 @@ export class App {
     $('readout-mode').textContent =
       this.mode === 'select' ? 'drag to choose a region'
       : this.mode === 'place' ? 'click to place the copy'
-      : bound ? `${bound.mode} ${bound.x1 - bound.x0 + 1}×${bound.y1 - bound.y0 + 1}`
-      : '';
+      : [
+          this.follower ? (this.follower.coasting ? 'following · estimated' : 'following') : '',
+          bound ? `${bound.mode} ${bound.x1 - bound.x0 + 1}×${bound.y1 - bound.y0 + 1}` : '',
+        ].filter(Boolean).join(' · ');
 
     $('btn-play').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
     $('icon-pause').toggleAttribute('hidden', !this.playing);
@@ -560,6 +629,7 @@ export class App {
     $('btn-select').setAttribute('aria-pressed', String(this.mode === 'select'));
     ($('btn-copy') as HTMLButtonElement).disabled = !this.selection;
     this.placeRegionTools(bound);
+    ($('btn-follow') as HTMLButtonElement).disabled = !this.selection;
     const canBound = !!(this.selection || bound);
     for (const m of ['wall', 'wrap', 'open'] as const) {
       const b = $(`btn-${m}`) as HTMLButtonElement;
