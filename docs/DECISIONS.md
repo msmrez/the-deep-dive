@@ -112,10 +112,29 @@ camera. Nothing in `src/sim` or `src/history` depends on it.
   edges, so a structure crossing such an edge is usually lost. The message says only
   "lost it", never that the structure died.
 
+## 2c. Sound
+
+Optional and **off by default**. Turned on with the speaker button or M; the choice is
+remembered on this device. Presentation only: `src/sound/sound.ts` never reads or
+writes simulation state, and every sound comes from a real change, never from time
+spent or progress. No loops and no reward sounds. All tones are quiet sines.
+
+| Sound | Caused by | Form |
+| --- | --- | --- |
+| Activity | Each step that changes cells | A low pulse (196 Hz), gain logarithmic in the number of changed cells (capped low), panned toward where they changed. Pulses closer than 120 ms merge, so fast play is a texture, not a buzz. A repeating structure becomes a steady rhythm. |
+| Cause | Changing cells or setting a boundary | A short tone (523 Hz, faint 784 Hz overtone). |
+| Diverged | Compared threads go from identical to different at the current step | Falling pair, 392 → 294 Hz. |
+| Reconverged | Compared threads become identical again | Rising pair, 294 → 392 Hz. |
+| Lost | A followed structure is lost | Downward glide, 330 → 220 Hz. |
+
+Activity and divergence are heard only as time moves forward (play or step), not
+while scrubbing. A context created on load starts suspended until the first gesture,
+per browser autoplay rules.
+
 ## 3. Interaction
 
 - No tutorial and no achievements. One optional overlay (`?`) lists every control.
-- Click flips a cell; drag pans; wheel or +/− zooms; F follow; S select, D copy, B branch,
+- Click flips a cell; drag pans; wheel or +/− zooms; F follow; M sound; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
   `[` `]` speed.
 - Clicking a control with the pointer releases its focus, so Space always plays or pauses.
@@ -135,6 +154,9 @@ camera. Nothing in `src/sim` or `src/history` depends on it.
 
 ## 5. Persistence
 
+Settings: `localStorage['unwritten.settings']` holds `{ sound }`. A refused write lasts
+for the visit only.
+
 `localStorage['unwritten.kept']` holds up to 24 entries:
 `{format, modelVersion, rule, seedId, dims, savedAt, current, threads[]}`. No states are
 stored. Threads also store their boundary events (absent in v1 saves). On load, a model version
@@ -152,13 +174,14 @@ reason ("made with world v0 … can't replay exactly") rather than replayed wron
 | Input, controls, loop | `src/app/app.ts` | |
 | Saving | `src/persist/storage.ts` | |
 | Discovery analysis | `src/analysis/follow.ts` | Reads states only; never written back. |
-| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization, wall/wrap semantics, boundary history, v1 save compatibility, following (seam, near miss, time jumps). |
+| Sound | `src/sound/sound.ts` | Web Audio. Pure mapping functions (`activityGain`, `panFor`) are unit-tested. |
+| Tests | `tests/` | Rule behaviour, determinism, cache equivalence, forking, serialization, wall/wrap semantics, boundary history, v1 save compatibility, following (seam, near miss, time jumps), sound mapping. |
 
 Stack: TypeScript, Vite, Canvas 2D, Vitest. No framework, no worker yet: one step of
 7,200 cells costs well under a millisecond.
 
 ## Not built yet
 
-- Sound; an optional seed picker.
+- An optional seed picker.
 - Bookmarks on a thread (kept experiments cover the whole set of threads instead).
 - First-time-visitor testing (README §8). Not done; it's the next real validation.

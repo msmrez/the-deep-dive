@@ -1,6 +1,7 @@
 import { Follower, locate, PICK_RADIUS } from '../analysis/follow';
 import { History, type BoundaryEvent } from '../history/history';
-import { compatibility, keep, listKept, MAX_KEPT, type KeptExperiment, type Model } from '../persist/storage';
+import { panFor, Sound } from '../sound/sound';
+import { compatibility, keep, listKept, loadSettings, MAX_KEPT, saveSettings, type KeptExperiment, type Model } from '../persist/storage';
 import { Renderer, type Camera, type Pattern, type Rect } from '../render/renderer';
 import { RULE_ID, type Boundary, type BoundaryMode } from '../sim/rules';
 import { initialCells, MODEL_VERSION, READABLE_VERSIONS, SEED_ID, WORLD } from '../sim/world';
@@ -41,6 +42,9 @@ export class App {
   private follower: Follower | null = null;
   private followedAt: { thread: number; t: number } | null = null;
   private reducedMotion = false;
+  private readonly sound = new Sound();
+  /** Last compared-thread difference the sound layer heard, to notice divergence. */
+  private heard: { key: string; delta: number } | null = null;
   private undoStack: Undo[] = [];
   private cam: Camera = { x: WORLD.width / 2, y: WORLD.height / 2, zoom: 1 };
   private dirty = true;
@@ -62,6 +66,10 @@ export class App {
       this.renderer.resize();
       this.dirty = true;
     });
+    if (loadSettings().sound) this.sound.setEnabled(true);
+    // A context created without a gesture starts suspended; any gesture wakes it.
+    window.addEventListener('pointerdown', () => this.sound.wake());
+    window.addEventListener('keydown', () => this.sound.wake());
     this.bindPointer();
     this.bindControls();
     window.addEventListener('keydown', (e) => this.onKey(e));
@@ -104,6 +112,45 @@ export class App {
     this.t++;
     this.history.reach(this.cur, this.t);
     if (this.cmp >= 0) this.history.reach(this.cmp, this.t);
+    this.listen();
+    this.dirty = true;
+  }
+
+  /** Turn the step that just happened into sound: how much changed, where, and whether threads split. */
+  private listen(): void {
+    if (!this.sound.on) return;
+    const h = this.history;
+    const before = h.stateAt(this.cur, this.t - 1);
+    const now = h.stateAt(this.cur, this.t);
+    let changes = 0;
+    let sumX = 0;
+    for (let i = 0; i < now.length; i++) {
+      if (before[i] !== now[i]) {
+        changes++;
+        sumX += i % WORLD.width;
+      }
+    }
+    const half = this.renderer.size.w / this.renderer.cellSize(this.cam) / 2;
+    this.sound.activity(changes, changes ? panFor(sumX / changes + 0.5, this.cam.x, half) : 0);
+    if (this.cmp < 0) {
+      this.heard = null;
+      return;
+    }
+    const key = `${this.cur}:${this.cmp}`;
+    const delta = h.diff(this.cur, this.cmp, this.t).count;
+    if (this.heard?.key === key) {
+      if (this.heard.delta === 0 && delta > 0) this.sound.diverged();
+      else if (this.heard.delta > 0 && delta === 0) this.sound.reconverged();
+    }
+    this.heard = { key, delta };
+  }
+
+  private toggleSound(): void {
+    const on = !this.sound.on;
+    this.sound.setEnabled(on);
+    this.heard = null;
+    saveSettings({ sound: on });
+    this.say(on ? 'sound on' : 'sound off');
     this.dirty = true;
   }
 
@@ -151,6 +198,7 @@ export class App {
     const t = this.t;
     const r = this.history.intervene(this.cur, t, cells);
     this.followFork(r);
+    this.sound.cause();
     this.undoStack.push({ kind: 'cells', thread: r.thread, t, cells });
     this.dirty = true;
   }
@@ -181,6 +229,7 @@ export class App {
     const t = this.t;
     const r = this.history.bound(this.cur, t, value);
     this.followFork(r);
+    this.sound.cause();
     this.undoStack.push({ kind: 'bound', thread: r.thread, t, previous: r.previous });
     this.selection = null;
     this.mode = 'touch';
@@ -315,6 +364,7 @@ export class App {
       if (!r.found) {
         // "gone" only means nothing is near where it should be: it may have died, or
         // jumped across a wrap region's joined edge, which the tracker doesn't model.
+        this.sound.lost();
         return this.stopFollow(r.reason === 'merged' ? 'lost it — it merged into something larger' : 'lost it');
       }
       this.dirty = true;
@@ -479,6 +529,7 @@ export class App {
       k: () => this.keepNow(),
       o: () => this.toggleShelf(),
       '?': () => { help.hidden = !help.hidden; },
+      m: () => this.toggleSound(),
       '+': () => this.zoomCenter(1.25),
       '=': () => this.zoomCenter(1.25),
       '-': () => this.zoomCenter(0.8),
@@ -544,6 +595,7 @@ export class App {
     on('btn-kept', () => this.toggleShelf());
     on('btn-forget', () => this.resetAll());
     on('btn-help', () => { $('help').hidden = !$('help').hidden; });
+    on('btn-sound', () => this.toggleSound());
     on('help-close', () => { $('help').hidden = true; });
     on('shelf-close', () => { $('shelf').hidden = true; });
     this.scrub.addEventListener('input', () => {
@@ -626,6 +678,10 @@ export class App {
     $('icon-pause').toggleAttribute('hidden', !this.playing);
     $('icon-play').toggleAttribute('hidden', this.playing);
     $('btn-speed').textContent = `${SPEEDS[this.speedIdx]} / s`;
+    $('btn-sound').setAttribute('aria-pressed', String(this.sound.on));
+    $('btn-sound').setAttribute('aria-label', this.sound.on ? 'Sound on' : 'Sound off');
+    $('icon-sound-on').toggleAttribute('hidden', !this.sound.on);
+    $('icon-sound-off').toggleAttribute('hidden', this.sound.on);
     $('btn-select').setAttribute('aria-pressed', String(this.mode === 'select'));
     ($('btn-copy') as HTMLButtonElement).disabled = !this.selection;
     this.placeRegionTools(bound);

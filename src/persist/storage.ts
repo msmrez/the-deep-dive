@@ -61,3 +61,28 @@ export function compatibility(e: KeptExperiment, m: Model): { ok: true } | { ok:
   }
   return { ok: true };
 }
+
+/** Per-device preferences. Sound is off unless the player turned it on. */
+export interface Settings {
+  sound: boolean;
+}
+
+const SETTINGS_KEY = 'unwritten.settings';
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+    return { sound: parsed.sound === true };
+  } catch {
+    return { sound: false };
+  }
+}
+
+export function saveSettings(s: Settings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // Storage refused: the setting lasts for this visit only.
+  }
+}
