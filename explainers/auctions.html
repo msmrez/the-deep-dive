@@ -1,0 +1,1453 @@
+<title>Honest Bids</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A saleroom in daylight: cool grey walls, a printed sale catalogue, numbered paddles,
+   a brass gavel. Blue is always you. Grey is the other bidders. Red is reserved for
+   "sold" and for losses; green for gains. Every colour cue also has a label. */
+:root {
+  --wall: #e3e7ea;
+  --wall-2: #f5f7f8;
+  --wall-3: #d6dce1;
+  --grid: #d2d8dd;
+  --rule: #aeb8c1;
+  --ink: #131a22;
+  --ink-2: #364350;
+  --muted: #56626e;
+  --brass: #7d5300;
+  --brass-2: #c49530;
+  --brass-3: #e7c977;
+  --you: #1846a8;
+  --you-2: #7b9ade;
+  --you-3: #dbe5f8;
+  --rival: #67727d;
+  --rival-2: #b4bcc4;
+  --sold: #b1182b;
+  --gain: #0f6e45;
+  --gain-3: #d5ece0;
+  --loss-3: #f6d9dc;
+  --wood: #5a3b26;
+  --wood-2: #7d5436;
+  --wood-3: #a37552;
+  --paper: #fbfaf6;
+  --wax: #a3192a;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--wall); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--you); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--you); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 18px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--wall-2);
+  color: var(--ink-2); font: 500 12px var(--font-mono);
+}
+.fulltoggle[aria-pressed="true"] { color: var(--you); border-color: var(--you); }
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 24px; padding: 6px 0 12px; border-bottom: 3px solid var(--ink); }
+h1 { margin: 0; font: 800 clamp(48px, 7.4vw, 88px)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+h1 .lot { display: inline-block; font: 600 0.28em/1 var(--font-mono); vertical-align: top; color: var(--brass); letter-spacing: 0.08em; margin-right: 0.4em; padding-top: 0.5em; }
+.tagline { margin: 0 0 4px; color: var(--ink-2); max-width: 54ch; font-size: 17px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 0; overflow-x: auto; padding: 10px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--brass); border: 1px solid var(--rule); min-width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--brass-2); font-weight: 700; }
+nav.chapters button[aria-current="true"] .n { background: var(--ink); color: var(--wall-2); border-color: var(--ink); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--wall-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(430px, 58vh, 540px); }
+.s2 .cv { height: clamp(600px, 74vh, 700px); }
+.s3 .cv { height: clamp(460px, 60vh, 560px); }
+.s4 .cv { height: clamp(500px, 64vh, 600px); }
+@media (max-width: 560px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 520px; }
+  .s2 .cv { height: 720px; }
+  .s3 .cv { height: 560px; }
+  .s4 .cv { height: 640px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule); background: var(--wall-2);
+  color: var(--ink); font-size: 15px; border-radius: 3px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink-2); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--wall-2); font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: var(--you); border-color: var(--you); }
+.btn[aria-pressed="true"] { border-color: var(--you); background: var(--you-3); color: var(--you); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 0; min-width: min(240px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; font-size: 14px; }
+.slider.you label b { color: var(--you); }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--you); background: transparent; margin: 0; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 2.4ch; text-align: center; font: 500 18px var(--font-mono); }
+.status { flex: 1 1 100%; margin: 0; font-size: 15px; color: var(--ink-2); min-height: 1.5em; }
+.status b { color: var(--ink); }
+.score { display: flex; flex-wrap: wrap; gap: 4px 18px; flex: 1 1 100%; font: 500 13px var(--font-mono); color: var(--muted); }
+.score b { color: var(--ink); font-weight: 500; }
+.score .you b { color: var(--you); }
+.pos { color: var(--gain) !important; } .neg { color: var(--sold) !important; }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--grid); padding: 8px 14px 0; flex-wrap: wrap; }
+.tabs .btn { border-radius: 3px 3px 0 0; border-bottom: 0; margin-right: 4px; }
+
+.timeline { list-style: none; margin: 0; padding: 14px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.timeline li b { display: block; font: 800 24px/1 var(--font-display); color: var(--brass); margin-bottom: 4px; }
+@media (max-width: 1000px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--wall-2); border: 1px solid var(--rule); border-top: 6px solid var(--ink); padding: 16px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 2px 0 12px; font: 800 38px/1 var(--font-display); text-transform: uppercase; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief h3 { font: 800 22px/1.1 var(--font-display); margin: 16px 0 6px; text-transform: uppercase; letter-spacing: 0.02em; }
+.note { color: var(--muted); font-size: 14px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--wall); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border: 1px solid var(--brass-2); background: #fbf4e2; padding: 10px 14px 12px; margin: 0 0 12px; position: relative; }
+.eli5-label { display: inline-block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; border-radius: 3px; }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-left: 2px solid var(--grid); padding-left: 12px; margin-bottom: 12px; }
+.next { margin-top: 4px; }
+
+/* chapter 5 */
+.cat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cat .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.cat .entry:nth-child(2n) { border-right: 0; }
+.cat .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.cat .fig { font: 800 44px/1 var(--font-display); margin: 6px 0 6px; }
+.cat .fig.you { color: var(--you); } .cat .fig.brass { color: var(--brass); } .cat .fig.sold { color: var(--sold); }
+.cat p { margin: 0; font-size: 15px; }
+.cat .entry button { margin-top: 10px; }
+.cat .wide { grid-column: 1 / -1; border-right: 0; background: var(--wall); }
+@media (max-width: 640px) { .cat { grid-template-columns: minmax(0, 1fr); } .cat .entry { border-right: 0; } }
+.sources { font-size: 14px; padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1><span class="lot">LOT&nbsp;1961</span>Honest Bids</h1>
+      <p class="tagline">Bid against rivals for maps and jars of coins, and find the auction rule where telling the truth is your best move.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Sealed bids</button>
+      <button data-go="2"><span class="n">2</span>Second price</button>
+      <button data-go="3"><span class="n">3</span>Same money</button>
+      <button data-go="4"><span class="n">4</span>Winner's curse</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A saleroom: a brass gavel strikes the block on a wooden rostrum, numbered paddles rise above rows of chairs, a framed old map stands on an easel, and a sealed envelope with a red wax seal lies on a table."></canvas></div>
+      <ol class="timeline">
+        <li><b>c.&nbsp;430&nbsp;BC</b><span>Herodotus writes that Babylonian villages once held a yearly marriage auction.</span></li>
+        <li><b>1961</b><span>William Vickrey analyses the second-price sealed-bid auction.</span></li>
+        <li><b>1981</b><span>Myerson, and Riley and Samuelson, prove revenue equivalence in general.</span></li>
+        <li><b>1994</b><span>The US FCC starts selling radio spectrum licences by auction.</span></li>
+        <li><b>1996</b><span>Vickrey shares the Nobel prize in economics with James Mirrlees.</span></li>
+        <li><b>2020</b><span>Paul Milgrom and Robert Wilson win the Nobel for auction theory and new formats.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Lot card for an old map, a ruler from 0 to 100 dollars showing your value and your sealed bid, the rival envelopes once opened, and a record of your past lots."></canvas></div>
+      <div class="toolbar">
+        <div class="slider you"><label for="bid1">Your sealed bid <b id="bid1o">$45</b></label><input type="range" id="bid1" min="0" max="100" step="1" value="45"></div>
+        <div class="grp">
+          <button class="btn primary" id="submit1">Seal and submit</button>
+          <button class="btn" id="next1" disabled>Next lot</button>
+          <button class="btn small" id="odds1" aria-pressed="false">Show the odds</button>
+        </div>
+        <p class="status" id="status1" aria-live="polite"></p>
+        <div class="score" id="score1"></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: the lot and the bids on a ruler. Middle: your profit for every possible bid, given the rivals' top bid. Bottom: how your chosen bid compares with bidding your value, for every possible rivals' top bid; it never rises above zero."></canvas></div>
+      <div class="toolbar">
+        <div class="slider you"><label for="bid2">Your sealed bid <b id="bid2o">$45</b></label><input type="range" id="bid2" min="0" max="100" step="1" value="45"></div>
+        <div class="slider"><label for="h2">Suppose the rivals' top bid is <b id="h2o">$50</b></label><input type="range" id="h2" min="0" max="100" step="1" value="50"></div>
+        <div class="grp">
+          <button class="btn small" id="truth2">Bid my value</button>
+          <button class="btn primary" id="submit2">Seal and submit</button>
+          <button class="btn" id="next2" disabled>Next lot</button>
+        </div>
+        <p class="status" id="status2" aria-live="polite"></p>
+        <div class="score" id="score2"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="tabs" role="group" aria-label="View">
+        <button class="btn small" data-v3="rev" aria-pressed="true">Seller's revenue</button>
+        <button class="btn small" data-v3="eng" aria-pressed="false">Rising price</button>
+      </div>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Revenue view: histograms of the sale price under first-price and second-price rules, with their averages and the theoretical value. Rising-price view: four bidders' paddles as an asking price climbs; each paddle drops when the price passes that bidder's value."></canvas></div>
+      <div class="toolbar" id="tb3rev">
+        <div class="grp" role="group" aria-label="Number of bidders">
+          <span class="lbl">Bidders</span>
+          <span class="stepper"><button class="btn small" id="nMinus" aria-label="One bidder fewer">&minus;</button><output id="nOut">4</output><button class="btn small" id="nPlus" aria-label="One bidder more">+</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Run auctions">
+          <span class="lbl">Run</span>
+          <button class="btn small" data-run3="100">100</button>
+          <button class="btn small" data-run3="1000">1,000</button>
+          <button class="btn small" data-run3="10000">10,000</button>
+          <button class="btn small" id="reset3">Reset</button>
+        </div>
+        <p class="status" id="status3" aria-live="polite"></p>
+      </div>
+      <div class="toolbar" id="tb3eng" hidden>
+        <div class="grp" role="group" aria-label="Price step">
+          <span class="lbl">Price step</span>
+          <button class="btn small" data-inc="10" aria-pressed="false">$10</button>
+          <button class="btn small" data-inc="5" aria-pressed="true">$5</button>
+          <button class="btn small" data-inc="1" aria-pressed="false">$1</button>
+          <button class="btn small" data-inc="0.1" aria-pressed="false">10¢</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="start3">Start the clock</button>
+          <button class="btn" id="newb3">New bidders</button>
+        </div>
+        <p class="status" id="status3e" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A jar of coins of unknown total, a number line with your estimate and, after the sale, everyone's estimate, the true value and the price. Below, your average profit per jar won for each amount of shading."></canvas></div>
+      <div class="toolbar">
+        <div class="slider you"><label for="shade4">Bid this much below your estimate <b id="shade4o">$0</b></label><input type="range" id="shade4" min="0" max="30" step="1" value="0"></div>
+        <div class="grp">
+          <button class="btn primary" id="bid4">Bid on this jar</button>
+          <button class="btn" id="next4" disabled>Next jar</button>
+          <button class="btn small" id="auto4">Bid on 100 jars</button>
+          <button class="btn small" id="reset4">Reset</button>
+        </div>
+        <p class="status" id="status4" aria-live="polite"></p>
+        <div class="score" id="score4"></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cat">
+        <div class="entry"><span class="no">Lot 1 · Sealed bids</span><div class="fig brass">Bid &lt; value</div><p>Under first price, bidding your value wins you nothing. You shade, and guess how far.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Lot 2 · Second price</span><div class="fig you">Bid = value</div><p>Pay the next bid down, and your own bid only decides whether you win. Truth is never worse.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Lot 3 · Same money</span><div class="fig brass">(n&minus;1)/(n+1)</div><p>The seller's average take with n bidders and values spread evenly from 0 to 1, under either rule.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Lot 4 · Winner's curse</span><div class="fig sold">&minus;$13</div><p>The average loss of whoever wins a jar when all six bidders bid their own guess.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry wide"><span class="no">Also in the Atlas</span><p style="margin-top:6px">Auctions are one tool of market design. For another, where prices are not allowed and people are matched by rankings instead, play <a href="matching.html">Stable Matches</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>An old trade, a new question</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>People have sold things to the highest bidder for thousands of years. In 1961 an economist asked a simple question: can you set the rules so that every bidder's best move is to say what the thing is really worth to them? He found that you can.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Auctions are very old. The Greek historian Herodotus wrote that Babylonian villages once held a yearly auction of brides. Romans sold war booty and estates at public sales, and the English word comes from the Latin <i>auctio</i>, an increase. Roman historians report that in AD 193 the Praetorian Guard sold the throne itself to the highest bidder.</p>
+        <p>For most of that history nobody asked how bidders should think. The seller wanted a high price and each bidder wanted a bargain, so everyone bluffed. A sealed bid was a guessing game about the other envelopes.</p>
+        <p>In 1961 William Vickrey, an economist at Columbia University, studied sealed tenders. He showed that if the winner pays the second-highest bid, nobody gains by bidding anything but their true value. He also found that, in simple cases, the main formats raise the same money on average. Twenty years later Roger Myerson, and John Riley with William Samuelson, proved this in general.</p>
+        <p>Stamp dealers had already run sales like this by post in the 19th century. Since 1994 governments have used auction theory to sell radio spectrum, and search engines run billions of small auctions for ads.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Sealed bids</p>
+      <h2>Highest bid pays its bid</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Everyone writes a price on a secret note. The biggest note wins and pays what it says. If you write down the full amount the map is worth to you, winning gains you nothing, so you write less and hope it is still enough.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The map is worth a certain amount to you, your <b>value</b>. Three rivals have values of their own, which you cannot see. Each of you seals one bid. The highest bid wins and pays exactly that bid. This is the <b>first-price</b> sealed-bid auction, used for many government tenders and house sales by sealed offer.</p>
+        <p>Your profit is your value minus your bid if you win, and zero if you lose. Bid your full value and you never profit. Bid low and you profit more when you win, but you win less often. The best amount depends on what the rivals do, which you have to guess.</p>
+        <p>Here the rivals follow the textbook strategy for four bidders whose values are spread evenly: each bids three quarters of their value. Press <b>Show the odds</b> to see your average profit for every bid against them. The peak sits at three quarters of your value. Real rivals do not hand you their strategy.</p>
+        <p class="note">Ties go to the envelope that arrived first. Yours always arrives last.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Second price</p>
+      <h2>Highest bid pays the next one</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Same secret notes, one change: the winner pays the second-biggest number, not their own. Now your note only decides whether you win, never how much you pay. So the best thing to write is exactly what the map is worth to you.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This is Vickrey's <b>second-price</b> sealed-bid auction. The rivals now bid their true values. Your price, if you win, is the highest rival bid. Call it <span class="math">h</span>.</p>
+        <p>Look at the middle chart. Any bid above <span class="math">h</span> wins and pays <span class="math">h</span>. Any bid below loses. Your profit is a flat line with one step, and the only thing your bid controls is which side of the step you land on.</p>
+        <ul>
+          <li>If your value is above <span class="math">h</span>, you want to win. Bidding your value wins. Bidding lower can only lose you a profitable sale.</li>
+          <li>If your value is below <span class="math">h</span>, you want to lose. Bidding your value loses. Bidding higher can only win you a sale at a loss.</li>
+        </ul>
+        <p>The bottom chart fixes your bid and sweeps every possible <span class="math">h</span>. It shows your profit minus what an honest bid would make. It never goes above zero. Economists say honest bidding is a <b>weakly dominant strategy</b>: it is at least as good whatever the others do, and you do not need to guess their bids.</p>
+        <p class="note">The scoreboard keeps a second tally of what bidding your value would have earned on the same lots.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Same money</p>
+      <h2>Different rules, same average</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>In one rule people bid less but pay their own bid. In the other they bid more but pay the next bid down. Run thousands of sales and the seller ends up with about the same money either way. A rising-price auction gives the same answer again.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each simulated sale draws a fresh value between $0 and $100 for every bidder, evenly spread. Under first price each bidder plays the textbook strategy, bidding <span class="math">(n&minus;1)/n</span> of their value with <span class="math">n</span> bidders. Under second price each bids their value. Both rules use the same draws.</p>
+        <p>The two price spreads look different. First-price prices bunch more tightly. Their averages match, and both settle on <span class="math">(n&minus;1)/(n+1)</span> of $100, which is $60 with four bidders. This is <b>revenue equivalence</b>. It holds when bidders are alike, care only about expected money, have independent private values, and the highest value always wins.</p>
+        <p>The <b>Rising price</b> tab shows the English auction: an asking price climbs and bidders drop out when it passes their value. The last one left pays about the price where the second-to-last gave up, which is the second-highest value. With private values this is the second-price auction played out loud. Make the price step smaller and the match gets closer.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · When it goes wrong</p>
+      <h2>The winner's curse</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now everyone is guessing how much money is in the same jar of coins. Some guess too high and some too low. The person who wins is usually the one who guessed highest, so winning often means you paid too much. The fix is to bid less than your guess.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Until now each bidder knew their own value. Here the jar is worth the same to everyone, a <b>common value</b>, but nobody knows it. Each of six bidders gets an honest estimate that can be up to $30 off either way. The five rivals bid their estimates. The sale uses the second-price rule from chapter 2.</p>
+        <p>Each estimate is right on average. The winning estimate is not, because the sale picks out the highest one. If you win, you learn that five other people guessed lower than you, which is bad news about the jar. When everybody bids their estimate, the winner loses about $13 a jar on average.</p>
+        <p>Engineers at Atlantic Richfield described this in 1971 for oil leases in the Gulf of Mexico, where companies kept winning tracts that turned out poorer than they had estimated. A sensible bidder shades the bid: "what is the jar worth, given that I won?" Try shading by $15 to $20 and watch your average turn around. You will win far less often.</p>
+        <h3>Spectrum: design matters</h3>
+        <p>Radio licences are worth similar amounts to each phone company, so the winner's curse is a real risk, and licences fit together in groups. For the FCC's first auctions in 1994, Paul Milgrom and Robert Wilson, with Preston McAfee, proposed the simultaneous multiple-round auction: all licences open at once, with prices rising round by round. Seeing rivals' bids lets bidders correct their estimates as the sale goes on. When several European countries sold 3G licences in 2000, similar licences fetched very different prices, and economists have tied part of the gap to how each sale was designed.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Rules shape the truth</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>How people bid depends on the rules. If the winner pays the next bid down, telling the truth is safe. Under simple conditions different rules earn the seller about the same money, and when nobody knows the true worth, the winner should be careful not to pay too much.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Vickrey's idea reached far beyond auctions. Designing rules so that honesty is each player's best move is now a field, <b>mechanism design</b>. Myerson's 1981 paper on the optimal auction is one of its foundations.</p>
+        <h3>Small print</h3>
+        <ul>
+          <li>The bots here bid by formula. Real bidders shade inconsistently, bid in round numbers, and sometimes overbid in second-price auctions in lab experiments.</li>
+          <li>Truthful bidding is dominant in the second-price auction for one item with private values. It can break with several items, with budgets, or when the seller can cheat by inventing a bid.</li>
+          <li>Revenue equivalence needs alike, risk-neutral bidders with independent private values. With risk-averse bidders first price tends to raise more. With linked values, Milgrom and Weber showed in 1982 that rising and second-price auctions tend to raise more than first price.</li>
+          <li>Values are drawn evenly from $0 to $100, rounded to whole dollars in chapters 1 and 2. The jar estimates have evenly spread errors up to $30.</li>
+          <li>Ad auctions use a generalised second-price rule for several slots at once. With more than one slot it does not make truthful bidding dominant.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>W. Vickrey (1961). Counterspeculation, auctions, and competitive sealed tenders. <i>Journal of Finance</i> 16(1), 8&ndash;37.</li>
+          <li>R. B. Myerson (1981). Optimal auction design. <i>Mathematics of Operations Research</i> 6(1), 58&ndash;73.</li>
+          <li>J. G. Riley and W. F. Samuelson (1981). Optimal auctions. <i>American Economic Review</i> 71(3), 381&ndash;392.</li>
+          <li>P. R. Milgrom and R. J. Weber (1982). A theory of auctions and competitive bidding. <i>Econometrica</i> 50(5), 1089&ndash;1122.</li>
+          <li>E. C. Capen, R. V. Clapp and W. M. Campbell (1971). Competitive bidding in high-risk situations. <i>Journal of Petroleum Technology</i> 23(6), 641&ndash;653.</li>
+          <li>D. Lucking-Reiley (2000). Vickrey auctions in practice: from nineteenth-century philately to twenty-first-century e-commerce. <i>Journal of Economic Perspectives</i> 14(3), 183&ndash;192.</li>
+          <li>The Nobel prize in economic sciences 1996 (W. Vickrey, J. Mirrlees) and 2020 (P. Milgrom, R. Wilson), nobelprize.org.</li>
+          <li>Herodotus, <i>Histories</i>, book 1.</li>
+        </ul>
+        <p class="note">Vickrey died on 11 October 1996, three days after the prize was announced.</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Honest Bids: pure auction logic. No DOM, no Math.random: every draw comes from a seeded generator. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mix(seed, k) { return (Math.imul(seed | 0, 2654435761) ^ Math.imul((k | 0) + 1, 40503)) | 0; }
+
+/* Your payoff with value v and bid b when the highest rival bid is h.
+   You win only by beating h outright (a tie goes to the rival).
+   First price: the winner pays their own bid. Second price: the winner pays h. */
+function payoff(rule, v, b, h) {
+  if (!(b > h)) return 0;
+  return rule === "first" ? v - b : v - h;
+}
+
+/* Symmetric equilibrium of the first-price auction with n bidders and values uniform on [0, 1]. */
+function fpBid(v, n) { return (n - 1) / n * v; }
+/* Chance a bid b beats n-1 rivals who each bid fpBid of a uniform value on [0, top]. */
+function fpWinProb(b, n, top) {
+  const t = (top || 1) * (n - 1) / n;
+  return Math.pow(Math.min(1, Math.max(0, b / t)), n - 1);
+}
+function fpExpected(v, b, n, top) { return (v - b) * fpWinProb(b, n, top); }
+/* Best reply on a fine grid when everyone else plays the equilibrium. */
+function fpBestReply(v, n, steps) {
+  steps = steps || 4000;
+  let best = 0, bestE = -Infinity;
+  for (let i = 0; i <= steps; i++) {
+    const b = v * i / steps, e = fpExpected(v, b, n, 1);
+    if (e > bestE) { bestE = e; best = b; }
+  }
+  return best;
+}
+
+/* One sealed-bid auction. bids[i] for bidder i. Ties go to the lower index (the earlier envelope). */
+function sealed(rule, bids) {
+  let w = 0;
+  for (let i = 1; i < bids.length; i++) if (bids[i] > bids[w]) w = i;
+  let second = -Infinity;
+  for (let i = 0; i < bids.length; i++) if (i !== w && bids[i] > second) second = bids[i];
+  if (second === -Infinity) second = 0;
+  return { winner: w, price: rule === "first" ? bids[w] : second, second };
+}
+
+/* A lot for chapters 1 and 2: your value and the rivals' values, in whole dollars. */
+function makeLot(seed, k, rivals) {
+  const r = mulberry32(mix(seed, k));
+  const you = 30 + Math.floor(r() * 61);
+  const vals = [];
+  for (let i = 0; i < rivals; i++) vals.push(Math.floor(r() * 101));
+  return { you, rivals: vals };
+}
+/* Rival bids: equilibrium shading under first price, their value under second price. */
+function rivalBids(rule, lot) {
+  const n = lot.rivals.length + 1;
+  return lot.rivals.map(v => rule === "first" ? Math.round(fpBid(v, n)) : v);
+}
+/* Play your bid against a lot. You are last in line, so ties go to the rival. */
+function playLot(rule, lot, bid) {
+  const rb = rivalBids(rule, lot);
+  const bids = rb.concat([bid]);
+  const res = sealed(rule, bids);
+  const youWin = res.winner === bids.length - 1;
+  const h = Math.max.apply(null, rb);
+  return {
+    bids, rivalBids: rb, top: h, winner: res.winner, youWin, price: res.price,
+    profit: youWin ? lot.you - res.price : 0,
+    truthful: payoff(rule, lot.you, lot.you, h)
+  };
+}
+
+/* Many auctions with equilibrium bidders and values uniform on [0, 1]. Same value draws for both rules. */
+function simulateRevenue(n, rounds, seed) {
+  const r = mulberry32(seed);
+  const fp = new Float64Array(rounds), sp = new Float64Array(rounds);
+  let sf = 0, ss = 0;
+  const v = new Array(n);
+  for (let k = 0; k < rounds; k++) {
+    for (let i = 0; i < n; i++) v[i] = r();
+    let a = -1, b = -1;
+    for (let i = 0; i < n; i++) { if (v[i] > a) { b = a; a = v[i]; } else if (v[i] > b) b = v[i]; }
+    fp[k] = fpBid(a, n); sp[k] = b;
+    sf += fp[k]; ss += sp[k];
+  }
+  return { fp, sp, meanFP: sf / rounds, meanSP: ss / rounds, theory: (n - 1) / (n + 1) };
+}
+function histogram(xs, bins, lo, hi, count) {
+  const h = new Array(bins).fill(0);
+  const m = count == null ? xs.length : count;
+  for (let i = 0; i < m; i++) {
+    let j = Math.floor((xs[i] - lo) / (hi - lo) * bins);
+    if (j < 0) j = 0; if (j >= bins) j = bins - 1;
+    h[j]++;
+  }
+  return h;
+}
+
+/* English (ascending clock) auction with private values. The price rises by inc; a bidder stays in
+   while the price is at most their value. It stops when one bidder is left. */
+function englishAuction(values, inc) {
+  let price = 0;
+  let active = values.map((_, i) => i);
+  const drops = [];
+  let guard = 0;
+  while (active.length > 1 && guard++ < 1e7) {
+    price += inc;
+    const stay = active.filter(i => values[i] >= price);
+    active.filter(i => values[i] < price).forEach(i => drops.push({ i, price }));
+    if (stay.length === 0) {
+      /* everyone left at once (equal values): the first of them takes it at the last standing price */
+      const w = active.reduce((a, i) => values[i] > values[a] ? i : a, active[0]);
+      return { winner: w, price: price - inc, drops };
+    }
+    active = stay;
+  }
+  return { winner: active[0], price, drops };
+}
+function makeBidders(seed, n) {
+  const r = mulberry32(mix(seed, 991));
+  const v = [];
+  for (let i = 0; i < n; i++) v.push(Math.round((10 + r() * 85) * 100) / 100);
+  return v;
+}
+function secondHighest(xs) { const s = xs.slice().sort((a, b) => b - a); return s[1]; }
+
+/* Common value: a jar of coins worth V. Each bidder sees V plus uniform noise of up to +/- noise. */
+const JAR = { lo: 50, hi: 150, noise: 30, n: 6 };
+function makeJar(seed, k, cfg) {
+  cfg = cfg || JAR;
+  const r = mulberry32(mix(seed, k + 50000));
+  const V = Math.round(cfg.lo + r() * (cfg.hi - cfg.lo));
+  const est = [];
+  for (let i = 0; i < cfg.n; i++) est.push(Math.round(V + (2 * r() - 1) * cfg.noise));
+  const coins = 30 + Math.floor(r() * 1e6);
+  return { V, est, coinSeed: coins };
+}
+/* Bidder 0 is you and bids estimate minus shade; the rest bid their estimate (naive). */
+function playJar(rule, jar, shade) {
+  const bids = jar.est.map((e, i) => i === 0 ? e - shade : e);
+  /* rivals' envelopes come first, so ties go to a rival */
+  const order = bids.slice(1).concat([bids[0]]);
+  const res = sealed(rule, order);
+  const winner = res.winner === order.length - 1 ? 0 : res.winner + 1;
+  return { bids, winner, price: res.price, profit: jar.V - res.price, youWin: winner === 0 };
+}
+/* Everyone bids naively: average profit of whoever wins. */
+function naiveWinnerProfit(rule, seed, rounds, cfg) {
+  let s = 0;
+  for (let k = 0; k < rounds; k++) {
+    const j = makeJar(seed, k, cfg);
+    s += playJar(rule, j, 0).profit;
+  }
+  return s / rounds;
+}
+/* Your results over many jars with a given shade. */
+function shadeStats(rule, seed, rounds, shade, cfg) {
+  let wins = 0, total = 0;
+  for (let k = 0; k < rounds; k++) {
+    const p = playJar(rule, makeJar(seed, k, cfg), shade);
+    if (p.youWin) { wins++; total += p.profit; }
+  }
+  return { wins, total, perJar: total / rounds, perWin: wins ? total / wins : 0 };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["wall", "wall-2", "wall-3", "grid", "rule", "ink", "ink-2", "muted", "brass", "brass-2", "brass-3", "you", "you-2", "you-3", "rival", "rival-2", "sold", "gain", "gain-3", "loss-3", "wood", "wood-2", "wood-3", "paper", "wax"].forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+
+  const L = { mulberry32, payoff, fpBid, fpExpected, makeLot, playLot, simulateRevenue, histogram, englishAuction, makeBidders, secondHighest, makeJar, playJar, naiveWinnerProfit, shadeStats };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  let dirty = true;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function line(ctx, x0, y0, x1, y1, col, lw, dash) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw || 1; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+  }
+  const usd = v => "$" + Math.round(v);
+  const usd2 = v => "$" + (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2));
+  const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(Math.round(v));
+  const signed1 = v => (v > 0.005 ? "+" : v < -0.005 ? "−" : "") + "$" + Math.abs(v).toFixed(2);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* an envelope glyph, centred at x, with its top at y */
+  function envelope(ctx, x, y, w, h, fill, stroke, seal) {
+    ctx.save();
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.5;
+    ctx.fillRect(x - w / 2, y, w, h); ctx.strokeRect(x - w / 2, y, w, h);
+    ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x, y + h * 0.55); ctx.lineTo(x + w / 2, y); ctx.stroke();
+    if (seal) { ctx.fillStyle = seal; ctx.beginPath(); ctx.arc(x, y + h * 0.55, Math.max(3, h * 0.18), 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  function stamp(ctx, s, x, y, size, col, ang) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang || -0.12);
+    ctx.font = `800 ${size}px ${DISP}`; const tw = ctx.measureText(s).width;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(-tw / 2 - 6, -size * 0.62, tw + 12, size * 1.14);
+    ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s, 0, 0);
+    ctx.restore();
+  }
+  /* a tiny old map, used on lot cards and in the saleroom */
+  function miniMap(ctx, x, y, w, h, t) {
+    ctx.save();
+    ctx.fillStyle = "#efe4c8"; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#b9a77c"; ctx.lineWidth = 1; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    ctx.beginPath(); ctx.rect(x + 3, y + 3, w - 6, h - 6); ctx.clip();
+    ctx.strokeStyle = "rgba(90,110,140,0.25)";
+    for (let i = 1; i < 4; i++) { line(ctx, x + w * i / 4, y, x + w * i / 4, y + h, "rgba(90,110,140,0.25)"); line(ctx, x, y + h * i / 4, x + w, y + h * i / 4, "rgba(90,110,140,0.25)"); }
+    ctx.fillStyle = "#cdbb8a"; ctx.strokeStyle = "#6d5a33"; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    const pts = [[0.05, 0.35], [0.22, 0.2], [0.36, 0.3], [0.5, 0.15], [0.62, 0.32], [0.58, 0.55], [0.72, 0.7], [0.55, 0.88], [0.34, 0.78], [0.25, 0.6], [0.08, 0.66]];
+    pts.forEach(([a, b], i) => { const px = x + a * w, py = y + b * h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + w * 0.84, y + h * 0.3, Math.min(w, h) * 0.12, 0, Math.PI * 2); ctx.stroke();
+    line(ctx, x + w * 0.84, y + h * 0.3 - Math.min(w, h) * 0.16, x + w * 0.84, y + h * 0.3 + Math.min(w, h) * 0.16, "#6d5a33", 1);
+    line(ctx, x + w * 0.84 - Math.min(w, h) * 0.16, y + h * 0.3, x + w * 0.84 + Math.min(w, h) * 0.16, y + h * 0.3, "#6d5a33", 1);
+    ctx.restore();
+  }
+
+  /* drag-to-set regions on a canvas */
+  function dragRegion(cv, getRegions) {
+    let active = null;
+    const pick = e => {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      return { x, y };
+    };
+    cv.addEventListener("pointerdown", e => {
+      const p = pick(e);
+      const reg = getRegions().find(g => p.x >= g.x0 - 8 && p.x <= g.x1 + 8 && p.y >= g.y0 && p.y <= g.y1);
+      if (!reg) return;
+      active = reg; cv.setPointerCapture(e.pointerId);
+      reg.set(reg.min + clamp((p.x - reg.x0) / (reg.x1 - reg.x0), 0, 1) * (reg.max - reg.min));
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!active) return; const p = pick(e);
+      active.set(active.min + clamp((p.x - active.x0) / (active.x1 - active.x0), 0, 1) * (active.max - active.min));
+    });
+    const end = () => { active = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  }
+
+  /* ================= chapter 0: the saleroom ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const cv = $("#cv0");
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      const tt = reduceMotion ? 1.1 : t;
+      const floorY = h * 0.8;
+      // wall
+      const g = ctx.createLinearGradient(0, 0, 0, floorY);
+      g.addColorStop(0, "#cfd6dc"); g.addColorStop(1, "#e4e8eb");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, floorY);
+      // wall panels
+      ctx.strokeStyle = "rgba(19,26,34,0.08)"; ctx.lineWidth = 2;
+      const pw = Math.max(90, w / 7);
+      for (let x = pw * 0.3; x < w; x += pw) ctx.strokeRect(x, h * 0.08, pw * 0.8, h * 0.42);
+      // picture rail and wainscot
+      ctx.fillStyle = "#bcc5cd"; ctx.fillRect(0, h * 0.6, w, floorY - h * 0.6);
+      line(ctx, 0, h * 0.6, w, h * 0.6, "rgba(19,26,34,0.25)", 2);
+      // floor
+      ctx.fillStyle = C.wood2; ctx.fillRect(0, floorY, w, h - floorY);
+      for (let i = 0; i < 8; i++) line(ctx, 0, floorY + (h - floorY) * i / 8, w, floorY + (h - floorY) * i / 8, "rgba(0,0,0,0.12)", 1);
+
+      const s = Math.min(w / 900, h / 470);
+      // easel with framed map (the lot)
+      const ex = w * 0.42, ew = 150 * s, eh = 112 * s, ey = h * 0.2;
+      ctx.strokeStyle = C.wood; ctx.lineWidth = 4 * s;
+      ctx.beginPath(); ctx.moveTo(ex - ew * 0.35, ey + eh); ctx.lineTo(ex - ew * 0.5, floorY + 6 * s);
+      ctx.moveTo(ex + ew * 0.35, ey + eh); ctx.lineTo(ex + ew * 0.5, floorY + 6 * s);
+      ctx.moveTo(ex, ey - 12 * s); ctx.lineTo(ex, floorY - 4 * s); ctx.stroke();
+      ctx.fillStyle = C.wood; ctx.fillRect(ex - ew * 0.62, ey + eh, ew * 1.24, 6 * s);
+      ctx.fillStyle = C.brass2; ctx.fillRect(ex - ew / 2 - 8 * s, ey - 8 * s, ew + 16 * s, eh + 16 * s);
+      miniMap(ctx, ex - ew / 2, ey, ew, eh, tt);
+      // lot tag
+      ctx.fillStyle = C.paper; ctx.fillRect(ex + ew / 2 - 4 * s, ey + eh - 6 * s, 46 * s, 22 * s);
+      txt(ctx, "LOT 7", ex + ew / 2 + 19 * s, ey + eh + 5 * s, `600 ${Math.max(9, 12 * s)}px ${MONO}`, C.ink, "center", "middle");
+
+      // rostrum
+      const rx = w * 0.78, rw = 170 * s, rTop = h * 0.44;
+      ctx.fillStyle = C.wood; ctx.fillRect(rx - rw / 2, rTop, rw, floorY - rTop + 4 * s);
+      ctx.fillStyle = C.wood2; ctx.fillRect(rx - rw / 2 - 10 * s, rTop - 10 * s, rw + 20 * s, 14 * s);
+      ctx.strokeStyle = C.wood3; ctx.lineWidth = 2; ctx.strokeRect(rx - rw / 2 + 14 * s, rTop + 18 * s, rw - 28 * s, floorY - rTop - 34 * s);
+      txt(ctx, "SALE", rx, rTop + (floorY - rTop) * 0.55, `800 ${Math.max(14, 30 * s)}px ${DISP}`, C.brass3, "center", "middle");
+      // sound block
+      const bx = rx - rw * 0.18, by = rTop - 10 * s;
+      ctx.fillStyle = "#3b2416"; rrect(ctx, bx - 22 * s, by - 10 * s, 44 * s, 10 * s, 3 * s); ctx.fill();
+      // gavel: rises slowly, strikes quickly every 3.2 s
+      const period = 3.2, ph = (tt % period) / period;
+      let ang;
+      if (ph < 0.7) ang = -0.75 * Math.min(1, ph / 0.25);
+      else if (ph < 0.78) ang = -0.75 + 0.75 * ((ph - 0.7) / 0.08);
+      else if (ph < 0.86) ang = 0;
+      else ang = -0.75 * ((ph - 0.86) / 0.14) * 0.3;
+      const px = bx + 92 * s, py = by - 24 * s;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-ang);
+      ctx.strokeStyle = C.wood; ctx.lineWidth = 6 * s; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-80 * s, 0); ctx.stroke();
+      ctx.fillStyle = C.wood2; rrect(ctx, -98 * s, -8 * s, 26 * s, 26 * s, 4 * s); ctx.fill();
+      ctx.fillStyle = C.brass2; ctx.fillRect(-98 * s, -8 * s, 26 * s, 4 * s); ctx.fillRect(-98 * s, 14 * s, 26 * s, 4 * s);
+      ctx.restore();
+      if (ph >= 0.78 && ph < 0.9) {
+        const a = 1 - (ph - 0.78) / 0.12;
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = C.brass; ctx.lineWidth = 2;
+        for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+          const an = -Math.PI / 2 + d * (0.5 + i * 0.35);
+          ctx.beginPath(); ctx.moveTo(bx + Math.cos(an) * 26 * s, by - 6 * s + Math.sin(an) * 18 * s);
+          ctx.lineTo(bx + Math.cos(an) * 40 * s, by - 6 * s + Math.sin(an) * 30 * s); ctx.stroke();
+        }
+        ctx.restore();
+        txt(ctx, "SOLD", bx, by - 52 * s, `800 ${Math.max(14, 24 * s)}px ${DISP}`, `rgba(177,24,43,${a})`, "center", "middle");
+      }
+
+      // rows of chairs with paddles (no people drawn, only paddles on handles)
+      const nums = ["12", "37", "58", "104", "21", "66"];
+      const rows = [{ y: h * 0.66, n: 6, sc: 0.85 }, { y: h * 0.74, n: 5, sc: 1 }];
+      rows.forEach((row, ri) => {
+        const span = w * 0.58, x0 = w * 0.03;
+        for (let i = 0; i < row.n; i++) {
+          const cx = x0 + span * (i + 0.5 + ri * 0.3) / row.n;
+          const k = ri * 6 + i;
+          const phase = (tt * 0.55 + k * 0.37) % 3;
+          const up = phase < 0.8 ? Math.sin(phase / 0.8 * Math.PI) : 0;
+          if (k % 3 !== 1 || up > 0) {
+            const lift = (18 + 42 * up) * s * row.sc;
+            const hx = cx + 6 * s, hy = row.y - lift;
+            if (up > 0.02) {
+              line(ctx, hx, row.y + 8 * s, hx, hy + 14 * s * row.sc, C.wood, 3 * s);
+              ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.ellipse(hx, hy, 17 * s * row.sc, 15 * s * row.sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              txt(ctx, nums[k % nums.length], hx, hy + 1, `700 ${Math.max(8, 13 * s * row.sc)}px ${MONO}`, k === 4 ? C.you : C.ink, "center", "middle");
+            }
+          }
+          // chair back
+          ctx.fillStyle = ri ? "#2f3a44" : "#3f4b56";
+          rrect(ctx, cx - 20 * s * row.sc, row.y, 40 * s * row.sc, 40 * s * row.sc, 6 * s); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(cx - 14 * s * row.sc, row.y + 6 * s, 28 * s * row.sc, 4 * s);
+        }
+      });
+
+      // foreground table with a sealed bid
+      const ty = h * 0.88;
+      ctx.fillStyle = C.wood; ctx.fillRect(w * 0.5, ty, w * 0.5, h - ty);
+      ctx.fillStyle = C.wood3; ctx.fillRect(w * 0.5, ty, w * 0.5, 4 * s);
+      const evx = w * 0.64, evw = 120 * s, evh = 70 * s;
+      ctx.save(); ctx.translate(evx, ty - evh * 0.32); ctx.rotate(-0.05);
+      envelope(ctx, 0, 0, evw, evh * 0.62, C.paper, C.ink2, null);
+      ctx.fillStyle = C.wax; ctx.beginPath(); ctx.arc(0, evh * 0.62 * 0.55, 9 * s, 0, Math.PI * 2); ctx.fill();
+      txt(ctx, "V", 0, evh * 0.62 * 0.55 + 1, `700 ${Math.max(8, 10 * s)}px ${MONO}`, "#f3d3d6", "center", "middle");
+      txt(ctx, "SEALED BID", -evw / 2 + 6 * s, evh * 0.62 - 6 * s, `500 ${Math.max(7, 9 * s)}px ${MONO}`, C.muted, "left");
+      ctx.restore();
+    }
+    return {
+      step(dt) { t += dt; },
+      anim: () => !reduceMotion,
+      draw
+    };
+  })();
+
+  /* ================= shared lot strip (chapters 1 and 2) ================= */
+  function drawLotStrip(ctx, X, Y, W, H, st, rule) {
+    const narrow = W < 560;
+    const cardW = narrow ? W : 170, cardH = narrow ? 74 : H;
+    // card
+    ctx.fillStyle = C.paper; ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+    ctx.fillRect(X, Y, cardW, cardH); ctx.strokeRect(X + 0.5, Y + 0.5, cardW - 1, cardH - 1);
+    if (narrow) {
+      miniMap(ctx, X + 8, Y + 8, 84, cardH - 16, 0);
+      txt(ctx, "LOT " + (st.k + 1) + " · OLD MAP", X + 104, Y + 22, `800 18px ${DISP}`, C.ink);
+      txt(ctx, "Worth to you", X + 104, Y + 42, `400 13px ${BODY}`, C.muted);
+      txt(ctx, usd(st.lot.you), X + 104, Y + 64, `800 24px ${DISP}`, C.you);
+      txt(ctx, rule === "first" ? "Winner pays own bid" : "Winner pays 2nd bid", X + W - 8, Y + 64, `500 11px ${MONO}`, C.muted, "right");
+    } else {
+      txt(ctx, "LOT " + (st.k + 1), X + 12, Y + 26, `800 22px ${DISP}`, C.ink);
+      txt(ctx, "Old map", X + 12, Y + 44, `400 13px ${BODY}`, C.muted);
+      miniMap(ctx, X + 12, Y + 54, cardW - 24, Math.min(80, H - 120), 0);
+      txt(ctx, "Worth to you", X + 12, Y + H - 34, `400 13px ${BODY}`, C.muted);
+      txt(ctx, usd(st.lot.you), X + 12, Y + H - 8, `800 30px ${DISP}`, C.you);
+    }
+    // ruler
+    const rx0 = narrow ? X + 14 : X + cardW + 26, rx1 = X + W - 18;
+    const top = narrow ? Y + cardH + 10 : Y;
+    const ay = top + (narrow ? 118 : Math.max(118, H * 0.6));
+    const xOf = v => rx0 + (rx1 - rx0) * v / 100;
+    st.ruler = { x0: rx0, x1: rx1, y0: ay - 120, y1: ay + 60 };
+    // odds curve
+    if (st.odds && rule === "first") {
+      const v = st.lot.you, n = st.lot.rivals.length + 1;
+      let mx = 0; for (let b = 0; b <= 100; b++) mx = Math.max(mx, L.fpExpected(v, b, n, 100));
+      const hh = 70;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(xOf(0), ay);
+      for (let b = 0; b <= 100; b += 0.5) { const e = L.fpExpected(v, b, n, 100); ctx.lineTo(xOf(b), ay - (e > 0 ? e / mx * hh : 0)); }
+      ctx.lineTo(xOf(100), ay); ctx.closePath(); ctx.fillStyle = "rgba(24,70,168,0.10)"; ctx.fill();
+      ctx.strokeStyle = C.you2; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+      const bb = L.fpBid(v, n);
+      line(ctx, xOf(bb), ay, xOf(bb), ay - hh - 4, C.you2, 1, [3, 3]);
+      txt(ctx, "best on average " + usd(bb) + " (avg profit " + usd2(+mx.toFixed(2)) + ")", clamp(xOf(bb), rx0 + 90, rx1 - 90), ay - hh - 10, `500 11px ${MONO}`, C.you, "center");
+    }
+    // axis
+    line(ctx, rx0, ay, rx1, ay, C.ink, 2);
+    for (let v = 0; v <= 100; v += 10) {
+      line(ctx, xOf(v), ay, xOf(v), ay + (v % 50 ? 5 : 9), C.ink, 1);
+      if (!narrow || v % 20 === 0) txt(ctx, "$" + v, xOf(v), ay + 22, `400 11px ${MONO}`, C.muted, "center");
+    }
+    // your value
+    const vx = xOf(st.lot.you);
+    line(ctx, vx, ay - 104, vx, ay, C.you, 2, [5, 4]);
+    ctx.fillStyle = C.you; ctx.beginPath(); ctx.moveTo(vx, ay - 98); ctx.lineTo(vx - 6, ay - 108); ctx.lineTo(vx + 6, ay - 108); ctx.fill();
+    txt(ctx, "your value " + usd(st.lot.you), clamp(vx, rx0 + 52, rx1 - 52), ay - 113, `500 12px ${MONO}`, C.you, "center");
+    // your bid envelope (below axis)
+    const bx = xOf(st.bid);
+    const res = st.res;
+    const youWon = res && res.youWin;
+    envelope(ctx, bx, ay + 30, 34, 20, youWon ? "#fff" : C.you3, youWon ? C.sold : C.you, C.you);
+    txt(ctx, "you " + usd(st.bid), clamp(bx, rx0 + 30, rx1 - 30), ay + 64, `600 12px ${MONO}`, C.you, "center");
+    if (youWon) stamp(ctx, "SOLD", clamp(bx + 40, rx0 + 40, rx1 - 26), ay + 40, 16, C.sold, -0.15);
+    // rivals
+    const letters = ["A", "B", "C", "D", "E"];
+    if (!res) {
+      for (let i = 0; i < st.lot.rivals.length; i++) envelope(ctx, rx0 + 22 + i * 40, ay - 72, 34, 20, C.wall3, C.rival, C.wax);
+      txt(ctx, st.lot.rivals.length + " rival envelopes, still sealed", rx0 + 22 + st.lot.rivals.length * 40, ay - 58, `400 12px ${BODY}`, C.muted, "left", "middle");
+    } else {
+      const order = res.rivalBids.map((b, i) => ({ b, i })).sort((a, c) => a.b - c.b);
+      const lv = []; order.forEach((o, j) => { let l = 0; while (order.slice(0, j).some((p, q) => lv[q] === l && Math.abs(xOf(p.b) - xOf(o.b)) < 44)) l++; lv.push(l); o.l = l; });
+      order.forEach(o => {
+        const ox = xOf(o.b), oy = ay - 34 - o.l * 34;
+        const won = !youWon && res.winner === o.i;
+        line(ctx, ox, oy + 20, ox, ay, C.rival2, 1);
+        envelope(ctx, ox, oy, 34, 20, won ? "#fff" : C.wall3, won ? C.sold : C.rival, null);
+        txt(ctx, letters[o.i] + " " + usd(o.b), ox, oy + 13, `600 10px ${MONO}`, won ? C.sold : C.ink2, "center", "middle");
+        if (won) stamp(ctx, "SOLD", clamp(ox, rx0 + 30, rx1 - 30), oy - 16, 15, C.sold, -0.1);
+      });
+      // price marker
+      const px = xOf(res.price);
+      ctx.fillStyle = C.sold; ctx.beginPath(); ctx.moveTo(px, ay + 2); ctx.lineTo(px - 5, ay + 11); ctx.lineTo(px + 5, ay + 11); ctx.fill();
+    }
+  }
+
+  /* ================= chapter 1: first price ================= */
+  function lotGame(rule, seed, ids) {
+    const st = { k: 0, seed, lot: null, bid: 45, res: null, hist: [], odds: false, total: 0, honest: 0, wins: 0 };
+    const slider = $(ids.bid), out = $(ids.bidOut), status = $(ids.status), score = $(ids.score);
+    const submit = $(ids.submit), next = $(ids.next);
+    function newLot() {
+      st.lot = L.makeLot(seed, st.k, 3); st.res = null;
+      slider.disabled = false; submit.disabled = false; next.disabled = true;
+      status.innerHTML = "Lot " + (st.k + 1) + ": the map is worth <b>" + usd(st.lot.you) + "</b> to you. Set your bid and seal it.";
+      if (ids.onNew) ids.onNew(st);
+      dirty = true;
+    }
+    function setBid(v) { if (st.res) return; st.bid = Math.round(clamp(v, 0, 100)); slider.value = st.bid; out.textContent = usd(st.bid); if (ids.onBid) ids.onBid(st); dirty = true; }
+    slider.addEventListener("input", () => setBid(+slider.value));
+    function renderScore() {
+      const n = st.hist.length;
+      score.innerHTML = `<span>Lots <b>${n}</b></span><span>Won <b>${st.wins}</b></span>` +
+        `<span class="you">Your profit <b class="${st.total > 0 ? "pos" : st.total < 0 ? "neg" : ""}">${signed(st.total)}</b></span>` +
+        `<span>Bidding your value would have made <b class="${st.honest > 0 ? "pos" : ""}">${signed(st.honest)}</b></span>`;
+    }
+    submit.addEventListener("click", () => {
+      if (st.res) return;
+      const r = L.playLot(rule, st.lot, st.bid);
+      st.res = r; st.total += r.profit; st.honest += r.truthful; if (r.youWin) st.wins++;
+      st.hist.push({ k: st.k, v: st.lot.you, b: st.bid, top: r.top, win: r.youWin, price: r.price, profit: r.profit, honest: r.truthful });
+      slider.disabled = true; submit.disabled = true; next.disabled = false; next.focus();
+      const letters = ["A", "B", "C"];
+      let msg;
+      if (r.youWin) {
+        msg = `You won at <b>${usd(r.price)}</b>${rule === "second" ? " (the top rival bid)" : ""}. Profit <b class="${r.profit >= 0 ? "pos" : "neg"}">${signed(r.profit)}</b>.`;
+        if (rule === "first") msg += r.top + 1 < st.bid ? ` The top rival bid was ${usd(r.top)}, so you could have paid less.` : " A close call.";
+        if (rule === "second" && r.profit < 0) msg += " You bid above your value and won a sale at a loss.";
+      } else {
+        msg = `Rival ${letters[r.winner]} won with ${usd(r.top)}${rule === "second" ? " and paid " + usd(r.price) : ""}.`;
+        if (st.lot.you > r.top) msg += ` The map was worth ${usd(st.lot.you)} to you, so a bid above ${usd(r.top)} would have won it ${rule === "first" ? "if you paid less than " + usd(st.lot.you) : "for " + usd(r.top) + ", a profit of " + usd(st.lot.you - r.top)}.`;
+        else msg += " It went for more than it was worth to you, so losing cost you nothing.";
+      }
+      status.innerHTML = msg;
+      renderScore(); if (ids.onReveal) ids.onReveal(st); dirty = true;
+    });
+    next.addEventListener("click", () => { st.k++; newLot(); submit.focus(); });
+    st.newLot = newLot; st.setBid = setBid; st.renderScore = renderScore;
+    newLot(); setBid(st.bid); renderScore();
+    return st;
+  }
+
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    const st = lotGame("first", 1961, { bid: "#bid1", bidOut: "#bid1o", status: "#status1", score: "#score1", submit: "#submit1", next: "#next1" });
+    $("#odds1").addEventListener("click", e => { st.odds = !st.odds; e.currentTarget.setAttribute("aria-pressed", String(st.odds)); dirty = true; });
+    dragRegion(cv, () => st.ruler ? [{ x0: st.ruler.x0, x1: st.ruler.x1, y0: st.ruler.y1 - 50, y1: st.ruler.y1 + 10, min: 0, max: 100, set: v => st.setBid(v) }] : []);
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.wall2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 560;
+      const stripH = narrow ? 290 : 220;
+      drawLotStrip(ctx, 14, 14, w - 28, stripH, st, "first");
+      // history
+      const hy = stripH + 34;
+      line(ctx, 14, hy - 12, w - 14, hy - 12, C.grid, 1);
+      txt(ctx, "YOUR LOTS", 14, hy + 4, `500 11px ${MONO}`, C.muted);
+      txt(ctx, "bid as a share of value", w - 14, hy + 4, `500 11px ${MONO}`, C.muted, "right");
+      const rows = st.hist.slice(-Math.max(1, Math.floor((h - hy - 16) / 30)));
+      if (!rows.length) txt(ctx, "Your sealed bids will be listed here.", 14, hy + 30, `400 14px ${BODY}`, C.muted);
+      const bx0 = narrow ? 14 : 200, bx1 = w - 14;
+      rows.forEach((r, i) => {
+        const y = hy + 18 + i * 30;
+        if (!narrow) {
+          txt(ctx, `Lot ${r.k + 1}`, 14, y + 15, `500 12px ${MONO}`, C.ink2);
+          txt(ctx, r.win ? `won ${signed(r.profit)}` : "lost", 86, y + 15, `600 12px ${MONO}`, r.win ? (r.profit >= 0 ? C.gain : C.sold) : C.muted);
+        }
+        const ww = bx1 - bx0;
+        ctx.fillStyle = C.wall3; ctx.fillRect(bx0, y + 6, ww, 12);
+        const frac = clamp(r.b / Math.max(1, r.v), 0, 1.3) / 1.3;
+        ctx.fillStyle = r.win ? C.you : C.you2; ctx.fillRect(bx0, y + 6, ww * frac, 12);
+        const one = bx0 + ww / 1.3;
+        line(ctx, one, y + 2, one, y + 22, C.ink, 1.5);
+        const lab = Math.round(r.b / Math.max(1, r.v) * 100) + "%" + (narrow ? (r.win ? "  won " + signed(r.profit) : "  lost") : "");
+        txt(ctx, lab, bx0 + 4, y + 16, `600 11px ${MONO}`, frac > 0.2 ? "#fff" : C.ink, "left");
+      });
+      if (rows.length) txt(ctx, "100%", bx0 + (bx1 - bx0) / 1.3, hy + 4, `500 11px ${MONO}`, C.ink, "center");
+    }
+    return { step() {}, anim: () => false, draw };
+  })();
+
+  /* ================= chapter 2: second price ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const hS = $("#h2"), hO = $("#h2o");
+    let h = 50, hActual = false;
+    function setH(v) { if (hActual) return; h = Math.round(clamp(v, 0, 100)); hS.value = h; hO.textContent = usd(h); dirty = true; }
+    hS.addEventListener("input", () => setH(+hS.value));
+    const st = lotGame("second", 1996, {
+      bid: "#bid2", bidOut: "#bid2o", status: "#status2", score: "#score2", submit: "#submit2", next: "#next2",
+      onNew() { hActual = false; hS.disabled = false; hO.textContent = usd(h); $("#truth2").disabled = false; },
+      onReveal(s) { hActual = true; h = s.res.top; hS.value = h; hS.disabled = true; hO.textContent = usd(h) + " (actual)"; $("#truth2").disabled = true; }
+    });
+    $("#truth2").addEventListener("click", () => st.setBid(st.lot.you));
+    const regions = [];
+    dragRegion(cv, () => regions);
+    function draw() {
+      const { ctx, w, h: H } = fit(cv);
+      ctx.fillStyle = C.wall2; ctx.fillRect(0, 0, w, H);
+      const narrow = w < 560;
+      const stripH = narrow ? 260 : 200;
+      drawLotStrip(ctx, 14, 14, w - 28, stripH, st, "second");
+      const v = st.lot.you, b = st.bid;
+      regions.length = 0;
+      regions.push({ x0: st.ruler.x0, x1: st.ruler.x1, y0: st.ruler.y1 - 50, y1: st.ruler.y1 + 10, min: 0, max: 100, set: x => st.setBid(x) });
+      // chart 1: profit vs your bid
+      const padL = 52, padR = 16;
+      const c1y = stripH + 46, c1h = Math.max(150, (H - c1y) * 0.56 - 36);
+      const x0 = 14 + padL, x1 = w - 14 - padR;
+      const xOf = bb => x0 + (x1 - x0) * bb / 100;
+      const R = Math.max(20, Math.ceil((Math.abs(v - h) + 8) / 10) * 10);
+      const yOf = p => c1y + c1h / 2 - p / R * (c1h / 2);
+      txt(ctx, "YOUR PROFIT FOR EVERY BID, IF THE RIVALS' TOP BID IS " + usd(h), 14, c1y - 14, `500 11px ${MONO}`, C.ink2);
+      // worse-than-honest zones
+      const truth = L.payoff("second", v, v, h);
+      ctx.fillStyle = C.loss3;
+      for (let bb = 0; bb < 100; bb += 0.5) if (L.payoff("second", v, bb + 0.25, h) < truth - 1e-9) ctx.fillRect(xOf(bb), c1y, xOf(bb + 0.5) - xOf(bb) + 0.5, c1h);
+      line(ctx, x0, yOf(0), x1, yOf(0), C.ink, 1);
+      for (let p = -R; p <= R; p += R / 2) { txt(ctx, signed(p), x0 - 6, yOf(p) + 4, `400 10px ${MONO}`, C.muted, "right"); if (p) line(ctx, x0, yOf(p), x1, yOf(p), C.grid, 1); }
+      for (let bb = 0; bb <= 100; bb += 20) txt(ctx, "$" + bb, xOf(bb), c1y + c1h + 14, `400 10px ${MONO}`, C.muted, "center");
+      // first price comparison (dashed)
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = C.brass2; ctx.lineWidth = 1.5; ctx.beginPath();
+      let started = false;
+      for (let bb = 0; bb <= 100; bb += 0.5) { if (bb <= h) continue; const p = clamp(v - bb, -R, R); if (!started) { ctx.moveTo(xOf(bb), yOf(p)); started = true; } else ctx.lineTo(xOf(bb), yOf(p)); }
+      ctx.stroke(); ctx.restore();
+      // second price payoff (step)
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(0)); ctx.lineTo(xOf(h), yOf(0)); ctx.lineTo(xOf(h), yOf(clamp(v - h, -R, R))); ctx.lineTo(xOf(100), yOf(clamp(v - h, -R, R))); ctx.stroke();
+      line(ctx, xOf(h), c1y, xOf(h), c1y + c1h, C.rival, 1, [2, 3]);
+      txt(ctx, "rivals' top " + usd(h), clamp(xOf(h), x0 + 50, x1 - 50), c1y + 12, `500 10px ${MONO}`, C.rival, "center");
+      line(ctx, xOf(v), c1y, xOf(v), c1y + c1h, C.you, 1.5, [5, 4]);
+      txt(ctx, "bid = value", clamp(xOf(v), x0 + 40, x1 - 40), c1y + c1h - 6, `600 10px ${MONO}`, C.you, "center");
+      const myP = L.payoff("second", v, b, h);
+      ctx.fillStyle = myP < truth ? C.sold : C.you; ctx.beginPath(); ctx.arc(xOf(b), yOf(clamp(myP, -R, R)), 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      const lab = "your bid: " + signed(myP) + (myP < truth ? "  (honest: " + signed(truth) + ")" : "");
+      txt(ctx, lab, clamp(xOf(b), x0 + 90, x1 - 90), yOf(clamp(myP, -R, R)) + (myP >= 0 ? -14 : 22), `600 11px ${MONO}`, myP < truth ? C.sold : C.you, "center");
+      // legend
+      const ly = c1y + c1h + 30;
+      ctx.fillStyle = C.loss3; ctx.fillRect(x0, ly - 9, 14, 10);
+      txt(ctx, "worse than bidding your value", x0 + 20, ly, `400 12px ${BODY}`, C.ink2);
+      if (!narrow) { line(ctx, x0 + 240, ly - 4, x0 + 262, ly - 4, C.brass2, 1.5, [4, 4]); txt(ctx, "first price, for comparison", x0 + 268, ly, `400 12px ${BODY}`, C.ink2); }
+      regions.push({ x0, x1, y0: c1y, y1: c1y + c1h, min: 0, max: 100, set: x => st.setBid(x) });
+
+      // chart 2: your bid minus honest, for every rivals' top bid
+      const c2y = ly + 40, c2h = Math.max(70, H - c2y - 30);
+      const D = Math.max(10, Math.ceil((Math.abs(b - v) + 4) / 10) * 10);
+      const y2 = p => c2y + 10 + (c2h - 10) * (-p / D) * 0.9;
+      txt(ctx, "YOUR BID " + usd(b) + " MINUS BIDDING " + usd(v) + ", FOR EVERY RIVALS' TOP BID", 14, c2y - 12, `500 11px ${MONO}`, C.ink2);
+      ctx.fillStyle = C.loss3; ctx.beginPath(); ctx.moveTo(xOf(0), y2(0));
+      for (let hh = 0; hh <= 100; hh += 0.25) ctx.lineTo(xOf(hh), y2(L.payoff("second", v, b, hh) - L.payoff("second", v, v, hh)));
+      ctx.lineTo(xOf(100), y2(0)); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.sold; ctx.lineWidth = 2; ctx.beginPath();
+      for (let hh = 0; hh <= 100; hh += 0.25) { const d = L.payoff("second", v, b, hh) - L.payoff("second", v, v, hh); hh ? ctx.lineTo(xOf(hh), y2(d)) : ctx.moveTo(xOf(hh), y2(d)); }
+      ctx.stroke();
+      line(ctx, x0, y2(0), x1, y2(0), C.ink, 1.5);
+      txt(ctx, "same as honest", x1, y2(0) - 6, `500 10px ${MONO}`, C.ink, "right");
+      txt(ctx, signed(-D * 0.9 * (c2h - 10) / (c2h - 10)), x0 - 6, y2(-D * 0.9) + 4, `400 10px ${MONO}`, C.muted, "right");
+      txt(ctx, "$0", x0 - 6, y2(0) + 4, `400 10px ${MONO}`, C.muted, "right");
+      for (let hh = 0; hh <= 100; hh += 20) txt(ctx, "$" + hh, xOf(hh), y2(-D) + 16, `400 10px ${MONO}`, C.muted, "center");
+      line(ctx, xOf(h), y2(0) - 6, xOf(h), y2(-D), C.rival, 1, [2, 3]);
+      const msg = b === v ? "Your bid is your value: the line is flat at zero." : "Never above zero: bidding " + usd(b) + " is never better than bidding " + usd(v) + ".";
+      txt(ctx, msg, x0, y2(-D) + 34, `700 13px ${BODY}`, b === v ? C.you : C.sold);
+    }
+    return { step() {}, anim: () => false, draw };
+  })();
+
+  /* ================= chapter 3: revenue equivalence and the English auction ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    let view = "rev";
+    let n = 4, pool = null, target = 1000, shown = 0;
+    const POOL = 20000;
+    function loadPool() { pool = L.simulateRevenue(n, POOL, 1000 + n); shown = reduceMotion ? target : 0; dirty = true; }
+    loadPool();
+    function status() {
+      if (!shown) { $("#status3").textContent = ""; return; }
+      let a = 0, b = 0; for (let i = 0; i < shown; i++) { a += pool.fp[i]; b += pool.sp[i]; }
+      $("#status3").innerHTML = `${shown.toLocaleString("en-US")} sales with ${n} bidders. Average price: first price <b>${usd2(+(a / shown * 100).toFixed(2))}</b>, second price <b>${usd2(+(b / shown * 100).toFixed(2))}</b>, theory <b>${usd2(+(pool.theory * 100).toFixed(2))}</b>.`;
+    }
+    $("#nOut").textContent = n;
+    $("#nMinus").addEventListener("click", () => { if (n > 2) { n--; $("#nOut").textContent = n; target = Math.max(target, 1000); loadPool(); } });
+    $("#nPlus").addEventListener("click", () => { if (n < 8) { n++; $("#nOut").textContent = n; target = Math.max(target, 1000); loadPool(); } });
+    $$("[data-run3]").forEach(b => b.addEventListener("click", () => { target = Math.min(POOL, target + +b.dataset.run3); if (reduceMotion) { shown = target; status(); } dirty = true; }));
+    $("#reset3").addEventListener("click", () => { target = 0; shown = 0; status(); dirty = true; });
+
+    // English auction
+    let seedE = 3, vals = L.makeBidders(seedE, 4), inc = 5, res = null, clock = 0, running = false, done = false;
+    const SPEED = 16;
+    function newBidders() { seedE++; vals = L.makeBidders(seedE, 4); res = null; clock = 0; running = false; done = false; $("#status3e").textContent = "Four bidders, each with a private value. Start the clock."; dirty = true; }
+    $("#newb3").addEventListener("click", newBidders);
+    $$("[data-inc]").forEach(b => b.addEventListener("click", () => {
+      inc = +b.dataset.inc; $$("[data-inc]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      res = null; clock = 0; running = false; done = false; $("#status3e").textContent = "Price step set to " + (inc < 1 ? "10¢" : "$" + inc) + ". Start the clock."; dirty = true;
+    }));
+    $("#start3").addEventListener("click", () => {
+      res = L.englishAuction(vals, inc); clock = 0; running = true; done = false;
+      if (reduceMotion) { clock = 1e9; }
+      $("#status3e").textContent = "The asking price is rising."; dirty = true;
+    });
+    $("#status3e").textContent = "Four bidders, each with a private value. Start the clock.";
+    function setView(v) {
+      view = v; $$("[data-v3]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v3 === v)));
+      $("#tb3rev").hidden = v !== "rev"; $("#tb3eng").hidden = v !== "eng"; dirty = true;
+    }
+    $$("[data-v3]").forEach(b => b.addEventListener("click", () => setView(b.dataset.v3)));
+
+    function shownPrice() {
+      if (!res) return 0;
+      const raw = Math.floor(clock * SPEED / inc + 1e-9) * inc;
+      return Math.min(res.price, raw);
+    }
+    function step(dt) {
+      if (view === "rev" && shown < target) {
+        shown = Math.min(target, shown + Math.max(20, Math.ceil((target - shown) * 0.08)));
+        status();
+      } else if (view === "rev" && shown > target) { shown = target; status(); }
+      if (view === "eng" && running) {
+        clock += dt;
+        if (shownPrice() >= res.price - 1e-9) {
+          running = false; done = true;
+          const s2 = L.secondHighest(vals);
+          const name = "ABCD"[res.winner];
+          $("#status3e").innerHTML = `Sold to bidder ${name} at <b>${usd2(+res.price.toFixed(2))}</b>. The second-highest value was <b>${usd2(+s2.toFixed(2))}</b>: a gap of ${usd2(+Math.abs(res.price - s2).toFixed(2))}, within one price step.`;
+        }
+      }
+    }
+    function drawRev(ctx, w, h) {
+      const top = 26, padL = 44, x0 = 14 + padL, x1 = w - 18;
+      const panelH = (h - top - 60) / 2;
+      const bins = 25;
+      const hf = L.histogram(pool.fp, bins, 0, 1, shown), hs = L.histogram(pool.sp, bins, 0, 1, shown);
+      const mx = Math.max(1, ...hf, ...hs);
+      const xOf = v => x0 + (x1 - x0) * v;
+      [["FIRST PRICE · each bids " + (n - 1) + "/" + n + " of value, pays own bid", pool.fp, hf, C.brass2, C.brass], ["SECOND PRICE · each bids value, winner pays 2nd bid", pool.sp, hs, C.you2, C.you]].forEach(([title, arr, hist, fill, strong], k) => {
+        const y0 = top + k * (panelH + 30), base = y0 + panelH;
+        ctx.font = `500 11px ${MONO}`;
+        let t2 = title; while (ctx.measureText(t2).width > w - 28 && t2.length > 10) t2 = t2.slice(0, -2);
+        if (t2 !== title) t2 = title.split(" · ")[0];
+        txt(ctx, t2, 14, y0 - 8, `500 11px ${MONO}`, C.ink2);
+        line(ctx, x0, base, x1, base, C.ink, 1);
+        const bw = (x1 - x0) / bins;
+        ctx.fillStyle = fill;
+        hist.forEach((c, i) => { const bh = c / mx * (panelH - 14); ctx.fillRect(x0 + i * bw + 1, base - bh, bw - 2, bh); });
+        for (let v = 0; v <= 100; v += 20) txt(ctx, "$" + v, xOf(v / 100), base + 14, `400 10px ${MONO}`, C.muted, "center");
+        txt(ctx, "sales", x0 - 6, y0 + 10, `400 10px ${MONO}`, C.muted, "right");
+        // theory line
+        const tx = xOf(pool.theory);
+        line(ctx, tx, y0, tx, base, C.ink, 1.5, [5, 4]);
+        if (shown) {
+          let s = 0; for (let i = 0; i < shown; i++) s += arr[i];
+          const m = s / shown, mxp = xOf(m);
+          line(ctx, mxp, y0 + 4, mxp, base, strong, 3);
+          txt(ctx, "average " + usd2(+(m * 100).toFixed(1)), mxp - 6, y0 + 14, `600 11px ${MONO}`, strong, "right");
+        }
+        if (k === 0) txt(ctx, "theory " + usd(pool.theory * 100), tx + 6, y0 + 30, `500 11px ${MONO}`, C.ink, "left");
+      });
+      if (!shown) txt(ctx, "Press a Run button to simulate sales.", w / 2, h / 2, `400 15px ${BODY}`, C.muted, "center");
+    }
+    function drawEng(ctx, w, h) {
+      const p = shownPrice();
+      const narrow = w < 560;
+      const boardW = narrow ? w - 28 : 190;
+      // price board
+      const by = 16, bh = narrow ? 70 : 120;
+      ctx.fillStyle = C.ink; ctx.fillRect(14, by, boardW, bh);
+      txt(ctx, "ASKING", 26, by + 20, `500 11px ${MONO}`, C.brass3);
+      txt(ctx, usd2(+p.toFixed(2)), 26, by + (narrow ? 58 : 84), `800 ${narrow ? 40 : 56}px ${DISP}`, "#fff");
+      txt(ctx, "step " + (inc < 1 ? "10¢" : "$" + inc), 14 + boardW - 12, by + 20, `500 11px ${MONO}`, C.brass3, "right");
+      // columns
+      const cx0 = narrow ? 14 : 14 + boardW + 30, cx1 = w - 16;
+      const ctop = narrow ? by + bh + 50 : 60, cbot = h - 50;
+      const yOf = v => cbot - (cbot - ctop) * v / 100;
+      for (let v = 0; v <= 100; v += 20) { line(ctx, cx0, yOf(v), cx1, yOf(v), C.grid, 1); txt(ctx, "$" + v, cx0 + 2, yOf(v) - 3, `400 10px ${MONO}`, C.muted); }
+      const colW = (cx1 - cx0 - 30) / 4;
+      vals.forEach((v, i) => {
+        const x = cx0 + 30 + colW * (i + 0.5);
+        const dropped = res && res.drops.find(d => d.i === i);
+        const out = dropped && p >= dropped.price - 1e-9 && (running || done);
+        const winner = done && res.winner === i;
+        // value bar
+        ctx.fillStyle = out ? C.wall3 : (winner ? C.brass3 : C.you3);
+        ctx.fillRect(x - colW * 0.18, yOf(v), colW * 0.36, cbot - yOf(v));
+        line(ctx, x - colW * 0.3, yOf(v), x + colW * 0.3, yOf(v), out ? C.rival : C.ink, 2);
+        txt(ctx, "value " + usd2(v), x, yOf(v) - 6, `500 10px ${MONO}`, out ? C.muted : C.ink, "center");
+        // paddle
+        const py = out ? cbot + 2 - 20 : Math.min(yOf(p), yOf(v)) - 34;
+        const pyc = out ? cbot - 12 : py;
+        line(ctx, x + colW * 0.24, pyc + 12, x + colW * 0.24, pyc + 34, C.wood, 3);
+        ctx.fillStyle = out ? C.wall3 : C.paper; ctx.strokeStyle = winner ? C.sold : (out ? C.rival2 : C.ink); ctx.lineWidth = winner ? 3 : 1.5;
+        ctx.beginPath(); ctx.ellipse(x + colW * 0.24, pyc, 14, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        txt(ctx, "ABCD"[i], x + colW * 0.24, pyc + 1, `700 12px ${MONO}`, out ? C.muted : C.ink, "center", "middle");
+        if (out) txt(ctx, "out at " + usd2(+dropped.price.toFixed(2)), x, cbot + 16, `500 10px ${MONO}`, C.muted, "center");
+        else if (winner) txt(ctx, "SOLD", x, cbot + 18, `800 16px ${DISP}`, C.sold, "center");
+        else txt(ctx, "in", x, cbot + 16, `500 10px ${MONO}`, C.you, "center");
+      });
+      // price line
+      if (res) {
+        line(ctx, cx0, yOf(p), cx1, yOf(p), C.sold, 2);
+        txt(ctx, "price " + usd2(+p.toFixed(2)), cx1, yOf(p) + 14, `600 11px ${MONO}`, C.sold, "right");
+      }
+      if (!narrow) {
+        const s2 = L.secondHighest(vals);
+        txt(ctx, "Second-highest value", 14, by + bh + 34, `400 13px ${BODY}`, C.muted);
+        txt(ctx, done ? usd2(+s2.toFixed(2)) : "?", 14, by + bh + 64, `800 30px ${DISP}`, C.ink);
+        if (done) { txt(ctx, "Final price", 14, by + bh + 98, `400 13px ${BODY}`, C.muted); txt(ctx, usd2(+res.price.toFixed(2)), 14, by + bh + 128, `800 30px ${DISP}`, C.sold); }
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.wall2; ctx.fillRect(0, 0, w, h);
+      if (view === "rev") drawRev(ctx, w, h); else drawEng(ctx, w, h);
+    }
+    status();
+    return { step, anim: () => (view === "rev" && shown !== target) || (view === "eng" && running), draw };
+  })();
+
+  /* ================= chapter 4: the winner's curse ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const SEED = 4, CURVE_SEED = 77, CURVE_N = 3000;
+    let k = 0, jar = L.makeJar(SEED, k), res = null, shade = 0;
+    const tally = { jars: 0, wins: 0, profit: 0 };
+    const curve = [];
+    for (let s = 0; s <= 30; s++) curve.push(L.shadeStats("second", CURVE_SEED, CURVE_N, s));
+    const naive = L.naiveWinnerProfit("second", CURVE_SEED, CURVE_N);
+    const sl = $("#shade4");
+    sl.addEventListener("input", () => { shade = +sl.value; $("#shade4o").textContent = usd(shade); dirty = true; });
+    function renderScore() {
+      const pw = tally.wins ? tally.profit / tally.wins : 0;
+      $("#score4").innerHTML = `<span>Jars <b>${tally.jars}</b></span><span>Won <b>${tally.wins}</b></span>` +
+        `<span class="you">Total profit <b class="${tally.profit > 0 ? "pos" : tally.profit < 0 ? "neg" : ""}">${signed(tally.profit)}</b></span>` +
+        `<span>Average per jar won <b class="${pw > 0 ? "pos" : pw < 0 ? "neg" : ""}">${tally.wins ? signed1(pw) : "–"}</b></span>`;
+    }
+    function play() {
+      res = L.playJar("second", jar, shade);
+      tally.jars++; if (res.youWin) { tally.wins++; tally.profit += res.profit; }
+    }
+    function msgFor() {
+      const e = jar.est[0];
+      if (res.youWin) return `You won. The jar held <b>${usd(jar.V)}</b>; you paid ${usd(res.price)} (the top rival guess). Profit <b class="${res.profit >= 0 ? "pos" : "neg"}">${signed(res.profit)}</b>.` + (e > jar.V ? ` Your estimate of ${usd(e)} was too high, which is partly why you won.` : "");
+      const g = "ABCDE"[res.winner - 1];
+      return `Rival ${g} won with a guess of ${usd(jar.est[res.winner])} and paid ${usd(res.price)} for a jar worth ${usd(jar.V)}: <b class="${res.profit >= 0 ? "pos" : "neg"}">${signed(res.profit)}</b> for them.`;
+    }
+    $("#bid4").addEventListener("click", () => {
+      if (res) return; play();
+      $("#status4").innerHTML = msgFor(); renderScore();
+      $("#bid4").disabled = true; $("#next4").disabled = false; $("#next4").focus(); dirty = true;
+    });
+    function nextJar() { k++; jar = L.makeJar(SEED, k); res = null; $("#bid4").disabled = false; $("#next4").disabled = true; $("#status4").innerHTML = `Jar ${k + 1}. Your estimate: <b>${usd(jar.est[0])}</b>. Five rivals each have their own estimate.`; dirty = true; }
+    $("#next4").addEventListener("click", () => { nextJar(); $("#bid4").focus(); });
+    $("#auto4").addEventListener("click", () => {
+      const w0 = tally.wins, p0 = tally.profit;
+      if (!res) play();
+      for (let i = 0; i < 99; i++) { k++; jar = L.makeJar(SEED, k); res = null; play(); }
+      const dw = tally.wins - w0, dp = tally.profit - p0;
+      $("#status4").innerHTML = `100 jars bidding ${usd(shade)} below your estimate: you won <b>${dw}</b>, total profit <b class="${dp > 0 ? "pos" : dp < 0 ? "neg" : ""}">${signed(dp)}</b>${dw ? ", " + signed1(dp / dw) + " per jar won" : ""}. The last jar is shown.`;
+      renderScore(); $("#bid4").disabled = true; $("#next4").disabled = false; dirty = true;
+    });
+    $("#reset4").addEventListener("click", () => { tally.jars = tally.wins = tally.profit = 0; k = -1; nextJar(); renderScore(); });
+    $("#status4").innerHTML = `Jar 1. Your estimate: <b>${usd(jar.est[0])}</b>. Five rivals each have their own estimate.`;
+    renderScore();
+
+    function drawJar(ctx, cx, top, jw, jh) {
+      // glass
+      ctx.save();
+      const neck = jw * 0.55;
+      ctx.fillStyle = "rgba(160,190,205,0.18)"; ctx.strokeStyle = "#7f97a4"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - neck / 2, top); ctx.lineTo(cx - neck / 2, top + jh * 0.08);
+      ctx.quadraticCurveTo(cx - jw / 2, top + jh * 0.1, cx - jw / 2, top + jh * 0.24);
+      ctx.lineTo(cx - jw / 2, top + jh - 12); ctx.quadraticCurveTo(cx - jw / 2, top + jh, cx - jw / 2 + 12, top + jh);
+      ctx.lineTo(cx + jw / 2 - 12, top + jh); ctx.quadraticCurveTo(cx + jw / 2, top + jh, cx + jw / 2, top + jh - 12);
+      ctx.lineTo(cx + jw / 2, top + jh * 0.24); ctx.quadraticCurveTo(cx + jw / 2, top + jh * 0.1, cx + neck / 2, top + jh * 0.08);
+      ctx.lineTo(cx + neck / 2, top); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.clip();
+      // coins, packed from the bottom; how high they reach tracks the true value
+      const r = L.mulberry32(jar.coinSeed);
+      const cr = Math.max(5, jw / 16);
+      const cols = Math.floor((jw - 8) / (cr * 1.7));
+      const rowsMax = Math.floor((jh * 0.92 - 8) / (cr * 1.15));
+      const count = Math.round(cols * rowsMax * jar.V / 165);
+      const cols2 = ["#c08a2c", "#b07a4a", "#a8adb2", "#d2a640", "#9a6a3c"];
+      for (let i = 0; i < count; i++) {
+        const row = Math.floor(i / cols), col = i % cols;
+        const x = cx - jw / 2 + 6 + cr + col * (jw - 12 - 2 * cr) / Math.max(1, cols - 1) + (r() - 0.5) * cr * 0.6 + (row % 2) * cr * 0.4;
+        const y = top + jh - 4 - cr - row * cr * 1.15 + (r() - 0.5) * cr * 0.4;
+        ctx.fillStyle = cols2[Math.floor(r() * cols2.length)];
+        ctx.beginPath(); ctx.ellipse(x, y, cr, cr * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(60,40,10,0.45)"; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.restore();
+      ctx.stroke();
+      ctx.fillStyle = C.wood2; ctx.fillRect(cx - neck / 2 - 6, top - 12, neck + 12, 14);
+      ctx.restore();
+      // tag
+      const tgW = Math.min(110, jw * 0.9);
+      ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
+      ctx.fillRect(cx - tgW / 2, top + jh * 0.42, tgW, 40); ctx.strokeRect(cx - tgW / 2, top + jh * 0.42, tgW, 40);
+      txt(ctx, "JAR " + (k + 1), cx, top + jh * 0.42 + 13, `500 10px ${MONO}`, C.muted, "center");
+      txt(ctx, res ? usd(jar.V) : "$ ?", cx, top + jh * 0.42 + 33, `800 20px ${DISP}`, res ? C.ink : C.muted, "center");
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.wall2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 640;
+      let jarBox, lineBox, chartBox;
+      if (narrow) {
+        jarBox = { x: 14, y: 22, w: 120, h: 170 };
+        lineBox = { x: 150, y: 14, w: w - 164, h: 190 };
+        chartBox = { x: 14, y: 250, w: w - 28, h: h - 280 };
+      } else {
+        jarBox = { x: 20, y: 30, w: Math.min(200, w * 0.24), h: h * 0.5 };
+        lineBox = { x: jarBox.x + jarBox.w + 40, y: 14, w: w - jarBox.w - 80, h: h * 0.5 + 20 };
+        chartBox = { x: jarBox.x + jarBox.w + 40, y: h * 0.5 + 80, w: w - jarBox.w - 80, h: h * 0.5 - 110 };
+        chartBox = { x: 14, y: h * 0.5 + 76, w: w - 28, h: h * 0.5 - 104 };
+      }
+      drawJar(ctx, jarBox.x + jarBox.w / 2, jarBox.y + 12, jarBox.w * 0.86, jarBox.h - 12);
+
+      // number line (vertical on narrow, horizontal on wide)
+      const lo = 20, hi = 180;
+      const yourBid = jar.est[0] - shade;
+      if (narrow) {
+        const x = lineBox.x + 40, y0 = lineBox.y + 12, y1 = lineBox.y + lineBox.h + 30;
+        const yOf = v => y1 - (y1 - y0) * (v - lo) / (hi - lo);
+        line(ctx, x, y0, x, y1, C.ink, 2);
+        for (let v = 40; v <= 160; v += 40) { line(ctx, x - 5, yOf(v), x, yOf(v), C.ink, 1); txt(ctx, "$" + v, x - 8, yOf(v) + 4, `400 10px ${MONO}`, C.muted, "right"); }
+        const marks = [];
+        marks.push({ v: jar.est[0], label: "your guess " + usd(jar.est[0]), col: C.you, side: 1 });
+        if (shade) marks.push({ v: yourBid, label: "your bid " + usd(yourBid), col: C.you, side: 1, env: true });
+        if (res) {
+          jar.est.slice(1).forEach((e, i) => marks.push({ v: e, label: "ABCDE"[i] + " " + usd(e) + (res.winner === i + 1 ? " won" : ""), col: res.winner === i + 1 ? C.sold : C.rival, side: 1 }));
+          marks.push({ v: jar.V, label: "true " + usd(jar.V), col: C.ink, side: -1, strong: true });
+        }
+        marks.sort((a, b) => b.v - a.v);
+        let lastY = -1e9;
+        marks.forEach(m => {
+          const yy = yOf(m.v);
+          if (m.side < 0) { line(ctx, x - 26, yy, x + 8, yy, C.ink, 3); return; }
+          line(ctx, x, yy, x + 10, yy, m.col, 2);
+          let ly = Math.max(yy, lastY + 13); lastY = ly;
+          line(ctx, x + 10, yy, x + 16, ly, m.col, 1);
+          txt(ctx, m.label, x + 18, ly + 4, `600 10px ${MONO}`, m.col);
+        });
+        if (res) txt(ctx, "true " + usd(jar.V), x - 28, yOf(jar.V) - 6, `700 10px ${MONO}`, C.ink, "right");
+      } else {
+        const x0 = lineBox.x + 10, x1 = lineBox.x + lineBox.w - 10, ay = lineBox.y + lineBox.h * 0.62;
+        const xOf = v => x0 + (x1 - x0) * (v - lo) / (hi - lo);
+        txt(ctx, "ESTIMATES OF WHAT THE JAR HOLDS", x0, lineBox.y + 16, `500 11px ${MONO}`, C.ink2);
+        line(ctx, x0, ay, x1, ay, C.ink, 2);
+        for (let v = 20; v <= 180; v += 20) { line(ctx, xOf(v), ay, xOf(v), ay + 6, C.ink, 1); txt(ctx, "$" + v, xOf(v), ay + 20, `400 10px ${MONO}`, C.muted, "center"); }
+        // your guess and bid
+        const ex = xOf(jar.est[0]);
+        line(ctx, ex, ay - 70, ex, ay, C.you, 2, [5, 4]);
+        txt(ctx, "your guess " + usd(jar.est[0]), ex, ay - 76, `600 11px ${MONO}`, C.you, "center");
+        envelope(ctx, xOf(yourBid), ay + 30, 30, 18, res && res.youWin ? "#fff" : C.you3, res && res.youWin ? C.sold : C.you, C.you);
+        txt(ctx, "your bid " + usd(yourBid), xOf(yourBid), ay + 62, `600 11px ${MONO}`, C.you, "center");
+        if (res) {
+          const lv = [];
+          jar.est.slice(1).map((e, i) => ({ e, i })).sort((a, b) => a.e - b.e).forEach((o, j, arr) => {
+            let l = 0; while (arr.slice(0, j).some((p, q) => lv[q] === l && Math.abs(xOf(p.e) - xOf(o.e)) < 40)) l++; lv.push(l);
+            const won = res.winner === o.i + 1, ox = xOf(o.e), oy = ay - 32 - l * 26;
+            line(ctx, ox, oy + 16, ox, ay, C.rival2, 1);
+            envelope(ctx, ox, oy, 30, 18, won ? "#fff" : C.wall3, won ? C.sold : C.rival, null);
+            txt(ctx, "ABCDE"[o.i], ox, oy + 11, `700 10px ${MONO}`, won ? C.sold : C.ink2, "center", "middle");
+          });
+          const tx = xOf(jar.V);
+          line(ctx, tx, lineBox.y + 30, tx, ay + 10, C.ink, 3);
+          txt(ctx, "true worth " + usd(jar.V), tx + 6, lineBox.y + 40, `700 12px ${MONO}`, C.ink, "left");
+          const px = xOf(res.price);
+          ctx.fillStyle = C.sold; ctx.beginPath(); ctx.moveTo(px, ay + 2); ctx.lineTo(px - 5, ay + 11); ctx.lineTo(px + 5, ay + 11); ctx.fill();
+          txt(ctx, "price " + usd(res.price), px, ay + 84, `600 11px ${MONO}`, C.sold, "center");
+          if (res.youWin) stamp(ctx, "SOLD", xOf(yourBid) + 50, ay + 40, 15, C.sold, -0.12);
+        } else {
+          for (let i = 0; i < 5; i++) envelope(ctx, x0 + 18 + i * 36, ay - 120 + 60, 30, 18, C.wall3, C.rival, C.wax);
+          txt(ctx, "5 rivals, sealed", x0 + 18 + 5 * 36, ay - 60 + 9, `400 12px ${BODY}`, C.muted, "left", "middle");
+        }
+      }
+
+      // shade chart
+      const cb = chartBox;
+      const px0 = cb.x + 46, px1 = cb.x + cb.w - 10, py0 = cb.y + 10, py1 = cb.y + cb.h - 30;
+      line(ctx, 14, cb.y - 24, w - 14, cb.y - 24, C.grid, 1);
+      txt(ctx, narrow ? "AVERAGE PROFIT PER JAR YOU WIN" : "AVERAGE PROFIT PER JAR YOU WIN, BY HOW FAR YOU BID BELOW YOUR GUESS (" + CURVE_N.toLocaleString("en-US") + " JARS EACH)", cb.x, cb.y - 6, `500 11px ${MONO}`, C.ink2);
+      const pts = curve.map((c, s) => ({ s, p: c.perWin, wr: c.wins / CURVE_N }));
+      const shown = pts.filter(q => q.s <= 24);
+      const maxP = 12, minP = -14;
+      const xOf = s => px0 + (px1 - px0) * s / 30;
+      const yOf = p => py0 + (py1 - py0) * (maxP - clamp(p, minP, maxP)) / (maxP - minP);
+      // win share bars
+      pts.forEach(q => { const bh = q.wr * (py1 - py0) * 0.9; ctx.fillStyle = "rgba(24,70,168,0.10)"; ctx.fillRect(xOf(q.s) - (px1 - px0) / 70, py1 - bh, (px1 - px0) / 35, bh); });
+      for (let p = -10; p <= 10; p += 5) { line(ctx, px0, yOf(p), px1, yOf(p), p ? C.grid : C.ink, p ? 1 : 1.5); txt(ctx, signed(p), px0 - 6, yOf(p) + 4, `400 10px ${MONO}`, C.muted, "right"); }
+      for (let s = 0; s <= 30; s += 5) txt(ctx, "$" + s, xOf(s), py1 + 16, `400 10px ${MONO}`, C.muted, "center");
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath();
+      shown.forEach((q, i) => i ? ctx.lineTo(xOf(q.s), yOf(q.p)) : ctx.moveTo(xOf(q.s), yOf(q.p))); ctx.stroke();
+      shown.forEach(q => { ctx.fillStyle = q.p < 0 ? C.sold : C.gain; ctx.beginPath(); ctx.arc(xOf(q.s), yOf(q.p), 2.5, 0, Math.PI * 2); ctx.fill(); });
+      // current shade
+      const cur = curve[shade];
+      line(ctx, xOf(shade), py0, xOf(shade), py1, C.you, 1.5, [4, 3]);
+      ctx.fillStyle = C.you; ctx.beginPath(); ctx.arc(xOf(shade), yOf(cur.perWin), 7, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      const lab = `you: ${signed1(cur.perWin)} per win, win ${(cur.wins / CURVE_N * 100).toFixed(1)}% of jars`;
+      txt(ctx, lab, clamp(xOf(shade), px0 + 110, px1 - 110), yOf(cur.perWin) + (cur.perWin < 0 ? 22 : -14), `600 11px ${MONO}`, C.you, "center");
+      if (shade > 24) txt(ctx, "too few wins to average reliably", px1, py0 + 12, `400 11px ${BODY}`, C.muted, "right");
+      txt(ctx, "everyone bids their guess: winner averages " + signed1(naive), px1, py1 - 6, `500 11px ${MONO}`, C.sold, "right");
+      txt(ctx, "pale bars: share of jars you win", px0 + 4, py0 + 12, `400 11px ${BODY}`, C.you);
+    }
+    return { step() {}, anim: () => false, draw };
+  })();
+
+  const ch5 = { step() {}, anim: () => false, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const cv = $("#cv" + current);
+    if (cv && (dirty || sc.anim())) { sc.draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>
