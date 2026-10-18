@@ -681,33 +681,56 @@ function naschStats(s) {
     const tNow = h.t[(h.head - 1 + h.cap) % h.cap];
     const t0 = tNow - span;
     const groups = Array.from({ length: BINS }, () => []);
-    const d = opts.dot || Math.max(1.6, Math.min(3, w / (span / (opts.dtSample || 0.5)) * 1.1));
-    for (let j = 0; j < h.len; j++) {
-      const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
-      if (tt < t0) continue;
-      const px = x + (tt - t0) / span * w;
-      for (let i = 0; i < h.n; i++) {
-        const py = y + H - h.pos[k * h.n + i] / L * H;
-        groups[vToBin(h.v[k * h.n + i])].push(px, py);
-      }
-    }
-    for (let b = 0; b < BINS; b++) {
-      const g = groups[b]; if (!g.length) continue;
-      ctx.fillStyle = PAL[b];
-      ctx.beginPath();
-      for (let m = 0; m < g.length; m += 2) ctx.rect(g[m] - d / 2, g[m + 1] - d / 2, d, d);
-      ctx.fill();
-    }
-    if (opts.trackAbs != null) {   // highlight one car's trail
-      ctx.fillStyle = C.absorb;
-      ctx.beginPath();
+    if (opts.dots) {
+      const d = Math.max(1.6, Math.min(4, w / span * 0.9));
       for (let j = 0; j < h.len; j++) {
         const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
         if (tt < t0) continue;
-        const px = x + (tt - t0) / span * w, py = y + H - h.pos[k * h.n + opts.trackAbs] / L * H;
-        ctx.rect(px - d * 0.7, py - d * 0.7, d * 1.4, d * 1.4);
+        const px = x + (tt - t0) / span * w;
+        for (let i = 0; i < h.n; i++) groups[vToBin(h.v[k * h.n + i])].push(px - d / 2, y + H - h.pos[k * h.n + i] / L * H - d / 2, d);
       }
-      ctx.fill();
+      for (let b = 0; b < BINS; b++) {
+        const g = groups[b]; if (!g.length) continue;
+        ctx.fillStyle = PAL[b]; ctx.beginPath();
+        for (let m = 0; m < g.length; m += 3) ctx.rect(g[m], g[m + 1], g[m + 2], g[m + 2]);
+        ctx.fill();
+      }
+    } else {
+      // each car's trail as a line, each piece coloured by the car's speed there
+      let prevK = -1;
+      for (let j = 0; j < h.len; j++) {
+        const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
+        if (tt < t0) { prevK = k; continue; }
+        if (prevK >= 0 && h.t[prevK] >= t0 - 1) {
+          const x0 = x + (h.t[prevK] - t0) / span * w, x1 = x + (tt - t0) / span * w;
+          for (let i = 0; i < h.n; i++) {
+            const p0 = h.pos[prevK * h.n + i], p1 = h.pos[k * h.n + i];
+            if (Math.abs(p1 - p0) > L / 2) continue;
+            groups[vToBin(h.v[k * h.n + i])].push(Math.max(x, x0), y + H - p0 / L * H, x1, y + H - p1 / L * H);
+          }
+        }
+        prevK = k;
+      }
+      ctx.lineWidth = opts.lw || 1.7; ctx.lineCap = "round";
+      for (let b = 0; b < BINS; b++) {
+        const g = groups[b]; if (!g.length) continue;
+        ctx.strokeStyle = PAL[b]; ctx.beginPath();
+        for (let m = 0; m < g.length; m += 4) { ctx.moveTo(g[m], g[m + 1]); ctx.lineTo(g[m + 2], g[m + 3]); }
+        ctx.stroke();
+      }
+    }
+    const d = 2;
+    if (opts.trackAbs != null) {   // highlight one car's trail
+      ctx.strokeStyle = C.absorb; ctx.lineWidth = 3.5; ctx.beginPath();
+      let pp = null;
+      for (let j = 0; j < h.len; j++) {
+        const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
+        if (tt < t0) continue;
+        const px = x + (tt - t0) / span * w, pos = h.pos[k * h.n + opts.trackAbs], py = y + H - pos / L * H;
+        if (pp === null || Math.abs(pos - pp) > L / 2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        pp = pos;
+      }
+      ctx.stroke();
     }
   }
   function spaceTimeFrame(ctx, rect, span, yLabel, yMax, unit, tUnit) {
@@ -891,7 +914,7 @@ function naschStats(s) {
         drawRoad(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW);
         if (kmh(st.sd) > 6) drawJamMarker(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW, jamCentre(s), s.L, clamp((kmh(st.sd) - 6) / 8, 0, 1));
         drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s);
-        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI * 0.86);
         // centre readout
         text(ctx, fmtClock(s.t), Lo.cx, Lo.cy - 6, `800 ${Math.round(clamp(Lo.R * 0.3, 22, 46))}px ${DISP}`, C.ink, "center", "middle");
         text(ctx, `avg ${fmtKmh(st.mean)}`, Lo.cx, Lo.cy + clamp(Lo.R * 0.2, 16, 30), `500 12px ${MONO}`, C.muted, "center", "middle");
@@ -991,7 +1014,7 @@ function naschStats(s) {
         drawRoad(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW);
         if (kmh(st.sd) > 6) drawJamMarker(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW, jamCentre(s), s.L, clamp((kmh(st.sd) - 6) / 8, 0, 1));
         drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s, { hover });
-        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI * 0.86);
         text(ctx, `${s.n} cars`, Lo.cx, Lo.cy - 6, `800 ${Math.round(clamp(Lo.R * 0.26, 20, 40))}px ${DISP}`, C.ink, "center", "middle");
         text(ctx, "tap a car", Lo.cx, Lo.cy + clamp(Lo.R * 0.2, 16, 28), `500 12px ${MONO}`, C.muted, "center", "middle");
         // speed spread chart
@@ -1124,7 +1147,7 @@ function naschStats(s) {
           if (view === "flow") {
             ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px, py - 26); ctx.stroke();
             text(ctx, `capacity ≈ ${fmtInt(Math.round(pk.flow / 10) * 10)} cars/h`, px, py - 32, `700 13px ${BODY}`, C.ink, "center");
-            text(ctx, "free flow", X(22), Y(equilibriumFlow(22)) - 30, `700 13px ${BODY}`, C.fast, "center");
+            text(ctx, "free flow", X(26), Y(2350), `700 13px ${BODY}`, C.fast, "center");
             text(ctx, "jammed", X(125), Y(900) - 22, `700 13px ${BODY}`, C.brake, "center");
             text(ctx, "if traffic stayed even", X(118), Y(equilibriumFlow(118)) - 14, `500 11px ${MONO}`, C.muted, "left");
           } else {
@@ -1244,7 +1267,7 @@ function naschStats(s) {
     return {
       enter() {},
       step(dt) {
-        if (mode === "idm") run(dt, 10, oneStep); else caRun(dt * (reduceMotion ? 0.5 : 1), 6 * DT, caStep);
+        if (mode === "idm") run(dt, 10, oneStep); else caRun(dt, 10 * DT, caStep);
         uiT += dt; if (uiT > 0.2) { uiT = 0; ui(); }
       },
       draw() {
@@ -1257,12 +1280,17 @@ function naschStats(s) {
           drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s);
           // label the green car
           const a = angleAt(posOf(s, ABS), s.L), lr = Lo.R - Lo.roadW / 2 - 20;
-          text(ctx, absOn ? "you: absorber" : "you", Lo.cx + Math.cos(a) * lr, Lo.cy + Math.sin(a) * lr, `700 12px ${BODY}`, C["absorb-ink"], "center", "middle");
+          {
+            const lab = absOn ? "you: absorber" : "you", lx = Lo.cx + Math.cos(a) * lr * 0.86, ly = Lo.cy + Math.sin(a) * lr * 0.86;
+            ctx.font = `700 12px ${BODY}`; const tw = ctx.measureText(lab).width + 12;
+            ctx.fillStyle = C.absorb; ctx.beginPath(); ctx.roundRect(lx - tw / 2, ly - 10, tw, 20, 3); ctx.fill();
+            text(ctx, lab, lx, ly + 1, `700 12px ${BODY}`, "#ffffff", "center", "middle");
+          }
           if (absOn) {   // the gap you keep ahead
             const g = gapOf(s, ABS), a0 = angleAt(posOf(s, ABS) + CAR_LEN / 2, s.L), a1 = a0 + TAU * g / s.L;
             ctx.strokeStyle = C.absorb; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 5, a0, a1); ctx.stroke();
           }
-          drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 14, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+          drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 14, "traffic", C.muted, 1, -Math.PI * 0.86);
           text(ctx, fmtKmh(ringStats(s).mean), Lo.cx, Lo.cy - 4, `800 ${Math.round(clamp(Lo.R * 0.24, 20, 40))}px ${DISP}`, C.ink, "center", "middle");
           text(ctx, "average", Lo.cx, Lo.cy + clamp(Lo.R * 0.18, 16, 26), `500 12px ${MONO}`, C.muted, "center", "middle");
           if (Lo.side && Lo.side.w > 150) {
@@ -1293,7 +1321,7 @@ function naschStats(s) {
             const a = -Math.PI / 2 + TAU * (ca.pos[i] + 0.5) / cells;
             carShape(ctx, Lo.cx + Math.cos(a) * R, Lo.cy + Math.sin(a) * R, a, cl * 0.8, clamp(roadW * 0.6, 5, 11), PAL[Math.round(ca.v[i] / 5 * (BINS - 1))], rgba(C.ink, 0.5), 1);
           }
-          drawDirection(ctx, Lo.cx, Lo.cy, R + roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+          drawDirection(ctx, Lo.cx, Lo.cy, R + roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI * 0.86);
           text(ctx, `step ${ca.t}`, Lo.cx, Lo.cy - 4, `800 ${Math.round(clamp(R * 0.2, 18, 34))}px ${DISP}`, C.ink, "center", "middle");
           text(ctx, `p = ${ca.p.toFixed(2)}`, Lo.cx, Lo.cy + clamp(R * 0.18, 16, 26), `500 12px ${MONO}`, C.muted, "center", "middle");
           if (Lo.side && Lo.side.w > 150) {
@@ -1302,7 +1330,7 @@ function naschStats(s) {
             ["1. speeds up by one (max 5)", "2. slows to fit the gap ahead", "3. with chance p, slows by one", "4. moves that many cells"].forEach((t, k) =>
               text(ctx, t, sx, sy + 26 + k * 22, `500 13px ${BODY}`, C.ink));
           }
-          drawSpaceTime(ctx, Lo.chart, caHist, CA_SPAN, cells, v => Math.round(v / 5 * (BINS - 1)), { dtSample: 1 });
+          drawSpaceTime(ctx, Lo.chart, caHist, CA_SPAN, cells, v => Math.round(v / 5 * (BINS - 1)), { dots: true });
           spaceTimeFrame(ctx, Lo.chart, CA_SPAN, "CELL ROUND THE RING", 100, "", "steps");
         }
       }
