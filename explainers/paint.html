@@ -1,0 +1,1435 @@
+<title>Mixing Paint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A paint-mixing bench: primed grey board, tin metal, pigment chips.
+   Public colour is chrome yellow; Alice is rose, Bob is ultramarine,
+   Eve (who only listens) is graphite, Mallory (who meddles) is rust. */
+:root {
+  --board: #e6e8eb;
+  --board2: #f5f6f7;
+  --board3: #d9dce1;
+  --rule: #aeb4be;
+  --grid: #cfd3d9;
+  --text: #1a1d24;
+  --muted: #545b68;
+  --accent: #2c47c9;
+  --accent2: #1f338f;
+  --public: #f2c12e;
+  --publicInk: #8a6a00;
+  --alice: #d7266d;
+  --aliceInk: #a8164f;
+  --bob: #2c47c9;
+  --bobInk: #22389f;
+  --eve: #4d5463;
+  --mallory: #c0531f;
+  --malloryInk: #9a3f12;
+  --ok: #17704c;
+  --bad: #b3261e;
+  --tin: #c5cad2;
+  --tin2: #8d949f;
+  --tin3: #6b727e;
+  --desk: #b9a27f;
+  --desk2: #a38b67;
+  --paper: #fbfbf8;
+  --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--board); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--board2);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--accent2); border-color: var(--accent); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--text); }
+h1 { margin: 0; font: 800 clamp(44px, 7vw, 78px)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+h1 .chip { display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.06em 0.08em; vertical-align: middle; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--grid);
+  background: var(--board2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--muted); }
+nav.chapters button:hover { color: var(--text); border-color: var(--rule); }
+nav.chapters button[aria-current="true"] { border-color: var(--text); background: var(--text); color: var(--board2); }
+nav.chapters button[aria-current="true"] .n { color: var(--public); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--board2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(460px, 62vh, 600px); }
+.s2 .cv { height: clamp(420px, 60vh, 580px); }
+.s3 .cv { height: 170px; }
+.s4 .cv { height: clamp(380px, 52vh, 500px); }
+.s5 .cv { height: clamp(420px, 58vh, 560px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 540px; }
+  .s2 .cv { height: 380px; }
+  .s3 .cv { height: 180px; }
+  .s4 .cv { height: 420px; }
+  .s5 .cv { height: 500px; }
+}
+.caption { margin: 0; padding: 10px 14px; border-top: 1px solid var(--grid); font-size: 16px; min-height: 3.2em; }
+.caption b { font-weight: 700; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--board2);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--text); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--text); color: var(--board2); border-color: var(--text); }
+.btn[aria-pressed="true"] { background: var(--text); color: var(--board2); border-color: var(--text); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.swatch { width: 40px; height: 40px; min-width: 40px; padding: 0; border: 2px solid var(--board2); box-shadow: 0 0 0 1px var(--rule); border-radius: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 2.4ch; text-align: center; font: 500 18px var(--font-mono); }
+.mono { font-family: var(--font-mono); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 4px solid var(--public); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li:nth-child(2) { border-top-color: var(--alice); }
+.timeline li:nth-child(3) { border-top-color: var(--bob); }
+.timeline li:nth-child(4) { border-top-color: var(--mallory); }
+.timeline li:nth-child(5) { border-top-color: var(--eve); }
+.timeline li:nth-child(6) { border-top-color: var(--ok); }
+.timeline li b { display: block; font: 800 26px/1 var(--font-display); color: var(--text); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 3px; padding-top: 6px; }
+}
+
+.brief { background: var(--board2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 800 38px/1 var(--font-display); text-transform: uppercase; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 800 22px/1.1 var(--font-display); text-transform: uppercase; margin: 16px 0 6px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--board3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 6px solid var(--public); background: var(--board); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.al { color: var(--aliceInk); font-weight: 700; } .bo { color: var(--bobInk); font-weight: 700; }
+.ev { color: var(--eve); font-weight: 700; } .ma { color: var(--malloryInk); font-weight: 700; }
+
+/* chapter 2 readout */
+.seq { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--grid); font: 500 14px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.seq .now { background: var(--public); padding: 0 3px; }
+.status { margin: 0; padding: 0 14px 12px; font-size: 15px; color: var(--muted); }
+
+/* chapter 3 cards */
+.dh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 0; border-bottom: 1px solid var(--grid); }
+.dh > div { padding: 14px 14px 16px; min-width: 0; }
+.dh .party.alice { border-top: 6px solid var(--alice); }
+.dh .party.bob { border-top: 6px solid var(--bob); }
+.dh .wire { border-top: 6px solid var(--public); background: var(--board); border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.dh h3 { margin: 0 0 8px; font: 800 22px/1 var(--font-display); text-transform: uppercase; }
+.dh dl { margin: 0; display: grid; gap: 6px; }
+.dh dt { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.dh dd { margin: 0 0 4px; font: 500 15px/1.35 var(--font-mono); overflow-wrap: anywhere; }
+.dh dd .val { font: 800 26px/1.1 var(--font-display); letter-spacing: 0.02em; }
+.dh .secret { background: var(--board3); padding: 0 4px; }
+@media (max-width: 640px) {
+  .dh { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dh .wire { grid-column: 1 / -1; order: 3; border-left: 0; border-right: 0; }
+}
+.keyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; border-bottom: 1px solid var(--grid); font: 500 15px var(--font-mono); }
+.keyrow .chip { width: 30px; height: 30px; border: 1px solid var(--rule); flex: none; }
+.keyrow .big { font: 800 30px/1 var(--font-display); }
+.ok { color: var(--ok); font-weight: 700; } .badc { color: var(--bad); font-weight: 700; }
+.evebox { padding: 10px 14px 12px; font-size: 15px; min-height: 3.4em; border-top: 1px solid var(--grid); }
+
+/* chapter 4 key table */
+.keys { width: 100%; border-collapse: collapse; font: 500 14px var(--font-mono); }
+.keys td { padding: 7px 14px; border-top: 1px solid var(--grid); vertical-align: middle; }
+.keys td:last-child { text-align: right; }
+.keys .chip { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; border: 1px solid var(--rule); }
+
+/* chapter 6 summary */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 14px 14px 16px; border: 1px solid var(--grid); border-top: 8px solid var(--c, var(--public)); background: var(--board2); }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 800 34px/1.05 var(--font-display); margin: 6px 0 4px; text-transform: uppercase; }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Mixing Paint</h1>
+      <p class="tagline">How two strangers agree on a secret while everyone listens: public-key cryptography through Diffie&ndash;Hellman key exchange.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Mixing paint</button>
+      <button data-go="2"><span class="n">2</span>Clock arithmetic</button>
+      <button data-go="3"><span class="n">3</span>The real thing</button>
+      <button data-go="4"><span class="n">4</span>Man in the middle</button>
+      <button data-go="5"><span class="n">5</span>Where it's used</button>
+      <button data-go="6"><span class="n">6</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk seen from above: a typed manuscript titled New Directions in Cryptography with lines appearing as if typed, a clock-like circle sketched in the margin with a hand jumping between hours, a padlock that opens and closes, and two paint tins."></canvas></div>
+      <ol class="timeline">
+        <li><b>1970</b>At GCHQ, James Ellis shows in secret that "non-secret encryption" is possible.</li>
+        <li><b>1973</b>Clifford Cocks, also at GCHQ, finds a scheme much like RSA. It stays classified.</li>
+        <li><b>1976</b>Diffie and Hellman publish "New Directions in Cryptography".</li>
+        <li><b>1977</b>Rivest, Shamir and Adleman at MIT invent RSA.</li>
+        <li><b>1997</b>The British government makes the GCHQ work public.</li>
+        <li><b>2015</b>Diffie and Hellman receive the Turing Award for the idea.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Three columns: Alice's private house, the public street where Eve watches, and Bob's private house. Paint tins move between them as the exchange goes step by step."></canvas></div>
+      <p class="caption" id="cap1" aria-live="polite"></p>
+      <div class="toolbar">
+        <div class="grp">
+          <button class="btn" id="p1back">Back</button>
+          <button class="btn primary" id="p1next">Next step</button>
+          <button class="btn" id="p1replay">Start over</button>
+        </div>
+        <div class="grp" role="group" aria-label="Public colour"><span class="lbl">Public</span><span id="pickPub" class="grp"></span></div>
+        <div class="grp" role="group" aria-label="Alice's secret colour"><span class="lbl">Alice</span><span id="pickA" class="grp"></span></div>
+        <div class="grp" role="group" aria-label="Bob's secret colour"><span class="lbl">Bob</span><span id="pickB" class="grp"></span></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A clock face with p hours numbered from 0. A hand jumps from hour to hour, and chords trace the path it has taken."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Rule"><span class="lbl">Rule</span>
+          <button class="btn small" data-mode="add" aria-pressed="false">Add g</button>
+          <button class="btn small" data-mode="mul" aria-pressed="true">Multiply by g</button>
+        </div>
+        <div class="grp" role="group" aria-label="Clock size"><span class="lbl">Hours p</span><span id="pickP" class="grp"></span></div>
+        <div class="grp"><span class="lbl">g</span>
+          <span class="stepper"><button class="btn small" id="gDown" aria-label="Smaller g">&minus;</button><output id="gOut">3</output><button class="btn small" id="gUp" aria-label="Larger g">+</button></span>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="c2step">One jump</button>
+          <button class="btn" id="c2play" aria-pressed="false">Play</button>
+          <button class="btn" id="c2reset">Reset</button>
+        </div>
+      </div>
+      <p class="seq" id="seq2" aria-live="polite"></p>
+      <p class="status" id="stat2"></p>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="dh">
+        <div class="party alice">
+          <h3 class="al">Alice</h3>
+          <dl>
+            <dt>Her secret a</dt><dd><span class="secret" id="d3a"></span></dd>
+            <dt>She sends</dt><dd id="d3Aform"></dd>
+            <dt>Her key</dt><dd id="d3kA"></dd>
+          </dl>
+        </div>
+        <div class="wire">
+          <h3>Public</h3>
+          <dl>
+            <dt>Clock size p and base g</dt><dd id="d3pg"></dd>
+            <dt>On the wire (Eve sees)</dt><dd id="d3wire"></dd>
+          </dl>
+        </div>
+        <div class="party bob">
+          <h3 class="bo">Bob</h3>
+          <dl>
+            <dt>His secret b</dt><dd><span class="secret" id="d3b"></span></dd>
+            <dt>He sends</dt><dd id="d3Bform"></dd>
+            <dt>His key</dt><dd id="d3kB"></dd>
+          </dl>
+        </div>
+      </div>
+      <div class="keyrow" id="keyrow3" aria-live="polite"></div>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Eve's brute-force search: a track of every possible exponent, filling in as she tries them one by one."></canvas></div>
+      <p class="evebox" id="eve3" aria-live="polite"></p>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Size of p"><span class="lbl">p</span><span id="pickG" class="grp"></span></div>
+        <div class="grp">
+          <button class="btn" id="d3new">New secrets</button>
+          <span class="mono" id="d3seed" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="d3brute">Eve: try every exponent</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Alice on the left and Bob on the right exchange key shares and then a locked message. When Mallory sits in the middle, she swaps the shares and opens the message."></canvas></div>
+      <p class="caption" id="cap4" aria-live="polite"></p>
+      <div class="toolbar">
+        <div class="grp">
+          <button class="btn" id="m4on" aria-pressed="true">Mallory on the line</button>
+          <button class="btn" id="m4sign" aria-pressed="false">Signed shares</button>
+          <button class="btn primary" id="m4run">Run again</button>
+        </div>
+      </div>
+      <table class="keys" aria-label="Keys each person ends up with"><tbody id="keys4"></tbody></table>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A browser and a server exchange key shares in a TLS handshake. Bars show how many bytes each key share takes. With the quantum switch on, shares that Shor's algorithm could break are marked."></canvas></div>
+      <p class="caption" id="cap5" aria-live="polite"></p>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Key exchange"><span class="lbl">Key share</span>
+          <button class="btn small" data-scheme="ffdh" aria-pressed="false">2048-bit DH</button>
+          <button class="btn small" data-scheme="x25519" aria-pressed="true">X25519</button>
+          <button class="btn small" data-scheme="hybrid" aria-pressed="false">X25519 + ML-KEM</button>
+        </div>
+        <div class="grp">
+          <button class="btn" id="q5" aria-pressed="false">Large quantum computer</button>
+        </div>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="ledger">
+        <div class="entry" style="--c: var(--public)"><span class="no">Chip 1 · The analogy</span><div class="fig">Easy to mix</div><p>Mixing is easy and unmixing is hard. Both sides end with the same three ingredients in a different order.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry" style="--c: var(--eve)"><span class="no">Chip 2 · The one-way step</span><div class="fig">g<sup>k</sup> mod p</div><p>Powers on a clock run forward fast. Running them backward is the discrete logarithm problem.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry" style="--c: var(--ok)"><span class="no">Chip 3 · The shared key</span><div class="fig">(g<sup>a</sup>)<sup>b</sup> = (g<sup>b</sup>)<sup>a</sup></div><p>Both sides reach the same number. At small sizes Eve tries every exponent. At 2048 bits that is out of reach.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry" style="--c: var(--mallory)"><span class="no">Chip 4 · Who is there?</span><div class="fig">Sign it</div><p>Key exchange alone does not tell you who you are talking to. Signatures and certificates do.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry" style="--c: var(--bob)"><span class="no">Chip 5 · Today</span><div class="fig">X25519 + ML-KEM</div><p>Secure web connections run this exchange constantly. New hybrid versions add a lock meant to resist quantum computers.</p><button class="btn small" data-go="5">Revisit</button></div>
+        <div class="entry" style="--c: var(--alice)"><span class="no">Chip 0 · Origins</span><div class="fig">1970&ndash;1977</div><p>Found in secret at GCHQ, then in public by Diffie, Hellman and Merkle, followed by RSA.</p><button class="btn small" data-go="0">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A secret made in public</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>For a long time, to share a secret code with someone you had to meet them, or trust a messenger to carry it. In the 1970s a few people found a way for two strangers to make a shared secret while everyone listens, a bit like mixing paint in the street.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>For most of history, two people who wanted to write in secret first had to share a key in private. Armies, embassies and banks moved codebooks and key material by trusted courier. It seemed obvious that a secret had to be shared in secret before it could be used in public.</p>
+        <p>In 1976 Whitfield Diffie and Martin Hellman, working at Stanford, published "New Directions in Cryptography". They showed how two people could build a shared key by sending messages that anyone could read, and they described the wider idea of public-key cryptography. Ralph Merkle, then a student at Berkeley, had found a related method, now called Merkle's puzzles, published in 1978. In 1977 Ron Rivest, Adi Shamir and Leonard Adleman at MIT built RSA, a public-key system for encryption and signatures.</p>
+        <p>Others had been there first in secret. At Britain's GCHQ, James Ellis argued in 1970 that "non-secret encryption" was possible. Clifford Cocks found an RSA-like scheme in 1973, and Malcolm Williamson a Diffie&ndash;Hellman-like one in 1974. That work was made public in 1997. Diffie and Hellman received the 2015 ACM Turing Award.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The analogy</p>
+      <h2>Mixing paint</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Alice and Bob each keep one paint colour secret. They swap mixtures in the street, then each stirs in their own secret colour, and both end up with the same colour. Eve watches the street, but she can't pull the secret colours back out of a mixture.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This is an analogy. Computers do not mix paint. It shows the shape of the idea before the maths in chapter 3.</p>
+        <p>Press <b>Next step</b>. Alice and Bob agree on a public colour that everyone can see. Each picks a secret colour and mixes one pot of it with one pot of the public colour. They swap those mixtures in the street. Then each adds one pot of their own secret.</p>
+        <p>Both final tins now hold one part public, one part Alice's colour and one part Bob's. The order of pouring does not matter, so the colours match.</p>
+        <p>Eve has seen the public colour and both mixtures. Pouring the two mixtures together gives her two parts public, so her colour comes out wrong. To do better she would have to unmix paint and recover a secret colour.</p>
+        <p class="note">Where the analogy fails: a lab could analyse real paint, and the mixing here is a simple colour model. The real method swaps paint for numbers and "unmixing" for a maths problem that nobody knows how to solve quickly.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: clock arithmetic</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Clock arithmetic</p>
+      <h2>Jumps on a clock</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture a clock with 17 hours. Keep multiplying by the same number and only look at where the hand lands. The hand jumps around in a jumbled order, so seeing where it stopped tells you little about how many jumps it made.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>On a 12-hour clock, 9 o'clock plus 5 hours is 2 o'clock. That is arithmetic <i>modulo</i> 12: you keep only the remainder after dividing by 12. Here the clock has <i>p</i> hours, numbered 0 to <i>p</i>&minus;1, and <i>p</i> is a prime.</p>
+        <p><b>Add g</b> moves the hand <i>g</i> hours each time. The pattern is regular, and you can undo it easily: from where the hand stopped you can work out the number of jumps with a division.</p>
+        <p><b>Multiply by g</b> starts at 1 and multiplies by <i>g</i> each jump, keeping the remainder. After <i>k</i> jumps the hand is at <span class="math">g^k mod p</span>. The order looks jumbled. Some values of <i>g</i> visit every hour from 1 to <i>p</i>&minus;1 before coming back to 1. Others visit only some.</p>
+        <p>Going forward is fast even for huge numbers: by squaring repeatedly, a 2048-bit exponent takes a few thousand multiplications. Going backward, from the final hour to the number of jumps, is called the <b>discrete logarithm</b>. On a clock with hundreds of digits of hours, nobody knows a fast way to do it on ordinary computers.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: the real thing</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Diffie&ndash;Hellman</p>
+      <h2>The real thing</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the paints become numbers on the clock. Alice and Bob each keep a secret number, swap where their clock hands landed, and both reach the same key. On a small clock Eve finds it by trying every number, but on a real-sized clock there are far too many to try.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Everyone knows a prime <i>p</i> and a base <i>g</i>. Alice picks a secret <i>a</i> and sends <span class="math">A = g^a mod p</span>. Bob picks <i>b</i> and sends <span class="math">B = g^b mod p</span>.</p>
+        <p>Alice computes <span class="math">B^a mod p</span> and Bob computes <span class="math">A^b mod p</span>. Both equal <span class="math">g^(ab) mod p</span>, so they share a key without ever sending it.</p>
+        <p>Eve sees <i>p</i>, <i>g</i>, <i>A</i> and <i>B</i>. The obvious attack is to find <i>a</i> from <i>A</i>, which is the discrete logarithm. Press <b>Eve: try every exponent</b> and watch her do it. Each extra digit in <i>p</i> makes the search about ten times longer.</p>
+        <p>Real systems use primes of 2048 bits or more, numbers with 617 digits. Trying every exponent is hopeless. Cleverer methods such as the number field sieve are far faster than that, yet still out of reach at this size as far as anyone publicly knows. A record computation in 2019 managed it for a 240-digit prime.</p>
+        <p class="note">Nobody has proved that no fast method exists. The security rests on decades of failed attempts. Strictly, Eve needs <i>g^(ab)</i> from <i>g^a</i> and <i>g^b</i>, which is believed to be about as hard as the discrete logarithm for well-chosen groups. The small primes here are for show only.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: man in the middle</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Authentication</p>
+      <h2>Man in the middle</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The trick keeps out someone who only listens. If Mallory can change the messages, she can make one secret with Alice and another with Bob and pass notes between them. To stop her, Alice needs a way to check that the reply really came from Bob.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Eve only listens. Mallory can also change what is sent. She catches Alice's share <i>A</i> and passes Bob her own <i>M</i> instead. She does the same in the other direction.</p>
+        <p>Alice now shares a key with Mallory, and so does Bob, but the two keys differ. Mallory opens each message, reads it, locks it again with the other key and passes it on. Neither side can tell, because plain Diffie&ndash;Hellman says nothing about who is at the other end.</p>
+        <p>The fix is <b>authentication</b>. Each side signs its share with a long-term private key whose public half the other side already trusts. Turn on <b>Signed shares</b>: Mallory cannot make Bob's signature on her own share, so Alice's check fails and she stops.</p>
+        <p>On the web, the server signs the handshake, and a certificate from a certificate authority vouches for the server's public key. Mallory can still cut the line. She cannot read the traffic in secret.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: where it's used</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Today</p>
+      <h2>Where it's used</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Your browser does this exchange almost every time it opens a secure website. Today it usually uses a version built on curves instead of clock numbers, which needs much shorter messages. A big enough quantum computer could break both kinds, so newer connections add a second, different lock.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>TLS 1.3, the protocol behind most <span class="math">https</span> connections, makes a fresh key exchange for each connection. Its secrets are thrown away afterwards, so stealing the server's long-term key later does not unlock recorded sessions. This is called forward secrecy.</p>
+        <p>Most connections use elliptic-curve Diffie&ndash;Hellman, very often X25519. Its key shares are 32 bytes, against 256 bytes for 2048-bit clock arithmetic, for comparable or better security.</p>
+        <p>In 1994 Peter Shor found a quantum algorithm that solves discrete logarithms and factors numbers efficiently. It works on elliptic curves too. It needs a large, error-corrected quantum computer, and none exists today. The worry is that someone records traffic now and decrypts it later.</p>
+        <p>In August 2024 NIST published FIPS 203, the ML-KEM standard, built on lattice problems that Shor's algorithm is not known to break. ML-KEM is a key encapsulation method rather than Diffie&ndash;Hellman, but it does the same job. Many browsers and servers now combine X25519 with ML-KEM-768 in one handshake, so the session stays safe if either one holds.</p>
+        <p class="note">Bars show key share sizes only. A real handshake also carries certificates, signatures and other fields.</p>
+      </div>
+      <button class="btn next" data-go="6">Next: what it means</button>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two strangers can agree on a secret while everyone listens, as long as one step is easy to do and very hard to undo. Listening is not enough to steal the secret. You still need a way to check who is on the other end.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Before 1976 in public, and 1970 in secret, sharing a key meant sharing it privately first.</li>
+          <li>Diffie&ndash;Hellman builds a shared key from public messages, using a step that is easy forward and hard backward.</li>
+          <li>Its safety depends on size. Small numbers fall to brute force in seconds. Properly sized ones resist every known method on ordinary computers.</li>
+          <li>It protects against listeners, not meddlers. Signatures and certificates handle that.</li>
+          <li>Quantum computers threaten it in principle, and new standards such as ML-KEM are being added alongside it.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">Paint mixing is an analogy, and the colours come from a simple model of pigment mixing. The numbers in chapters 2 to 4 are far too small to be secure and are only there so you can watch. Real systems also check that received shares are valid, use carefully chosen groups, and pass the shared number through a key derivation function before use. Eve's search speed depends on your device. Secrets are drawn from a seeded generator, so each seed always gives the same numbers.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>W. Diffie and M. E. Hellman, "New Directions in Cryptography", <i>IEEE Transactions on Information Theory</i> 22(6), 1976.</li>
+          <li>R. C. Merkle, "Secure Communications over Insecure Channels", <i>Communications of the ACM</i> 21(4), 1978.</li>
+          <li>R. L. Rivest, A. Shamir and L. Adleman, "A Method for Obtaining Digital Signatures and Public-Key Cryptosystems", <i>Communications of the ACM</i> 21(2), 1978.</li>
+          <li>J. H. Ellis, "The History of Non-Secret Encryption", written 1987, released by CESG/GCHQ in 1997.</li>
+          <li>P. W. Shor, "Algorithms for Quantum Computation: Discrete Logarithms and Factoring", <i>FOCS</i> 1994.</li>
+          <li>E. Rescorla, RFC 8446, "The Transport Layer Security (TLS) Protocol Version 1.3", 2018.</li>
+          <li>A. Langley, M. Hamburg and S. Turner, RFC 7748, "Elliptic Curves for Security", 2016.</li>
+          <li>NIST, FIPS 203, "Module-Lattice-Based Key-Encapsulation Mechanism Standard", August 2024.</li>
+          <li>ACM, A.M. Turing Award 2015: Whitfield Diffie and Martin E. Hellman.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic for Mixing Paint. No DOM. Deterministic. */
+
+/* ---------- seeded randomness ---------- */
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- paint (an analogy, with a simple pigment model) ---------- */
+const PAINTS = {
+  public: [
+    { id: "yellow", name: "Chrome yellow", hex: "#f2c12e" },
+    { id: "sky", name: "Sky blue", hex: "#8ecae6" },
+    { id: "mint", name: "Mint", hex: "#9ad1a4" }
+  ],
+  secret: [
+    { id: "rose", name: "Rose", hex: "#d7266d" },
+    { id: "ultra", name: "Ultramarine", hex: "#2c47c9" },
+    { id: "viridian", name: "Viridian", hex: "#158a6e" },
+    { id: "orange", name: "Orange", hex: "#ee7a1a" },
+    { id: "violet", name: "Violet", hex: "#7a3fb0" }
+  ]
+};
+function hexToRgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbToHex(rgb) { return "#" + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join(""); }
+function toLin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function toSrgb(l) { const v = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055; return v * 255; }
+/* A mixture is a recipe {potId: parts}. Its colour is the parts-weighted geometric mean
+   of linear reflectance, a rough model of how pigments absorb light. */
+function addParts(x, y) {
+  const out = {};
+  for (const k of Object.keys(x)) out[k] = (out[k] || 0) + x[k];
+  for (const k of Object.keys(y)) out[k] = (out[k] || 0) + y[k];
+  return out;
+}
+function mixColour(parts, pots) {
+  const ids = Object.keys(parts).filter(k => parts[k] > 0).sort();
+  let total = 0; for (const k of ids) total += parts[k];
+  const out = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    let acc = 0;
+    for (const k of ids) acc += (parts[k] / total) * Math.log(Math.max(0.005, toLin(hexToRgb(pots[k])[c])));
+    out[c] = toSrgb(Math.exp(acc));
+  }
+  return rgbToHex(out);
+}
+function colourGap(h1, h2) { const a = hexToRgb(h1), b = hexToRgb(h2); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function paintExchange(pubHex, aHex, bHex) {
+  const pots = { pub: pubHex, a: aHex, b: bHex };
+  const mixA = { pub: 1, a: 1 }, mixB = { pub: 1, b: 1 };
+  const finalA = addParts(mixB, { a: 1 });   // Alice: Bob's mixture plus her secret
+  const finalB = addParts(mixA, { b: 1 });   // Bob: Alice's mixture plus his secret
+  const eve = addParts(mixA, mixB);          // Eve: pour both public mixtures together
+  const res = {
+    mixA: mixColour(mixA, pots), mixB: mixColour(mixB, pots),
+    finalA: mixColour(finalA, pots), finalB: mixColour(finalB, pots), eve: mixColour(eve, pots),
+    partsA: finalA, partsB: finalB, partsEve: eve
+  };
+  res.gap = colourGap(res.finalA, res.eve);
+  return res;
+}
+
+/* ---------- modular arithmetic ---------- */
+function modPow(base, exp, mod) {
+  let b = BigInt(base), e = BigInt(exp); const m = BigInt(mod);
+  if (m === 1n) return 0n;
+  if (e < 0n) throw new RangeError("negative exponent");
+  b %= m; if (b < 0n) b += m;
+  let r = 1n;
+  while (e > 0n) { if (e & 1n) r = (r * b) % m; e >>= 1n; b = (b * b) % m; }
+  return r;
+}
+function isPrime(n) {
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  if (n % 2 === 0) return n === 2;
+  for (let d = 3; d * d <= n; d += 2) if (n % d === 0) return false;
+  return true;
+}
+function distinctPrimeFactors(n) {
+  const out = []; let m = n;
+  for (let d = 2; d * d <= m; d++) { if (m % d === 0) { out.push(d); while (m % d === 0) m /= d; } }
+  if (m > 1) out.push(m);
+  return out;
+}
+function isGenerator(g, p) {
+  if (g <= 1 || g >= p) return false;
+  for (const q of distinctPrimeFactors(p - 1)) if (modPow(g, (p - 1) / q, p) === 1n) return false;
+  return true;
+}
+function smallestGenerator(p) { for (let g = 2; g < p; g++) if (isGenerator(g, p)) return g; return null; }
+function multOrder(g, p) { let v = g % p, k = 1; while (v !== 1) { v = (v * g) % p; k++; if (k > p) return 0; } return k; }
+
+/* Clock walk: 'add' starts at 0 and adds g; 'mul' starts at 1 and multiplies by g. */
+function clockWalk(g, p, mode, steps) {
+  const out = [mode === "add" ? 0 : 1]; let v = out[0];
+  for (let i = 0; i < steps; i++) { v = mode === "add" ? (v + g) % p : (v * g) % p; out.push(v); }
+  return out;
+}
+function cycleLength(g, p, mode) {
+  const start = mode === "add" ? 0 : 1; let v = start;
+  for (let k = 1; k <= p; k++) { v = mode === "add" ? (v + g) % p : (v * g) % p; if (v === start) return k; }
+  return 0;
+}
+
+/* ---------- Diffie-Hellman with small numbers ---------- */
+const PRIMES = [23, 1019, 104729, 1000003, 2147483647];
+const GROUPS = PRIMES.map(p => ({ p, g: smallestGenerator(p) }));
+function secretsFor(seed, p) {
+  const r = mulberry32(seed * 2654435761 + p);
+  const pick = () => 2 + Math.floor(r() * (p - 3)); // in [2, p-2]
+  const a = pick(); let b = pick(); if (b === a) b = a === 2 ? 3 : a - 1;
+  return { a, b };
+}
+function dh(p, g, a, b) {
+  const A = Number(modPow(g, a, p)), B = Number(modPow(g, b, p));
+  const kA = Number(modPow(B, a, p)), kB = Number(modPow(A, b, p));
+  return { A, B, kA, kB };
+}
+/* Eve's brute force: step x = 1, 2, 3 ... until g^x mod p equals the target. */
+function makeDlogSearch(p, g, target) {
+  if (p * g >= Number.MAX_SAFE_INTEGER) throw new RangeError("too large for Number arithmetic");
+  return { p, g, target, x: 0, val: 1, done: false, found: null };
+}
+function stepDlog(s, budget) {
+  let x = s.x, val = s.val; const p = s.p, g = s.g, t = s.target;
+  for (let i = 0; i < budget && !s.done; i++) {
+    x++; val = (val * g) % p;
+    if (val === t) { s.done = true; s.found = x; }
+    else if (x >= p - 1) { s.done = true; }
+  }
+  s.x = x; s.val = val;
+  return s;
+}
+function bruteDlog(p, g, target) { const s = makeDlogSearch(p, g, target); while (!s.done) stepDlog(s, 1e6); return s.found; }
+
+/* Man in the middle: Mallory replaces each share with her own M = g^m. */
+function mitm(p, g, a, b, m, signed) {
+  const A = Number(modPow(g, a, p)), B = Number(modPow(g, b, p)), M = Number(modPow(g, m, p));
+  const alice = Number(modPow(M, a, p)), bob = Number(modPow(M, b, p));
+  const malWithAlice = Number(modPow(A, m, p)), malWithBob = Number(modPow(B, m, p));
+  // A signature binds a share to its sender. Mallory's substituted share carries no valid signature.
+  const detected = !!signed;
+  return { A, B, M, alice, bob, malWithAlice, malWithBob, detected, readable: !signed };
+}
+
+/* ---------- sizes at real scale ---------- */
+const SECONDS_PER_YEAR = 31557600;
+function decimalDigits(bits) { return Math.floor((bits - 1) * Math.log10(2)) + 1; }
+function bruteForceYearsLog10(bits, ratePerSecond) { return bits * Math.log10(2) - Math.log10(ratePerSecond) - Math.log10(SECONDS_PER_YEAR); }
+/* TLS key share sizes in bytes (client, server). */
+const SHARES = {
+  ffdh: { name: "2048-bit finite-field DH", client: [["DH", 256]], server: [["DH", 256]], shor: [true] },
+  x25519: { name: "X25519", client: [["X25519", 32]], server: [["X25519", 32]], shor: [true] },
+  hybrid: { name: "X25519MLKEM768", client: [["ML-KEM-768", 1184], ["X25519", 32]], server: [["ML-KEM-768", 1088], ["X25519", 32]], shor: [false, true] }
+};
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["board", "board2", "board3", "rule", "grid", "text", "muted", "accent", "public", "publicInk", "alice", "aliceInk", "bob", "bobInk", "eve", "mallory", "malloryInk", "ok", "bad", "tin", "tin2", "tin3", "desk", "desk2", "paper"].forEach(n => C[n] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+  const fmt = n => Number(n).toLocaleString("en-US");
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, text, maxW, size, fam, weight) {
+    let s = size; ctx.font = `${weight || 400} ${s}px ${fam}`;
+    while (s > 8 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = `${weight || 400} ${s}px ${fam}`; }
+    return ctx.font;
+  }
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* A paint tin seen slightly from above. */
+  function tin(ctx, x, y, s, hex, alpha, opts) {
+    if (alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    const w = s * 1.7, h = s * 1.3, top = y - h / 2, ry = s * 0.3;
+    ctx.fillStyle = "rgba(20,24,32,0.13)";
+    ctx.beginPath(); ctx.ellipse(x + 3, y + h / 2 + 3, w / 2, ry, 0, 0, 7); ctx.fill();
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    g.addColorStop(0, C.tin2); g.addColorStop(0.35, C.tin); g.addColorStop(1, C.tin3);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, top); ctx.lineTo(x - w / 2, y + h / 2); ctx.ellipse(x, y + h / 2, w / 2, ry, 0, Math.PI, 0, true); ctx.lineTo(x + w / 2, top); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hex; ctx.globalAlpha = alpha * 0.92;
+    ctx.fillRect(x - w / 2, top + h * 0.28, w, h * 0.42);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = C.tin3; ctx.beginPath(); ctx.ellipse(x, top, w / 2, ry, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = hex; ctx.beginPath(); ctx.ellipse(x, top, w / 2 - 2.5, ry - 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.beginPath(); ctx.ellipse(x - w * 0.15, top - ry * 0.25, w * 0.16, ry * 0.32, -0.2, 0, 7); ctx.fill();
+    if (opts && opts.lock) { // small padlock badge for "secret"
+      const lx = x + w / 2 - 2, ly = top + 4;
+      ctx.fillStyle = C.text; ctx.fillRect(lx - 6, ly, 12, 9);
+      ctx.strokeStyle = C.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, ly, 4, Math.PI, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function label(ctx, s, x, y, col, size) {
+    txt(ctx, s, x, y, `400 ${size || 12}px ${BODY}`, col || C.muted, "center", "top");
+  }
+  function padlock(ctx, x, y, s, col, open) {
+    ctx.save();
+    ctx.strokeStyle = C.text; ctx.lineWidth = Math.max(2, s * 0.16);
+    ctx.beginPath();
+    const lift = open ? s * 0.35 : 0;
+    ctx.arc(x, y - s * 0.35 - lift, s * 0.38, Math.PI, open ? -0.2 : 0); if (!open) ctx.lineTo(x + s * 0.38, y - s * 0.35);
+    ctx.moveTo(x - s * 0.38, y - s * 0.35 - lift); ctx.lineTo(x - s * 0.38, y - s * 0.2);
+    ctx.stroke();
+    ctx.fillStyle = col; rrect(ctx, x - s * 0.6, y - s * 0.3, s * 1.2, s * 0.9, 3); ctx.fill();
+    ctx.strokeStyle = C.text; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(x, y + s * 0.1, s * 0.11, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  const keyColour = k => `hsl(${(k * 137.508) % 360}, 62%, 52%)`;
+
+  /* ================= Chapter 0: the desk ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const cv = $("#cv0");
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        // desk surface with grain
+        ctx.fillStyle = C.desk; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(90,70,40,0.18)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 26; i++) {
+          const yy = (i + 0.5) * h / 26; ctx.beginPath(); ctx.moveTo(0, yy);
+          for (let x = 0; x <= w; x += 20) ctx.lineTo(x, yy + Math.sin(x * 0.013 + i * 1.7) * 3);
+          ctx.stroke();
+        }
+        const narrow = w < 560;
+        // paper
+        const pw = narrow ? w * 0.62 : Math.min(360, w * 0.38), ph = Math.min(h * 0.86, pw * 1.3);
+        const px = narrow ? w * 0.05 : w * 0.3, py = (h - ph) / 2;
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.035);
+        ctx.fillStyle = "rgba(40,30,15,0.25)"; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+        ctx.fillStyle = C.paper; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        const lx = -pw / 2 + pw * 0.1, lw = pw * 0.8;
+        ctx.font = fitFont(ctx, "NEW DIRECTIONS IN CRYPTOGRAPHY", lw, 15, MONO, 500);
+        ctx.fillStyle = C.text; ctx.textAlign = "left"; ctx.textBaseline = "top";
+        ctx.fillText("NEW DIRECTIONS IN CRYPTOGRAPHY", lx, -ph / 2 + ph * 0.07);
+        // typed lines appear over time
+        const lines = 15, cyc = 14, prog = reduceMotion ? lines : ((t % cyc) / cyc) * lines * 1.25;
+        ctx.strokeStyle = "rgba(26,29,36,0.55)"; ctx.lineWidth = 1.6;
+        for (let i = 0; i < lines; i++) {
+          const f = clamp(prog - i, 0, 1); if (f <= 0) break;
+          const yy = -ph / 2 + ph * 0.17 + i * ph * 0.052;
+          const len = (i % 5 === 4 ? 0.55 : 0.97) * lw * (i < 6 ? 0.62 : 1) * f;
+          ctx.beginPath(); ctx.setLineDash([3, 2]); ctx.moveTo(lx, yy); ctx.lineTo(lx + len, yy); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        // margin sketch: a clock of 11 hours, powers of 2
+        const cr = pw * 0.14, ccx = pw / 2 - cr - pw * 0.06, ccy = -ph / 2 + ph * 0.3;
+        ctx.strokeStyle = C.bob; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, 7); ctx.stroke();
+        const p = 11, seq = clockWalk(2, p, "mul", 10), k = reduceMotion ? 10 : Math.floor(t * 1.2) % 11;
+        const pt = v => [ccx + cr * Math.sin(v / p * 2 * Math.PI), ccy - cr * Math.cos(v / p * 2 * Math.PI)];
+        for (let v = 0; v < p; v++) { const [x, y] = pt(v); ctx.fillStyle = C.bob; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = "rgba(44,71,201,0.6)"; ctx.beginPath();
+        for (let i = 0; i <= k; i++) { const [x, y] = pt(seq[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+        const [hx, hy] = pt(seq[k]); ctx.strokeStyle = C.alice; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ccx, ccy); ctx.lineTo(hx, hy); ctx.stroke();
+        // handwritten-ish formula
+        ctx.font = `400 ${Math.max(10, pw * 0.04)}px ${MONO}`; ctx.fillStyle = C.alice;
+        ctx.fillText("g^a mod p", lx, -ph / 2 + ph * 0.94 - 14);
+        ctx.restore();
+        // padlock opening and closing
+        const lockOpen = reduceMotion ? false : (t % 6) > 3;
+        const lkx = narrow ? w * 0.84 : w * 0.82, lky = narrow ? h * 0.24 : h * 0.3, ls = narrow ? 22 : 30;
+        padlock(ctx, lkx, lky, ls, C.public, lockOpen);
+        // paint tins: public, and two secrets whose drips meet in the middle
+        const ts = narrow ? 15 : 22;
+        const tx = narrow ? w * 0.84 : w * 0.14;
+        tin(ctx, tx, narrow ? h * 0.5 : h * 0.3, ts, C.public, 1);
+        tin(ctx, tx - (narrow ? 0 : ts * 0.4), narrow ? h * 0.66 : h * 0.55, ts, C.alice, 1, { lock: true });
+        tin(ctx, tx + (narrow ? 0 : ts * 0.4), narrow ? h * 0.82 : h * 0.8, ts, C.bob, 1, { lock: true });
+        // a swatch card that slowly shifts between mixtures
+        if (!narrow) {
+          const sx = w * 0.82, sy = h * 0.62, sw = Math.min(110, w * 0.12), sh = sw * 1.5;
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(0.06);
+          ctx.fillStyle = "rgba(40,30,15,0.2)"; ctx.fillRect(-sw / 2 + 4, -sh / 2 + 5, sw, sh);
+          ctx.fillStyle = C.paper; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+          const ex = paintExchange(C.public, C.alice, C.bob);
+          const chips = [C.public, ex.mixA, ex.mixB, ex.finalA];
+          chips.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-sw / 2 + 8, -sh / 2 + 8 + i * (sh - 16) / 4, sw - 16, (sh - 16) / 4 - 5); });
+          ctx.restore();
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: paint exchange ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    const st = { step: 0, t: 0, t0: 0, pub: 0, a: 0, b: 1 };
+    const STEPS = [
+      "<b>Step 1 of 5.</b> Alice and Bob agree on a public colour. Everyone, Eve included, can see it.",
+      "<b>Step 2 of 5.</b> Each picks a secret colour and keeps it at home.",
+      "<b>Step 3 of 5.</b> Each mixes one pot of the public colour with one pot of their secret.",
+      "<b>Step 4 of 5.</b> They swap the mixtures in the street. Eve sees both.",
+      "<b>Step 5 of 5.</b> Each adds one pot of their own secret to the mixture they received.",
+      "<b>Done.</b> Both tins hold one part public, one part Alice's secret and one part Bob's: the same colour. Eve pours both mixtures together and gets too much of the public colour."
+    ];
+    const MAX = STEPS.length - 1;
+    function picker(host, list, key, who) {
+      list.forEach((p, i) => {
+        const b = document.createElement("button");
+        b.className = "swatch"; b.style.background = p.hex; b.setAttribute("aria-label", who + ": " + p.name);
+        b.setAttribute("aria-pressed", String(st[key] === i));
+        b.addEventListener("click", () => { st[key] = i; host.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", String(j === i))); });
+        host.appendChild(b);
+      });
+    }
+    picker($("#pickPub"), PAINTS.public, "pub", "Public colour");
+    picker($("#pickA"), PAINTS.secret, "a", "Alice's secret");
+    picker($("#pickB"), PAINTS.secret, "b", "Bob's secret");
+    function go(n) { st.step = clamp(n, 0, MAX); st.t0 = st.t; sync(); }
+    function sync() {
+      $("#cap1").innerHTML = STEPS[st.step];
+      $("#p1back").disabled = st.step === 0;
+      $("#p1next").disabled = st.step === MAX;
+    }
+    $("#p1next").addEventListener("click", () => go(st.step + 1));
+    $("#p1back").addEventListener("click", () => go(st.step - 1));
+    $("#p1replay").addEventListener("click", () => go(0));
+    sync();
+    return {
+      step(dt) { st.t += dt; },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        const pub = PAINTS.public[st.pub].hex, sa = PAINTS.secret[st.a].hex, sb = PAINTS.secret[st.b].hex;
+        const ex = paintExchange(pub, sa, sb);
+        const p = reduceMotion ? 1 : ease(clamp((st.t - st.t0) / 1.1, 0, 1));
+        const S = st.step;
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const cw = w / 3, xA = cw / 2, xE = w / 2, xB = w - cw / 2;
+        // houses and street
+        ctx.fillStyle = "rgba(215,38,109,0.07)"; ctx.fillRect(4, 4, cw - 8, h - 8);
+        ctx.fillStyle = "rgba(44,71,201,0.07)"; ctx.fillRect(w - cw + 4, 4, cw - 8, h - 8);
+        ctx.fillStyle = C.board; ctx.fillRect(cw, 0, cw, h);
+        ctx.strokeStyle = C.rule; ctx.setLineDash([8, 6]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cw, 0); ctx.lineTo(cw, h); ctx.moveTo(2 * cw, 0); ctx.lineTo(2 * cw, h); ctx.stroke(); ctx.setLineDash([]);
+        const hs = clamp(cw * 0.12, 12, 20);
+        ctx.font = fitFont(ctx, "ALICE · PRIVATE", cw - 12, hs, DISP, 800);
+        txt(ctx, "ALICE · PRIVATE", xA, 12, ctx.font, C.aliceInk, "center", "top");
+        ctx.font = fitFont(ctx, "BOB · PRIVATE", cw - 12, hs, DISP, 800);
+        txt(ctx, "BOB · PRIVATE", xB, 12, ctx.font, C.bobInk, "center", "top");
+        ctx.font = fitFont(ctx, "STREET · EVE WATCHES", cw - 12, hs, DISP, 800);
+        txt(ctx, "STREET · EVE WATCHES", xE, 12, ctx.font, C.eve, "center", "top");
+        const top = 46, rows = [0.1, 0.29, 0.48, 0.67, 0.86].map(f => top + (h - top - 30) * f);
+        const s = clamp(Math.min(cw * 0.16, h * 0.045), 11, 24);
+        const lab = Math.round(clamp(cw * 0.1, 10, 13));
+        const lo = s * 1.15;
+        // public master
+        tin(ctx, xE, rows[0], s, pub, 1);
+        label(ctx, "public colour", xE, rows[0] + lo, C.muted, lab);
+        // public copies
+        const cp = S === 0 ? p : 1;
+        tin(ctx, lerp(xE, xA, cp), rows[0], s, pub, 1);
+        tin(ctx, lerp(xE, xB, cp), rows[0], s, pub, 1);
+        if (S > 0 || p > 0.95) { label(ctx, "public", xA, rows[0] + lo, C.muted, lab); label(ctx, "public", xB, rows[0] + lo, C.muted, lab); }
+        // secrets
+        if (S >= 1) {
+          const al = S === 1 ? p : 1;
+          tin(ctx, xA, rows[1], s, sa, al, { lock: true }); tin(ctx, xB, rows[1], s, sb, al, { lock: true });
+          ctx.globalAlpha = al; label(ctx, "secret", xA, rows[1] + lo, C.aliceInk, lab); label(ctx, "secret", xB, rows[1] + lo, C.bobInk, lab); ctx.globalAlpha = 1;
+        }
+        // own mixtures
+        if (S >= 2) {
+          const al = S === 2 ? p : 1;
+          if (S === 2) { // pour lines
+            ctx.strokeStyle = C.rule; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+            for (const x of [xA, xB]) { ctx.beginPath(); ctx.moveTo(x - s * 1.4, rows[0]); ctx.quadraticCurveTo(x - s * 2.1, (rows[0] + rows[2]) / 2, x - s * 1.1, rows[2]); ctx.stroke(); }
+            ctx.setLineDash([]);
+          }
+          tin(ctx, xA, rows[2], s, ex.mixA, al); tin(ctx, xB, rows[2], s, ex.mixB, al);
+          ctx.globalAlpha = al; label(ctx, "public + secret", xA, rows[2] + lo, C.muted, lab); label(ctx, "public + secret", xB, rows[2] + lo, C.muted, lab); ctx.globalAlpha = 1;
+        }
+        // exchange
+        if (S >= 3) {
+          const q = S === 3 ? p : 1;
+          if (S === 3) {
+            ctx.strokeStyle = C.rule; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(xA, rows[2]); ctx.quadraticCurveTo(xE, rows[2] - s * 2, xB, rows[3]); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(xB, rows[2]); ctx.quadraticCurveTo(xE, rows[2] - s * 2, xA, rows[3]); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          const bez = (x0, y0, x1, y1, t) => { const cx = xE, cy = rows[2] - s * 2; return [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1]; };
+          // Eve's copies, recorded as they pass the middle
+          const seen = clamp((q - 0.4) * 4, 0, 1);
+          const off = Math.min(cw * 0.25, s * 2.2);
+          tin(ctx, xE - off, rows[3] - s * 0.2, s * 0.85, ex.mixA, seen); tin(ctx, xE + off, rows[3] - s * 0.2, s * 0.85, ex.mixB, seen);
+          ctx.globalAlpha = seen; label(ctx, "from Alice", xE - off, rows[3] + lo * 0.85, C.eve, lab - 1); label(ctx, "from Bob", xE + off, rows[3] + lo * 0.85, C.eve, lab - 1); ctx.globalAlpha = 1;
+          const [ax, ay] = bez(xA, rows[2], xB, rows[3], q); tin(ctx, ax, ay, s, ex.mixA, 1);
+          const [bx, by] = bez(xB, rows[2], xA, rows[3], q); tin(ctx, bx, by, s, ex.mixB, 1);
+          if (q > 0.98) { label(ctx, "from Bob", xA, rows[3] + lo, C.muted, lab); label(ctx, "from Alice", xB, rows[3] + lo, C.muted, lab); }
+          // magnifier for Eve
+          const mx = xE, my = rows[1] + s * 0.3, mr = clamp(s * 0.9, 9, 18);
+          ctx.strokeStyle = C.eve; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(mx + mr * 0.7, my + mr * 0.7); ctx.lineTo(mx + mr * 1.5, my + mr * 1.5); ctx.stroke();
+          ctx.fillStyle = "rgba(77,84,99,0.12)"; ctx.beginPath(); ctx.arc(mx, my, mr - 1.5, 0, 7); ctx.fill();
+          label(ctx, "Eve copies what passes", xE, my + mr * 1.7, C.eve, lab - 1);
+        }
+        // finals
+        if (S >= 4) {
+          const al = S === 4 ? p : 1;
+          tin(ctx, xA, rows[4], s * 1.15, ex.finalA, al); tin(ctx, xB, rows[4], s * 1.15, ex.finalB, al);
+          ctx.globalAlpha = al; label(ctx, "+ her secret", xA, rows[4] + lo * 1.15, C.aliceInk, lab); label(ctx, "+ his secret", xB, rows[4] + lo * 1.15, C.bobInk, lab); ctx.globalAlpha = 1;
+        }
+        if (S >= 5) {
+          const al = p;
+          tin(ctx, xE, rows[4], s * 1.15, ex.eve, al);
+          ctx.globalAlpha = al;
+          label(ctx, "Eve: both mixes", xE, rows[4] + lo * 1.15, C.eve, lab);
+          const yb = rows[4] + lo * 1.15 + lab + 6;
+          txt(ctx, "SAME", xA, yb, `800 ${lab + 3}px ${DISP}`, C.ok, "center", "top");
+          txt(ctx, "SAME", xB, yb, `800 ${lab + 3}px ${DISP}`, C.ok, "center", "top");
+          txt(ctx, "WRONG", xE, yb, `800 ${lab + 3}px ${DISP}`, C.bad, "center", "top");
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: clock ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const PS = [7, 11, 13, 17, 23];
+    const st = { p: 17, g: 3, mode: "mul", k: 0, playing: false, acc: 0, anim: 1 };
+    const host = $("#pickP");
+    PS.forEach(p => {
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = p; b.dataset.p = p;
+      b.setAttribute("aria-pressed", String(p === st.p));
+      b.addEventListener("click", () => { st.p = p; if (st.g >= p) st.g = p - 1; reset(); host.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.p === p))); });
+      host.appendChild(b);
+    });
+    $$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+      st.mode = b.dataset.mode; $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); reset();
+    }));
+    const cyc = () => cycleLength(st.g, st.p, st.mode);
+    function jump() { if (st.k < cyc()) { st.k++; st.anim = 0; } sync(); }
+    function reset() { st.k = 0; st.anim = 1; setPlay(false); sync(); }
+    function setPlay(on) { st.playing = on; $("#c2play").setAttribute("aria-pressed", String(on)); $("#c2play").textContent = on ? "Pause" : "Play"; }
+    $("#gDown").addEventListener("click", () => { st.g = Math.max(2, st.g - 1); reset(); });
+    $("#gUp").addEventListener("click", () => { st.g = Math.min(st.p - 1, st.g + 1); reset(); });
+    $("#c2step").addEventListener("click", () => { setPlay(false); jump(); });
+    $("#c2play").addEventListener("click", () => { if (st.k >= cyc()) st.k = 0; setPlay(!st.playing); });
+    $("#c2reset").addEventListener("click", reset);
+    function sync() {
+      $("#gOut").textContent = st.g;
+      const seq = clockWalk(st.g, st.p, st.mode, st.k);
+      $("#seq2").innerHTML = seq.map((v, i) => i === seq.length - 1 ? `<span class="now">${v}</span>` : v).join(" &rarr; ");
+      const L = cyc();
+      let s;
+      if (st.mode === "add") s = `Adding ${st.g} visits all ${st.p} hours in an even pattern. To undo it, divide.`;
+      else if (L === st.p - 1) s = `Powers of ${st.g} visit all ${st.p - 1} hours from 1 to ${st.p - 1} before returning to 1, so ${st.g} is a <i>generator</i> for this clock.`;
+      else s = `Powers of ${st.g} return to 1 after ${L} jumps, visiting only ${L} of the ${st.p - 1} hours from 1 to ${st.p - 1}.`;
+      if (st.k >= L) s += " The cycle is complete.";
+      $("#stat2").innerHTML = s;
+    }
+    sync();
+    return {
+      step(dt) {
+        if (st.anim < 1) st.anim = reduceMotion ? 1 : Math.min(1, st.anim + dt * 2.6);
+        if (st.playing) {
+          st.acc += dt;
+          if (st.acc > (reduceMotion ? 0.9 : 0.65)) { st.acc = 0; if (st.k >= cyc()) setPlay(false); else jump(); }
+        }
+      },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const p = st.p, narrow = w < 520;
+        const cx = w / 2, cy = narrow ? h * 0.56 : h / 2 + 10, R = Math.min(w * 0.4, h * (narrow ? 0.36 : 0.4));
+        // dial
+        ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(cx, cy, R + 22, 0, 7); ctx.fill();
+        ctx.strokeStyle = C.text; ctx.lineWidth = 3; ctx.stroke();
+        const pt = (v, r) => [cx + (r || R) * Math.sin(v / p * 2 * Math.PI), cy - (r || R) * Math.cos(v / p * 2 * Math.PI)];
+        const seq = clockWalk(st.g, p, st.mode, st.k);
+        const visited = new Set(seq);
+        // chords
+        const n = seq.length - 1;
+        for (let i = 0; i < n; i++) {
+          const [x0, y0] = pt(seq[i]), [x1, y1] = pt(seq[i + 1]);
+          const f = i === n - 1 ? ease(st.anim) : 1;
+          ctx.strokeStyle = `hsla(${210 + i * 140 / Math.max(1, p)}, 65%, 45%, 0.75)`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(lerp(x0, x1, f), lerp(y0, y1, f)); ctx.stroke();
+        }
+        // hour marks
+        const fs = clamp(R * 0.11, 11, 17);
+        for (let v = 0; v < p; v++) {
+          const [x, y] = pt(v); const on = visited.has(v);
+          ctx.fillStyle = on ? C.public : C.board3; ctx.strokeStyle = C.text; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(x, y, fs * 0.55, 0, 7); ctx.fill(); ctx.stroke();
+          const [lx, ly] = pt(v, R + 22 - fs * 0.1);
+          txt(ctx, String(v), lx, ly, `500 ${fs}px ${MONO}`, v === 0 && st.mode === "mul" ? C.muted : C.text, "center", "middle");
+        }
+        // hand
+        const cur = seq[n], prev = n ? seq[n - 1] : cur;
+        const [hx0, hy0] = pt(prev, R * 0.86), [hx1, hy1] = pt(cur, R * 0.86);
+        const f = n ? ease(st.anim) : 1;
+        ctx.strokeStyle = C.alice; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(lerp(hx0, hx1, f), lerp(hy0, hy1, f)); ctx.stroke(); ctx.lineCap = "butt";
+        ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
+        // formula
+        const big = clamp(w * 0.045, 20, 34);
+        let line = st.mode === "mul" ? `${st.g}^${n} mod ${p} = ${cur}` : `${n} × ${st.g} mod ${p} = ${cur}`;
+        if (st.mode === "mul") {
+          ctx.font = `800 ${big}px ${DISP}`; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+          const a = String(st.g), e = String(n), r = ` mod ${p} = ${cur}`;
+          const wa = ctx.measureText(a).width; ctx.font = `800 ${big * 0.6}px ${DISP}`; const we = ctx.measureText(e).width; ctx.font = `800 ${big}px ${DISP}`; const wr = ctx.measureText(r).width;
+          const x0 = narrow ? (w - wa - we - wr) / 2 : 16, y0 = narrow ? big + 8 : big + 12;
+          txt(ctx, a, x0, y0, `800 ${big}px ${DISP}`, C.text);
+          txt(ctx, e, x0 + wa + 1, y0 - big * 0.45, `800 ${big * 0.6}px ${DISP}`, C.aliceInk);
+          txt(ctx, r, x0 + wa + we + 3, y0, `800 ${big}px ${DISP}`, C.text);
+        } else {
+          txt(ctx, line, narrow ? w / 2 : 16, narrow ? big + 8 : big + 12, `800 ${big}px ${DISP}`, C.text, narrow ? "center" : "left");
+        }
+        if (!narrow) txt(ctx, st.mode === "mul" ? "jumps so far: the exponent" : "jumps so far", 16, big + 32, `400 13px ${BODY}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: Diffie-Hellman ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const st = { gi: 0, seed: 1, big: false, search: null, running: false, rate: 0, startT: 0, foundKey: null };
+    const host = $("#pickG");
+    const labels = GROUPS.map(g => fmt(g.p)).concat(["2048-bit"]);
+    labels.forEach((l, i) => {
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = l; b.dataset.i = i;
+      b.setAttribute("aria-pressed", String(i === 0));
+      b.addEventListener("click", () => { st.big = i === GROUPS.length; if (!st.big) st.gi = i; host.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); fresh(); });
+      host.appendChild(b);
+    });
+    $("#d3new").addEventListener("click", () => { st.seed++; fresh(); });
+    $("#d3brute").addEventListener("click", () => {
+      if (st.big) return;
+      if (st.running) { st.running = false; sync(); return; }
+      const { p, g } = GROUPS[st.gi]; const r = cur();
+      if (!st.search || st.search.done) st.search = makeDlogSearch(p, g, r.A);
+      st.running = true; st.startT = performance.now() - (st.search.x / Math.max(1, st.rate || 1)) * 1000; sync();
+    });
+    function cur() { const { p, g } = GROUPS[st.gi]; const { a, b } = secretsFor(st.seed, p); return Object.assign({ p, g, a, b }, dh(p, g, a, b)); }
+    function fresh() { st.search = null; st.running = false; st.rate = 0; sync(); }
+    const sup = (b, e) => `${b}<sup>${e}</sup>`;
+    function sync() {
+      $("#d3seed").textContent = "seed " + st.seed;
+      if (st.big) {
+        $("#d3a").textContent = "a random 2048-bit number";
+        $("#d3b").textContent = "a random 2048-bit number";
+        $("#d3Aform").innerHTML = `A = ${sup("g", "a")} mod p<br>(617 digits)`;
+        $("#d3Bform").innerHTML = `B = ${sup("g", "b")} mod p<br>(617 digits)`;
+        $("#d3kA").innerHTML = `${sup("B", "a")} mod p`;
+        $("#d3kB").innerHTML = `${sup("A", "b")} mod p`;
+        $("#d3pg").innerHTML = `p: a prime with ${decimalDigits(2048)} digits<br>g: a fixed public base`;
+        $("#d3wire").innerHTML = "A and B, each up to 617 digits";
+        $("#keyrow3").innerHTML = `<span>Both still reach the same key, <span class="mono">g<sup>ab</sup> mod p</span>. Computing it takes a few thousand multiplications.</span>`;
+        $("#d3brute").disabled = true; $("#d3new").disabled = true;
+        const yrs = bruteForceYearsLog10(2048, 1e18);
+        $("#eve3").innerHTML = `<span class="ev">Eve</span> would need to try up to about 10<sup>616</sup> exponents. Even at a billion billion (10<sup>18</sup>) tries per second, that is about 10<sup>${Math.round(yrs)}</sup> years. The universe is about 1.4 &times; 10<sup>10</sup> years old. Better methods than trying every exponent exist, but none is known that reaches this size on ordinary computers.`;
+        return;
+      }
+      $("#d3brute").disabled = false; $("#d3new").disabled = false;
+      const r = cur();
+      $("#d3a").textContent = fmt(r.a); $("#d3b").textContent = fmt(r.b);
+      $("#d3Aform").innerHTML = `A = ${sup(r.g, "a")} mod ${fmt(r.p)}<br><span class="val al">${fmt(r.A)}</span>`;
+      $("#d3Bform").innerHTML = `B = ${sup(r.g, "b")} mod ${fmt(r.p)}<br><span class="val bo">${fmt(r.B)}</span>`;
+      $("#d3kA").innerHTML = `${sup("B", "a")} mod p<br><span class="val">${fmt(r.kA)}</span>`;
+      $("#d3kB").innerHTML = `${sup("A", "b")} mod p<br><span class="val">${fmt(r.kB)}</span>`;
+      $("#d3pg").innerHTML = `p = ${fmt(r.p)}, g = ${r.g}`;
+      $("#d3wire").innerHTML = `A = <span class="al">${fmt(r.A)}</span>, B = <span class="bo">${fmt(r.B)}</span>`;
+      const same = r.kA === r.kB;
+      $("#keyrow3").innerHTML = `<span class="chip" style="background:${keyColour(r.kA)}"></span><span>Alice's key <span class="big">${fmt(r.kA)}</span></span><span>Bob's key <span class="big">${fmt(r.kB)}</span></span><span class="${same ? "ok" : "badc"}">${same ? "Same key" : "Different"}</span>`;
+      const s = st.search;
+      $("#d3brute").textContent = st.running ? "Stop Eve" : (s && s.done ? "Run Eve again" : (s ? "Resume Eve" : "Eve: try every exponent"));
+      let e;
+      if (!s) e = `<span class="ev">Eve</span> knows p, g, A and B. To find the key she needs a or b. She can try x = 1, 2, 3 &hellip; until ${r.g}<sup>x</sup> mod ${fmt(r.p)} equals ${fmt(r.A)}.`;
+      else if (s.done && s.found !== null) {
+        const key = Number(modPow(r.B, s.found, r.p));
+        e = `<span class="ev">Eve</span> found x = <b>${fmt(s.found)}</b> after ${fmt(s.x)} tries, so Alice's secret is ${fmt(s.found)}. Then B<sup>x</sup> mod p = <b>${fmt(key)}</b>: ${key === r.kA ? "she has the key." : "no match."}`;
+      } else {
+        const left = (r.p - 1 - s.x);
+        const eta = st.rate > 0 ? left / st.rate : 0;
+        e = `<span class="ev">Eve</span> has tried ${fmt(s.x)} of up to ${fmt(r.p - 2)} exponents` + (st.rate > 0 ? `, about ${fmt(Math.round(st.rate))} a second on this device. Worst case: ${eta < 120 ? Math.ceil(eta) + " more seconds" : Math.ceil(eta / 60) + " more minutes"}.` : ".");
+      }
+      $("#eve3").innerHTML = e;
+    }
+    let lastSync = 0;
+    sync();
+    return {
+      step() {
+        if (!st.running || !st.search) return;
+        const t0 = performance.now(); let n = 0;
+        while (performance.now() - t0 < 8 && !st.search.done) { stepDlog(st.search, 20000); n += 20000; }
+        const el = (performance.now() - st.startT) / 1000;
+        if (el > 0.2) st.rate = st.search.x / el;
+        if (st.search.done) st.running = false;
+        if (st.search.done || performance.now() - lastSync > 120) { lastSync = performance.now(); sync(); }
+      },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        txt(ctx, "EVE'S SEARCH", 14, 12, `800 16px ${DISP}`, C.eve, "left", "top");
+        if (st.big) {
+          // a bar with no visible progress
+          const y = h * 0.5, x0 = 14, x1 = w - 14;
+          ctx.fillStyle = C.board3; ctx.fillRect(x0, y - 12, x1 - x0, 24);
+          ctx.fillStyle = C.eve; ctx.fillRect(x0, y - 12, 1, 24);
+          const fr = Math.round(bruteForceYearsLog10(2048, 1e18) - 9);
+          const s = `After a billion years at 10^18 tries a second: filled about 10^-${fr} of the way.`;
+          ctx.font = fitFont(ctx, s, x1 - x0, 14, BODY, 400);
+          ctx.fillStyle = C.text; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(s, x0, y + 20);
+          return;
+        }
+        const r = cur(); const s = st.search; const N = r.p - 2; // exponents 1..p-2 can hit A (a is in 2..p-2)
+        const tried = s ? s.x : 0, found = s && s.found;
+        const x0 = 14, x1 = w - 14, top = 40, bot = h - 14;
+        if (r.p <= 23) {
+          const n = r.p - 1, cw = (x1 - x0) / (w < 520 ? 11 : 22), rowsN = w < 520 ? 2 : 1, ch = Math.min(46, (bot - top) / rowsN - 6);
+          for (let i = 1; i <= n; i++) {
+            const col = (i - 1) % (rowsN === 2 ? 11 : 22), row = Math.floor((i - 1) / (rowsN === 2 ? 11 : 22));
+            const x = x0 + col * cw, y = top + row * (ch + 8);
+            const isF = found === i, isT = i <= tried;
+            ctx.fillStyle = isF ? C.alice : isT ? C.board3 : C.paper; ctx.fillRect(x + 1, y, cw - 2, ch);
+            ctx.strokeStyle = C.grid; ctx.strokeRect(x + 1.5, y + 0.5, cw - 3, ch - 1);
+            txt(ctx, String(i), x + cw / 2, y + 4, `500 10px ${MONO}`, isF ? "#fff" : C.muted, "center", "top");
+            if (isT) txt(ctx, String(Number(modPow(r.g, i, r.p))), x + cw / 2, y + ch - 4, `800 ${Math.min(18, cw * 0.5)}px ${DISP}`, isF ? "#fff" : C.text, "center", "bottom");
+          }
+          return;
+        }
+        if (r.p <= 1100) {
+          const n = r.p - 1; const cols = Math.max(20, Math.floor((x1 - x0) / 9)); const rowsN = Math.ceil(n / cols);
+          const cw = (x1 - x0) / cols, ch = Math.min(9, (bot - top) / rowsN);
+          for (let i = 1; i <= n; i++) {
+            const col = (i - 1) % cols, row = Math.floor((i - 1) / cols);
+            ctx.fillStyle = found === i ? C.alice : i <= tried ? C.eve : C.board3;
+            ctx.fillRect(x0 + col * cw, top + row * ch, Math.max(1, cw - 1), Math.max(1, ch - 1));
+          }
+          if (found) { const col = (found - 1) % cols, row = Math.floor((found - 1) / cols); ctx.strokeStyle = C.alice; ctx.lineWidth = 2; ctx.strokeRect(x0 + col * cw - 3, top + row * ch - 3, cw + 5, ch + 5); }
+          return;
+        }
+        // big p: a progress bar
+        const y = top + 24;
+        ctx.fillStyle = C.board3; ctx.fillRect(x0, y, x1 - x0, 28);
+        ctx.fillStyle = C.eve; ctx.fillRect(x0, y, (x1 - x0) * Math.min(1, tried / N), 28);
+        if (found) { const fx = x0 + (x1 - x0) * found / N; ctx.fillStyle = C.alice; ctx.fillRect(fx - 2, y - 6, 4, 40); }
+        txt(ctx, "x = 1", x0, y + 36, `500 12px ${MONO}`, C.muted, "left", "top");
+        txt(ctx, "x = " + fmt(N), x1, y + 36, `500 12px ${MONO}`, C.muted, "right", "top");
+        if (s) txt(ctx, `${(100 * tried / N).toFixed(tried / N < 0.01 ? 3 : 1)}% tried`, w / 2, y + 36, `500 12px ${MONO}`, C.text, "center", "top");
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: man in the middle ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const P = GROUPS[1].p, G = GROUPS[1].g;
+    const s1 = secretsFor(4, P), s2 = secretsFor(9, P);
+    const st = { on: true, signed: false, t: 0 };
+    const res = () => mitm(P, G, s1.a, s1.b, s2.a, st.signed);
+    const honest = dh(P, G, s1.a, s1.b);
+    function sync() {
+      $("#m4on").setAttribute("aria-pressed", String(st.on));
+      $("#m4sign").setAttribute("aria-pressed", String(st.signed));
+      const r = res();
+      const row = (who, k, cls) => `<tr><td class="${cls}">${who}</td><td><span class="chip" style="background:${keyColour(k)}"></span>${fmt(k)}</td></tr>`;
+      let html;
+      if (!st.on) html = row("Alice's key", honest.kA, "al") + row("Bob's key", honest.kB, "bo");
+      else if (st.signed) html = `<tr><td colspan="2">Alice and Bob reject the swapped shares, so no key is agreed and no message is sent.</td></tr>`;
+      else html = row("Alice's key (shared with Mallory)", r.alice, "al") + row("Mallory's key with Alice", r.malWithAlice, "ma") + row("Mallory's key with Bob", r.malWithBob, "ma") + row("Bob's key (shared with Mallory)", r.bob, "bo");
+      $("#keys4").innerHTML = html;
+      let cap;
+      if (!st.on) cap = `With only listeners on the line, Alice and Bob reach the same key and the message arrives unread.`;
+      else if (st.signed) cap = `Mallory swaps the shares, but she cannot sign them as Bob or Alice. The signature checks fail and both sides stop.`;
+      else cap = `Mallory swaps each share for her own. Alice and Bob end up with <b>different</b> keys, each shared with Mallory, who reads the message and passes it on.`;
+      $("#cap4").innerHTML = cap;
+    }
+    $("#m4on").addEventListener("click", () => { st.on = !st.on; st.t = 0; sync(); });
+    $("#m4sign").addEventListener("click", () => { st.signed = !st.signed; st.t = 0; sync(); });
+    $("#m4run").addEventListener("click", () => { st.t = 0; });
+    sync();
+    function node(ctx, x, y, s, col, name) {
+      ctx.fillStyle = col; rrect(ctx, x - s, y - s * 0.8, s * 2, s * 1.6, 4); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x - s * 0.75, y - s * 0.55, s * 1.5, s * 0.8);
+      ctx.fillStyle = col; ctx.fillRect(x - s * 0.25, y + s * 0.8, s * 0.5, s * 0.25); ctx.fillRect(x - s * 0.6, y + s * 1.02, s * 1.2, s * 0.12);
+      ctx.font = fitFont(ctx, name.toUpperCase(), s * 3, 20, DISP, 800);
+      txt(ctx, name.toUpperCase(), x, y + s * 1.3, ctx.font, C.text, "center", "top");
+    }
+    function share(ctx, x, y, text, col) {
+      ctx.font = `500 13px ${MONO}`; const tw = ctx.measureText(text).width + 14;
+      ctx.fillStyle = col; rrect(ctx, x - tw / 2, y - 13, tw, 26, 4); ctx.fill();
+      txt(ctx, text, x, y, `500 13px ${MONO}`, "#fff", "center", "middle");
+    }
+    function letter(ctx, x, y, s, lockCol, open, text) {
+      ctx.fillStyle = C.paper; ctx.strokeStyle = C.text; ctx.lineWidth = 1.5;
+      ctx.fillRect(x - s, y - s * 0.65, s * 2, s * 1.3); ctx.strokeRect(x - s, y - s * 0.65, s * 2, s * 1.3);
+      if (open) { txt(ctx, text, x, y - s * 1.1, `500 13px ${MONO}`, C.text, "center", "bottom"); }
+      else { ctx.beginPath(); ctx.moveTo(x - s, y - s * 0.65); ctx.lineTo(x, y); ctx.lineTo(x + s, y - s * 0.65); ctx.stroke(); }
+      padlock(ctx, x + s * 0.9, y + s * 0.55, s * 0.5, lockCol, open);
+    }
+    return {
+      step(dt) { st.t += reduceMotion ? 100 : dt; },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const r = res();
+        const s = clamp(w * 0.05, 20, 34);
+        const y = h * 0.32, xA = s * 1.6 + 8, xB = w - s * 1.6 - 8, xM = w / 2;
+        // the line
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(xA + s, y); ctx.lineTo(xB - s, y); ctx.stroke(); ctx.setLineDash([]);
+        node(ctx, xA, y, s, C.alice, "Alice");
+        node(ctx, xB, y, s, C.bob, "Bob");
+        if (st.on) node(ctx, xM, y + s * 2.2, s * 0.9, C.mallory, "Mallory");
+        const t = st.t;
+        const ly = y - s * 1.5, by = y + s * 0.0;
+        const T1 = 1.6, T2 = 2.4, T3 = 5.0;
+        // phase 1: shares
+        const sh = clamp(t / T1, 0, 1);
+        const ac = C.aliceInk, bc = C.bobInk, mc = C.malloryInk;
+        const showShares = (txtA, txtB, colA2, colB2) => {
+          if (!st.on) {
+            if (sh < 1) { share(ctx, lerp(xA, xB, ease(sh)), ly, "A=" + r.A, ac); share(ctx, lerp(xB, xA, ease(sh)), ly + 34, "B=" + r.B, bc); }
+            return;
+          }
+          const my = y + s * 1.2;
+          if (sh < 0.5) {
+            const f = ease(sh * 2);
+            share(ctx, lerp(xA, xM, f), lerp(ly, my, f), "A=" + r.A + (st.signed ? " ✓" : ""), ac);
+            share(ctx, lerp(xB, xM, f), lerp(ly + 34, my, f), "B=" + r.B + (st.signed ? " ✓" : ""), bc);
+          } else if (sh < 1) {
+            const f = ease((sh - 0.5) * 2);
+            share(ctx, lerp(xM, xB, f), lerp(my, ly, f), txtA, colA2);
+            share(ctx, lerp(xM, xA, f), lerp(my, ly + 34, f), txtB, colB2);
+          }
+        };
+        showShares("M=" + r.M + (st.signed ? " ✗" : ""), "M=" + r.M + (st.signed ? " ✗" : ""), mc, mc);
+        if (t < T1) return;
+        // phase 2: keys
+        const kAl = !st.on ? honest.kA : r.alice, kBo = !st.on ? honest.kB : r.bob;
+        if (st.on && st.signed) {
+          const f = clamp((t - T1) / 0.5, 0, 1);
+          ctx.globalAlpha = f;
+          for (const x of [xA, xB]) {
+            ctx.strokeStyle = C.bad; ctx.lineWidth = 5; const z = s * 0.6, yy = y - s * 2.1;
+            ctx.beginPath(); ctx.moveTo(x - z, yy - z); ctx.lineTo(x + z, yy + z); ctx.moveTo(x + z, yy - z); ctx.lineTo(x - z, yy + z); ctx.stroke();
+          }
+          const msg = "Signature check failed: connection stopped";
+          ctx.font = fitFont(ctx, msg, w - 24, 16, BODY, 700);
+          txt(ctx, msg, w / 2, h - 30, ctx.font, C.bad, "center", "middle");
+          ctx.globalAlpha = 1;
+          return;
+        }
+        const kf = clamp((t - T1) / 0.5, 0, 1);
+        ctx.globalAlpha = kf;
+        padlock(ctx, xA, y - s * 2.2, s * 0.55, keyColour(kAl), false);
+        padlock(ctx, xB, y - s * 2.2, s * 0.55, keyColour(kBo), false);
+        if (st.on) { padlock(ctx, xM - s * 0.8, y + s * 4.2, s * 0.45, keyColour(r.malWithAlice), false); padlock(ctx, xM + s * 0.8, y + s * 4.2, s * 0.45, keyColour(r.malWithBob), false); }
+        ctx.globalAlpha = 1;
+        if (t < T2) return;
+        // phase 3: message
+        const text = "meet at 6";
+        const ms = clamp(s * 0.55, 13, 20);
+        const yMsg = y + s * 1.2;
+        if (!st.on) {
+          const f = clamp((t - T2) / (T3 - T2), 0, 1);
+          if (f < 1) letter(ctx, lerp(xA, xB, ease(f)), y, ms, keyColour(kAl), false, text);
+          else letter(ctx, xB, y + s * 2.4, ms, keyColour(kBo), true, text);
+        } else {
+          const f = clamp((t - T2) / (T3 - T2), 0, 1);
+          if (f < 0.33) { const g = ease(f / 0.33); letter(ctx, lerp(xA, xM, g), lerp(y, yMsg, g), ms, keyColour(r.alice), false, text); }
+          else if (f < 0.66) { letter(ctx, xM, yMsg - s * 0.2, ms, f < 0.5 ? keyColour(r.malWithAlice) : keyColour(r.malWithBob), true, text); txt(ctx, "Mallory reads it", xM, yMsg + s * 3.6, `700 13px ${BODY}`, C.malloryInk, "center", "top"); }
+          else if (f < 1) { const g = ease((f - 0.66) / 0.34); letter(ctx, lerp(xM, xB, g), lerp(yMsg, y, g), ms, keyColour(r.malWithBob), false, text); }
+          else letter(ctx, xB, y + s * 2.4, ms, keyColour(r.bob), true, text);
+          if (f >= 1) { const m = "Bob reads it too. Neither side noticed."; ctx.font = fitFont(ctx, m, w - 24, 15, BODY, 700); txt(ctx, m, w / 2, h - 26, ctx.font, C.malloryInk, "center", "middle"); }
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: TLS today ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    const st = { scheme: "x25519", q: false, t: 0 };
+    function sync() {
+      $$("[data-scheme]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scheme === st.scheme)));
+      $("#q5").setAttribute("aria-pressed", String(st.q));
+      const S = SHARES[st.scheme];
+      let cap = `${S.name}: the browser sends ${S.client.reduce((a, x) => a + x[1], 0)} bytes of key share and the server replies with ${S.server.reduce((a, x) => a + x[1], 0)}.`;
+      if (st.q) cap += st.scheme === "hybrid" ? " A large quantum computer could break the X25519 part. The ML-KEM part is not known to fall to Shor's algorithm, so the session key stays protected." : " A large quantum computer running Shor's algorithm could recover the key from a recording of these shares. None exists today.";
+      $("#cap5").innerHTML = cap;
+    }
+    $$("[data-scheme]").forEach(b => b.addEventListener("click", () => { st.scheme = b.dataset.scheme; sync(); }));
+    $("#q5").addEventListener("click", () => { st.q = !st.q; sync(); });
+    sync();
+    return {
+      step(dt) { if (!reduceMotion) st.t += dt; },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const S = SHARES[st.scheme], narrow = w < 520;
+        const xL = narrow ? 50 : 90, xR = w - (narrow ? 50 : 90), top = 26, mid = h * 0.5;
+        // columns
+        const head = (x, t1) => { ctx.fillStyle = C.text; rrect(ctx, x - 40, top, 80, 30, 3); ctx.fill(); txt(ctx, t1, x, top + 15, `800 16px ${DISP}`, C.board2, "center", "middle"); };
+        head(xL, "BROWSER"); head(xR, "SERVER");
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(xL, top + 30); ctx.lineTo(xL, mid - 10); ctx.moveTo(xR, top + 30); ctx.lineTo(xR, mid - 10); ctx.stroke();
+        const rows = [top + 62, top + 62 + (mid - top - 80) * 0.45, top + 62 + (mid - top - 80) * 0.9];
+        const msgs = [
+          { y: rows[0], from: xL, to: xR, text: "ClientHello + key share", col: C.bobInk },
+          { y: rows[1], from: xR, to: xL, text: "ServerHello + key share + certificate + signature", col: C.aliceInk },
+          { y: rows[2], from: xL, to: xR, text: "encrypted with the shared key", col: C.ok }
+        ];
+        const cycle = 6, ph = reduceMotion ? 99 : st.t % cycle;
+        msgs.forEach((m, i) => {
+          const f = clamp((ph - i * 1.4) / 1.1, 0, 1);
+          ctx.strokeStyle = m.col; ctx.lineWidth = 2;
+          const xe = lerp(m.from, m.to, f);
+          ctx.beginPath(); ctx.moveTo(m.from, m.y); ctx.lineTo(xe, m.y); ctx.stroke();
+          if (f > 0) { const d = Math.sign(m.to - m.from); ctx.fillStyle = m.col; ctx.beginPath(); ctx.moveTo(xe, m.y); ctx.lineTo(xe - d * 9, m.y - 5); ctx.lineTo(xe - d * 9, m.y + 5); ctx.closePath(); ctx.fill(); }
+          ctx.font = fitFont(ctx, m.text, Math.abs(m.to - m.from) - 10, 14, BODY, 400);
+          txt(ctx, m.text, (m.from + m.to) / 2, m.y - 6, ctx.font, C.text, "center", "bottom");
+        });
+        // key share bars
+        const bx = 16, bw = w - 32, maxB = 1216;
+        let y = mid + 18;
+        txt(ctx, "KEY SHARE SIZE, BYTES", bx, y, `800 15px ${DISP}`, C.muted, "left", "top");
+        y += 26;
+        const scale = bw / maxB;
+        const drawSide = (name, parts) => {
+          txt(ctx, name, bx, y, `500 12px ${MONO}`, C.text, "left", "top"); y += 18;
+          let x = bx;
+          parts.forEach(([nm, bytes], i) => {
+            const pw = Math.max(3, bytes * scale), broken = st.q && S.shor[i];
+            ctx.fillStyle = nm.startsWith("ML") ? C.ok : nm === "X25519" ? C.bob : C.public;
+            ctx.fillRect(x, y, pw - 2, 26);
+            if (broken) {
+              ctx.strokeStyle = C.bad; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + pw - 2, y + 26); ctx.moveTo(x, y + 26); ctx.lineTo(x + pw - 2, y); ctx.stroke();
+            }
+            const lab = `${nm} ${bytes}`;
+            ctx.font = `500 12px ${MONO}`;
+            const lw = ctx.measureText(lab).width;
+            if (lw + 10 < pw) txt(ctx, lab, x + 6, y + 13, ctx.font, nm === "DH" ? C.text : "#fff", "left", "middle");
+            else txt(ctx, lab, x + pw + 4, y + 13, ctx.font, C.text, "left", "middle");
+            x += pw;
+          });
+          y += 38;
+        };
+        drawSide("browser → server", S.client);
+        drawSide("server → browser", S.server);
+        if (st.q) {
+          const allBroken = S.shor.every(Boolean);
+          const m = allBroken ? "Shor's algorithm: shares like these could be broken" : "Shor's algorithm: X25519 part breakable, ML-KEM part holds";
+          ctx.font = fitFont(ctx, m, w - 32, 15, BODY, 700);
+          txt(ctx, m, bx, Math.min(h - 22, y), ctx.font, allBroken ? C.bad : C.ok, "left", "top");
+        }
+      }
+    };
+  })();
+
+  const ch6 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5, ch6];
+  const COUNT = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-6])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
