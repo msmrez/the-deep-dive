@@ -1,0 +1,1329 @@
+<title>Bending Light</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,600;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An optics bench in a darkened room: blued-steel night, brass fittings,
+   crown-glass green, water blue, sand, and one warm sunbeam.
+   The beam is warm white; spectral colours come from the wavelengths themselves. */
+:root {
+  --night: #0b1216;
+  --night-2: #101a20;
+  --night-3: #17242c;
+  --rule: #2b3c46;
+  --grid: #1d2b33;
+  --text: #e8eef0;
+  --muted: #9db0b8;
+  --brass: #d6aa5c;
+  --brass-2: #94763f;
+  --beam: #fff0c4;
+  --beam-2: #c9b98f;
+  --glass: #86cfc4;
+  --glass-2: #2f5a56;
+  --water: #5d9ccc;
+  --water-2: #1c3b52;
+  --sand: #c9a46a;
+  --sand-2: #4a3b25;
+  --alarm: #ef8a5d;
+  --wood: #4a3222;
+  --wood-2: #2e1f15;
+  --wall: #0f171c;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Bodoni MT", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font: 400 clamp(40px, 6.4vw, 72px)/1 var(--font-display); color: var(--beam); letter-spacing: -0.01em; }
+h1 i { color: var(--brass); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font: italic 400 18px/1.4 var(--font-display); }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--brass-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--brass-2); border-bottom-color: var(--night-2); background: var(--night-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--night-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s0 .cv canvas { touch-action: auto; }
+.s1 .cv, .s3 .cv, .s4 .cv { height: clamp(420px, 60vh, 580px); }
+.s2 .cv { height: clamp(460px, 64vh, 620px); }
+.s5 .cv { height: clamp(480px, 66vh, 640px); }
+@media (max-width: 700px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 420px; }
+  .s2 .cv { height: 520px; }
+  .s3 .cv { height: 400px; }
+  .s4 .cv { height: 420px; }
+  .s5 .cv { height: 780px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--night-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.primary { border-color: var(--brass); color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: var(--night); color: var(--brass); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--brass); background: transparent; }
+.readout { font: 500 13px/1.5 var(--font-mono); color: var(--muted); flex: 1 1 100%; min-height: 1.5em; }
+.readout b { color: var(--beam); font-weight: 500; }
+.readout .warn { color: var(--alarm); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--brass-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 600 20px/1.1 var(--font-display); color: var(--brass); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--night-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 600 20px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--brass); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--night); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--night); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.next { margin-top: 4px; }
+
+.ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1px; background: var(--rule); }
+.entry { background: var(--night-2); padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.entry .no { font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.entry .fig { font: 400 30px/1.15 var(--font-display); color: var(--beam); }
+.entry p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+.entry .btn { align-self: flex-start; }
+.sources { padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Bending <i>Light</i></h1>
+      <p class="tagline">Steer rays through water, glass and raindrops, and find the one rule behind broken pencils, lenses, prisms and rainbows.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Snell's law</button>
+      <button data-go="2"><span class="n">2</span>Why it bends</button>
+      <button data-go="3"><span class="n">3</span>Lenses</button>
+      <button data-go="4"><span class="n">4</span>Prisms</button>
+      <button data-go="5"><span class="n">5</span>Rainbows</button>
+      <button data-go="6"><span class="n">6</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A dark room. A thin sunbeam comes through a hole in a window shutter and strikes a water-filled glass globe on a brass stand. Inside the globe the light bounces once off the back and comes out as a fan of colours that lands on a sheet of paper on the table."></canvas></div>
+      <ol class="timeline">
+        <li><b>2nd c. CE</b>Ptolemy's <i>Optics</i> tabulates measured angles of refraction into water and glass.</li>
+        <li><b>984</b>Ibn Sahl, in Baghdad, uses the sine law to design burning lenses.</li>
+        <li><b>c. 1304&ndash;10</b>Theodoric of Freiberg models a raindrop with a water-filled globe.</li>
+        <li><b>1621 / 1637</b>Snell finds the law (unpublished); Descartes publishes it and the rainbow's angle.</li>
+        <li><b>1662</b>Fermat derives the law from the principle of least time.</li>
+        <li><b>1704</b>Newton's <i>Opticks</i>, built on prism experiments begun in 1666.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A ray of light meets a flat boundary between air and another material. You set its angle; it splits into a refracted ray and a faint reflected ray, with the angles from the normal labelled."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Material">
+          <span class="lbl">Material</span>
+          <button class="btn small" data-med="water" aria-pressed="true">Water 1.33</button>
+          <button class="btn small" data-med="glass" aria-pressed="false">Glass 1.50</button>
+          <button class="btn small" data-med="diamond" aria-pressed="false">Diamond 2.42</button>
+        </div>
+        <div class="grp" role="group" aria-label="Where the light starts">
+          <span class="lbl">Light starts in</span>
+          <button class="btn small" data-from="air" aria-pressed="true">Air</button>
+          <button class="btn small" data-from="med" aria-pressed="false" id="fromMed">Water</button>
+        </div>
+        <div class="slider"><label for="ang1">Angle from the normal <b id="ang1o">40°</b></label><input type="range" id="ang1" min="0" max="89" step="0.5" value="40"></div>
+        <div class="readout" id="read1" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Least time. A lifeguard on sand must reach a swimmer in the water. You choose where the path crosses the shoreline; a graph below shows the total time for each crossing point, with the fastest marked."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Picture">
+          <button class="btn small" data-mode2="guard" aria-pressed="true">Lifeguard</button>
+          <button class="btn small" data-mode2="wave" aria-pressed="false">Marching wavefronts</button>
+        </div>
+        <div class="slider"><label for="ratio2" id="ratio2l">Running is this many times faster than swimming <b id="ratio2o">1.50×</b></label><input type="range" id="ratio2" min="1" max="3" step="0.05" value="1.5"></div>
+        <div class="slider" id="cross2w"><label for="cross2">Where you hit the water <b id="cross2o">0 m</b></label><input type="range" id="cross2" min="-40" max="40" step="0.5" value="0"></div>
+        <div class="slider" id="wang2w" hidden><label for="wang2">Angle of the incoming wave <b id="wang2o">45°</b></label><input type="range" id="wang2" min="8" max="80" step="1" value="45"></div>
+        <button class="btn small primary" id="best2">Find the fastest path</button>
+        <div class="readout" id="read2" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A convex lens on an optical axis. An arrow-shaped object sits on the left; three rays from its tip pass through the lens and meet to form an image, upright or inverted, real or virtual."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Picture">
+          <button class="btn small" data-mode3="image" aria-pressed="true">Form an image</button>
+          <button class="btn small" data-mode3="beam" aria-pressed="false">Parallel beam</button>
+        </div>
+        <div class="slider"><label for="f3">Focal length f <b id="f3o">10 cm</b></label><input type="range" id="f3" min="4" max="16" step="0.5" value="10"></div>
+        <div class="slider" id="do3w"><label for="do3">Object distance d<sub>o</sub> <b id="do3o">25 cm</b></label><input type="range" id="do3" min="2" max="40" step="0.5" value="25"></div>
+        <div class="slider" id="tilt3w" hidden><label for="tilt3">Beam tilt <b id="tilt3o">0°</b></label><input type="range" id="tilt3" min="-12" max="12" step="0.5" value="0"></div>
+        <div class="readout" id="read3" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A triangular prism. A beam of white light enters one face and leaves the other split into colours, violet bent most and red least, landing on a screen. A small graph shows the refractive index against wavelength."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Prism material">
+          <span class="lbl">Prism</span>
+          <button class="btn small" data-mat="crown" aria-pressed="true">Crown glass</button>
+          <button class="btn small" data-mat="flint" aria-pressed="false">Flint glass</button>
+          <button class="btn small" data-mat="water" aria-pressed="false">Water</button>
+        </div>
+        <div class="slider"><label for="inc4">Angle of incidence <b id="inc4o">50°</b></label><input type="range" id="inc4" min="5" max="85" step="0.5" value="50"></div>
+        <button class="btn small" id="exag4" aria-pressed="false">Widen the fan ×5</button>
+        <div class="readout" id="read4" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Rays of sunlight passing through a spherical water drop, refracting in, reflecting off the back and refracting out. A graph shows the exit angle against where the ray hit the drop; it peaks near 42 degrees, where the light bunches. A sky view shows the coloured bow."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Which bow">
+          <button class="btn small" data-bow="1" aria-pressed="true">Primary: 1 bounce</button>
+          <button class="btn small" data-bow="2" aria-pressed="false">Secondary: 2 bounces</button>
+        </div>
+        <div class="grp" role="group" aria-label="Light">
+          <button class="btn small" data-col5="white" aria-pressed="true">White light</button>
+          <button class="btn small" data-col5="one" aria-pressed="false">One colour</button>
+          <button class="btn small" id="many5" aria-pressed="true">Many rays</button>
+        </div>
+        <div class="slider"><label for="b5">Where the ray hits the drop <b id="b5o">0.50</b></label><input type="range" id="b5" min="0" max="0.99" step="0.005" value="0.5"></div>
+        <button class="btn small primary" id="jump5">Go to the rainbow ray</button>
+        <div class="readout" id="read5" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · Snell's law</span><div class="fig">n₁ sin θ₁ = n₂ sin θ₂</div><p>Water to air, past 48.8° nothing gets out: total internal reflection.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · Least time</span><div class="fig">sin θ₁ / sin θ₂ = v₁ / v₂</div><p>The fastest path, not the shortest, gives exactly the same law.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Lenses</span><div class="fig">1/f = 1/d<sub>o</sub> + 1/d<sub>i</sub></div><p>Bend each ray in proportion to its height and the rays from a point meet again.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Dispersion</span><div class="fig">n(λ) ≈ A + B/λ²</div><p>Violet slows more than red, so a prism fans white light into colours.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">5 · Rainbows</span><div class="fig">42° · 51°</div><p>At the minimum deviation the exit angle barely changes, so light piles up there.</p><button class="btn small" data-go="5">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A broken stick in water</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Light goes straight until it crosses from air into water or glass. Then it turns a little, which is why a straw in a glass of water looks broken. People measured that turn for over a thousand years before finding the simple rule behind it, and the rule explains lenses, prisms and rainbows.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A straight stick looks bent where it enters water. In the second century CE Ptolemy, working in Alexandria, measured the effect: he set light passing from air into water and glass at angles in steps of ten degrees and wrote the bent angles in tables. He found no simple rule.</p>
+        <p>In 984 Ibn Sahl, writing in Baghdad on burning mirrors and lenses, used the correct rule in geometric form, to shape a lens that brings sunlight to one point. His treatise was largely forgotten until the historian Roshdi Rashed identified the law in it in 1990.</p>
+        <p>Around 1304&ndash;1310 Theodoric of Freiberg filled a glass globe with water as a giant raindrop and traced the path of light inside it: two refractions and one reflection for the main rainbow, two reflections for the second. Willebrord Snell found the sine law in 1621 but never published it. René Descartes published it in 1637 and used it to compute why the rainbow sits near 42°. Pierre de Fermat showed in 1662 that the law follows if light takes the quickest path. From 1666 Isaac Newton used prisms to show that white light is a mixture of colours, each bent by a different amount.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Snell's law</p>
+      <h2>The sine rule at the surface</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When light goes from air into water, it tips toward the line standing straight up from the surface. The more slanted it comes in, the more it turns. Going the other way, from water into air, a ray that is too slanted cannot get out at all and bounces back inside, like off a mirror.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the bright handle, or use the slider. Angles are measured from the <b>normal</b>, the dashed line at right angles to the surface. Each material has a <b>refractive index</b> <i>n</i>: air 1.00, water about 1.33, glass about 1.5, diamond 2.42. The law is</p>
+        <p><span class="math">n₁ sin θ₁ = n₂ sin θ₂</span></p>
+        <p>Going into a higher index, the ray bends toward the normal. Coming out, it bends away. Switch to <b>light starts in water</b>: since sin θ₂ cannot exceed 1, past the <b>critical angle</b> θc = arcsin(n₂/n₁) there is no refracted ray. For water that is arcsin(1/1.33) ≈ 48.8°, for diamond only 24.4°. All the light reflects. Optical fibres and the sparkle of a cut diamond both use this.</p>
+        <p class="note">The faint reflected ray's brightness follows the Fresnel equations for unpolarised light. Near the critical angle it grows quickly.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Why it bends</p>
+      <h2>Light takes the quickest way</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Light moves more slowly in water and glass than in air. Picture a lifeguard who runs fast on sand but swims slowly: the quickest way to a swimmer is not a straight line, it uses more sand and less water. Light follows the same kind of quickest path, and that is why it bends.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Slide the crossing point and watch the time graph. The straight line is shortest but not fastest. At the bottom of the curve, the fastest path obeys</p>
+        <p><span class="math">sin θ₁ / sin θ₂ = v₁ / v₂</span></p>
+        <p>This is Snell's law if the index is <i>n = c / v</i>, the speed of light in a vacuum divided by its speed in the material. Fermat argued in 1662 that light takes the path of least time. In 1850 Fizeau and Foucault, in separate experiments, found that light really is slower in water, as this picture requires.</p>
+        <p>The <b>marching wavefronts</b> view gives the same answer another way. Think of rows of marchers crossing from a road onto mud. The end of each row that reaches the mud first slows first, so the row swings round. Each row is a crest of the wave; the crests stay joined at the surface, and that forces the same sine rule.</p>
+        <p class="note">Strictly, light takes a path whose time is stationary: a minimum here, but for some mirrors a maximum or a saddle.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Lenses</p>
+      <h2>Bending rays back together</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A magnifying glass is fatter in the middle than at the edges, so it bends light near its edges more. That steers the rays spreading from one spot back together at one spot, which makes a picture. Move the object and the picture moves, grows or shrinks.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the arrow or the focal points <b>F</b>. A thin convex lens bends each ray by an amount proportional to how far from the centre it passes. Three rays are easy to follow: one parallel to the axis leaves through the far focal point; one through the centre goes straight on; one through the near focal point leaves parallel. Where they meet is the image.</p>
+        <p><span class="math">1/f = 1/d<sub>o</sub> + 1/d<sub>i</sub></span> &nbsp; <span class="math">m = &minus;d<sub>i</sub>/d<sub>o</sub></span></p>
+        <p>Beyond f, the image is <b>real</b> and upside down: you could catch it on paper, as a camera or your eye does. Exactly at f, the rays leave parallel and no image forms. Inside f, the rays still spread after the lens; traced backwards they meet behind the object in an upright, enlarged <b>virtual</b> image. That is a magnifying glass.</p>
+        <p class="note">This uses the thin-lens, small-angle (paraxial) approximation. Real lenses have thickness, and their edges focus slightly differently from the centre.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Prisms</p>
+      <h2>Each colour bends its own amount</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>White light is a mix of all the colours. Glass bends each colour a tiny bit differently, violet the most and red the least. A prism tips the light twice, so the colours fan out into a strip like a rainbow.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the beam or use the slider. The index of glass is a little higher for short wavelengths. A simple fit, Cauchy's formula <span class="math">n(λ) ≈ A + B/λ²</span>, captures that well across visible light. The constants here are fitted to typical published indices for crown glass (BK7-like), a dense flint and water, so the numbers are approximate.</p>
+        <p>Newton bought a prism in 1666 and found that a narrow beam spread into a long band of colour. He then let a single colour through a second prism and it did not split further. He concluded that white light is a mixture and that each colour has its own fixed bending. Flint glass spreads colours more than crown glass, which is why lens makers pair the two to cancel colour fringes.</p>
+        <p class="note">The real fan is narrow, about a degree in crown glass. Use "Widen the fan" to exaggerate it fivefold. Reflections at the faces are not drawn, except total internal reflection.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Rainbows</p>
+      <h2>Where the light piles up</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Every raindrop is a tiny ball of water. Sunlight goes in, bounces off the back and comes out, and much of it comes out at nearly the same angle, about 42 degrees from the point opposite the sun. Each colour bunches at a slightly different angle, so you see coloured rings in the sky.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Move the ray across the drop. Its exit angle, measured from the direction straight away from the sun, rises and then falls. At the turning point, the <b>minimum deviation</b>, nearby rays all leave at almost the same angle, so the light is concentrated there. For water (n ≈ 1.333) that happens at about <b>42°</b>. The condition is cos² i = (n² &minus; 1)/3.</p>
+        <p>Red has a slightly lower index than violet, so its turning point is a little wider: red sits on the <b>outside</b> of the main bow. Rays that bounce twice turn at about <b>51°</b>, making the fainter secondary bow with its colours reversed. No light from one or two bounces leaves between 42° and 51°, so the sky between the bows is darker.</p>
+        <p>Descartes traced many rays by hand through one drop to find the 42° figure in 1637. Every drop at that angle from the shadow of your head sends you the bright light, so the bow is a circle around that point.</p>
+        <p class="note">Ray optics only. Faint extra bands inside the bow (supernumeraries) need the wave theory of light. Reflection losses at each surface are ignored in the brightness histogram.</p>
+      </div>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6 · What it means</p>
+      <h2>One slowdown, many effects</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One simple fact, that light slows down in water and glass, explains straws that look broken, glasses and cameras, the colours from a prism and the rainbow. The pictures here draw light as thin straight lines, which is a simplification, but the angles they give are real.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Snell's law, Fermat's least time and the wave picture all say the same thing in different words. Lenses are that law applied to a curved surface. Dispersion is the same law with an index that depends on colour. The rainbow is dispersion plus the geometry of a sphere, with a turning point that piles the light up.</p>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>Everything is geometric (ray) optics. Diffraction, interference and polarisation are left out, apart from the Fresnel reflectance in chapter 1.</li>
+          <li>Chapter 3 uses the paraxial thin-lens model.</li>
+          <li>Dispersion uses two-term Cauchy fits to typical indices; real glasses vary.</li>
+          <li>The rainbow uses perfect spheres and parallel sunlight, ignores the sun's half-degree width and drop size, and the sky view is a sketch.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources note">
+          <li>A. Mark Smith, <i>Ptolemy's Theory of Visual Perception: An English Translation of the Optics</i>, American Philosophical Society, 1996.</li>
+          <li>Roshdi Rashed, "A pioneer in anaclastics: Ibn Sahl on burning mirrors and lenses", <i>Isis</i> 81 (1990).</li>
+          <li>Carl B. Boyer, <i>The Rainbow: From Myth to Mathematics</i>, 1959.</li>
+          <li>René Descartes, <i>Discourse on Method, Optics, Geometry, and Meteorology</i>, trans. Paul J. Olscamp.</li>
+          <li>Isaac Newton, <i>Opticks</i>, 1704.</li>
+          <li>Richard Feynman, <i>QED: The Strange Theory of Light and Matter</i>, 1985.</li>
+          <li>Eugene Hecht, <i>Optics</i>.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure, deterministic optics. No DOM, no randomness. Angles in degrees unless noted. */
+const DEG = Math.PI / 180;
+const MEDIA = { air: 1.0, water: 1.33, glass: 1.5, diamond: 2.42 };
+
+/* Snell's law: refracted angle, or null for total internal reflection. */
+function snell(n1, n2, thetaDeg) {
+  const s = n1 * Math.sin(thetaDeg * DEG) / n2;
+  if (s > 1) return null;
+  return Math.asin(s) / DEG;
+}
+function criticalAngle(n1, n2) { return n1 > n2 ? Math.asin(n2 / n1) / DEG : null; }
+/* Fresnel reflectance for unpolarised light. */
+function fresnelR(n1, n2, thetaDeg) {
+  const ti = thetaDeg * DEG, s = n1 * Math.sin(ti) / n2;
+  if (s >= 1) return 1;
+  const tt = Math.asin(s), ci = Math.cos(ti), ct = Math.cos(tt);
+  const rs = ((n1 * ci - n2 * ct) / (n1 * ci + n2 * ct)) ** 2;
+  const rp = ((n1 * ct - n2 * ci) / (n1 * ct + n2 * ci)) ** 2;
+  return (rs + rp) / 2;
+}
+
+/* Least time. Boundary is y = 0; A at (ax, ay) with ay < 0, B at (bx, by) with by > 0. */
+function travelTime(ax, ay, bx, by, px, v1, v2) {
+  return Math.hypot(px - ax, ay) / v1 + Math.hypot(bx - px, by) / v2;
+}
+function fastestCrossing(ax, ay, bx, by, v1, v2) {
+  let lo = Math.min(ax, bx), hi = Math.max(ax, bx);
+  const g = (Math.sqrt(5) - 1) / 2;
+  for (let k = 0; k < 200; k++) {
+    const m1 = hi - g * (hi - lo), m2 = lo + g * (hi - lo);
+    if (travelTime(ax, ay, bx, by, m1, v1, v2) < travelTime(ax, ay, bx, by, m2, v1, v2)) hi = m2; else lo = m1;
+  }
+  return (lo + hi) / 2;
+}
+function crossingAngles(ax, ay, bx, by, px) {
+  return { t1: Math.atan2(Math.abs(px - ax), Math.abs(ay)) / DEG, t2: Math.atan2(Math.abs(bx - px), Math.abs(by)) / DEG };
+}
+
+/* Thin lens, real-is-positive convention: 1/f = 1/do + 1/di, m = -di/do. */
+function thinLens(f, dObj) {
+  if (Math.abs(dObj - f) < 1e-12) return { di: Infinity, m: Infinity };
+  const di = 1 / (1 / f - 1 / dObj);
+  return { di, m: -di / dObj };
+}
+/* Paraxial thin lens: a ray at height y with slope s leaves with slope s - y/f. */
+function lensBend(y, slope, f) { return slope - y / f; }
+
+/* Cauchy fits n = A + B/λ² (λ in micrometres), fitted to typical published indices. Approximate. */
+const CAUCHY = {
+  crown: { A: 1.50445, B: 0.004241, name: "Crown glass" },
+  flint: { A: 1.5942, B: 0.00895, name: "Flint glass" },
+  water: { A: 1.32395, B: 0.003077, name: "Water" }
+};
+function cauchy(mat, nm) { const l = nm / 1000, c = CAUCHY[mat]; return c.A + c.B / (l * l); }
+
+/* Vector refraction. d is a unit direction, nrm a unit surface normal (either side). */
+function refractVec(d, nrm, n1, n2) {
+  let nx = nrm[0], ny = nrm[1];
+  let cosi = -(d[0] * nx + d[1] * ny);
+  if (cosi < 0) { nx = -nx; ny = -ny; cosi = -cosi; }
+  const eta = n1 / n2, k = 1 - eta * eta * (1 - cosi * cosi);
+  if (k < 0) return { d: [d[0] + 2 * cosi * nx, d[1] + 2 * cosi * ny], tir: true };
+  const c = eta * cosi - Math.sqrt(k);
+  const ox = eta * d[0] + c * nx, oy = eta * d[1] + c * ny, L = Math.hypot(ox, oy);
+  return { d: [ox / L, oy / L], tir: false };
+}
+/* Trace a ray through a convex polygon of index n in air. Returns the path and final direction. */
+function traceRay(poly, n, p, d, maxEvents) {
+  const pts = [[p[0], p[1]]];
+  let inside = false, P = [p[0], p[1]], D = [d[0], d[1]], tirs = 0;
+  for (let ev = 0; ev < (maxEvents || 8); ev++) {
+    let best = Infinity, bn = null;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const den = D[0] * ey - D[1] * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((a[0] - P[0]) * ey - (a[1] - P[1]) * ex) / den;
+      const u = ((a[0] - P[0]) * D[1] - (a[1] - P[1]) * D[0]) / den;
+      if (t > 1e-7 && u >= 0 && u <= 1 && t < best) { const L = Math.hypot(ex, ey); best = t; bn = [ey / L, -ex / L]; }
+    }
+    if (!bn) break;
+    P = [P[0] + D[0] * best, P[1] + D[1] * best]; pts.push(P);
+    const r = refractVec(D, bn, inside ? n : 1, inside ? 1 : n);
+    D = r.d;
+    if (r.tir) tirs++; else inside = !inside;
+    if (!inside) break;
+  }
+  return { pts, d: D, inside, tirs };
+}
+/* Deviation through a prism of apex angle A for incidence i on the first face (null if trapped). */
+function prismDeviation(apexDeg, n, iDeg) {
+  const r1 = Math.asin(Math.sin(iDeg * DEG) / n) / DEG, r2 = apexDeg - r1;
+  const s = n * Math.sin(r2 * DEG);
+  if (Math.abs(s) > 1) return null;
+  return iDeg + Math.asin(s) / DEG - apexDeg;
+}
+
+/* Raindrop: k internal reflections, impact parameter b in [0,1). Deviation in degrees. */
+function dropDeviation(n, b, k) {
+  const i = Math.asin(b), r = Math.asin(b / n);
+  return (2 * (i - r) + k * (Math.PI - 2 * r)) / DEG;
+}
+/* Angle of the exit ray from the antisolar point, as an observer sees it. */
+function bowAngle(n, b, k) {
+  let a = 180 - dropDeviation(n, b, k);
+  a = ((a + 180) % 360 + 360) % 360 - 180;
+  return Math.abs(a);
+}
+/* Impact parameter at minimum deviation: cos² i = (n² - 1) / (k(k + 2)). */
+function rainbowImpact(n, k) { return Math.sqrt(1 - (n * n - 1) / (k * (k + 2))); }
+function rainbowAngle(n, k) { return bowAngle(n, rainbowImpact(n, k), k); }
+/* Points of the path on the unit circle (y up), and the exit direction. */
+function dropPath(n, b, k) {
+  const i = Math.asin(b), r = Math.asin(b / n), step = Math.PI - 2 * r;
+  const pts = [];
+  let phi = Math.PI - i;
+  for (let j = 0; j <= k + 1; j++) { pts.push([Math.cos(phi), Math.sin(phi)]); phi -= step; }
+  const D = dropDeviation(n, b, k) * DEG;
+  return { pts, exit: [Math.cos(-D), Math.sin(-D)] };
+}
+/* Share of sunlight leaving at each bow angle. Uniform sunlight on the drop's disc: weight ∝ b. */
+function bowHistogram(n, k, lo, hi, bins, samples) {
+  const h = new Array(bins).fill(0); let tot = 0;
+  for (let j = 0; j < samples; j++) {
+    const b = (j + 0.5) / samples, w = b;
+    tot += w;
+    const a = bowAngle(n, b, k), idx = Math.floor((a - lo) / (hi - lo) * bins);
+    if (idx >= 0 && idx < bins) h[idx] += w;
+  }
+  return h.map(v => v / tot);
+}
+/* Small deterministic hash for decorative placement (no Math.random anywhere). */
+function hash01(i) { let x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["night", "night-2", "night-3", "rule", "grid", "text", "muted", "brass", "brass-2", "beam", "beam-2", "glass", "glass-2", "water", "water-2", "sand", "sand-2", "alarm", "wood", "wood-2", "wall"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Bodoni Moda", Didot, Georgia, serif';
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function seg(ctx, x1, y1, x2, y2, col, w, dash) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = col; ctx.lineWidth = w || 1; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function poly(ctx, pts, col, w, dash) {
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.strokeStyle = col; ctx.lineWidth = w || 1; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function arrowHead(ctx, x, y, ang, size, col) {
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - 0.42), y - size * Math.sin(ang - 0.42));
+    ctx.lineTo(x - size * Math.cos(ang + 0.42), y - size * Math.sin(ang + 0.42));
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  }
+  /* A ray with travelling light pulses. */
+  let T = 0;
+  function ray(ctx, x1, y1, x2, y2, col, w, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+    seg(ctx, x1, y1, x2, y2, col, w);
+    if (!reduceMotion) {
+      ctx.globalAlpha *= 0.9;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.setLineDash([3, 19]); ctx.lineDashOffset = -T * 60; ctx.lineWidth = w + 2; ctx.strokeStyle = C.beam; ctx.lineCap = "round"; ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineCap = "butt";
+    }
+    ctx.restore();
+  }
+  function arcBetween(ctx, x, y, r, a1, a2, col) {
+    let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    ctx.beginPath(); ctx.arc(x, y, r, a1, a1 + d, d < 0); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    return a1 + d / 2;
+  }
+  /* Approximate visible colour for a wavelength (display only). */
+  function wlRGB(nm, a) {
+    let r = 0, g = 0, b = 0;
+    if (nm < 440) { r = -(nm - 440) / 60; b = 1; }
+    else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+    else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+    else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+    else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+    else r = 1;
+    let f = nm < 420 ? 0.45 + 0.55 * (nm - 380) / 40 : nm > 680 ? 0.45 + 0.55 * (750 - nm) / 70 : 1;
+    const c = v => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v * f)), 0.8));
+    return `rgba(${c(r)},${c(g)},${c(b)},${a == null ? 1 : a})`;
+  }
+  const SPEC = [690, 630, 595, 570, 530, 475, 420];
+  const f1 = (v, d) => v.toFixed(d == null ? 1 : d);
+
+  /* pointer helper: calls fn(x, y, phase) in CSS pixels */
+  function drag(cv, fn) {
+    let on = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", e => { const [x, y] = pos(e); if (fn(x, y, "down") === false) return; on = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    cv.addEventListener("pointermove", e => { if (on) { const [x, y] = pos(e); fn(x, y, "move"); } });
+    const up = () => { on = false; };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+  function pressGroup(sel, attr, cb) {
+    $$(sel).forEach(b => b.addEventListener("click", () => {
+      $$(sel).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      cb(b.getAttribute(attr));
+    }));
+  }
+  function bindSlider(id, cb) { const el = $("#" + id); el.addEventListener("input", () => cb(+el.value)); return el; }
+  function setSlider(id, v) { const el = $("#" + id); el.value = v; }
+
+  /* ================= 0 · Origins: Theodoric's globe ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const nW = 1.333;
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "#0d151a"); g.addColorStop(1, C.wall);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      const tableY = h * 0.78;
+      // table
+      ctx.fillStyle = C.wood; ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = C.wood2; ctx.fillRect(0, tableY + 8, w, h - tableY - 8);
+      for (let i = 0; i < 6; i++) seg(ctx, 0, tableY + 16 + i * 9, w, tableY + 14 + i * 9 + (i % 2) * 3, "rgba(0,0,0,0.18)", 1);
+      // globe
+      const R = Math.min(w * 0.15, h * 0.24);
+      const cx = w * 0.6, cy = tableY - R - Math.max(28, h * 0.1);
+      // shutter and hole on the left wall
+      const bR = rainbowImpact(nW, 1);
+      const holeY = cy - bR * R;
+      ctx.fillStyle = "#1a2328"; ctx.fillRect(w * 0.02, holeY - h * 0.2, Math.max(16, w * 0.03), h * 0.4);
+      ctx.fillStyle = C.beam; ctx.beginPath(); ctx.arc(w * 0.02 + Math.max(16, w * 0.03) / 2, holeY, 3.5, 0, 7); ctx.fill();
+      const hx = w * 0.02 + Math.max(16, w * 0.03) / 2;
+      // beam band
+      const flick = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(T * 1.7);
+      const bg = ctx.createLinearGradient(hx, 0, cx, 0);
+      bg.addColorStop(0, `rgba(255,240,196,${0.22 * flick})`); bg.addColorStop(1, `rgba(255,240,196,${0.1 * flick})`);
+      ctx.fillStyle = bg; ctx.beginPath();
+      ctx.moveTo(hx, holeY - 3); ctx.lineTo(cx - Math.sqrt(Math.max(0, R * R - (R * 0.98) ** 2)), cy - R * 0.98);
+      ctx.lineTo(cx - Math.sqrt(R * R - (R * 0.7) ** 2), cy - R * 0.7); ctx.lineTo(hx, holeY + 3); ctx.closePath(); ctx.fill();
+      // dust motes in the beam
+      for (let i = 0; i < 46; i++) {
+        const u = (hash01(i) + (reduceMotion ? 0 : T * 0.012 * (0.5 + hash01(i + 99)))) % 1;
+        const x = hx + u * (cx - R * 0.6 - hx);
+        const bb = 0.7 + 0.28 * hash01(i + 7);
+        const y = holeY + (cy - bb * R - holeY) * u + (reduceMotion ? 0 : Math.sin(T * 0.8 + i) * 2);
+        ctx.fillStyle = `rgba(255,240,196,${0.25 + 0.5 * hash01(i + 3)})`;
+        ctx.fillRect(x, y, 1.6, 1.6);
+      }
+      // stand
+      ctx.fillStyle = C.brass2; ctx.fillRect(cx - 4, cy + R * 0.9, 8, tableY - cy - R * 0.9);
+      ctx.fillRect(cx - R * 0.45, tableY - 6, R * 0.9, 6);
+      ctx.beginPath(); ctx.ellipse(cx, cy + R * 0.95, R * 0.28, 6, 0, 0, 7); ctx.fill();
+      // globe body
+      const gg = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+      gg.addColorStop(0, "rgba(160,210,230,0.32)"); gg.addColorStop(1, "rgba(60,120,160,0.22)");
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(200,230,240,0.55)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R * 0.85, Math.PI * 1.1, Math.PI * 1.35); ctx.stroke();
+      // the rainbow rays: one per colour, at each colour's own minimum-deviation ray
+      const toS = p => [cx + p[0] * R, cy - p[1] * R];
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      SPEC.forEach(nm => {
+        const n = cauchy("water", nm), b = rainbowImpact(n, 1);
+        const path = dropPath(n, b, 1);
+        const pts = path.pts.map(toS);
+        poly(ctx, pts, wlRGB(nm, 0.35), 1.2);
+        const e = pts[pts.length - 1], dx = path.exit[0], dy = -path.exit[1];
+        const t = (tableY - e[1]) / dy;
+        const end = [e[0] + dx * t, tableY];
+        ray(ctx, e[0], e[1], end[0], end[1], wlRGB(nm, 0.9), 1.6, 0.9);
+        ctx.fillStyle = wlRGB(nm, 0.9); ctx.fillRect(end[0] - 2, tableY - 2, 5, 3);
+      });
+      ctx.restore();
+      // paper sheet under the colours
+      {
+        const n = cauchy("water", 595), path = dropPath(n, rainbowImpact(n, 1), 1);
+        const e = toS(path.pts[path.pts.length - 1]), dx = path.exit[0], dy = -path.exit[1];
+        const px = e[0] + dx * (tableY - e[1]) / dy;
+        ctx.fillStyle = "rgba(233,220,188,0.18)";
+        ctx.beginPath(); ctx.moveTo(px - 46, tableY + 1); ctx.lineTo(px + 40, tableY + 1); ctx.lineTo(px + 52, tableY + 10); ctx.lineTo(px - 34, tableY + 10); ctx.closePath(); ctx.fill();
+      }
+      // a small prism and a notebook on the table
+      const prX = w * 0.86;
+      if (prX + 24 < w) {
+        ctx.fillStyle = "rgba(134,207,196,0.22)"; ctx.strokeStyle = "rgba(134,207,196,0.7)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(prX - 22, tableY); ctx.lineTo(prX + 22, tableY); ctx.lineTo(prX, tableY - 38); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      const nbX = w * 0.18;
+      ctx.fillStyle = "rgba(233,220,188,0.85)";
+      ctx.beginPath(); ctx.moveTo(nbX, tableY + 4); ctx.lineTo(nbX + 90, tableY + 4); ctx.lineTo(nbX + 104, tableY + 18); ctx.lineTo(nbX + 12, tableY + 18); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(70,50,30,0.8)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(nbX + 48, tableY + 11, 9, 4, 0, 0, 7); ctx.stroke();
+      seg(ctx, nbX + 22, tableY + 8, nbX + 42, tableY + 9, "rgba(70,50,30,0.8)", 1);
+      txt(ctx, "Sunlight", hx + 14, holeY - 10, `italic 400 14px ${DISP}`, C.beam2);
+      txt(ctx, "Water-filled globe", cx, cy - R - 12, `italic 400 14px ${DISP}`, C.muted, "center");
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= 1 · Snell's law ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    const st = { med: "water", from: "air", ang: 40 };
+    const names = { water: "Water", glass: "Glass", diamond: "Diamond" };
+    pressGroup("[data-med]", "data-med", v => { st.med = v; $("#fromMed").textContent = names[v]; upd(); });
+    pressGroup("[data-from]", "data-from", v => { st.from = v; upd(); });
+    bindSlider("ang1", v => { st.ang = v; upd(); });
+    function idx() { const n = MEDIA[st.med]; return st.from === "air" ? [1, n] : [n, 1]; }
+    function upd() {
+      $("#ang1o").textContent = f1(st.ang) + "°";
+      const [n1, n2] = idx(), t2 = snell(n1, n2, st.ang), cr = criticalAngle(n1, n2);
+      const lhs = n1 * Math.sin(st.ang * DEG);
+      let s = `θ₁ <b>${f1(st.ang)}°</b> · `;
+      if (t2 === null) s += `<span class="warn">Total internal reflection</span>: n₁ sin θ₁ = ${lhs.toFixed(3)} &gt; ${n2.toFixed(2)}`;
+      else s += `θ₂ <b>${f1(t2)}°</b> · n₁ sin θ₁ = ${f1(n1, 2)} × ${Math.sin(st.ang * DEG).toFixed(3)} = <b>${lhs.toFixed(3)}</b> = n₂ sin θ₂`;
+      if (cr !== null) s += ` · critical angle <b>${f1(cr)}°</b>`;
+      $("#read1").innerHTML = s;
+    }
+    upd();
+    let geo = null;
+    drag(cv, (x, y) => {
+      if (!geo) return false;
+      const dx = Math.abs(x - geo.ox), dy = y - geo.oy;
+      const srcTop = st.from === "air";
+      if ((srcTop && dy > 4) || (!srcTop && dy < -4)) return;
+      st.ang = Math.max(0, Math.min(89, Math.round(Math.atan2(dx, Math.abs(dy)) / DEG * 2) / 2));
+      setSlider("ang1", st.ang); upd();
+    });
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      const ox = w / 2, oy = h / 2; geo = { ox, oy };
+      const n = MEDIA[st.med];
+      const medTop = st.from !== "air";
+      const tint = st.med === "water" ? "rgba(93,156,204,0.22)" : st.med === "glass" ? "rgba(134,207,196,0.18)" : "rgba(220,230,240,0.16)";
+      ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = tint; if (medTop) ctx.fillRect(0, 0, w, oy); else ctx.fillRect(0, oy, w, h - oy);
+      seg(ctx, 0, oy, w, oy, "rgba(200,220,230,0.5)", 1.5);
+      seg(ctx, ox, 12, ox, h - 12, C.muted, 1, [5, 6]);
+      txt(ctx, "normal", ox + 6, 22, `400 12px ${MONO}`, C.muted);
+      const topName = medTop ? names[st.med] + "  n = " + n.toFixed(2) : "Air  n = 1.00";
+      const botName = medTop ? "Air  n = 1.00" : names[st.med] + "  n = " + n.toFixed(2);
+      txt(ctx, topName, 14, oy - 14, `italic 400 17px ${DISP}`, C.text);
+      txt(ctx, botName, 14, oy + 26, `italic 400 17px ${DISP}`, C.text);
+      const [n1, n2] = idx(), th = st.ang * DEG, t2 = snell(n1, n2, st.ang);
+      const L = Math.min(w * 0.46, h * 0.46);
+      const sgn = st.from === "air" ? -1 : 1; // source side: -1 = top
+      const S = [ox - L * Math.sin(th), oy + sgn * L * Math.cos(th)];
+      const R = fresnelR(n1, n2, st.ang);
+      // critical-angle guides
+      const cr = criticalAngle(n1, n2);
+      if (cr !== null) {
+        const c = cr * DEG;
+        seg(ctx, ox, oy, ox - L * Math.sin(c), oy + sgn * L * Math.cos(c), "rgba(239,138,93,0.55)", 1, [2, 5]);
+        txt(ctx, "critical " + f1(cr) + "°", ox - L * Math.sin(c) - 4, oy + sgn * L * Math.cos(c) + (sgn < 0 ? -6 : 14), `400 12px ${MONO}`, C.alarm, "right");
+      }
+      // reflected
+      const Rf = [ox + L * Math.sin(th), oy + sgn * L * Math.cos(th)];
+      ray(ctx, ox, oy, Rf[0], Rf[1], C.beam, t2 === null ? 3 : 1 + 2 * R, t2 === null ? 1 : Math.max(0.18, Math.min(1, R * 3)));
+      // incident
+      ray(ctx, S[0], S[1], ox, oy, C.beam, 3, 1);
+      arrowHead(ctx, (S[0] + ox) / 2 + (ox - S[0]) * 0.08, (S[1] + oy) / 2 + (oy - S[1]) * 0.08, Math.atan2(oy - S[1], ox - S[0]), 11, C.beam);
+      // refracted
+      if (t2 !== null) {
+        const t = t2 * DEG, E = [ox + L * Math.sin(t), oy - sgn * L * Math.cos(t)];
+        ray(ctx, ox, oy, E[0], E[1], C.beam, 3, Math.max(0.3, 1 - R));
+        arrowHead(ctx, ox + (E[0] - ox) * 0.6, oy + (E[1] - oy) * 0.6, Math.atan2(E[1] - oy, E[0] - ox), 11, C.beam);
+        const mid = arcBetween(ctx, ox, oy, 54, sgn < 0 ? Math.PI / 2 : -Math.PI / 2, Math.atan2(E[1] - oy, E[0] - ox), C.brass);
+        txt(ctx, "θ₂ " + f1(t2) + "°", ox + 72 * Math.cos(mid), oy + 72 * Math.sin(mid) + 4, `500 14px ${MONO}`, C.brass, "left");
+      } else {
+        txt(ctx, "Total internal reflection", ox + 14, oy - sgn * 40, `italic 400 22px ${DISP}`, C.alarm);
+        txt(ctx, "no light gets out", ox + 14, oy - sgn * 40 + 20, `400 12px ${MONO}`, C.alarm);
+      }
+      const mid1 = arcBetween(ctx, ox, oy, 46, sgn < 0 ? -Math.PI / 2 : Math.PI / 2, Math.atan2(S[1] - oy, S[0] - ox), C.beam);
+      txt(ctx, "θ₁ " + f1(st.ang) + "°", ox + 62 * Math.cos(mid1) - 4, oy + 62 * Math.sin(mid1) + 4, `500 14px ${MONO}`, C.beam, "right");
+      // handle
+      ctx.beginPath(); ctx.arc(S[0], S[1], 10, 0, 7); ctx.fillStyle = C.night; ctx.fill(); ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.stroke();
+      txt(ctx, "drag", S[0], S[1] + sgn * 22 + (sgn < 0 ? 0 : 6), `400 11px ${MONO}`, C.muted, "center");
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= 2 · Least time ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const st = { mode: "guard", ratio: 1.5, px: 0, wang: 45 };
+    const A = [-30, -22], B = [30, 18], V1 = 7;
+    pressGroup("[data-mode2]", "data-mode2", v => {
+      st.mode = v;
+      $("#cross2w").hidden = v !== "guard"; $("#best2").hidden = v !== "guard"; $("#wang2w").hidden = v !== "wave";
+      upd();
+    });
+    bindSlider("ratio2", v => { st.ratio = v; upd(); });
+    bindSlider("cross2", v => { st.px = v; upd(); });
+    bindSlider("wang2", v => { st.wang = v; upd(); });
+    $("#best2").addEventListener("click", () => { st.px = fastestCrossing(A[0], A[1], B[0], B[1], V1, V1 / st.ratio); setSlider("cross2", st.px); upd(); });
+    function upd() {
+      $("#ratio2l").firstChild.textContent = st.mode === "guard" ? "Running is this many times faster than swimming " : "Slowdown in the lower material, n = v₁/v₂ ";
+      $("#ratio2o").textContent = st.ratio.toFixed(2) + "×";
+      $("#cross2o").textContent = f1(st.px) + " m";
+      $("#wang2o").textContent = st.wang + "°";
+      if (st.mode === "guard") {
+        const v2 = V1 / st.ratio, t = travelTime(A[0], A[1], B[0], B[1], st.px, V1, v2);
+        const bx = fastestCrossing(A[0], A[1], B[0], B[1], V1, v2), tb = travelTime(A[0], A[1], B[0], B[1], bx, V1, v2);
+        const a = crossingAngles(A[0], A[1], B[0], B[1], st.px);
+        const ratio = Math.sin(a.t1 * DEG) / Math.sin(a.t2 * DEG);
+        const at = Math.abs(st.px - bx) < 0.3;
+        $("#read2").innerHTML = `Time <b>${t.toFixed(2)} s</b> · fastest ${tb.toFixed(2)} s at ${f1(bx)} m · sin θ₁ / sin θ₂ = <b>${ratio.toFixed(2)}</b>${at ? " = v₁/v₂ (Snell's law)" : ""}`;
+      } else {
+        const t2 = snell(1, st.ratio, st.wang);
+        $("#read2").innerHTML = `θ₁ <b>${st.wang}°</b> · θ₂ <b>${f1(t2)}°</b> · wavelength below is 1/${st.ratio.toFixed(2)} of the one above, so the rows swing round`;
+      }
+    }
+    upd();
+    let geo = null;
+    drag(cv, (x) => {
+      if (!geo || st.mode !== "guard") return false;
+      st.px = Math.max(-40, Math.min(40, Math.round((x - geo.cx) / geo.sc * 2) / 2));
+      setSlider("cross2", st.px); upd();
+    });
+    function drawGuard(ctx, w, h) {
+      const Hs = h * 0.64, sc = Math.min((w - 32) / 92, (Hs - 20) / 54), cx = w / 2, cy = Hs / 2;
+      geo = { cx, sc };
+      const S = p => [cx + p[0] * sc, cy + p[1] * sc];
+      ctx.fillStyle = "rgba(201,164,106,0.2)"; ctx.fillRect(0, 0, w, cy);
+      ctx.fillStyle = "rgba(93,156,204,0.24)"; ctx.fillRect(0, cy, w, Hs - cy);
+      // waves on the water
+      for (let i = 0; i < 5; i++) {
+        const yy = cy + 14 + i * (Hs - cy - 18) / 5;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 8) { const y = yy + 2 * Math.sin(x * 0.05 + (reduceMotion ? 0 : T * 1.2) + i); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.strokeStyle = "rgba(160,200,230,0.12)"; ctx.lineWidth = 1; ctx.stroke();
+      }
+      seg(ctx, 0, cy, w, cy, "rgba(230,230,210,0.55)", 1.5);
+      txt(ctx, "Sand: fast", 12, 22, `italic 400 16px ${DISP}`, C.sand);
+      txt(ctx, "Water: slow", 12, Hs - 10, `italic 400 16px ${DISP}`, C.water);
+      const v2 = V1 / st.ratio;
+      const a = S(A), b = S(B), p = S([st.px, 0]);
+      seg(ctx, a[0], a[1], b[0], b[1], "rgba(157,176,184,0.5)", 1, [3, 5]);
+      const bx = fastestCrossing(A[0], A[1], B[0], B[1], V1, v2), pb = S([bx, 0]);
+      poly(ctx, [a, pb, b], "rgba(214,170,92,0.45)", 1.5, [6, 4]);
+      ray(ctx, a[0], a[1], p[0], p[1], C.beam, 2.5, 1);
+      ray(ctx, p[0], p[1], b[0], b[1], C.beam, 2.5, 1);
+      seg(ctx, p[0], p[1] - 46, p[0], p[1] + 46, C.muted, 1, [4, 4]);
+      const an = crossingAngles(A[0], A[1], B[0], B[1], st.px);
+      const m1 = arcBetween(ctx, p[0], p[1], 30, -Math.PI / 2, Math.atan2(a[1] - p[1], a[0] - p[0]), C.beam);
+      txt(ctx, "θ₁ " + f1(an.t1) + "°", p[0] + 44 * Math.cos(m1), p[1] + 44 * Math.sin(m1), `500 12px ${MONO}`, C.beam, "right");
+      const m2 = arcBetween(ctx, p[0], p[1], 30, Math.PI / 2, Math.atan2(b[1] - p[1], b[0] - p[0]), C.brass);
+      txt(ctx, "θ₂ " + f1(an.t2) + "°", p[0] + 46 * Math.cos(m2), p[1] + 46 * Math.sin(m2) + 8, `500 12px ${MONO}`, C.brass, "left");
+      // markers
+      ctx.fillStyle = C.brass; ctx.beginPath(); ctx.moveTo(a[0], a[1] - 9); ctx.lineTo(a[0] + 8, a[1]); ctx.lineTo(a[0], a[1] + 9); ctx.lineTo(a[0] - 8, a[1]); ctx.closePath(); ctx.fill();
+      txt(ctx, "You, the lifeguard", a[0] - 4, a[1] - 16, `400 13px ${BODY}`, C.text, a[0] < 120 ? "left" : "center");
+      for (let r = 0; r < 3; r++) { const rr = 6 + ((reduceMotion ? 0 : T * 8) + r * 6) % 18; ctx.beginPath(); ctx.arc(b[0], b[1], rr, 0, 7); ctx.strokeStyle = `rgba(232,238,240,${0.5 * (1 - rr / 24)})`; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(b[0], b[1], 5, 0, 7); ctx.fillStyle = C.text; ctx.fill();
+      txt(ctx, "Swimmer", b[0], b[1] + 30, `400 13px ${BODY}`, C.text, "center");
+      ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.fillStyle = C.night; ctx.fill(); ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.stroke();
+      // time graph
+      const gx = 46, gy = Hs + 18, gw = w - gx - 16, gh = h - gy - 30;
+      ctx.fillStyle = C.night; ctx.fillRect(0, Hs, w, h - Hs);
+      const xs = [], N = 160;
+      let tmin = Infinity, tmax = -Infinity;
+      for (let i = 0; i <= N; i++) { const x = -40 + 80 * i / N, t = travelTime(A[0], A[1], B[0], B[1], x, V1, v2); xs.push([x, t]); tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); }
+      const lo = Math.floor(tmin) - 0.5, hi = Math.ceil(tmax);
+      const G = (x, t) => [gx + (x + 40) / 80 * gw, gy + gh - (t - lo) / (hi - lo) * gh];
+      seg(ctx, gx, gy + gh, gx + gw, gy + gh, C.rule, 1); seg(ctx, gx, gy, gx, gy + gh, C.rule, 1);
+      txt(ctx, "time", gx - 6, gy + 8, `400 11px ${MONO}`, C.muted, "right");
+      txt(ctx, f1(lo) + " s", gx - 6, gy + gh, `400 11px ${MONO}`, C.muted, "right");
+      txt(ctx, "where you hit the water →", gx + gw, gy + gh + 16, `400 11px ${MONO}`, C.muted, "right");
+      poly(ctx, xs.map(q => G(q[0], q[1])), C.beam2, 1.5);
+      const gb = G(bx, travelTime(A[0], A[1], B[0], B[1], bx, V1, v2));
+      seg(ctx, gb[0], gy, gb[0], gy + gh, "rgba(214,170,92,0.5)", 1, [3, 4]);
+      txt(ctx, "fastest", gb[0] + 5, gy + 10, `400 11px ${MONO}`, C.brass);
+      const gs = G(-A[1] / (B[1] - A[1]) * (B[0] - A[0]) + A[0], travelTime(A[0], A[1], B[0], B[1], -A[1] / (B[1] - A[1]) * (B[0] - A[0]) + A[0], V1, v2));
+      ctx.beginPath(); ctx.arc(gs[0], gs[1], 3, 0, 7); ctx.fillStyle = C.muted; ctx.fill();
+      txt(ctx, "straight line", gs[0] + 6, gs[1] - 6, `400 11px ${MONO}`, C.muted);
+      const gc = G(st.px, travelTime(A[0], A[1], B[0], B[1], st.px, V1, v2));
+      ctx.beginPath(); ctx.arc(gc[0], gc[1], 6, 0, 7); ctx.fillStyle = C.beam; ctx.fill();
+    }
+    function drawWave(ctx, w, h) {
+      geo = null;
+      const oy = h / 2, ox = w / 2, n2 = st.ratio;
+      ctx.fillStyle = "rgba(134,207,196,0.16)"; ctx.fillRect(0, oy, w, h - oy);
+      seg(ctx, 0, oy, w, oy, "rgba(200,220,230,0.5)", 1.5);
+      txt(ctx, "Fast: v₁", 12, 24, `italic 400 16px ${DISP}`, C.text);
+      txt(ctx, "Slow: v₂ = v₁/" + n2.toFixed(2), 12, h - 12, `italic 400 16px ${DISP}`, C.glass);
+      const t1 = st.wang * DEG, t2 = snell(1, n2, st.wang) * DEG;
+      const s1 = Math.sin(t1), c1 = Math.cos(t1), s2 = Math.sin(t2), c2 = Math.cos(t2);
+      const lam = 30, off = reduceMotion ? 0 : (T * 24) % lam;
+      const span = w / 2 + (h / 2) * (c1 / s1 + c2 / s2) + 2 * lam;
+      const mlo = Math.floor(-span * s1 / lam) - 1, mhi = Math.ceil(span * s1 / lam) + 1;
+      const tTop = (oy + 4) / s1, tBot = (h - oy + 4) / s2;
+      for (let m = mlo; m <= mhi; m++) {
+        const c = m * lam + off, x0 = ox + c / s1;
+        const top = [x0 + tTop * c1, oy - tTop * s1], bot = [x0 - tBot * c2, oy + tBot * s2];
+        if (Math.max(top[0], x0, bot[0]) < -10 || Math.min(top[0], x0, bot[0]) > w + 10) continue;
+        poly(ctx, [top, [x0, oy], bot], "rgba(255,240,196,0.45)", 1.5);
+        // marchers: dots along each row
+        const step = 15;
+        for (let t = step / 2; t < tTop; t += step) { const x = x0 + t * c1, y = oy - t * s1; if (x > -4 && x < w + 4) { ctx.fillStyle = C.beam; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); } }
+        for (let t = step / 2; t < tBot; t += step) { const x = x0 - t * c2, y = oy + t * s2; if (x > -4 && x < w + 4) { ctx.fillStyle = C.glass; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); } }
+      }
+      // direction of travel
+      const L = Math.min(w, h) * 0.4;
+      seg(ctx, ox - L * s1, oy - L * c1, ox, oy, C.brass, 2.5);
+      seg(ctx, ox, oy, ox + L * s2, oy + L * c2, C.brass, 2.5);
+      arrowHead(ctx, ox + L * s2, oy + L * c2, Math.atan2(c2, s2), 12, C.brass);
+      seg(ctx, ox, oy - L, ox, oy + L, C.muted, 1, [5, 6]);
+      const m1 = arcBetween(ctx, ox, oy, 40, -Math.PI / 2, Math.atan2(-c1, -s1), C.brass);
+      txt(ctx, "θ₁ " + st.wang + "°", ox + 56 * Math.cos(m1), oy + 56 * Math.sin(m1), `500 13px ${MONO}`, C.brass, "right");
+      const m2 = arcBetween(ctx, ox, oy, 40, Math.PI / 2, Math.atan2(c2, s2), C.brass);
+      txt(ctx, "θ₂ " + f1(t2 / DEG) + "°", ox + 56 * Math.cos(m2), oy + 56 * Math.sin(m2) + 8, `500 13px ${MONO}`, C.brass, "left");
+      txt(ctx, "each dotted row is one crest, marching along the brass arrow", w - 12, 24, `400 12px ${MONO}`, C.muted, "right");
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+      if (st.mode === "guard") drawGuard(ctx, w, h); else drawWave(ctx, w, h);
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= 3 · Lenses ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const st = { mode: "image", f: 10, d: 25, tilt: 0 };
+    const H0 = 4;
+    pressGroup("[data-mode3]", "data-mode3", v => { st.mode = v; $("#do3w").hidden = v !== "image"; $("#tilt3w").hidden = v !== "beam"; upd(); });
+    bindSlider("f3", v => { st.f = v; upd(); });
+    bindSlider("do3", v => { st.d = v; upd(); });
+    bindSlider("tilt3", v => { st.tilt = v; upd(); });
+    function upd() {
+      $("#f3o").textContent = f1(st.f) + " cm"; $("#do3o").textContent = f1(st.d) + " cm"; $("#tilt3o").textContent = f1(st.tilt) + "°";
+      if (st.mode === "beam") { $("#read3").innerHTML = `Parallel rays meet in the focal plane, <b>${f1(st.f)} cm</b> behind the lens, at height f · tan(tilt) = <b>${(st.f * Math.tan(st.tilt * DEG)).toFixed(2)} cm</b>`; return; }
+      const L = thinLens(st.f, st.d);
+      if (!isFinite(L.di)) { $("#read3").innerHTML = `d<sub>o</sub> = f: the rays leave parallel and <b>no image forms</b>`; return; }
+      const kind = L.di > 0 ? "real, inverted" : "virtual, upright";
+      $("#read3").innerHTML = `1/${f1(st.f)} = 1/${f1(st.d)} + 1/d<sub>i</sub> → d<sub>i</sub> = <b>${f1(L.di)} cm</b> · m = <b>${L.m.toFixed(2)}</b> · ${kind}${Math.abs(L.m) > 1 ? ", enlarged" : Math.abs(L.m) < 1 ? ", reduced" : ""}`;
+    }
+    upd();
+    let geo = null, grab = null;
+    drag(cv, (x, y, ph) => {
+      if (!geo) return false;
+      const wx = (x - geo.lx) / geo.sc;
+      if (ph === "down") {
+        const objX = geo.lx - st.d * geo.sc;
+        if (st.mode === "image" && Math.abs(x - objX) < 26) grab = "obj";
+        else if (Math.abs(Math.abs(wx) - st.f) * geo.sc < 26 && Math.abs(y - geo.ay) < 40) grab = "f";
+        else if (st.mode === "image" && wx < 0) grab = "obj";
+        else grab = null;
+        if (!grab) return false;
+      }
+      if (grab === "obj") { st.d = Math.max(2, Math.min(40, Math.round(-wx * 2) / 2)); setSlider("do3", st.d); }
+      if (grab === "f") { st.f = Math.max(4, Math.min(16, Math.round(Math.abs(wx) * 2) / 2)); setSlider("f3", st.f); }
+      upd();
+    });
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+      const lx = w * 0.5, ay = h * 0.54, sc = Math.min((lx - 22) / 42, h / 22);
+      geo = { lx, ay, sc };
+      const X = x => lx + x * sc, Y = y => ay - y * sc;
+      // axis and grid ticks
+      seg(ctx, 0, ay, w, ay, C.rule, 1);
+      for (let x = -40; x <= 60; x += 5) { const sx = X(x); if (sx > 0 && sx < w) seg(ctx, sx, ay - 3, sx, ay + 3, C.rule, 1); }
+      // lens
+      const lh = h * 0.4;
+      ctx.beginPath(); ctx.moveTo(lx, ay - lh);
+      ctx.quadraticCurveTo(lx + 18, ay, lx, ay + lh); ctx.quadraticCurveTo(lx - 18, ay, lx, ay - lh);
+      ctx.fillStyle = "rgba(134,207,196,0.18)"; ctx.fill(); ctx.strokeStyle = "rgba(134,207,196,0.75)"; ctx.lineWidth = 1.5; ctx.stroke();
+      seg(ctx, lx, 6, lx, h - 6, "rgba(134,207,196,0.25)", 1, [2, 5]);
+      // focal points
+      [-1, 1].forEach(s => {
+        const fx = X(s * st.f);
+        ctx.beginPath(); ctx.arc(fx, ay, 5, 0, 7); ctx.fillStyle = C.brass; ctx.fill();
+        txt(ctx, "F", fx, ay + 22, `600 15px ${DISP}`, C.brass, "center");
+      });
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+      if (st.mode === "beam") {
+        const a = Math.tan(st.tilt * DEG), N = 9, top = Math.min(lh / sc * 0.85, 8);
+        seg(ctx, X(st.f), 8, X(st.f), h - 8, "rgba(214,170,92,0.4)", 1, [4, 5]);
+        txt(ctx, "focal plane", X(st.f) + 6, 18, `400 11px ${MONO}`, C.brass);
+        for (let i = 0; i < N; i++) {
+          const y0 = -top + 2 * top * i / (N - 1);
+          const xs = -(lx / sc), ys = y0 - a * (0 - xs);
+          const s2 = lensBend(y0, a, st.f), xe = (w - lx) / sc;
+          ray(ctx, X(xs), Y(ys), X(0), Y(y0), C.beam, 1.5, 0.85);
+          ray(ctx, X(0), Y(y0), X(xe), Y(y0 + s2 * xe), C.beam, 1.5, 0.85);
+        }
+        const fy = st.f * a;
+        ctx.beginPath(); ctx.arc(X(st.f), Y(fy), 5, 0, 7); ctx.fillStyle = C.beam; ctx.fill();
+      } else {
+        const d = st.d, f = st.f, L = thinLens(f, d);
+        // object arrow
+        const ox = X(-d);
+        seg(ctx, ox, ay, ox, Y(H0), C.brass, 3); arrowHead(ctx, ox, Y(H0), -Math.PI / 2, 12, C.brass);
+        txt(ctx, "object", ox, ay + 22, `400 12px ${MONO}`, C.muted, "center");
+        const xe = (w - lx) / sc, xb = -lx / sc;
+        const rays = [];
+        rays.push(0);                                   // parallel ray: slope 0
+        rays.push(-H0 / d);                             // through the centre
+        if (Math.abs(d - f) > 0.3) rays.push(-H0 / (d - f)); // through the near focal point
+        const cols = [C.beam, C.glass, C.sand];
+        rays.forEach((s, i) => {
+          const yl = H0 + s * d;
+          if (Math.abs(yl) * sc > h) return;
+          const s2 = lensBend(yl, s, f);
+          ray(ctx, ox, Y(H0), X(0), Y(yl), cols[i], 1.8, 0.95);
+          ray(ctx, X(0), Y(yl), X(xe), Y(yl + s2 * xe), cols[i], 1.8, 0.95);
+          if (isFinite(L.di) && L.di < 0) seg(ctx, X(0), Y(yl), X(xb), Y(yl + s2 * xb), cols[i], 1, [4, 5]);
+        });
+        if (isFinite(L.di)) {
+          const ix = X(L.di), iy = Y(L.m * H0), real = L.di > 0;
+          if (ix > -20 && ix < w + 20) {
+            seg(ctx, ix, ay, ix, iy, real ? C.beam : C.muted, 3, real ? [] : [5, 4]);
+            arrowHead(ctx, ix, iy, iy < ay ? -Math.PI / 2 : Math.PI / 2, 12, real ? C.beam : C.muted);
+            txt(ctx, real ? "real image" : "virtual image", ix, iy < ay ? ay + 22 : ay - 10, `400 12px ${MONO}`, real ? C.beam : C.muted, "center");
+          } else {
+            txt(ctx, "image beyond the edge →", w - 10, 20, `400 12px ${MONO}`, C.muted, "right");
+          }
+        } else txt(ctx, "rays leave parallel: no image", w - 10, 20, `400 12px ${MONO}`, C.alarm, "right");
+      }
+      ctx.restore();
+      txt(ctx, "f = " + f1(st.f) + " cm", 12, 22, `italic 400 16px ${DISP}`, C.text);
+      txt(ctx, "1 tick = 5 cm", 12, h - 12, `400 11px ${MONO}`, C.muted);
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= 4 · Prisms ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const st = { mat: "crown", inc: 50, exag: false };
+    pressGroup("[data-mat]", "data-mat", v => { st.mat = v; upd(); });
+    bindSlider("inc4", v => { st.inc = v; upd(); });
+    $("#exag4").addEventListener("click", () => { st.exag = !st.exag; $("#exag4").setAttribute("aria-pressed", String(st.exag)); });
+    function upd() {
+      $("#inc4o").textContent = f1(st.inc) + "°";
+      const dr = prismDeviation(60, cauchy(st.mat, 690), st.inc), dv = prismDeviation(60, cauchy(st.mat, 420), st.inc);
+      if (dr === null || dv === null) { $("#read4").innerHTML = `<span class="warn">Some colours are trapped</span> by total internal reflection at the second face. Increase the angle.`; return; }
+      $("#read4").innerHTML = `n(red 690 nm) ≈ ${cauchy(st.mat, 690).toFixed(4)} · n(violet 420 nm) ≈ ${cauchy(st.mat, 420).toFixed(4)} · deviation red <b>${f1(dr, 2)}°</b>, violet <b>${f1(dv, 2)}°</b> · fan <b>${f1(dv - dr, 2)}°</b>`;
+    }
+    upd();
+    let geo = null;
+    drag(cv, (x, y) => {
+      if (!geo || x > geo.hit[0] - 6) return false;
+      const a = Math.atan2(geo.hit[1] - y, geo.hit[0] - x) / DEG;
+      st.inc = Math.max(5, Math.min(85, Math.round((30 - a) * 2) / 2));
+      setSlider("inc4", st.inc); upd();
+    });
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 600;
+      const s = Math.min(w * (narrow ? 0.42 : 0.3), h * 0.56), cx = w * (narrow ? 0.38 : 0.4), cy = h * 0.6;
+      const P = [[cx, cy - s * 0.5774], [cx + s / 2, cy + s * 0.2887], [cx - s / 2, cy + s * 0.2887]];
+      const hit = [P[2][0] + (P[0][0] - P[2][0]) * 0.55, P[2][1] + (P[0][1] - P[2][1]) * 0.55];
+      geo = { hit };
+      const a = (30 - st.inc) * DEG, d = [Math.cos(a), Math.sin(a)];
+      const Ls = Math.max(w, h) * 1.5;
+      let start = [hit[0] - d[0] * Ls, hit[1] - d[1] * Ls];
+      // clip start to the canvas edge for drawing
+      const tEdge = Math.min(hit[0] / Math.max(1e-6, d[0]), d[1] > 0 ? hit[1] / d[1] : d[1] < 0 ? (h - hit[1]) / -d[1] : Infinity);
+      const S0 = [hit[0] - d[0] * tEdge, hit[1] - d[1] * tEdge];
+      // prism
+      ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+      const tint = st.mat === "water" ? "rgba(93,156,204,0.22)" : st.mat === "flint" ? "rgba(200,220,235,0.16)" : "rgba(134,207,196,0.16)";
+      ctx.fillStyle = tint; ctx.fill(); ctx.strokeStyle = "rgba(200,230,230,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
+      // screen
+      const scrX = w - 18;
+      seg(ctx, scrX, 10, scrX, h - 10, "rgba(233,220,188,0.6)", 4);
+      // incoming white beam
+      ray(ctx, S0[0], S0[1], hit[0], hit[1], C.beam, 3.5, 1);
+      // traced colours
+      const traces = SPEC.map(nm => ({ nm, tr: traceRay(P, cauchy(st.mat, nm), start, d, 8) }));
+      const outs = traces.filter(t => !t.tr.inside).map(t => Math.atan2(t.tr.d[1], t.tr.d[0]));
+      const mean = outs.length ? outs.reduce((p, q) => p + q, 0) / outs.length : 0;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      traces.forEach(({ nm, tr }) => {
+        const pts = tr.pts.slice(1);
+        poly(ctx, pts, wlRGB(nm, 0.55), 1.6);
+        if (tr.inside) return;
+        let ang = Math.atan2(tr.d[1], tr.d[0]);
+        if (st.exag) ang = mean + 5 * (ang - mean);
+        const e = pts[pts.length - 1], dx = Math.cos(ang), dy = Math.sin(ang);
+        let t = dx > 1e-6 ? (scrX - e[0]) / dx : Math.max(w, h);
+        const end = [e[0] + dx * t, e[1] + dy * t];
+        ray(ctx, e[0], e[1], end[0], end[1], wlRGB(nm, 0.95), 2, 0.95);
+        if (dx > 1e-6 && end[1] > 0 && end[1] < h) { ctx.fillStyle = wlRGB(nm, 1); ctx.fillRect(scrX - 3, end[1] - 3, 6, 6); }
+      });
+      ctx.restore();
+      // handle on the beam
+      const hp = [hit[0] - d[0] * Math.min(tEdge * 0.6, 120), hit[1] - d[1] * Math.min(tEdge * 0.6, 120)];
+      ctx.beginPath(); ctx.arc(hp[0], hp[1], 10, 0, 7); ctx.fillStyle = C.night; ctx.fill(); ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.stroke();
+      txt(ctx, "drag", hp[0], hp[1] + 24, `400 11px ${MONO}`, C.muted, "center");
+      txt(ctx, CAUCHY[st.mat].name + ", 60° prism", 12, 22, `italic 400 16px ${DISP}`, C.text);
+      if (st.exag) txt(ctx, "fan widened ×5 after the prism", 12, 42, `400 11px ${MONO}`, C.alarm);
+      // n(λ) inset
+      const gw = Math.min(200, w * 0.36), gh = 74, gx = w - gw - 30, gy = 14;
+      ctx.fillStyle = "rgba(11,18,22,0.85)"; ctx.fillRect(gx - 8, gy - 6, gw + 16, gh + 34);
+      const n1 = cauchy(st.mat, 700), n2 = cauchy(st.mat, 400);
+      const G = (nm, n) => [gx + (nm - 400) / 300 * gw, gy + gh - (n - n1) / (n2 - n1) * (gh - 18) - 4];
+      const pts = []; for (let nm = 400; nm <= 700; nm += 5) pts.push(G(nm, cauchy(st.mat, nm)));
+      for (let i = 0; i < pts.length - 1; i++) seg(ctx, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], wlRGB(400 + i * 5), 2);
+      seg(ctx, gx, gy + gh, gx + gw, gy + gh, C.rule, 1);
+      txt(ctx, "n(λ) ≈ A + B/λ²  (approx.)", gx, gy + 6, `400 11px ${MONO}`, C.muted);
+      txt(ctx, n2.toFixed(3), gx + 2, gy + 22, `400 10px ${MONO}`, C.muted);
+      txt(ctx, n1.toFixed(3), gx + gw, gy + gh - 6, `400 10px ${MONO}`, C.muted, "right");
+      txt(ctx, "400", gx, gy + gh + 14, `400 10px ${MONO}`, C.muted);
+      txt(ctx, "700 nm", gx + gw, gy + gh + 14, `400 10px ${MONO}`, C.muted, "right");
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= 5 · Rainbows ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    const st = { k: 1, col: "white", many: true, b: 0.5 };
+    const N1 = 1.333;
+    let hist = null, histKey = "";
+    pressGroup("[data-bow]", "data-bow", v => { st.k = +v; upd(); });
+    pressGroup("[data-col5]", "data-col5", v => { st.col = v; upd(); });
+    $("#many5").addEventListener("click", () => { st.many = !st.many; $("#many5").setAttribute("aria-pressed", String(st.many)); });
+    bindSlider("b5", v => { st.b = v; upd(); });
+    $("#jump5").addEventListener("click", () => { st.b = Math.round(rainbowImpact(N1, st.k) * 200) / 200; setSlider("b5", st.b); upd(); });
+    function upd() {
+      $("#b5o").textContent = st.b.toFixed(2);
+      const a = bowAngle(N1, st.b, st.k), rb = rainbowAngle(N1, st.k);
+      const red = rainbowAngle(cauchy("water", 690), st.k), vio = rainbowAngle(cauchy("water", 420), st.k);
+      $("#read5").innerHTML = `This ray leaves at <b>${f1(a)}°</b> from the antisolar point · light bunches at <b>${f1(rb)}°</b> (n = 1.333) · red ${f1(red)}°, violet ${f1(vio)}°: red on the <b>${red > vio ? "outside" : "inside"}</b>`;
+    }
+    upd();
+    let geo = null;
+    drag(cv, (x, y) => {
+      if (!geo || x > geo.dx + geo.R * 1.2 || y > geo.dy + geo.R * 1.3 || y < geo.dy - geo.R * 1.3) return false;
+      st.b = Math.max(0, Math.min(0.99, Math.round((geo.dy - y) / geo.R * 200) / 200));
+      setSlider("b5", st.b); upd();
+    });
+    function drawDrop(ctx, x0, y0, W, H) {
+      const R = Math.min(W * 0.32, H * 0.36), dx = x0 + W * 0.6, dy = y0 + H * 0.5;
+      geo = { dx, dy, R };
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, W, H); ctx.clip();
+      const gg = ctx.createRadialGradient(dx - R * 0.3, dy - R * 0.3, R * 0.1, dx, dy, R);
+      gg.addColorStop(0, "rgba(150,200,230,0.22)"); gg.addColorStop(1, "rgba(60,120,170,0.2)");
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(dx, dy, R, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(190,220,240,0.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+      const toS = p => [dx + p[0] * R, dy - p[1] * R];
+      const exitLen = R * 1.7;
+      if (st.many) {
+        for (let j = 1; j <= 24; j++) {
+          const b = j / 25, path = dropPath(N1, b, st.k), pts = path.pts.map(toS);
+          seg(ctx, x0, pts[0][1], pts[0][0], pts[0][1], "rgba(255,240,196,0.12)", 1);
+          poly(ctx, pts, "rgba(255,240,196,0.12)", 1);
+          const e = pts[pts.length - 1];
+          seg(ctx, e[0], e[1], e[0] + path.exit[0] * exitLen, e[1] - path.exit[1] * exitLen, "rgba(255,240,196,0.22)", 1);
+        }
+      }
+      const cols = st.col === "white" ? SPEC : [589];
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      let lastExit = null;
+      cols.forEach(nm => {
+        const n = st.col === "white" ? cauchy("water", nm) : N1;
+        const path = dropPath(n, st.b, st.k), pts = path.pts.map(toS);
+        const c = st.col === "white" ? wlRGB(nm, 0.9) : C.beam;
+        ray(ctx, x0, pts[0][1], pts[0][0], pts[0][1], st.col === "white" ? "rgba(255,240,196,0.5)" : C.beam, 2, 0.8);
+        poly(ctx, pts, c, 1.6);
+        const e = pts[pts.length - 1];
+        ray(ctx, e[0], e[1], e[0] + path.exit[0] * exitLen, e[1] - path.exit[1] * exitLen, c, 2, 0.95);
+        pts.slice(1, -1).forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+        lastExit = { e, d: path.exit };
+      });
+      ctx.restore();
+      // angle annotation for the main ray (n = 1.333)
+      const path = dropPath(N1, st.b, st.k), e = toS(path.pts[path.pts.length - 1]);
+      seg(ctx, e[0], e[1], e[0] - R * 1.1, e[1], C.muted, 1, [4, 4]);
+      const mid = arcBetween(ctx, e[0], e[1], R * 0.45, Math.PI, Math.atan2(-path.exit[1], path.exit[0]), C.brass);
+      txt(ctx, f1(bowAngle(N1, st.b, st.k)) + "°", e[0] + R * 0.6 * Math.cos(mid), e[1] + R * 0.6 * Math.sin(mid) + 5, `500 14px ${MONO}`, C.brass, "center");
+      txt(ctx, "sunlight →", x0 + 10, y0 + 20, `italic 400 15px ${DISP}`, C.beam2);
+      // handle
+      const hp = [x0 + 18, dy - st.b * R];
+      ctx.beginPath(); ctx.arc(hp[0], hp[1], 9, 0, 7); ctx.fillStyle = C.night; ctx.fill(); ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    }
+    function drawPlot(ctx, x0, y0, W, H) {
+      const lo = st.k === 1 ? 0 : 40, hi = st.k === 1 ? 60 : 100;
+      const hw = Math.min(70, W * 0.2);
+      const gx = x0 + 40, gy = y0 + 22, gw = W - 40 - hw - 18, gh = H - 50;
+      const G = (b, a) => [gx + b * gw, gy + gh - (a - lo) / (hi - lo) * gh];
+      seg(ctx, gx, gy + gh, gx + gw, gy + gh, C.rule, 1); seg(ctx, gx, gy, gx, gy + gh, C.rule, 1);
+      for (let a = lo; a <= hi; a += 10) { const p = G(0, a); txt(ctx, a + "°", gx - 6, p[1] + 4, `400 10px ${MONO}`, C.muted, "right"); seg(ctx, gx, p[1], gx + gw, p[1], C.grid, 1); }
+      txt(ctx, "exit angle", gx, gy - 8, `400 11px ${MONO}`, C.muted);
+      txt(ctx, "where the ray hits: centre → edge", gx + gw, gy + gh + 16, `400 11px ${MONO}`, C.muted, "right");
+      ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw + hw + 18, gh); ctx.clip();
+      const cols = st.col === "white" ? SPEC : [null];
+      cols.forEach(nm => {
+        const n = nm ? cauchy("water", nm) : N1, pts = [];
+        for (let i = 0; i <= 200; i++) { const b = Math.min(0.999, i / 200); pts.push(G(b, bowAngle(n, b, st.k))); }
+        poly(ctx, pts, nm ? wlRGB(nm, 0.9) : C.beam, 1.6);
+      });
+      const rb = rainbowAngle(N1, st.k);
+      const pr = G(0, rb);
+      seg(ctx, gx, pr[1], gx + gw + hw + 18, pr[1], "rgba(214,170,92,0.6)", 1, [4, 4]);
+      const cur = G(st.b, bowAngle(N1, st.b, st.k));
+      ctx.beginPath(); ctx.arc(cur[0], cur[1], 6, 0, 7); ctx.fillStyle = C.beam; ctx.fill();
+      // histogram: share of light per angle
+      const key = st.k;
+      if (histKey !== key) { hist = bowHistogram(N1, st.k, lo, hi, 60, 6000); histKey = key; }
+      const hx = gx + gw + 14, mx = Math.max(...hist);
+      hist.forEach((v, i) => {
+        const a0 = lo + (hi - lo) * i / 60, p0 = G(0, a0), p1 = G(0, a0 + (hi - lo) / 60);
+        ctx.fillStyle = "rgba(255,240,196,0.75)"; ctx.fillRect(hx, p1[1], (v / mx) * hw, Math.max(1, p0[1] - p1[1] - 0.5));
+      });
+      ctx.restore();
+      txt(ctx, "light", hx + 2, gy - 8, `400 11px ${MONO}`, C.muted);
+      txt(ctx, f1(rb) + "°", gx + gw - 4, pr[1] - 6, `500 13px ${MONO}`, C.brass, "right");
+    }
+    function drawSky(ctx, x0, y0, W, H) {
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, W, H); ctx.clip();
+      const ground = y0 + H * 0.8;
+      const sg = ctx.createLinearGradient(0, y0, 0, ground);
+      sg.addColorStop(0, "#26343d"); sg.addColorStop(1, "#3b4a52");
+      ctx.fillStyle = sg; ctx.fillRect(x0, y0, W, ground - y0);
+      const cx = x0 + W / 2, cy = ground + H * 0.06, sc = Math.min((ground - y0 - 8) / 56, W / 2 / 58);
+      // brighter inside the primary, darker band between bows
+      ctx.beginPath(); ctx.arc(cx, cy, rainbowAngle(N1, 1) * sc, 0, 7); ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, rainbowAngle(N1, 2) * sc, 0, 7); ctx.arc(cx, cy, rainbowAngle(N1, 1) * sc, 0, 7, true); ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fill();
+      [1, 2].forEach(k => {
+        SPEC.forEach(nm => {
+          ctx.beginPath(); ctx.arc(cx, cy, rainbowAngle(cauchy("water", nm), k) * sc, Math.PI, 2 * Math.PI);
+          ctx.strokeStyle = wlRGB(nm, k === 1 ? (st.k === 1 ? 0.9 : 0.5) : (st.k === 2 ? 0.75 : 0.35)); ctx.lineWidth = k === 1 ? 2.2 : 2; ctx.stroke();
+        });
+      });
+      ctx.fillStyle = "#1a2a20"; ctx.fillRect(x0, ground, W, y0 + H - ground);
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fillStyle = C.muted; ctx.fill();
+      txt(ctx, "Looking away from the sun (sketch)", x0 + 8, y0 + 16, `400 11px ${MONO}`, C.text);
+      txt(ctx, "antisolar point below the horizon", cx, y0 + H - 6, `400 10px ${MONO}`, C.muted, "center");
+      ctx.restore();
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+      if (w >= 700) {
+        drawDrop(ctx, 0, 0, w * 0.5, h);
+        drawPlot(ctx, w * 0.5, 0, w * 0.5, h * 0.58);
+        drawSky(ctx, w * 0.5 + 12, h * 0.6, w * 0.5 - 24, h * 0.4 - 12);
+      } else {
+        drawDrop(ctx, 0, 0, w, h * 0.42);
+        drawPlot(ctx, 0, h * 0.42, w, h * 0.32);
+        drawSky(ctx, 10, h * 0.75, w - 20, h * 0.25 - 10);
+      }
+    }
+    return { step() {}, draw };
+  })();
+
+  const ch6 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5, ch6];
+  const COUNT = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-6])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    T += dt;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
