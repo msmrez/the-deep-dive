@@ -372,7 +372,7 @@ sub { font-size: 0.7em; }
         <p>The trefoil and the figure-eight each become the unknot after one swap. The cinquefoil 5<sub>1</sub> needs two. The fewest swaps that unknot a knot is its <i>unknotting number</i>: 1, 1 and 2 for these three.</p>
         <p>Inside cells, enzymes called type II topoisomerases cut a DNA double helix, pass another stretch through the cut and seal it. Each pass is a crossing change. Biologists study the knots found in rings of DNA to learn how these enzymes act.</p>
         <p>Can a computer always tell if a tangle is the unknot? Yes. Wolfgang Haken gave a method in 1961. In 1999 Joel Hass, Jeffrey Lagarias and Nicholas Pippenger showed the problem is in NP: when a drawing is the unknot, there is a proof of that a computer can check quickly.</p>
-        <p class="note">The Simplify search here never adds crossings and looks at a limited number of drawings, so it can miss routes that exist. From the starting drawings, after one or two swaps, it was checked to reach the fewest crossings.</p>
+        <p class="note">The Simplify search here never adds crossings, so it can miss some routes. From the starting drawings, after one or two swaps, it was checked to reach the fewest crossings.</p>
       </div>
       <button class="btn next" data-go="6">Next: what it means</button>
     </section>
@@ -514,7 +514,7 @@ K.moves = d => {
     const pos = new Set(); es.forEach(e => { pos.add(e); pos.add((e + 1) % L); });
     if (pos.size !== 6) continue;
     if (!es.some(e => d.s[e][1] === 1 && d.s[(e + 1) % L][1] === 1)) continue;
-    const key = uniq.slice().sort((x, y) => x - y).join(",") + "|" + es.slice().sort((x, y) => x - y).join(",");
+    const key = uniq.slice().sort((x, y) => x - y).join(",");
     if (seen3.has(key)) continue;
     seen3.add(key);
     out.push({ t: 3, c: uniq.sort((x, y) => x - y), edges: es.slice().sort((x, y) => x - y) });
@@ -1251,7 +1251,7 @@ K.simplify = (d, cap) => {
         const a = 0.62 * (1 - s), pts = [];
         for (let i = 0; i <= M; i++) {
           const th = -Math.PI + 4 * Math.PI * i / M, inside = th >= 0 && th <= 2 * Math.PI;
-          const aa = inside ? a : 0, kk = 0.24;
+          const aa = inside ? a : 0, kk = 0.13;
           pts.push({ x: kk * (th - Math.PI) - aa * Math.sin(th), y: -0.35 + aa * (1 - Math.cos(th)) * 0.85, z: th });
         }
         out.push(pts);
@@ -1396,10 +1396,12 @@ K.simplify = (d, cap) => {
         /* strand letters at the middle of each arc */
         const mids = {};
         screen.S.forEach((p, i) => { const a = X.arcs.edgeArc[X.lay.edgeOf[screen.seg[i]]]; (mids[a] = mids[a] || []).push(p); });
+        const crossPts = Object.values(screen.cross);
         for (const a in mids) {
-          const arr = mids[a], p = arr[Math.floor(arr.length / 2)];
-          const dx = p[0] - box.cx, dy = p[1] - box.cy, L = Math.hypot(dx, dy) || 1;
-          txt(ctx, ARC[a], p[0] + dx / L * 18, p[1] + dy / L * 18, `500 13px ${MONO}`, C.muted, "center", "middle");
+          let best = mids[a][0], bd = -1;
+          for (const p of mids[a]) { const dd = Math.min(...crossPts.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (dd > bd) { bd = dd; best = p; } }
+          const dx = best[0] - box.cx, dy = best[1] - box.cy, L = Math.hypot(dx, dy) || 1;
+          txt(ctx, ARC[a], best[0] + dx / L * 20, best[1] + dy / L * 20, `700 14px ${MONO}`, C.chalk, "center", "middle");
         }
       }
     };
