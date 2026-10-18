@@ -296,7 +296,7 @@ sup { line-height: 0; }
         <button type="button" class="btn small" data-j="-0.123,0.745">Rabbit</button>
         <button type="button" class="btn small" data-j="0,1">i</button>
         <button type="button" class="btn small" data-j="-0.75,0.11">Seahorse</button>
-        <button type="button" class="btn small" data-j="0.3,0.5">0.3+0.5i</button>
+        <button type="button" class="btn small" data-j="0.37,0.1">0.37+0.1i (dust)</button>
       </div>
       <p class="note">Julia and Fatou proved the pattern on the panels: when c is in the Mandelbrot set its Julia set is one connected piece. When c is outside, the Julia set shatters into dust, infinitely many separate points. The Mandelbrot set is a map of which Julia sets hold together.</p>
     </article>
@@ -624,7 +624,7 @@ function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % 
     maxIter() {
       if (this.kind === "j") return this.live ? 120 : 360;
       const z = Math.max(1, this.zoom());
-      return Math.round(Math.min(3200, (this.live ? 160 : 260) + 170 * Math.log10(z)));
+      return Math.round(Math.min(5000, (this.live ? 160 : 260) + 200 * Math.pow(Math.log10(z), 1.15)));
     }
     request(live) { this.live = !!live; this.dirty = true; this.done = false; }
     start() {
@@ -841,7 +841,16 @@ function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % 
         ctx.fillStyle = C["brass-2"]; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = C["chart-ink"]; ctx.lineWidth = 1; ctx.stroke();
         ctx.restore();
-        // log table on the land
+        // log table on the land (one line on narrow screens)
+        if (iw < 460) {
+          const done1 = reduceMotion || kk >= wk.steps;
+          const line = `span ${(SPANS[wi] * KM).toFixed(0)} km · ${done1 ? wk.steps : kk} steps` + (done1 ? ` · ${Math.round(wk.length * KM)} km` : "");
+          const prevs = walks.slice(0, reduceMotion ? walks.length : wi).map(w2 => Math.round(w2.length * KM)).join(" < ");
+          ctx.fillStyle = rgba(C.chart, 0.92); ctx.fillRect(ix + 8, iy + ih - (prevs ? 46 : 28), iw - 16, prevs ? 40 : 22);
+          text(ctx, line, ix + 14, iy + ih - 13, `500 12px ${MONO}`, C["chart-red"]);
+          if (prevs) text(ctx, prevs + " km", ix + 14, iy + ih - 31, `400 11px ${MONO}`, C["chart-ink"]);
+          return;
+        }
         const bx = ix + 12, by = iy + ih - 14 - 18 * (SPANS.length + 1);
         const boxW = Math.min(250, iw - 24);
         ctx.fillStyle = rgba(C.chart, 0.92); ctx.fillRect(bx, by - 4, boxW, 18 * (SPANS.length + 1) + 10);
@@ -1120,13 +1129,13 @@ function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % 
           i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
         }
         ctx.stroke();
-        const lim = Math.min(n, 60);
+        const lim = Math.min(n, 60); let lastLab = null;
         for (let i = 0; i <= lim; i++) {
           const [px, py] = toXY(orb.xs[i], orb.ys[i]);
           const fade = n > 60 ? 0.5 : 1;
           ctx.fillStyle = i === 0 ? C.surf : rgba(C.brass, fade);
           ctx.beginPath(); ctx.arc(px, py, i === 0 ? 4 : 3, 0, Math.PI * 2); ctx.fill();
-          if (i <= 4) text(ctx, "z" + sub(i), px + 6, py - 6, `500 12px ${MONO}`, C.surf);
+          if (i <= 4 && (i === 0 || !lastLab || Math.hypot(px - lastLab[0], py - lastLab[1]) > 22)) { text(ctx, "z" + sub(i), px + 6, py - 6, `500 12px ${MONO}`, C.surf); lastLab = [px, py]; }
         }
         // escaped: arrow toward the far point
         if (orb.escapedAt >= 0 && n >= orb.escapedAt) {
@@ -1372,7 +1381,7 @@ function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % 
         panel(ctx, x, y, bw, bh, "Coast", "each part: the whole, ⅓ size");
         const lv = Math.min(5, Math.floor(t / 1.1) % 8);
         const P = kochLv[Math.min(5, lv)];
-        const kw = Math.min(bw - 32, (bh - 70) * 3.2), kx = x + (bw - kw) / 2, ky = y + 56 + (bh - 56) * 0.62;
+        const kw = Math.min(bw - 32, (bh - 70) * 3.2), kx = x + (bw - kw) / 2, ky = y + 56 + (bh - 56) * 0.5;
         ctx.beginPath(); ctx.moveTo(kx, y + bh);
         for (let i = 0; i < P.xs.length; i++) ctx.lineTo(kx + P.xs[i] * kw, ky - P.ys[i] * kw);
         ctx.lineTo(kx + kw, y + bh); ctx.closePath(); ctx.fillStyle = C.land; ctx.fill();
@@ -1392,7 +1401,7 @@ function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % 
         [x, y, bw, bh] = boxes[2];
         panel(ctx, x, y, bw, bh, "Branches", "trees, rivers, airways");
         const d = Math.min(10, 1 + Math.floor(t / 0.5) % 16);
-        const tl = Math.min((bh - 60) * 0.27, bw * 0.2);
+        const tl = Math.min((bh - 60) * 0.3, bw * 0.26);
         tree(ctx, x + bw / 2, y + bh - 8, tl, Math.PI / 2, 0, Math.min(10, d));
       }
     };
