@@ -752,7 +752,43 @@ K.layout = d => {
     const score = (ok ? 10 : 0) + mn;
     if (score > bestScore + 1e-9) { bestScore = score; best = lay; }
   }
-  return best;
+  return K.relax(d, best);
+};
+/* even out the drawing with gentle springs and repulsion; any step that would change the
+   picture's crossings is undone, so the drawing always matches the code */
+K.relax = (d, lay) => {
+  const n = K.n(d), keys = [...new Set(lay.order)], N = lay.order.length;
+  const valid = pos => {
+    const P = lay.order.map(q => pos[q]);
+    if (K.selfCrossings(K.curve(P, 6, 0.5).pts) !== n) return false;
+    const ds = K.drawnSigns(d, { order: lay.order, pos, crossAt: lay.crossAt });
+    return K.labels(d).every(c => ds[c] === d.sg[c]);
+  };
+  let pos = {}; keys.forEach(q => { pos[q] = lay.pos[q].slice(); });
+  if (!valid(pos)) return lay;
+  let me = 0; for (let i = 0; i < N; i++) { const a = pos[lay.order[i]], b = pos[lay.order[(i + 1) % N]]; me += Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  const L0 = me / N;
+  let stepK = 0.12;
+  for (let it = 0; it < 30; it++) {
+    const F = {}; keys.forEach(q => { F[q] = [0, 0]; });
+    for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+      const a = pos[keys[i]], b = pos[keys[j]], dx = a[0] - b[0], dy = a[1] - b[1], r2 = Math.max(1e-6, dx * dx + dy * dy);
+      const f = L0 * L0 / r2 * 0.02, r = Math.sqrt(r2);
+      F[keys[i]][0] += f * dx / r; F[keys[i]][1] += f * dy / r; F[keys[j]][0] -= f * dx / r; F[keys[j]][1] -= f * dy / r;
+    }
+    for (let i = 0; i < N; i++) {
+      const qa = lay.order[i], qb = lay.order[(i + 1) % N], a = pos[qa], b = pos[qb];
+      const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.max(1e-6, Math.hypot(dx, dy)), f = (r - L0) / L0 * 0.3;
+      F[qa][0] += f * dx / r; F[qa][1] += f * dy / r; F[qb][0] -= f * dx / r; F[qb][1] -= f * dy / r;
+    }
+    const nx = {};
+    keys.forEach(q => { const f = F[q], m = Math.hypot(f[0], f[1]), cap = Math.min(m, 1) * stepK * L0 / Math.max(m, 1e-9); nx[q] = [pos[q][0] + f[0] * cap, pos[q][1] + f[1] * cap]; });
+    if (valid(nx)) pos = nx; else { stepK *= 0.5; if (stepK < 0.004) break; }
+  }
+  let cx = 0, cy = 0; keys.forEach(q => { cx += pos[q][0]; cy += pos[q][1]; }); cx /= keys.length; cy /= keys.length;
+  let R = 1e-9; keys.forEach(q => { R = Math.max(R, Math.hypot(pos[q][0] - cx, pos[q][1] - cy)); });
+  const out = {}; lay.order.forEach(q => { out[q] = [(pos[q][0] - cx) / R, (pos[q][1] - cy) / R]; });
+  return Object.assign({}, lay, { pos: out });
 };
 /* centripetal Catmull-Rom through the closed control polygon */
 K.curve = (pts, per, phase) => {
@@ -1018,7 +1054,7 @@ K.simplify = (d, cap) => {
   }
   function crossLabelPos(P, box, c) {
     const dx = P[0] - box.cx, dy = P[1] - box.cy, L = Math.hypot(dx, dy) || 1;
-    return [P[0] + dx / L * 22 + (L < 5 ? 22 : 0), P[1] + dy / L * 22];
+    return [P[0] + dx / L * 30 + (L < 5 ? 30 : 0), P[1] + dy / L * 30];
   }
 
   /* ================= Chapter 0: Tait's smoke box ================= */
@@ -1186,8 +1222,8 @@ K.simplify = (d, cap) => {
           for (const c of K.labels(d)) {
             const p = v.screen.cross[c];
             if (active.has(c)) {
-              ctx.strokeStyle = sel === c ? C.chalk : C.brass; ctx.lineWidth = sel === c ? 3 : 2;
-              ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 7); ctx.stroke();
+              ctx.strokeStyle = sel === c ? C.chalk : C.brass; ctx.lineWidth = sel === c ? 2.5 : 1.5;
+              ctx.beginPath(); ctx.arc(p[0], p[1], 20, 0, 7); ctx.stroke();
             }
             const lp = crossLabelPos(p, box, c);
             txt(ctx, String(c), lp[0], lp[1], `500 13px ${MONO}`, active.has(c) ? C.brass : C.muted, "center", "middle");
@@ -1476,7 +1512,7 @@ K.simplify = (d, cap) => {
         v.screen = drawDiagram(ctx, cur.d, cur.lay, P, { lw: w < 500 ? 4 : 5 });
         if (!v.busy()) for (const c of K.labels(cur.d)) {
           const p = v.screen.cross[c], lp = crossLabelPos(p, box, c);
-          ctx.strokeStyle = "rgba(212,169,78,0.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 7); ctx.stroke();
+          ctx.strokeStyle = "rgba(212,169,78,0.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 20, 0, 7); ctx.stroke();
           txt(ctx, String(c), lp[0], lp[1], `500 13px ${MONO}`, C.brass, "center", "middle");
         }
       }
