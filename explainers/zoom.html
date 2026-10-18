@@ -196,12 +196,12 @@ table.tbl tr.now td { color: var(--red); }
     <div class="scene s0" data-scene="0">
       <div class="cv"><canvas id="cv0" role="img" aria-label="A sheet of graph paper on a wooden desk with a curve drawn in red pencil. A brass magnifying glass slides along the curve; inside the lens the curve looks like a straight blue line. An inkwell and a printed journal page lie nearby."></canvas></div>
       <ol class="timeline">
-        <li><b>1630s</b>Fermat's method for maxima and tangents circulates in letters.</li>
-        <li><b>1665–66</b>Newton works out his method of fluxions.</li>
-        <li><b>1684</b>Leibniz publishes "Nova Methodus" in <i>Acta Eruditorum</i>.</li>
-        <li><b>1734</b>Berkeley's <i>The Analyst</i> attacks vanishing quantities.</li>
-        <li><b>1821</b>Cauchy's <i>Cours d'analyse</i> builds on limits.</li>
-        <li><b>1872</b>Weierstrass presents a curve with no tangent anywhere.</li>
+        <li><b>1630s</b><span>Fermat's method for maxima and tangents circulates in letters.</span></li>
+        <li><b>1665–66</b><span>Newton works out his method of fluxions.</span></li>
+        <li><b>1684</b><span>Leibniz publishes "Nova Methodus" in <i>Acta Eruditorum</i>.</span></li>
+        <li><b>1734</b><span>Berkeley's <i>The Analyst</i> attacks vanishing quantities.</span></li>
+        <li><b>1821</b><span>Cauchy's <i>Cours d'analyse</i> builds on limits.</span></li>
+        <li><b>1872</b><span>Weierstrass presents a curve with no tangent anywhere.</span></li>
       </ol>
     </div>
     <!-- 1 -->
@@ -552,7 +552,7 @@ function niceStep(range, target) {
     if (!isFinite(v)) return "—";
     if (v === 0) return "0";
     const a = Math.abs(v);
-    if (a >= 1e6 || a < 1e-4) return v.toExponential(Math.max(1, d - 1)).replace("e", "×10^").replace("-", "−");
+    if (a >= 1e6 || a < 1e-4) return sup(v.toExponential(Math.max(1, d - 1)).replace("e+", "e").replace("e", "×10^").replace(/-/g, "−"));
     return Number(v.toPrecision(d)).toString().replace("-", "−");
   };
   const fixed = (v, n) => v.toFixed(n).replace("-", "−");
@@ -630,7 +630,7 @@ function niceStep(range, target) {
       txt(ctx, "y = f(x)", sx + sw * 0.08, sy + sh * 0.14, `italic 400 ${Math.max(14, sw / 34)}px ${DISP}`, C.red);
       // printed journal page, right side
       const pw = Math.min(w * 0.2, 180), ph = pw * 1.35, px = Math.min(w - pw - 14, sx + sw + 18), py = h * 0.08;
-      if (px > sx + sw * 0.7) {
+      if (pw >= 110 && px + pw <= w - 6) {
         ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(0.06);
         ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(-pw / 2 + 5, -ph / 2 + 6, pw, ph);
         ctx.fillStyle = "#efe9d8"; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
@@ -674,7 +674,7 @@ function niceStep(range, target) {
       ctx.lineWidth = 1.2; ctx.strokeStyle = C.brass; ctx.beginPath(); ctx.arc(cx, cy, R + R * 0.06, 0, 7); ctx.stroke();
       ctx.strokeStyle = C.brass3; ctx.beginPath(); ctx.arc(cx, cy, R - R * 0.06, 3.6, 4.6); ctx.stroke();
       // label
-      label(ctx, "zoom ×" + M + ": nearly straight", Math.min(w - 10, cx + R + 12), Math.max(20, cy - R - 6), `500 12px ${MONO}`, C.ink, cx + R + 200 > w ? "right" : "left");
+      label(ctx, "inside the lens ×" + M + ": nearly straight", Math.max(10, Math.min(cx - R * 0.6, w - 250)), Math.min(h - 12, cy + R + 26), `500 12px ${MONO}`, C.ink, "left");
     }
     return { step(dt) { if (!reduceMotion) { t += dt; dirty = true; } }, draw };
   })();
@@ -716,7 +716,7 @@ function niceStep(range, target) {
       const slope = viewSlope(f, x0, ww);
       if (straight) {
         // rise over run triangle
-        const r = ww / 4, x1 = x0 - r, x2 = x0 + r;
+        const r = Math.min(ww / 4, (hh * 0.3) / Math.max(Math.abs(slope), 1e-9)), x1 = x0 - r, x2 = x0 + r;
         const p1 = [X(x1), h / 2 - (f(x1) - y0) * s], p2 = [X(x2), h / 2 - (f(x2) - y0) * s];
         ctx.strokeStyle = C.blue; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
         ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); ctx.setLineDash([]);
@@ -992,7 +992,6 @@ function niceStep(range, target) {
       const sx = panel(t0, t1, flo, fhi, Yt, fall ? "distance fallen (m) against time (s)" : "y = " + c.name);
       panel(b0, b1, dlo, dhi, Yb, fall ? "speed (m/s): the slope above" : "slope of " + c.name);
       for (let gx = Math.ceil(c.lo / sx) * sx; gx <= c.hi + 1e-9; gx += sx) txt(ctx, fixed(gx, decs(sx)), X(gx), h - 10, `500 10px ${MONO}`, C.muted, "center");
-      txt(ctx, fall ? "t (s)" : "x", L + pw, h - 10, `500 10px ${MONO}`, C.muted, "right");
       // curve
       ctx.save(); ctx.beginPath(); ctx.rect(L, t0, pw, t1 - t0); ctx.clip();
       strokeCurve(ctx, f, c.lo, c.hi, X, Yt, Math.ceil(pw / 2), C.red, 2.4);
