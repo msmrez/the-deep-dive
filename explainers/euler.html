@@ -1,0 +1,1131 @@
+<title>Euler's Jewel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* A study at night in 1748: iron-gall blue darkness, a brass candle flame, laid paper,
+   verdigris for the real axis and vermilion (the printer's red) for the imaginary one.
+   Display face: IM Fell English, cut from 17th-century Fell types. One dark look, on purpose. */
+:root {
+  --night: #121821;
+  --night-2: #19212d;
+  --stage: #1c2532;
+  --panel: #1a2230;
+  --panel-2: #232d3d;
+  --rule: #34425a;
+  --grid: #263247;
+  --axis: #5d6c86;
+  --ink: #ede4cf;
+  --muted: #a7afbd;
+  --brass: #e4ad4c;
+  --brass-2: #f6d58e;
+  --re: #62c4a9;
+  --im: #ef6f4f;
+  --ghost: #7c8aa3;
+  --paper: #e6d6b4;
+  --paper-2: #c9b48c;
+  --paper-ink: #3a2a1b;
+  --wood: #2a1c12;
+  --wood-2: #3b291b;
+  --wax: #efe5cc;
+  --font-display: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--brass-2); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--brass-2); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.m { font-family: var(--font-mono); }
+.te { color: var(--brass); } .ti { color: var(--im); } .tr { color: var(--re); }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 20px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.atlas a { color: inherit; text-decoration: none; }
+.atlas a:hover { color: var(--ink); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 26px; }
+h1 { margin: 0; font: 400 clamp(36px, 6vw, 60px)/1 var(--font-display); color: var(--ink); letter-spacing: 0.005em; }
+h1 em { color: var(--brass); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; }
+.formula { font-family: var(--font-body); font-size: 1em; color: var(--ink); white-space: nowrap; }
+.formula sup { font-size: 0.68em; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 0; overflow-x: auto; margin-top: 14px; border-bottom: 1px solid var(--rule); scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 600 12px var(--font-mono); color: var(--ghost); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-top: 16px; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--stage); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(480px, 72vh, 700px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+canvas.tap { cursor: pointer; touch-action: manipulation; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+@media (max-width: 960px) {
+  .scene { height: 540px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+}
+@media (max-width: 480px) {
+  .scene { height: 470px; }
+  .s0 { height: auto; grid-template-rows: 320px auto; }
+  .readout .big { font-size: 15px; }
+  .s4 { height: 520px; }
+}
+
+/* origins timeline: a brass rule with dated beads */
+.timeline { list-style: none; margin: 0; padding: 16px 16px 18px; border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; background: var(--night-2); position: relative; }
+.timeline li { position: relative; padding-top: 16px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li::before { content: ""; position: absolute; left: 0; right: -14px; top: 5px; height: 1px; background: var(--brass); opacity: 0.5; }
+.timeline li:last-child::before { right: 0; }
+.timeline li::after { content: ""; position: absolute; left: 0; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--brass); }
+.timeline li b { display: block; font: 600 13px var(--font-mono); color: var(--brass-2); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+@media (max-width: 960px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 0 0 0 18px; }
+  .timeline li::before { left: 4px; right: auto; top: 10px; bottom: -14px; width: 1px; height: auto; }
+  .timeline li:last-child::before { display: none; }
+  .timeline li::after { top: 5px; }
+}
+
+.readout {
+  position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px);
+  background: rgba(18, 24, 33, 0.86); border: 1px solid var(--rule); padding: 8px 10px;
+  font: 500 13px/1.5 var(--font-mono); color: var(--ink); pointer-events: none;
+}
+.readout .big { font-size: 17px; }
+.readout .hit { color: var(--brass); }
+.tool { position: absolute; right: 10px; top: 10px; z-index: 2; }
+
+/* panel */
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 600 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); color: var(--ink); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.note { font-size: 14px; color: var(--muted); }
+.lab { margin: 0 0 6px !important; font: 600 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.sources { font-size: 14px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+
+.btn {
+  min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: var(--panel-2); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--brass); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--brass); border-color: var(--brass); color: #1b1408; font-weight: 700; }
+.btn.primary:hover { background: var(--brass-2); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: #3a3020; color: var(--brass-2); }
+.next { margin-top: 8px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg .btn { font: 500 14px var(--font-mono); padding: 8px 10px; }
+
+.slider { display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px; gap: 10px; align-items: center; margin: 8px 0; }
+.slider label { font-size: 14px; color: var(--muted); }
+.slider output { font: 600 14px var(--font-mono); text-align: right; color: var(--ink); }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--brass); background: transparent; }
+
+.answer { padding: 10px 12px; background: var(--night-2); border-left: 3px solid var(--brass); font-family: var(--font-mono); font-size: 14px; }
+
+.goals { list-style: none; padding: 0 !important; }
+.goals li { display: flex; gap: 10px; align-items: baseline; font-size: 15px; }
+.goals li .box { flex: 0 0 auto; width: 14px; height: 14px; border: 1.5px solid var(--ghost); display: inline-block; transform: translateY(2px); }
+.goals li.done .box { background: var(--brass); border-color: var(--brass); }
+.goals li.done span:last-child { color: var(--muted); }
+
+/* the jewel */
+.jewel { margin: 4px 0 14px; padding: 14px 12px; border: 1px solid var(--rule); background: var(--night-2); text-align: center;
+  font: 400 40px/1 var(--font-display); color: var(--muted); transition: border-color 0.3s, color 0.3s; }
+.jewel sup { font-size: 0.55em; }
+.jewel .k { font-style: italic; }
+.jewel .pi, .jewel .c-1, .jewel .c-0 { font-family: var(--font-body); font-style: normal; font-size: 0.85em; }
+.jewel.lit { border-color: var(--brass); color: var(--ink); }
+.jewel.lit .c-e, .jewel.lit .c-pi { color: var(--brass); }
+.jewel.lit .c-i { color: var(--im); }
+.jewel.lit .c-1, .jewel.lit .c-0 { color: var(--re); }
+.five { list-style: none; padding: 0 !important; font-size: 15px; }
+.five li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; }
+.five b { font: 400 21px/1.1 var(--font-display); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas"><a href="atlas.html">Part of the Atlas</a></p>
+    <div class="masthead">
+      <h1>Euler&rsquo;s <em>Jewel</em></h1>
+      <p class="tagline">Why does <span class="formula">e<sup><i>i</i>π</sup> + 1 = 0</span>? Because growing sideways is turning. Walk the steps and land on −1.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Growing money</button>
+      <button type="button" data-go="2"><span class="n">2</span>A quarter turn</button>
+      <button type="button" data-go="3"><span class="n">3</span>Growing sideways</button>
+      <button type="button" data-go="4"><span class="n">4</span>The whole circle</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="tool" id="ambientTool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="c0" role="img" aria-label="A candle-lit desk at night. An open book lies under the flame: a page from Euler's Introductio of 1748, with lines of Latin and the formula e to the plus v root minus one equals cos v plus root minus one sin v. In the margin someone has drawn a small circle, and a dot travels slowly round it."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1683</b><span>Jacob Bernoulli meets <i>e</i> in a question about compound interest.</span></li>
+        <li><b>1714</b><span>Roger Cotes, <i>Logometria</i>: logarithms and the circle linked.</span></li>
+        <li><b>1748</b><span>Euler&rsquo;s <i>Introductio</i>: e<sup>ix</sup> = cos x + i sin x.</span></li>
+        <li><b>1799</b><span>Caspar Wessel draws complex numbers as arrows in a plane.</span></li>
+        <li><b>1806</b><span>Jean-Robert Argand does the same, independently.</span></li>
+        <li><b>1990</b><span><i>Mathematical Intelligencer</i> readers rank it most beautiful.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="c1" role="img" aria-label="A graph of money over one year. A staircase climbs from 1 pound, one step each time interest is added. A dashed gold curve shows the limit. On the right a bar shows the amount at the end of the year, with a gold line at e, about 2.718."></canvas>
+        <div class="readout" id="o1" aria-live="polite"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="c2" class="tap" tabindex="0" role="img" aria-label="The complex plane: a horizontal real axis and a vertical imaginary axis, with a dashed unit circle. An arrow from the centre points at the number z, which starts at 1. Tap here, or focus here and press Enter or Space, to multiply z by the chosen number. The arrow turns."></canvas>
+        <div class="readout" id="o2" aria-live="polite"></div></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="c3" role="img" aria-label="The complex plane with a dashed half-circle from 1 over the top to minus 1. A chain of n straight steps starts at 1. Each step goes at right angles to the line back to the centre. With one step the chain shoots straight up. With more steps it bends round the half-circle and its last link lands closer and closer to minus 1."></canvas>
+        <div class="readout" id="o3" aria-live="polite"></div></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="c4" role="img" aria-label="A unit circle with a point at angle theta. The point's height is traced out as a sine wave to the right; its left-right position is traced out as a cosine wave below. The points 1, i, minus 1 and minus i are marked on the circle."></canvas>
+        <div class="readout" id="o4" aria-live="polite"></div></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="c5" role="img" aria-label="Three turning arrows, joined tip to tip, each spinning at its own speed. The height of the last tip is traced out to the right as a wave. Every wave like this can be built from turning arrows, which is why e to the i theta is used for waves, circuits and signals."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In 1683 Jacob Bernoulli asked a lender&rsquo;s question. If a debt grows by 100% a year, and the interest is added in ever smaller pieces, how much is owed at the end? The answer creeps up towards a number near 2.718, which we now call <i>e</i>.</p>
+      <p>Square roots of negative numbers had turned up much earlier, in formulas for solving cubic equations. Cardano printed them in 1545 and Bombelli worked out rules for them, but most people treated them as useful nonsense. In 1714 Roger Cotes found a link between logarithms and the circle, written in logarithm form.</p>
+      <p>In his <i>Introductio in analysin infinitorum</i> of 1748, Leonhard Euler wrote what we now write as e<sup><i>ix</i></sup> = cos <i>x</i> + <i>i</i> sin <i>x</i>, with √−1 where we put <i>i</i>. Set <i>x</i> = π and out falls e<sup><i>i</i>π</sup> + 1 = 0. As far as is known, Euler never wrote it in that form.</p>
+      <p>The picture came later. Wessel in 1799 and Argand in 1806 drew complex numbers as points in a plane, so multiplying could be seen as turning. That picture is this game.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Growing money</h2>
+      <p>Lend £1 at 100% a year. Paid once, at the end, you get £2 back.</p>
+      <p>Split the year into <i>n</i> pieces and add 1/<i>n</i> of the interest each time. Each piece then earns interest on the earlier pieces too. After a year you have <b>(1 + 1/<i>n</i>)<sup><i>n</i></sup></b>.</p>
+      <div class="slider">
+        <label for="n1">Pieces</label>
+        <input type="range" id="n1" min="0" max="8" step="1" value="0">
+        <output id="n1out" for="n1">1</output>
+      </div>
+      <p class="answer" id="say1" aria-live="polite"></p>
+      <p>More pieces always help, but by less and less. The total never passes <b class="te">e = 2.71828…</b> That limit is what <i>e</i> means.</p>
+      <p class="note">The same recipe works with any rate <i>x</i>: (1 + <i>x</i>/<i>n</i>)<sup><i>n</i></sup> approaches e<sup><i>x</i></sup>. Chapter 3 feeds it a strange rate.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: a quarter turn</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Multiplying by <i>i</i> is a quarter turn</h2>
+      <p>Draw numbers as points: ordinary numbers along the <span class="tr">real axis</span>, multiples of <i>i</i> up the <span class="ti">imaginary axis</span>. The point <i>a</i> + <i>bi</i> sits at (<i>a</i>, <i>b</i>).</p>
+      <p>Pick a number and tap the plane to multiply <i>z</i> by it, again and again.</p>
+      <div class="seg" role="group" aria-label="Multiply by" id="seg2"></div>
+      <div class="row">
+        <button type="button" class="btn" id="mul2">Multiply</button>
+        <button type="button" class="btn" id="reset2">Start again at 1</button>
+      </div>
+      <p class="lab">Try to:</p>
+      <ul class="goals" id="goals2" aria-live="polite"></ul>
+      <p>Two quarter turns make a half turn, so <i>i</i> × <i>i</i> = −1. Multiplying by any number one unit from the centre turns by that number&rsquo;s angle. A longer number also stretches.</p>
+      <p class="note">Keyboard: focus the plane and press Enter or Space to multiply.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: growing sideways</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Growing sideways</h2>
+      <p>Now feed the interest recipe the rate <i>i</i>π: <b>(1 + <i>i</i>π/<i>n</i>)<sup><i>n</i></sup></b>. Start at 1 and multiply by (1 + <i>i</i>π/<i>n</i>) <i>n</i> times.</p>
+      <p>Each multiply adds <i>i</i>π/<i>n</i> times where you are. Times <i>i</i> means turned a quarter, so every step points at right angles to the line back to the centre. A push at right angles turns you more than it stretches you.</p>
+      <div class="slider">
+        <label for="n3">Steps <i>n</i></label>
+        <input type="range" id="n3" min="0" max="10" step="1" value="0">
+        <output id="n3out" for="n3">1</output>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="play3" aria-pressed="false">Play 1 → 1000</button>
+        <button type="button" class="btn" id="redraw3">Draw again</button>
+      </div>
+      <p class="answer" id="say3" aria-live="polite"></p>
+      <p>The steps add up to a walk of length about π, and half a unit circle is π long. As <i>n</i> grows the chain hugs the half-circle and lands on −1. So e<sup><i>i</i>π</sup> = −1.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: the whole circle</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>The whole circle</h2>
+      <p>Swap π for any angle θ. Then e<sup><i>i</i>θ</sup> is the point you reach after walking θ round the unit circle. Its <span class="tr">left-right shadow is cos θ</span> and its <span class="ti">up-down shadow is sin θ</span>.</p>
+      <div class="slider">
+        <label for="t4">θ</label>
+        <input type="range" id="t4" min="0" max="628" step="1" value="100">
+        <output id="t4out" for="t4">1.00</output>
+      </div>
+      <div class="row seg" id="snap4">
+        <button type="button" class="btn small" data-t="1.5707963267948966">π/2</button>
+        <button type="button" class="btn small" data-t="3.141592653589793">π</button>
+        <button type="button" class="btn small" data-t="4.71238898038469">3π/2</button>
+        <button type="button" class="btn small" data-t="6.283185307179586">2π</button>
+        <button type="button" class="btn small" id="play4" aria-pressed="false">Play</button>
+      </div>
+      <div class="jewel" id="jewel" aria-label="e to the i pi, plus 1, equals 0"><span class="k c-e">e</span><sup><span class="k c-i">i</span><span class="pi c-pi">π</span></sup> + <span class="c-1">1</span> = <span class="c-0">0</span></div>
+      <p id="say4" aria-live="polite"></p>
+      <ul class="five">
+        <li><b class="te">e</b><span>growth, from chapter 1</span></li>
+        <li><b class="ti"><i>i</i></b><span>the quarter turn, from chapter 2</span></li>
+        <li><b class="te">π</b><span>half a turn, measured along the circle</span></li>
+        <li><b class="tr" style="font-family:var(--font-body)">1</b><span>where every walk starts</span></li>
+        <li><b class="tr" style="font-family:var(--font-body)">0</b><span>where a half turn plus 1 leaves you</span></li>
+      </ul>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <p>Growth by a real rate stretches. Growth by an imaginary rate turns. So e<sup><i>i</i>θ</sup> is a turn by θ, and a turn by π takes 1 to −1. That is all e<sup><i>i</i>π</sup> + 1 = 0 says.</p>
+      <p><b>Where it is used.</b> Anything that repeats can be written with turning arrows.</p>
+      <ul>
+        <li><b>Waves</b>: a sine wave is the shadow of an arrow turning at a steady rate.</li>
+        <li><b>AC circuits</b>: engineers write alternating voltages and currents as turning arrows, called phasors, so that delays become angles.</li>
+        <li><b>Quantum mechanics</b>: the state of a particle carries a phase e<sup><i>i</i>θ</sup>, and <i>i</i> sits in Schrödinger&rsquo;s equation itself.</li>
+        <li><b>Signal processing</b>: the Fourier transform splits a sound or an image into turning arrows. See <a href="circles.html">Circles All the Way Down</a>.</li>
+      </ul>
+      <p>Turning by multiplying works for matrices too: see <a href="matrices.html">Bend the Grid</a>.</p>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The game shows numbers, not a proof. A proof must show that (1 + <i>x</i>/<i>n</i>)<sup><i>n</i></sup> has a limit for complex <i>x</i> and that it matches cos and sin.</li>
+        <li>Euler reached his formula through infinite series, not pictures. The rotation picture came after him, from Wessel and Argand.</li>
+        <li>The form e<sup><i>i</i>π</sup> + 1 = 0 follows at once from Euler&rsquo;s formula, but it is not known to appear in his writing.</li>
+        <li>No bank adds 100% interest every second. The money is there for the arithmetic.</li>
+        <li>The computer works in rounded floating point, and numbers on screen are rounded further.</li>
+        <li>&ldquo;Most beautiful&rdquo; came from a readers&rsquo; poll. It is a matter of taste.</li>
+        <li>The page in the origins scene is a sketch, not a copy of the printed book.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>L. Euler, <i>Introductio in analysin infinitorum</i>, vol. 1, Lausanne (1748), chapter 8.</li>
+        <li>R. Cotes, &ldquo;Logometria&rdquo;, <i>Philosophical Transactions of the Royal Society</i> 29 (1714).</li>
+        <li>C. Wessel, &ldquo;Om Directionens analytiske Betegning&rdquo;, Royal Danish Academy of Sciences (1799).</li>
+        <li>J.-R. Argand, <i>Essai sur une manière de représenter les quantités imaginaires dans les constructions géométriques</i>, Paris (1806).</li>
+        <li>D. Wells, &ldquo;Are these the most beautiful?&rdquo;, <i>The Mathematical Intelligencer</i> 12 (1990).</li>
+        <li>P. J. Nahin, <i>Dr. Euler&rsquo;s Fabulous Formula</i>, Princeton University Press (2006).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure maths for Euler's Jewel. No DOM, no randomness, no clocks. */
+const E = Math.E;
+const PI = Math.PI;
+
+/* chapter 1: compound interest */
+function compound(n) { return Math.pow(1 + 1 / n, n); }
+/* amount part-way through the year, t in [0, 1], interest added n times */
+function compoundAt(n, t) {
+  const k = Math.min(n, Math.floor(t * n + 1e-9));
+  return Math.pow(1 + 1 / n, k);
+}
+const COMPOUND_STEPS = [
+  { n: 1, label: "once a year" },
+  { n: 2, label: "twice a year" },
+  { n: 4, label: "quarterly" },
+  { n: 12, label: "monthly" },
+  { n: 52, label: "weekly" },
+  { n: 365, label: "daily" },
+  { n: 8760, label: "hourly" },
+  { n: 525600, label: "every minute" },
+  { n: 31536000, label: "every second" },
+];
+/* how many leading characters of x.toFixed(d) agree with e.toFixed(d) */
+function matchingDigits(x, d) {
+  const a = x.toFixed(d), b = E.toFixed(d);
+  let k = 0;
+  while (k < a.length && a[k] === b[k]) k++;
+  return k;
+}
+
+/* complex numbers as {re, im} */
+const C = (re, im) => ({ re, im });
+const ONE = C(1, 0), I = C(0, 1);
+function cadd(a, b) { return C(a.re + b.re, a.im + b.im); }
+function cmul(a, b) { return C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re); }
+function cabs(a) { return Math.hypot(a.re, a.im); }
+function carg(a) { return Math.atan2(a.im, a.re); }
+function mulI(z) { return cmul(z, I); }
+function expi(theta) { return C(Math.cos(theta), Math.sin(theta)); }
+function polar(r, theta) { return C(r * Math.cos(theta), r * Math.sin(theta)); }
+/* z * m^t for 0 <= t <= 1, along the spiral that multiplying by m traces */
+function spiralTo(z, m, t) {
+  return cmul(z, polar(Math.pow(cabs(m), t), carg(m) * t));
+}
+
+/* chapter 2: the multipliers on offer */
+const MULTIPLIERS = [
+  { id: "i", label: "× i", m: C(0, 1), say: "a quarter turn" },
+  { id: "-1", label: "× −1", m: C(-1, 0), say: "a half turn" },
+  { id: "-i", label: "× −i", m: C(0, -1), say: "a quarter turn back" },
+  { id: "r30", label: "× 30°", m: expi(PI / 6), say: "a 30° turn: 0.866 + 0.5i" },
+  { id: "1+i", label: "× (1 + i)", m: C(1, 1), say: "45° and stretch by √2" },
+];
+
+/* chapter 3: the chain of n steps, z_k = (1 + i*theta/n)^k */
+function chain(n, theta = PI) {
+  const step = C(1, theta / n);
+  const pts = [ONE];
+  let z = ONE;
+  for (let k = 0; k < n; k++) { z = cmul(z, step); pts.push(z); }
+  return pts;
+}
+/* the same product in closed form: |1 + i t/n|^n at angle n * atan(t/n) */
+function closedProduct(n, theta = PI) {
+  const r = Math.pow(1 + (theta / n) * (theta / n), n / 2);
+  return polar(r, n * Math.atan(theta / n));
+}
+const CHAIN_NS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1000];
+function chainLength(pts) {
+  let s = 0;
+  for (let k = 1; k < pts.length; k++) s += cabs(C(pts[k].re - pts[k - 1].re, pts[k].im - pts[k - 1].im));
+  return s;
+}
+
+/* chapter 4 */
+const TAU = 2 * PI;
+function fmtC(z, d = 3) {
+  const r = Math.abs(z.re) < 0.5 * Math.pow(10, -d) ? 0 : z.re;
+  const m = Math.abs(z.im) < 0.5 * Math.pow(10, -d) ? 0 : z.im;
+  const sgn = m < 0 ? "−" : "+";
+  const rs = (r < 0 ? "−" : "") + Math.abs(r).toFixed(d);
+  return `${rs} ${sgn} ${Math.abs(m).toFixed(d)}i`;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue(n).trim();
+  const COL = {};
+  ["night","night-2","stage","rule","grid","axis","ink","muted","brass","brass-2","re","im","ghost","paper","paper-2","paper-ink","wood","wood-2","wax"]
+    .forEach(k => { COL[k.replace("-2", "2").replace("paper-ink", "pink")] = tok("--" + k); });
+  const DISPLAY = tok("--font-display"), BODY = tok("--font-body"), MONOF = tok("--font-mono");
+  const MONO = (w, s) => `${w} ${s}px ${MONOF}`;
+  const SANS = (w, s) => `${w} ${s}px ${BODY}`;
+  const FELL = (s, it) => `${it ? "italic " : ""}400 ${s}px ${DISPLAY}`;
+
+  function fit(cv) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, cv.clientWidth), h = Math.max(1, cv.clientHeight);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: w, H: h };
+  }
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  /* a view of the complex plane that keeps squares square */
+  function view(W, H, x0, x1, y0, y1, pad) {
+    const s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - s * (x1 - x0)) / 2 - s * x0;
+    const oy = (H + s * (y1 - y0)) / 2 + s * y0;
+    return { s, X: x => ox + s * x, Y: y => oy - s * y };
+  }
+  function plane(ctx, v, W, H, opt = {}) {
+    const step = opt.step || 0.5;
+    ctx.save();
+    ctx.lineWidth = 1; ctx.strokeStyle = COL.grid;
+    const xa = Math.floor((0 - v.X(0)) / v.s / step) * step, xb = (W - v.X(0)) / v.s;
+    for (let x = xa; x <= xb; x += step) { const px = Math.round(v.X(x)) + 0.5; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke(); }
+    const ya = Math.floor((v.Y(0) - H) / v.s / step) * step, yb = v.Y(0) / v.s;
+    for (let y = ya; y <= yb; y += step) { const py = Math.round(v.Y(y)) + 0.5; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke(); }
+    ctx.strokeStyle = COL.axis; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, v.Y(0)); ctx.lineTo(W, v.Y(0)); ctx.moveTo(v.X(0), 0); ctx.lineTo(v.X(0), H); ctx.stroke();
+    if (opt.circle !== false) {
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = COL.brass; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (opt.half) ctx.arc(v.X(0), v.Y(0), v.s, -PI, 0, false); else ctx.arc(v.X(0), v.Y(0), v.s, 0, TAU);
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.font = MONO(500, 12); ctx.fillStyle = COL.muted; ctx.textBaseline = "top"; ctx.textAlign = "left";
+    const lab = (t, x, y, dx, dy, col) => { ctx.fillStyle = col || COL.muted; ctx.fillText(t, v.X(x) + dx, v.Y(y) + dy); };
+    lab("1", 1, 0, 4, 4); lab("−1", -1, 0, -18, 4); lab("i", 0, 1, 5, -16); lab("−i", 0, -1, 5, 2);
+    ctx.fillStyle = COL.re; ctx.textAlign = "right"; ctx.fillText("real", W - 8, v.Y(0) + 4);
+    ctx.fillStyle = COL.im; ctx.textAlign = "left"; ctx.fillText("imaginary", v.X(0) + 6, 8);
+    ctx.restore();
+  }
+  function arrow(ctx, x0, y0, x1, y1, col, w = 2.5, head = 10) {
+    const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
+    const h = Math.min(head, L * 0.45);
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.6, y1 - Math.sin(a) * h * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - h * Math.cos(a - 0.4), y1 - h * Math.sin(a - 0.4));
+    ctx.lineTo(x1 - h * Math.cos(a + 0.4), y1 - h * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col, ring) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = col; ctx.fill();
+    if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = ring; ctx.stroke(); }
+  }
+  const f = (x, d = 2) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+
+  /* ================= chapter 0: origins ================= */
+  // Deterministic "text" line lengths for the sketched page.
+  const LINES = [0.92, 0.97, 0.88, 0.95, 0.6, 0.94, 0.9, 0.97, 0.83, 0.96, 0.7, 0.93, 0.89, 0.97, 0.55, 0.91, 0.95, 0.86, 0.94, 0.78];
+  const ch0 = {
+    cv: $("#c0"), t: 0,
+    step(dt) { this.t += dt; },
+    draw() {
+      const { ctx, W, H } = fit(this.cv); const t = this.t;
+      // desk
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#0d1118"); g.addColorStop(0.35, COL.wood); g.addColorStop(1, COL.wood2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1;
+      for (let k = 0; k < 9; k++) { const y = H * 0.38 + k * H * 0.075; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * 0.3, y + 6, W * 0.6, y - 5, W, y + 3); ctx.stroke(); }
+
+      // book geometry
+      const bw = Math.min(W * 0.84, H * 1.55), bh = bw * 0.6;
+      const bx = W * 0.47 - bw / 2, by = Math.max(H * 0.2, H - bh - H * 0.08);
+      const mid = bx + bw / 2;
+      // candle position (behind the book, top right)
+      const cs = Math.max(0.6, Math.min(1.25, H / 480));
+      const cx = Math.min(W - 34 * cs, bx + bw + 10 * cs), cbase = by + bh * 0.12;
+      const flick = 1 + 0.05 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 13.1 + 1) + 0.02 * Math.sin(t * 23.7);
+      const fy = cbase - 120 * cs;
+
+      // glow
+      const glowR = Math.max(W, H) * 0.75 * flick;
+      const gl = ctx.createRadialGradient(cx, fy, 0, cx, fy, glowR);
+      gl.addColorStop(0, "rgba(255,196,110,0.34)"); gl.addColorStop(0.35, "rgba(240,160,70,0.12)"); gl.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+
+      // book shadow, cover, pages
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath(); ctx.ellipse(mid, by + bh + 8, bw * 0.55, 16, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#4a2219";
+      ctx.fillRect(bx - 8, by + 6, bw + 16, bh + 2);
+      const page = (left) => {
+        const x0 = left ? bx : mid, x1 = left ? mid : bx + bw;
+        const pg = ctx.createLinearGradient(x0, 0, x1, 0);
+        if (left) { pg.addColorStop(0, COL.paper); pg.addColorStop(0.85, COL.paper); pg.addColorStop(1, COL.paper2); }
+        else { pg.addColorStop(0, COL.paper2); pg.addColorStop(0.15, COL.paper); pg.addColorStop(1, COL.paper); }
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.moveTo(x0, by + (left ? 6 : 0));
+        ctx.quadraticCurveTo((x0 + x1) / 2, by - 8, x1, by + (left ? 0 : 6));
+        ctx.lineTo(x1, by + bh - (left ? 0 : 4));
+        ctx.quadraticCurveTo((x0 + x1) / 2, by + bh - 12, x0, by + bh - (left ? 4 : 0));
+        ctx.closePath(); ctx.fill();
+      };
+      page(true); page(false);
+      // warm light falloff on pages
+      const pl = ctx.createRadialGradient(cx, fy, 0, cx, fy, bw * 1.2);
+      pl.addColorStop(0, "rgba(255,210,140,0.18)"); pl.addColorStop(1, "rgba(20,10,0,0.28)");
+      ctx.fillStyle = pl; ctx.globalCompositeOperation = "multiply"; ctx.fillRect(bx, by - 10, bw, bh + 10);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.restore();
+
+      // left page text
+      const pw = bw / 2, m = pw * 0.12;
+      const lh = Math.max(7, bh / 24);
+      ctx.save();
+      ctx.fillStyle = COL.pink; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.font = FELL(Math.max(10, lh * 1.25));
+      ctx.fillText("CAP. VIII.", bx + pw / 2, by + m + lh);
+      ctx.font = FELL(Math.max(8, lh * 0.95), true);
+      if (pw > 150) ctx.fillText("De quantitatibus transcendentibus", bx + pw / 2, by + m + lh * 2.4);
+      ctx.globalAlpha = 0.42;
+      let y = by + m + lh * 3.6; let k = 0;
+      while (y < by + bh - m) {
+        const L = (pw - 2 * m) * LINES[k % LINES.length];
+        ctx.fillRect(bx + m, y, L, Math.max(1.5, lh * 0.28)); y += lh; k++;
+      }
+      // right page text, leaving an outer margin for the drawing
+      const rx = mid + m * 0.8, rw = pw * 0.56;
+      y = by + m + lh * 0.6; k = 5;
+      const fRow = 7;
+      let row = 0;
+      while (y < by + bh - m) {
+        if (row === fRow) {
+          ctx.globalAlpha = 1; ctx.textAlign = "left";
+          const fs = Math.max(10, lh * 1.25);
+          ctx.font = FELL(fs, true);
+          let x = rx; const yy = y + lh * 0.75;
+          const put = (s, size, dy) => { ctx.font = FELL(size, true); ctx.fillText(s, x, yy + dy); x += ctx.measureText(s).width; };
+          put("e", fs, 0); put("+v√−1", fs * 0.62, -fs * 0.45); put(" = cos.v + √−1.sin.v", fs, 0);
+          ctx.globalAlpha = 0.42; y += lh * 2; row++; continue;
+        }
+        const L = rw * LINES[k % LINES.length];
+        ctx.fillRect(rx, y, L, Math.max(1.5, lh * 0.28)); y += lh; k++; row++;
+      }
+      ctx.restore();
+
+      // margin drawing: a unit circle with a travelling point
+      const mr = Math.min(pw * 0.14, bh * 0.16);
+      const mcx = bx + bw - m * 0.55 - mr, mcy = by + bh * 0.62;
+      ctx.save();
+      ctx.strokeStyle = COL.pink; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(mcx - mr * 1.3, mcy); ctx.lineTo(mcx + mr * 1.3, mcy);
+      ctx.moveTo(mcx, mcy - mr * 1.3); ctx.lineTo(mcx, mcy + mr * 1.3); ctx.stroke();
+      ctx.beginPath(); ctx.arc(mcx, mcy, mr, 0, TAU); ctx.stroke();
+      const a = (t * 0.45) % TAU;
+      ctx.globalAlpha = 1; ctx.strokeStyle = "#9b3a22"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(mcx, mcy, mr, 0, -a, true); ctx.stroke();
+      const px = mcx + mr * Math.cos(a), py = mcy - mr * Math.sin(a);
+      ctx.lineWidth = 1; ctx.strokeStyle = COL.pink;
+      ctx.beginPath(); ctx.moveTo(mcx, mcy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, mcy); ctx.stroke(); ctx.setLineDash([]);
+      dot(ctx, px, py, 2.6, "#9b3a22");
+      ctx.font = FELL(Math.max(9, mr * 0.28), true); ctx.fillStyle = COL.pink; ctx.textAlign = "center";
+      ctx.fillText("v", mcx + mr * 0.45, mcy - 3);
+      ctx.restore();
+
+      // quill and ink pot (lower left)
+      ctx.save();
+      const ix = bx + 4, iy = Math.min(by + bh + 2, H - 14), ir = Math.max(12, bw * 0.045);
+      ctx.fillStyle = "#0b0e14"; ctx.beginPath(); ctx.ellipse(ix, iy, ir, ir * 0.5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#1a1f29"; ctx.fillRect(ix - ir, iy - ir * 1.1, ir * 2, ir * 1.1);
+      ctx.beginPath(); ctx.ellipse(ix, iy - ir * 1.1, ir, ir * 0.45, 0, 0, TAU); ctx.fillStyle = "#283041"; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ix, iy - ir * 1.1, ir * 0.55, ir * 0.22, 0, 0, TAU); ctx.fillStyle = "#05070a"; ctx.fill();
+      ctx.translate(ix, iy - ir * 1.15); ctx.rotate(-0.55);
+      ctx.strokeStyle = "#d8cdb5"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -ir * 5); ctx.stroke();
+      ctx.fillStyle = "rgba(230,220,200,0.75)";
+      ctx.beginPath(); ctx.moveTo(0, -ir * 1.4);
+      ctx.quadraticCurveTo(ir * 0.9, -ir * 3.2, ir * 0.2, -ir * 5.3);
+      ctx.quadraticCurveTo(-ir * 0.6, -ir * 3.4, 0, -ir * 1.4); ctx.fill();
+      ctx.restore();
+
+      // candle
+      ctx.save();
+      const cw = 22 * cs;
+      const wax = ctx.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0);
+      wax.addColorStop(0, "#b9ab8c"); wax.addColorStop(0.4, COL.wax); wax.addColorStop(1, "#a59876");
+      ctx.fillStyle = "#6b5a3a"; ctx.beginPath(); ctx.ellipse(cx, cbase + 4 * cs, 26 * cs, 7 * cs, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = wax; ctx.fillRect(cx - cw / 2, cbase - 95 * cs, cw, 95 * cs);
+      ctx.beginPath(); ctx.ellipse(cx, cbase - 95 * cs, cw / 2, 3.5 * cs, 0, 0, TAU); ctx.fillStyle = "#f6eed8"; ctx.fill();
+      ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5 * cs;
+      ctx.beginPath(); ctx.moveTo(cx, cbase - 95 * cs); ctx.lineTo(cx + 1, cbase - 103 * cs); ctx.stroke();
+      const sway = Math.sin(t * 2.1) * 1.6 * cs + Math.sin(t * 5.3) * 0.8 * cs;
+      const fh = 26 * cs * flick, fw = 7 * cs;
+      const fb = cbase - 101 * cs;
+      const fg = ctx.createRadialGradient(cx, fb - fh * 0.3, 1, cx, fb - fh * 0.3, fh);
+      fg.addColorStop(0, "#fffbe8"); fg.addColorStop(0.35, COL.brass2); fg.addColorStop(0.8, COL.brass); fg.addColorStop(1, "rgba(228,173,76,0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.moveTo(cx - fw, fb);
+      ctx.quadraticCurveTo(cx - fw * 1.1, fb - fh * 0.6, cx + sway, fb - fh);
+      ctx.quadraticCurveTo(cx + fw * 1.1, fb - fh * 0.6, cx + fw, fb);
+      ctx.quadraticCurveTo(cx, fb + fw * 0.9, cx - fw, fb); ctx.fill();
+      ctx.restore();
+    },
+  };
+
+  /* ================= chapter 1: growing money ================= */
+  const ch1 = {
+    cv: $("#c1"), idx: 0, shown: 1,
+    set(i) {
+      this.idx = i; const s = COMPOUND_STEPS[i]; const v = compound(s.n);
+      $("#n1out").textContent = s.n.toLocaleString("en-GB");
+      $("#n1").setAttribute("aria-valuetext", `${s.n.toLocaleString("en-GB")} pieces, ${s.label}`);
+      const d = matchingDigits(v, 6);
+      const str = v.toFixed(6);
+      const hit = Math.max(0, d >= 2 ? d : (d >= 1 ? 1 : 0));
+      $("#o1").innerHTML = `<div>Interest added ${s.label}</div><div class="big">(1 + 1/${s.n.toLocaleString("en-GB")})<sup>${s.n.toLocaleString("en-GB")}</sup> = <span class="hit">${str.slice(0, hit)}</span>${str.slice(hit)}</div><div style="color:var(--muted)">e = ${E.toFixed(6)}</div>`;
+      const gain = s.n === 1 ? "" : ` That is £${(v - compound(COMPOUND_STEPS[i - 1].n)).toFixed(i > 5 ? 6 : 4)} more than ${COMPOUND_STEPS[i - 1].label}.`;
+      $("#say1").textContent = `${s.label[0].toUpperCase() + s.label.slice(1)}: £1 becomes £${v.toFixed(6)}.${gain}`;
+      if (reduceMotion) this.shown = v;
+    },
+    step(dt) { const v = compound(COMPOUND_STEPS[this.idx].n); this.shown += (v - this.shown) * Math.min(1, dt * 6); },
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, H);
+      const n = COMPOUND_STEPS[this.idx].n;
+      const narrow = W < 560;
+      const top = narrow ? 112 : 96, bot = H - 44;
+      const barW = narrow ? 54 : 84;
+      const gx0 = 48, gx1 = W - barW - (narrow ? 34 : 60);
+      const vmin = 0.8, vmax = 3.1;
+      const Yv = v => bot - (v - vmin) / (vmax - vmin) * (bot - top);
+      const Xt = t => gx0 + t * (gx1 - gx0);
+      // horizontal guides
+      ctx.font = MONO(500, 12); ctx.textBaseline = "middle"; ctx.textAlign = "right";
+      for (const v of [1, 1.5, 2, 2.5, 3]) {
+        ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(gx0, Yv(v)); ctx.lineTo(W - 10, Yv(v)); ctx.stroke();
+        ctx.fillStyle = COL.muted; ctx.fillText("£" + v.toFixed(v % 1 ? 1 : 0), gx0 - 6, Yv(v));
+      }
+      // e line
+      ctx.strokeStyle = COL.brass; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(gx0, Yv(E)); ctx.lineTo(W - 10, Yv(E)); ctx.stroke(); ctx.setLineDash([]);
+      // limiting curve e^t
+      ctx.strokeStyle = COL.brass; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      for (let px = 0; px <= gx1 - gx0; px++) { const tt = px / (gx1 - gx0); const y = Yv(Math.exp(tt)); px ? ctx.lineTo(gx0 + px, y) : ctx.moveTo(gx0, y); }
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      // staircase
+      ctx.strokeStyle = COL.re; ctx.lineWidth = 2.5; ctx.lineJoin = "miter";
+      ctx.beginPath();
+      if (n <= 400) {
+        let v = 1; ctx.moveTo(Xt(0), Yv(1));
+        for (let k = 1; k <= n; k++) { ctx.lineTo(Xt(k / n), Yv(v)); v *= 1 + 1 / n; ctx.lineTo(Xt(k / n), Yv(v)); }
+      } else {
+        for (let px = 0; px <= gx1 - gx0; px++) { const tt = px / (gx1 - gx0); const y = Yv(compoundAt(n, tt)); px ? ctx.lineTo(gx0 + px, y) : ctx.moveTo(gx0, y); }
+      }
+      ctx.stroke();
+      // axis
+      ctx.strokeStyle = COL.axis; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(gx0, top - 6); ctx.lineTo(gx0, bot); ctx.lineTo(gx1, bot); ctx.stroke();
+      ctx.fillStyle = COL.muted; ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.fillText("1 Jan", gx0, bot + 8);
+      ctx.textAlign = "right"; ctx.fillText("31 Dec", gx1, bot + 8);
+      // bar
+      const bx = W - barW - (narrow ? 14 : 30);
+      ctx.fillStyle = COL.night2; ctx.fillRect(bx, Yv(vmax), barW, bot - Yv(vmax));
+      const bg = ctx.createLinearGradient(0, bot, 0, Yv(this.shown));
+      bg.addColorStop(0, "#2f6f60"); bg.addColorStop(1, COL.re);
+      ctx.fillStyle = bg; ctx.fillRect(bx, Yv(this.shown), barW, bot - Yv(this.shown));
+      ctx.strokeStyle = COL.brass; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx - 6, Yv(E)); ctx.lineTo(bx + barW + 6, Yv(E)); ctx.stroke();
+      ctx.fillStyle = COL.brass; ctx.font = FELL(18, true); ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText("e", bx + barW / 2, Yv(E) - 4);
+      ctx.fillStyle = COL.ink; ctx.font = MONO(600, narrow ? 12 : 14); ctx.textBaseline = "top";
+      ctx.fillText("£" + this.shown.toFixed(narrow ? 3 : 4), bx + barW / 2, bot + 8);
+    },
+  };
+  $("#n1").addEventListener("input", e => ch1.set(+e.target.value));
+
+  /* ================= chapter 2: a quarter turn ================= */
+  const ch2 = {
+    cv: $("#c2"), z: ONE, from: ONE, mult: MULTIPLIERS[0], anim: 1, trail: [ONE], sel: 0,
+    only30: true, left: false,
+    goals: [
+      { id: "neg", text: "Turn 1 into −1.", done: false },
+      { id: "back", text: "Leave 1 and come back to it.", done: false },
+      { id: "r30", text: "Reach −1 using only 30° turns.", done: false },
+      { id: "grow", text: "Use × (1 + i) until z is more than 2 from the centre.", done: false },
+    ],
+    init() {
+      const seg = $("#seg2");
+      MULTIPLIERS.forEach((m, k) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn"; b.textContent = m.label; b.setAttribute("aria-pressed", String(k === 0));
+        b.addEventListener("click", () => { this.sel = k; $$("#seg2 .btn").forEach((x, j) => x.setAttribute("aria-pressed", String(j === k))); this.report(); });
+        seg.appendChild(b);
+      });
+      this.renderGoals(); this.report();
+    },
+    renderGoals() {
+      $("#goals2").innerHTML = this.goals.map(g => `<li class="${g.done ? "done" : ""}"><span class="box" aria-hidden="true"></span><span>${g.text}${g.done ? '<span class="sr"> (done)</span>' : ""}</span></li>`).join("");
+    },
+    near(a, b) { return cabs(C(a.re - b.re, a.im - b.im)) < 1e-6; },
+    multiply() {
+      if (this.anim < 1) { this.z = cmul(this.from, this.mult.m); }
+      const m = MULTIPLIERS[this.sel];
+      this.from = this.z; this.mult = m; this.z = cmul(this.z, m.m);
+      if (cabs(this.z) > 40) { this.z = this.from; $("#o2").innerHTML += `<div class="hit">Too far out to draw. Start again at 1.</div>`; return; }
+      this.anim = reduceMotion ? 1 : 0;
+      this.trail.push(this.z); if (this.trail.length > 40) this.trail.shift();
+      if (m.id !== "r30") this.only30 = false;
+      if (!this.near(this.z, ONE)) this.left = true;
+      const g = id => this.goals.find(x => x.id === id);
+      if (this.near(this.z, C(-1, 0))) { g("neg").done = true; if (this.only30) g("r30").done = true; }
+      if (this.left && this.near(this.z, ONE)) g("back").done = true;
+      if (m.id === "1+i" && cabs(this.z) > 2) g("grow").done = true;
+      this.renderGoals(); this.report();
+    },
+    reset() { this.z = ONE; this.from = ONE; this.anim = 1; this.trail = [ONE]; this.only30 = true; this.left = false; this.report(); },
+    report() {
+      const m = MULTIPLIERS[this.sel];
+      const ang = carg(this.z) * 180 / PI;
+      $("#o2").innerHTML = `<div class="big">z = ${fmtC(this.z, 3)}</div><div>length ${cabs(this.z).toFixed(3)}, angle ${(Math.abs(ang) < 0.05 ? 0 : ang).toFixed(1)}°</div><div style="color:var(--muted)">next: ${m.label}, ${m.say}</div>`;
+    },
+    step(dt) { if (this.anim < 1) this.anim = Math.min(1, this.anim + dt / 0.7); },
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, H);
+      const R = Math.max(1.6, ...this.trail.map(cabs).map(r => r * 1.08));
+      const v = view(W, H, -R, R, -R, R, 22);
+      plane(ctx, v, W, H, { step: R > 4 ? 1 : 0.5 });
+      // trail
+      ctx.save(); ctx.fillStyle = COL.ghost;
+      this.trail.forEach((p, k) => { ctx.globalAlpha = 0.25 + 0.5 * k / this.trail.length; dot(ctx, v.X(p.re), v.Y(p.im), 3.5, COL.ghost); });
+      ctx.restore();
+      // the multiplier, faint
+      const mm = MULTIPLIERS[this.sel].m;
+      ctx.save(); ctx.globalAlpha = 0.5; arrow(ctx, v.X(0), v.Y(0), v.X(mm.re), v.Y(mm.im), COL.im, 1.5, 8); ctx.restore();
+      ctx.fillStyle = COL.im; ctx.font = MONO(500, 12); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+      ctx.fillText(MULTIPLIERS[this.sel].label.replace("× ", ""), v.X(mm.re) + 6, v.Y(mm.im) - 4);
+      // current z, animated along the spiral
+      const p = ease(this.anim);
+      const zz = this.anim < 1 ? spiralTo(this.from, this.mult.m, p) : this.z;
+      if (this.anim < 1) {
+        const a0 = carg(this.from), da = carg(this.mult.m) * p;
+        const rr = Math.min(cabs(this.from), cabs(zz)) * v.s * 0.32;
+        ctx.strokeStyle = COL.brass; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(v.X(0), v.Y(0), Math.max(16, rr), -a0, -(a0 + da), da > 0); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.35; arrow(ctx, v.X(0), v.Y(0), v.X(this.from.re), v.Y(this.from.im), COL.ink, 2, 9); ctx.restore();
+      }
+      arrow(ctx, v.X(0), v.Y(0), v.X(zz.re), v.Y(zz.im), COL.brass, 3, 13);
+      dot(ctx, v.X(zz.re), v.Y(zz.im), 6, COL.brass2, COL.stage);
+      ctx.fillStyle = COL.ink; ctx.font = FELL(20, true); ctx.textBaseline = "bottom";
+      ctx.textAlign = zz.re >= 0 ? "left" : "right";
+      ctx.fillText("z", v.X(zz.re) + (zz.re >= 0 ? 10 : -10), v.Y(zz.im) - 6);
+      ctx.font = SANS(400, 13); ctx.fillStyle = COL.muted; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+      ctx.fillText("Tap to multiply", W - 10, H - 10);
+    },
+  };
+  $("#c2").addEventListener("click", () => ch2.multiply());
+  $("#c2").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ch2.multiply(); } });
+  $("#mul2").addEventListener("click", () => ch2.multiply());
+  $("#reset2").addEventListener("click", () => ch2.reset());
+
+  /* ================= chapter 3: growing sideways ================= */
+  const ch3 = {
+    cv: $("#c3"), idx: 0, pts: chain(1), prev: null, reveal: 1, playing: false, hold: 0,
+    set(i, keepPlay) {
+      if (!keepPlay) this.stopPlay();
+      if (i !== this.idx) this.prev = this.pts;
+      this.idx = i; const n = CHAIN_NS[i];
+      this.pts = chain(n);
+      this.reveal = reduceMotion ? 1 : 0;
+      $("#n3").value = String(i);
+      $("#n3out").textContent = n.toLocaleString("en-GB");
+      $("#n3").setAttribute("aria-valuetext", `${n} steps`);
+      const z = this.pts[n];
+      const d = cabs(C(z.re + 1, z.im));
+      $("#o3").innerHTML = `<div class="big">(1 + iπ/${n})<sup>${n}</sup> = ${fmtC(z, 4)}</div><div>distance from −1: <span class="hit">${d.toFixed(4)}</span></div><div style="color:var(--muted)">walked ${chainLength(this.pts).toFixed(4)}; π = 3.1416</div>`;
+      $("#say3").textContent = n === 1
+        ? "One step: 1 + iπ. Straight up, nowhere near −1."
+        : `${n} steps of π/${n} each, every one at right angles. The chain ends ${d.toFixed(4)} from −1.`;
+    },
+    stopPlay() { this.playing = false; $("#play3").setAttribute("aria-pressed", "false"); $("#play3").textContent = "Play 1 → 1000"; },
+    step(dt) {
+      if (this.reveal < 1) {
+        const n = CHAIN_NS[this.idx];
+        this.reveal = Math.min(1, this.reveal + dt / (n <= 8 ? 0.4 * n : 1.4));
+      } else if (this.playing) {
+        this.hold += dt;
+        if (this.hold > 0.7) { this.hold = 0; if (this.idx < CHAIN_NS.length - 1) this.set(this.idx + 1, true); else this.stopPlay(); }
+      }
+    },
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, H);
+      const narrow = W < 560;
+      const v = view(W, H, -2.6, 1.6, -0.7, narrow ? 4.6 : 3.9, narrow ? 14 : 30);
+      // nudge plane down to leave room for readout
+      plane(ctx, v, W, H, { half: true });
+      const n = CHAIN_NS[this.idx];
+      const drawChain = (pts, k, col, w, alpha) => {
+        ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(v.X(pts[0].re), v.Y(pts[0].im));
+        for (let j = 1; j <= k; j++) ctx.lineTo(v.X(pts[j].re), v.Y(pts[j].im));
+        ctx.stroke(); ctx.restore();
+      };
+      if (this.prev && this.prev !== this.pts) drawChain(this.prev, this.prev.length - 1, COL.ghost, 1.5, 0.5);
+      const shownF = this.reveal * n, shown = Math.floor(shownF);
+      // full links
+      drawChain(this.pts, shown, COL.im, n > 64 ? 2.5 : 3, 1);
+      // partial link being drawn
+      if (shown < n) {
+        const a = this.pts[shown], b = this.pts[shown + 1], q = shownF - shown;
+        ctx.strokeStyle = COL.im; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(v.X(a.re), v.Y(a.im)); ctx.lineTo(v.X(a.re + (b.re - a.re) * q), v.Y(a.im + (b.im - a.im) * q)); ctx.stroke();
+      }
+      // right-angle construction for small n
+      if (n <= 8) {
+        for (let j = 0; j < Math.min(n, shown + 1); j++) {
+          const a = this.pts[j];
+          ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = COL.ghost; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(v.X(0), v.Y(0)); ctx.lineTo(v.X(a.re), v.Y(a.im)); ctx.stroke(); ctx.restore();
+          // right-angle mark at a
+          const u = { re: a.re / cabs(a), im: a.im / cabs(a) }, w = { re: -u.im, im: u.re };
+          const sq = 10 / v.s;
+          const p1 = C(a.re - u.re * sq, a.im - u.im * sq), p2 = C(p1.re + w.re * sq, p1.im + w.im * sq), p3 = C(a.re + w.re * sq, a.im + w.im * sq);
+          ctx.strokeStyle = COL.muted; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(v.X(p1.re), v.Y(p1.im)); ctx.lineTo(v.X(p2.re), v.Y(p2.im)); ctx.lineTo(v.X(p3.re), v.Y(p3.im)); ctx.stroke();
+          dot(ctx, v.X(a.re), v.Y(a.im), 3.5, COL.im);
+        }
+      }
+      // end point
+      if (this.reveal >= 1) {
+        const z = this.pts[n];
+        dot(ctx, v.X(z.re), v.Y(z.im), 6, COL.brass2, COL.stage);
+      }
+      dot(ctx, v.X(-1), v.Y(0), 5, "transparent", COL.brass);
+      dot(ctx, v.X(1), v.Y(0), 4.5, COL.re);
+      ctx.fillStyle = COL.brass; ctx.font = SANS(400, 14); ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("target −1", v.X(-1), v.Y(0) + 18);
+    },
+  };
+  $("#n3").addEventListener("input", e => ch3.set(+e.target.value));
+  $("#redraw3").addEventListener("click", () => { ch3.prev = null; ch3.set(ch3.idx); });
+  $("#play3").addEventListener("click", () => {
+    if (ch3.playing) { ch3.stopPlay(); return; }
+    ch3.prev = null; ch3.set(0); ch3.playing = true; ch3.hold = 0;
+    $("#play3").setAttribute("aria-pressed", "true"); $("#play3").textContent = "Stop";
+  });
+
+  /* ================= chapter 4: the whole circle ================= */
+  const ch4 = {
+    cv: $("#c4"), th: 1, playing: false, hist: [],
+    set(th) {
+      this.th = Math.max(0, Math.min(TAU, th));
+      $("#t4").value = String(Math.round(this.th * 100));
+      const z = expi(this.th);
+      const names = [[PI / 2, "π/2", "i"], [PI, "π", "−1"], [3 * PI / 2, "3π/2", "−i"], [TAU, "2π", "1"], [0, "0", "1"]];
+      const hit = names.find(nm => Math.abs(nm[0] - this.th) < 0.006);
+      $("#t4out").textContent = hit ? hit[1] : this.th.toFixed(2);
+      $("#t4").setAttribute("aria-valuetext", hit ? `theta = ${hit[1]}` : `theta = ${this.th.toFixed(2)} radians`);
+      const atPi = !!hit && hit[1] === "π";
+      $("#jewel").classList.toggle("lit", atPi);
+      $("#o4").innerHTML = `<div class="big">e<sup>i·${hit ? hit[1] : this.th.toFixed(2)}</sup> = ${hit ? `<span class="hit">${hit[2]}</span>` : fmtC(z, 3)}</div><div><span style="color:var(--re)">cos ${f(z.re, 3)}</span> · <span style="color:var(--im)">sin ${f(z.im, 3)}</span></div>`;
+      $("#say4").innerHTML = atPi
+        ? "At θ = π you have walked half way round, to −1. Add 1 and you reach 0."
+        : hit ? `At θ = ${hit[1]} you are at <b>${hit[2]}</b>.` : `You have walked ${this.th.toFixed(2)} along the circle. Try θ = π.`;
+    },
+    stopPlay() { this.playing = false; $("#play4").setAttribute("aria-pressed", "false"); $("#play4").textContent = "Play"; },
+    step(dt) {
+      if (this.playing) {
+        let t = this.th + dt * 0.9;
+        if (t >= TAU) { t = TAU; this.set(t); this.stopPlay(); return; }
+        this.set(t);
+      }
+    },
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, H);
+      const top = 70;
+      const R = Math.max(40, Math.min(W * 0.2, (H - top) * 0.22, 130));
+      const cx = 22 + R * 1.15, cy = top + 14 + R * 1.15;
+      const sx0 = cx + R * 1.35, sx1 = W - 16; // sine wave span (theta 0..2pi)
+      const cy0 = cy + R * 1.35, cy1 = H - 16; // cosine wave span
+      const th = this.th, z = expi(th);
+      const px = cx + R * z.re, py = cy - R * z.im;
+      // axes
+      ctx.strokeStyle = COL.axis; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - R * 1.25, cy); ctx.lineTo(sx1, cy);
+      ctx.moveTo(cx, cy - R * 1.25); ctx.lineTo(cx, cy1);
+      ctx.stroke();
+      // wave guides
+      ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx0, cy - R); ctx.lineTo(sx1, cy - R); ctx.moveTo(sx0, cy + R); ctx.lineTo(sx1, cy + R);
+      ctx.moveTo(cx - R, cy0); ctx.lineTo(cx - R, cy1); ctx.moveTo(cx + R, cy0); ctx.lineTo(cx + R, cy1); ctx.stroke();
+      const SX = t => sx0 + t / TAU * (sx1 - sx0), CY = t => cy0 + t / TAU * (cy1 - cy0);
+      ctx.font = MONO(500, 11); ctx.fillStyle = COL.muted;
+      [[PI / 2, "π/2"], [PI, "π"], [3 * PI / 2, "3π/2"], [TAU, "2π"]].forEach(([t, s]) => {
+        ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(SX(t), cy - R - 4); ctx.lineTo(SX(t), cy + R + 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - R - 4, CY(t)); ctx.lineTo(cx + R + 4, CY(t)); ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(s, SX(t) - (t === TAU ? 8 : 0), cy + R + 6);
+        ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(s, cx + R + 8, CY(t) - (t === TAU ? 6 : 0));
+      });
+      // full ghost waves
+      ctx.globalAlpha = 0.25; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = COL.im; ctx.beginPath();
+      for (let k = 0; k <= 200; k++) { const t = TAU * k / 200; const y = cy - R * Math.sin(t); k ? ctx.lineTo(SX(t), y) : ctx.moveTo(SX(t), y); } ctx.stroke();
+      ctx.strokeStyle = COL.re; ctx.beginPath();
+      for (let k = 0; k <= 200; k++) { const t = TAU * k / 200; const x = cx + R * Math.cos(t); k ? ctx.lineTo(x, CY(t)) : ctx.moveTo(x, CY(t)); } ctx.stroke();
+      ctx.globalAlpha = 1;
+      // traced waves up to theta
+      const steps = Math.max(2, Math.ceil(200 * th / TAU));
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = COL.im; ctx.beginPath();
+      for (let k = 0; k <= steps; k++) { const t = th * k / steps; const y = cy - R * Math.sin(t); k ? ctx.lineTo(SX(t), y) : ctx.moveTo(SX(t), y); } ctx.stroke();
+      ctx.strokeStyle = COL.re; ctx.beginPath();
+      for (let k = 0; k <= steps; k++) { const t = th * k / steps; const x = cx + R * Math.cos(t); k ? ctx.lineTo(x, CY(t)) : ctx.moveTo(x, CY(t)); } ctx.stroke();
+      // circle
+      ctx.strokeStyle = COL.axis; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+      // arc walked
+      ctx.strokeStyle = COL.brass; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, -th, true); ctx.stroke(); ctx.lineCap = "butt";
+      // projections
+      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+      ctx.strokeStyle = COL.im; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(SX(th), py); ctx.stroke();
+      ctx.strokeStyle = COL.re; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, CY(th)); ctx.stroke();
+      ctx.setLineDash([]);
+      // shadow bars on axes
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = COL.re; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+      ctx.strokeStyle = COL.im; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, py); ctx.stroke();
+      // landmarks
+      const marks = [[0, "1"], [PI / 2, "i"], [PI, "−1"], [3 * PI / 2, "−i"]];
+      marks.forEach(([t, s]) => {
+        const mx = cx + R * Math.cos(t), my = cy - R * Math.sin(t);
+        dot(ctx, mx, my, 4, COL.stage, COL.ink);
+        ctx.fillStyle = COL.ink; ctx.font = s.includes("i") ? FELL(18, true) : SANS(400, 15);
+        ctx.textAlign = t === PI ? "right" : t === 0 ? "left" : "center";
+        ctx.textBaseline = t === PI / 2 ? "bottom" : t === 3 * PI / 2 ? "top" : "middle";
+        const ox = t === PI ? -8 : t === 0 ? 8 : 10, oy = t === PI / 2 ? -6 : t === 3 * PI / 2 ? 6 : -10;
+        ctx.fillText(s, mx + ox, my + oy);
+      });
+      arrow(ctx, cx, cy, px, py, COL.brass2, 2.5, 11);
+      dot(ctx, px, py, 6, COL.brass2, COL.stage);
+      dot(ctx, SX(th), py, 4.5, COL.im); dot(ctx, px, CY(th), 4.5, COL.re);
+      ctx.font = MONO(500, 12); ctx.fillStyle = COL.im; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+      ctx.fillText("sin θ", sx1, cy - R - 6);
+      ctx.fillStyle = COL.re; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("cos θ", cx - R - 6, cy0);
+    },
+  };
+  $("#t4").addEventListener("input", e => { ch4.stopPlay(); ch4.set(+e.target.value / 100); });
+  $$("#snap4 [data-t]").forEach(b => b.addEventListener("click", () => { ch4.stopPlay(); ch4.set(+b.dataset.t); }));
+  $("#play4").addEventListener("click", () => {
+    if (ch4.playing) { ch4.stopPlay(); return; }
+    if (reduceMotion) { ch4.set(PI); return; }
+    if (ch4.th >= TAU - 0.01) ch4.set(0);
+    ch4.playing = true; $("#play4").setAttribute("aria-pressed", "true"); $("#play4").textContent = "Pause";
+  });
+
+  /* ================= chapter 5: what it means ================= */
+  const ch5 = {
+    cv: $("#c5"), t: 0, hist: [],
+    arms: [{ r: 1, w: 1, p: 0 }, { r: 0.42, w: 3, p: 0.6 }, { r: 0.22, w: 5, p: 1.7 }],
+    step(dt) { this.t += dt; },
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, H);
+      const narrow = W < 560;
+      const S = Math.min(W * (narrow ? 0.17 : 0.12), (H / 2 - 50) / 1.7);
+      const cx = 24 + S * 1.7, cy = H / 2 + 20;
+      const wx0 = cx + S * 1.9, wx1 = W - 14;
+      ctx.strokeStyle = COL.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.stroke();
+      let x = cx, y = cy;
+      const cols = [COL.brass, COL.im, COL.re];
+      this.arms.forEach((a, k) => {
+        const ang = a.w * this.t * 0.8 + a.p;
+        ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, a.r * S, 0, TAU); ctx.stroke();
+        const nx = x + a.r * S * Math.cos(ang), ny = y - a.r * S * Math.sin(ang);
+        arrow(ctx, x, y, nx, ny, cols[k], 2.5, 9);
+        x = nx; y = ny;
+      });
+      // wave of the tip's height against time, scrolling right
+      const N = 260;
+      const yAt = tt => { let s = 0; this.arms.forEach(a => { s += a.r * Math.sin(a.w * tt * 0.8 + a.p); }); return cy - S * s; };
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(wx0, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.beginPath();
+      for (let k = 0; k <= N; k++) { const px = wx0 + (wx1 - wx0) * k / N; const tt = this.t - k * 0.03; const py = yAt(tt); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+      dot(ctx, wx0, y, 4.5, COL.ink);
+      ctx.font = SANS(400, 14); ctx.fillStyle = COL.muted; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      if (narrow) { ctx.fillText("Three turning arrows,", 14, 14); ctx.fillText("added tip to tip.", 14, 34); ctx.fillText("The last tip draws the wave.", 14, 54); }
+      else { ctx.fillText("Three turning arrows, e^(iθ) at three speeds, added tip to tip.", 14, 14); ctx.fillText("The last tip's height draws the wave.", 14, 34); }
+    },
+  };
+
+  /* ================= navigation and loop ================= */
+  let playing = !reduceMotion;
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    const was = current; current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    $("#ambientTool").hidden = !(n === 0 || n === 5);
+    if (n === 3 && was !== 3) { ch3.prev = null; ch3.set(ch3.idx); }
+    if (n !== 3) ch3.stopPlay();
+    if (n !== 4) ch4.stopPlay();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t.closest && t.closest("input, canvas, textarea, select")) return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+
+  ch1.set(0); ch2.init(); ch3.set(0); ch4.set(1);
+  if (reduceMotion) { ch0.t = 2.2; ch5.t = 2; }
+  setPlaying(playing);
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (current === 0 || current === 5) { if (playing) sc.step(dt); } else sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
