@@ -1,0 +1,1423 @@
+<title>Collatz Falls</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A weather station's barograph chart: pale ruled paper, violet-blue grid, two inks.
+   Red ink marks a rise (odd step, 3n+1), blue ink a fall (even step, n/2). Ice-white hailstones. */
+:root {
+  --paper: #e8ebe3;
+  --paper-2: #f3f4ef;
+  --sheet: #fafbf7;
+  --paper-3: #dde1d6;
+  --grid: #bfc7d8;
+  --grid-2: #dce1e9;
+  --rule: #a3aabb;
+  --ink: #1c2131;
+  --muted: #535a6c;
+  --trace: #4a3b96;
+  --press: #e2def2;
+  --rise: #b4422c;
+  --fall: #22669a;
+  --hail: #f8fbff;
+  --hail-edge: #56718c;
+  --cloud: #8d96aa;
+  --cloud-2: #6b7590;
+  --cloud-3: #b8bfcf;
+  --ground: #776f62;
+  --c3: #6a4fb0;
+  --c4: #92620f;
+  --c5: #2c7a4f;
+  --c6: #7a5c4a;
+  --open: #343947;
+  --tip: #2f8f8a;
+  --font-display: "Anybody", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header .wrap { padding-top: 22px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); position: relative; }
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; border-bottom: 1px solid var(--grid); }
+h1 { margin: 0; font: 850 clamp(40px, 7vw, 72px)/0.95 var(--font-display); font-stretch: 118%; letter-spacing: -0.01em; color: var(--ink); }
+h1 .drop { color: var(--fall); }
+.tagline { margin: 0; color: var(--muted); max-width: 58ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 16px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--paper-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--ink); border-color: var(--muted); }
+nav.chapters button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+nav.chapters button[aria-current="true"] .n { color: var(--cloud-3); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--sheet); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 740px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; background: var(--paper-2); }
+.timeline li { border-top: 2px solid var(--fall); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--ink); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .s4 { height: 680px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 480px; }
+  .s0 { height: auto; grid-template-rows: 300px auto; }
+  .s2 { height: 520px; }
+  .s3 { height: 500px; }
+  .s4 { height: 700px; }
+  .s5 { height: 560px; }
+}
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
+.btn.primary:hover:not(:disabled) { background: var(--trace); border-color: var(--trace); }
+.btn[aria-pressed="true"] { border-color: var(--trace); background: var(--press); color: var(--trace); font-weight: 700; }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.lbl { display: block; margin: 12px 0 4px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--fall); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 800 30px/1.05 var(--font-display); font-stretch: 112%; }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+.readout { font: 500 14px/1.5 var(--font-mono); margin: 10px 0; padding: 8px 10px; background: var(--sheet); border: 1px solid var(--grid); min-height: 3.2em; overflow-wrap: anywhere; }
+.readout b { color: var(--ink); }
+.seq { font: 400 13px/1.5 var(--font-mono); color: var(--muted); max-height: 7.5em; overflow-y: auto; overflow-wrap: anywhere; margin: 0 0 12px; padding: 6px 10px; border-left: 2px solid var(--grid); }
+.entry { display: flex; gap: 6px; align-items: stretch; margin: 10px 0 6px; }
+.entry input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--sheet); font: 500 15px var(--font-mono); }
+.err { color: var(--rise); font-size: 14px; min-height: 1.4em; margin: 0 0 4px; }
+.k { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+.k.rise { background: var(--rise); } .k.fall { background: var(--fall); } .k.rec { background: var(--rise); border-radius: 50%; }
+.k.dot { background: var(--trace); border-radius: 50%; width: 8px; height: 8px; vertical-align: 1px; }
+.slider { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: 14px; }
+.slider input[type=range] { width: 100%; min-height: 40px; accent-color: var(--trace); }
+.slider output { font: 500 13px var(--font-mono); text-align: right; }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Collatz <span class="drop">Falls</span></h1>
+      <p class="tagline">Halve it if it is even. Triple it and add one if it is odd. Every number ever tried falls to 1, and nobody can prove they all do.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>One number</button>
+      <button type="button" data-go="2"><span class="n">2</span>Many numbers</button>
+      <button type="button" data-go="3"><span class="n">3</span>The tree</button>
+      <button type="button" data-go="4"><span class="n">4</span>Why it's hard</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A storm cloud drawn on ruled chart paper. Numbered hailstones climb into the cloud and fall out of it, each leaving an inked trail of its numbers, until it reaches 1 and drops onto a pile on the ground."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>c. 1937</b><span>Lothar Collatz is credited with posing the problem.</span></li>
+        <li><b>1972</b><span>John Conway shows a generalised version is undecidable.</span></li>
+        <li><b>1976</b><span>Riho Terras proves almost all numbers eventually dip below their start.</span></li>
+        <li><b>1985</b><span>Jeffrey Lagarias's survey in the <i>American Mathematical Monthly</i>.</span></li>
+        <li><b>2019</b><span>Terence Tao: almost all orbits attain almost bounded values.</span></li>
+        <li><b>2021</b><span>David Barina's computer check reaches 2<sup>68</sup>.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A hailstone graph: the step number runs left to right and the value runs up. Red segments are odd steps that rise, blue segments are even steps that fall. The current path is described in the panel."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A scatter of dots, one for each starting number, placed by the number of steps it takes to reach 1. Record holders are circled and joined. A histogram below counts how many starts take each number of steps."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="The reverse Collatz tree grown from 1, drawn like branching coral: each branch turns one way on an even step and the other way on an odd step."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A grid of starting numbers coloured by where each one ends up under the chosen rule, a list of the loops found, and a gauge comparing the predicted and measured average change per odd step."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A number line on a logarithmic scale. Everything up to 2 to the power 68 is shaded as checked by computer. Beyond it, infinitely many numbers remain unchecked."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In the 1930s Lothar Collatz, a German mathematician at the start of his career, liked to take a simple rule on whole numbers, apply it again and again, and draw the results as a graph. He is credited with posing this rule around 1937. If a number is even, halve it. If it is odd, triple it and add one. Every start he tried rose and fell like a hailstone in a storm cloud, then dropped to 1.</p>
+      <p>He did not publish it at the time. The puzzle spread by word of mouth and picked up names: the Syracuse problem, Kakutani's problem, Hasse's algorithm, Ulam's problem, the 3n+1 problem. Something so simple looked as if it should give way. It did not. Paul Erdős is reported, by Jeffrey Lagarias, to have said: "Mathematics may not be ready for such problems."</p>
+      <p>Evidence has grown since. Computers have checked every start up to 2<sup>68</sup>, and in 2019 Terence Tao proved that almost all starts get close to 1. Whether every start reaches 1 is still open.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>One number</h2>
+      <p>Pick a starting number and watch its path. <span class="k fall"></span>Even: halve it. <span class="k rise"></span>Odd: triple it and add 1. The path stops when it reaches 1, because after that it would only loop 1, 4, 2, 1.</p>
+      <form class="entry" id="startForm" autocomplete="off">
+        <label for="startIn" class="lbl" style="position:absolute;left:-9999px">Starting number</label>
+        <input id="startIn" inputmode="numeric" spellcheck="false" value="27" aria-describedby="startErr">
+        <button type="submit" class="btn primary">Drop it</button>
+      </form>
+      <p class="err" id="startErr" aria-live="polite"></p>
+      <div class="row" role="group" aria-label="Presets">
+        <button type="button" class="btn small" data-preset="7">7</button>
+        <button type="button" class="btn small" data-preset="27">27</button>
+        <button type="button" class="btn small" data-preset="97">97</button>
+        <button type="button" class="btn small" data-preset="871">871</button>
+        <button type="button" class="btn small" data-preset="1024">1024</button>
+        <button type="button" class="btn small" data-preset="1267650600228229401496703205375" title="2 to the 100, minus 1">2¹⁰⁰−1</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn small" id="minusBtn" aria-label="Previous number">−1</button>
+        <button type="button" class="btn small" id="plusBtn" aria-label="Next number">+1</button>
+        <button type="button" class="btn small" id="playBtn">Pause</button>
+        <button type="button" class="btn small" id="stepBtn">Step</button>
+        <button type="button" class="btn small" id="endBtn">To the end</button>
+        <button type="button" class="btn small" id="logBtn" aria-pressed="false">Log scale</button>
+      </div>
+      <div class="readout" id="oneRead" aria-live="polite"></div>
+      <div class="seq" id="oneSeq" aria-label="The sequence so far"></div>
+      <p class="note">Tap or hover the graph to read any step. Big starts work too: the page switches to exact big-integer arithmetic when numbers pass 2<sup>53</sup>.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: many numbers</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Many numbers</h2>
+      <p>Each <span class="k dot"></span>dot is a starting number, placed by how many steps it takes to reach 1. <span class="k rec"></span>Circled dots are records: they take more steps than every smaller start.</p>
+      <span class="lbl">Starts</span>
+      <div class="row" role="group" aria-label="How many starts">
+        <button type="button" class="btn small" data-n="1000" aria-pressed="false">1 to 1,000</button>
+        <button type="button" class="btn small" data-n="10000" aria-pressed="true">1 to 10,000</button>
+      </div>
+      <span class="lbl">Height of each dot</span>
+      <div class="row" role="group" aria-label="What the height shows">
+        <button type="button" class="btn small" data-y="steps" aria-pressed="true">Steps to 1</button>
+        <button type="button" class="btn small" data-y="peak" aria-pressed="false">Highest value</button>
+      </div>
+      <div class="readout" id="manyRead" aria-live="polite"></div>
+      <div class="row"><button type="button" class="btn" id="followBtn">Follow it in chapter 1</button></div>
+      <p class="note" style="margin-top:12px">The cloud has structure: bands, streaks and a slowly rising floor. Numbers next to each other can behave very differently, yet the histogram has a steady shape.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: the tree</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The tree</h2>
+      <p>Run the rule backwards from 1. Every number n can be reached from 2n. It can also be reached from (n − 1)/3 when that is an odd whole number bigger than 1. Repeat and a tree grows. Each number in it reaches 1 in exactly as many steps as it sits from the root.</p>
+      <p>To draw it, every branch turns a little left on an even step and right on an odd step.</p>
+      <div class="slider"><label for="depthIn">Depth</label><input type="range" id="depthIn" min="1" max="40" value="34"><output id="depthOut">34</output></div>
+      <div class="slider"><label for="evenIn">Even turn</label><input type="range" id="evenIn" min="0" max="30" step="0.5" value="8.5"><output id="evenOut">8.5°</output></div>
+      <div class="slider"><label for="oddIn">Odd turn</label><input type="range" id="oddIn" min="0" max="45" step="0.5" value="16"><output id="oddOut">16°</output></div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn small" id="growBtn">Grow again</button>
+        <button type="button" class="btn small" id="resetTree">Reset turns</button>
+      </div>
+      <div class="readout" id="treeRead" aria-live="polite"></div>
+      <p class="note">Hover or tap a branch to see its number and its way down to 1. If the conjecture is true, every whole number appears somewhere in this tree.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: why it's hard</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Why it's hard</h2>
+      <p>An odd n becomes 3n + 1, which is even, so it gets halved at least once. Half the time it is still even and gets halved again, and so on. On average that is two halvings per tripling, so each odd step multiplies by about 3 × ¼ = ¾. Paths should drift down.</p>
+      <p>That argument treats the bits of n like coin flips. They are fixed by the rule, so the average says nothing certain about any one number. A single start that climbs forever, or a second loop, would break the conjecture.</p>
+      <span class="lbl">Rule for odd n: a·n + b</span>
+      <div class="row" role="group" aria-label="Multiplier a" id="aRow">
+        <button type="button" class="btn small" data-a="1" aria-pressed="false">a = 1</button>
+        <button type="button" class="btn small" data-a="3" aria-pressed="true">a = 3</button>
+        <button type="button" class="btn small" data-a="5" aria-pressed="false">a = 5</button>
+        <button type="button" class="btn small" data-a="7" aria-pressed="false">a = 7</button>
+      </div>
+      <div class="row" role="group" aria-label="Offset b" id="bRow">
+        <button type="button" class="btn small" data-b="-1" aria-pressed="false">b = −1</button>
+        <button type="button" class="btn small" data-b="1" aria-pressed="true">b = +1</button>
+        <button type="button" class="btn small" data-b="3" aria-pressed="false">b = +3</button>
+        <button type="button" class="btn small" data-b="5" aria-pressed="false">b = +5</button>
+      </div>
+      <div class="readout" id="ruleRead" aria-live="polite"></div>
+      <p class="note">Try 3n − 1: the average is the same, yet two more loops appear, 5 → 14 → 7 → 20 → 10 → 5 and an 18-number loop through 17. Try 5n + 1: the average is ×5/4, and many paths climb past the limit of 10<sup>15</sup> this page checks to. Tap a square to see its path.</p>
+      <p class="note">For 3n + 1 itself, nobody has found another loop or a start that climbs forever, and nobody has proved there is none.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <ul>
+        <li>A rule a child can follow produces paths nobody can predict without running them.</li>
+        <li>Every start checked so far, up to 2<sup>68</sup>, reaches 1. Averages and probability say paths should fall. Neither is a proof.</li>
+        <li>The strongest results say "almost all": Terras (1976) for dipping below the start, Tao (2019) for getting close to 1. A single exception would still be allowed.</li>
+        <li>Conway showed that some rules of the same kind are undecidable: no method can settle every question about them. That does not mean 3n + 1 itself is undecidable. Nobody knows.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The Collatz conjecture is an open problem. Computer checks cover a finite range and are not proofs.</li>
+        <li>Step counts here are "total stopping times": steps until the path first reaches 1.</li>
+        <li>In chapter 4, "no end seen" means a path passed 10<sup>15</sup> or ran 5,000 steps. It does not prove that path grows forever.</li>
+        <li>The coral drawing is one artistic choice of angles. The shape it makes carries no mathematical meaning beyond the tree's structure.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>J. C. Lagarias, "The 3x+1 problem and its generalizations", <i>American Mathematical Monthly</i> 92 (1985), 3–23.</li>
+        <li>J. C. Lagarias (ed.), <i>The Ultimate Challenge: The 3x+1 Problem</i>, American Mathematical Society (2010).</li>
+        <li>T. Tao, "Almost all orbits of the Collatz map attain almost bounded values", <i>Forum of Mathematics, Pi</i> 10 (2022); preprint 2019.</li>
+        <li>J. H. Conway, "Unpredictable iterations", <i>Proceedings of the 1972 Number Theory Conference</i>, University of Colorado, Boulder (1972).</li>
+        <li>R. Terras, "A stopping time problem on the positive integers", <i>Acta Arithmetica</i> 30 (1976).</li>
+        <li>D. Barina, "Convergence verification of the Collatz problem", <i>The Journal of Supercomputing</i> 77 (2021).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic: no DOM. Deterministic. */
+
+// 3n+1 stays an exact Number while n <= this.
+const MAX_SAFE_ODD = Math.floor((Number.MAX_SAFE_INTEGER - 1) / 3);
+
+function nextNumber(n) { return n % 2 === 0 ? n / 2 : 3 * n + 1; }
+function nextBig(n) { return n % 2n === 0n ? n / 2n : 3n * n + 1n; }
+
+// Path from n down to 1 using Numbers. Returns null if a value would leave the exact range.
+function orbitNumber(n, maxSteps = 1e6) {
+  if (!Number.isSafeInteger(n) || n < 1) throw new RangeError("start must be a safe positive integer");
+  const values = [n]; let peak = n, peakAt = 0;
+  while (n !== 1) {
+    if (n % 2 === 1 && n > MAX_SAFE_ODD) return null;
+    n = nextNumber(n); values.push(n);
+    if (n > peak) { peak = n; peakAt = values.length - 1; }
+    if (values.length > maxSteps) return null;
+  }
+  return { values, steps: values.length - 1, peak, peakAt };
+}
+
+// Same with BigInt, exact for any size.
+function orbitBig(n, maxSteps = 1e6) {
+  n = BigInt(n);
+  if (n < 1n) throw new RangeError("start must be positive");
+  const values = [n]; let peak = n, peakAt = 0;
+  while (n !== 1n) {
+    n = nextBig(n); values.push(n);
+    if (n > peak) { peak = n; peakAt = values.length - 1; }
+    if (values.length > maxSteps) return null;
+  }
+  return { values, steps: values.length - 1, peak, peakAt };
+}
+
+// Unified: BigInt values out, Number arithmetic when it is exact.
+function orbit(start) {
+  const b = BigInt(start);
+  if (b <= BigInt(MAX_SAFE_ODD)) {
+    const r = orbitNumber(Number(b));
+    if (r) return { values: r.values.map(v => BigInt(v)), steps: r.steps, peak: BigInt(r.peak), peakAt: r.peakAt, big: false };
+  }
+  const r = orbitBig(b);
+  return r ? Object.assign(r, { big: true }) : null;
+}
+
+// Parse a typed start: digits only (commas, spaces, underscores ignored).
+function parseStart(str) {
+  const s = String(str).replace(/[\s,_]/g, "");
+  if (!/^\d+$/.test(s)) return { error: "Type a whole number, such as 27." };
+  if (s.length > 120) return { error: "Keep it under 120 digits." };
+  const n = BigInt(s);
+  if (n < 1n) return { error: "Start from 1 or more." };
+  return { value: n };
+}
+
+// Steps to reach 1 for every n in 1..N (total stopping time), reusing smaller answers.
+function stepTable(N) {
+  const t = new Int32Array(N + 1);
+  for (let n = 2; n <= N; n++) {
+    let m = n, s = 0;
+    while (m >= n) { m = m % 2 === 0 ? m / 2 : 3 * m + 1; s++; }
+    t[n] = s + t[m];
+  }
+  return t;
+}
+
+// Highest value reached for every n in 1..N.
+function peakTable(N) {
+  const p = new Float64Array(N + 1); p[1] = 1;
+  for (let n = 2; n <= N; n++) {
+    let m = n, hi = n;
+    while (m >= n) { m = m % 2 === 0 ? m / 2 : 3 * m + 1; if (m > hi) hi = m; }
+    p[n] = Math.max(hi, p[m]);
+  }
+  return p;
+}
+
+// Starts that take more steps than every smaller start.
+function records(table, N) {
+  const out = []; let best = -1;
+  for (let n = 1; n <= N; n++) if (table[n] > best) { best = table[n]; out.push({ n, steps: best }); }
+  return out;
+}
+
+function argmaxSteps(table, N) {
+  let bn = 1;
+  for (let n = 2; n <= N; n++) if (table[n] > table[bn]) bn = n;
+  return { n: bn, steps: table[bn] };
+}
+
+function histogram(table, N, binWidth) {
+  let max = 0;
+  for (let n = 1; n <= N; n++) if (table[n] > max) max = table[n];
+  const bins = new Int32Array(Math.floor(max / binWidth) + 1);
+  for (let n = 1; n <= N; n++) bins[Math.floor(table[n] / binWidth)]++;
+  return { bins, binWidth, max };
+}
+
+// Reverse tree. Predecessors of n: 2n always; (n-1)/3 when it is an odd integer greater than 1.
+function predecessors(n) {
+  const out = [2 * n];
+  if ((n - 1) % 3 === 0) {
+    const q = (n - 1) / 3;
+    if (q > 1 && q % 2 === 1) out.push(q);
+  }
+  return out;
+}
+
+function reverseTree(maxDepth, cap = 60000) {
+  const value = [1], parent = [-1], depth = [0], kind = [0];
+  let frontier = [0];
+  for (let d = 1; d <= maxDepth && frontier.length; d++) {
+    const next = [];
+    for (const i of frontier) {
+      for (const q of predecessors(value[i])) {
+        if (value.length >= cap) break;
+        value.push(q); parent.push(i); depth.push(d); kind.push(q % 2); next.push(value.length - 1);
+      }
+    }
+    frontier = next;
+  }
+  return { value, parent, depth, kind, count: value.length, maxDepth };
+}
+
+// Coral layout: unit segments; an even node turns left by evenDeg, an odd node turns right by oddDeg.
+// Screen coordinates (y down). The root points up.
+function coralLayout(tree, evenDeg, oddDeg) {
+  const n = tree.count, x = new Float64Array(n), y = new Float64Array(n), ang = new Float64Array(n);
+  const e = evenDeg * Math.PI / 180, o = oddDeg * Math.PI / 180;
+  ang[0] = -Math.PI / 2; x[0] = 0; y[0] = 0;
+  let minX = 0, maxX = 0, minY = -1, maxY = 1;
+  for (let i = 1; i < n; i++) {
+    const p = tree.parent[i];
+    ang[i] = ang[p] + (tree.kind[i] === 0 ? -e : o);
+    x[i] = x[p] + Math.cos(ang[i]); y[i] = y[p] + Math.sin(ang[i]);
+    if (x[i] < minX) minX = x[i]; if (x[i] > maxX) maxX = x[i];
+    if (y[i] < minY) minY = y[i]; if (y[i] > maxY) maxY = y[i];
+  }
+  return { x, y, ang, minX, maxX, minY, maxY };
+}
+
+// Generalised rule: even n -> n/2, odd n -> a*n + b. Exact while values stay under the bound.
+function genStep(n, a, b) { return n % 2 === 0 ? n / 2 : a * n + b; }
+
+function genFate(start, a, b, maxSteps = 5000, bound = 1e15) {
+  const seen = new Map(), path = [];
+  let n = start;
+  for (;;) {
+    if (seen.has(n)) {
+      const i = seen.get(n), loop = path.slice(i);
+      let k = 0; for (let j = 1; j < loop.length; j++) if (loop[j] < loop[k]) k = j;
+      const cycle = loop.slice(k).concat(loop.slice(0, k));
+      return { kind: "cycle", cycle, min: cycle[0], tail: i, path };
+    }
+    if (n > bound || path.length >= maxSteps) return { kind: "open", path };
+    seen.set(n, path.length); path.push(n);
+    n = genStep(n, a, b);
+  }
+}
+
+// Survey starts 1..N: which loop each falls into, how many show no end, and the measured
+// average change from one odd value to the next (after the halvings in between).
+function surveyRule(a, b, N) {
+  const fates = [], cycles = new Map();
+  let open = 0, logSum = 0, logCount = 0;
+  for (let s = 1; s <= N; s++) {
+    const f = genFate(s, a, b);
+    fates.push(f);
+    if (f.kind === "cycle") {
+      const c = cycles.get(f.min) || { cycle: f.cycle, min: f.min, count: 0 };
+      c.count++; cycles.set(f.min, c);
+    } else open++;
+    const end = f.kind === "cycle" ? f.tail + f.cycle.length : f.path.length;
+    let lastOdd = -1;
+    for (let i = 0; i < Math.min(end, f.path.length); i++) {
+      const v = f.path[i];
+      if (v % 2 === 1) {
+        if (lastOdd >= 0) { logSum += Math.log2(v / f.path[lastOdd]); logCount++; }
+        lastOdd = i;
+      }
+    }
+  }
+  const list = [...cycles.values()].sort((p, q) => p.min - q.min);
+  return { fates, cycles: list, open, N, a, b, measured: logCount ? Math.pow(2, logSum / logCount) : NaN, predicted: a / 4 };
+}
+
+// Fixed seeds for the Origins scene.
+const ORIGIN_SEEDS = [27, 97, 31, 871, 41, 703, 54, 73, 129, 327, 171, 231, 649, 313, 25, 9];
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const css = getComputedStyle(document.documentElement);
+  const tok = k => css.getPropertyValue("--" + k).trim();
+  const C = {};
+  ["paper","paper-2","sheet","paper-3","grid","grid-2","rule","ink","muted","trace","rise","fall","hail","hail-edge",
+   "cloud","cloud-2","cloud-3","ground","c3","c4","c5","c6","open","tip"].forEach(k => { C[k] = tok(k); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISPLAY = 'Anybody, "Arial Narrow", Arial, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function rgba(hex, a) { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+  function mix(h1, h2, t) {
+    const a = parseInt(h1.replace("#", ""), 16), b = parseInt(h2.replace("#", ""), 16);
+    const c = [16, 8, 0].map(s => Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const fmt = n => Number(n).toLocaleString("en-US");
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const sup = k => String(k).split("").map(c => c === "-" ? "⁻" : SUP[+c]).join("");
+  function fmtBig(b, maxDigits = 12) {
+    const s = b.toString();
+    if (s.length <= maxDigits) return BigInt(s).toLocaleString("en-US");
+    return `${s[0]}.${s.slice(1, 4)} × 10${sup(s.length - 1)}`;
+  }
+  // log10 of a BigInt, fine for drawing
+  function log10Big(b) {
+    const s = b.toString();
+    if (s.length < 16) return Math.log10(Number(b));
+    return Math.log10(Number(s.slice(0, 15))) + (s.length - 15);
+  }
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+      if (cv.id === "cv3") ch3.invalidate();
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h, dpr: s.dpr };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function wrapLines(ctx, s, maxW, font, sep = " ") {
+    ctx.font = font;
+    const parts = s.split(sep), lines = []; let cur = "";
+    for (const p of parts) {
+      const t = cur ? cur + sep + p : p;
+      if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = p; } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  // Chart paper: minor and major rules
+  function paper(ctx, x0, y0, w, h, step) {
+    ctx.fillStyle = C.sheet; ctx.fillRect(x0, y0, w, h);
+    ctx.lineWidth = 1;
+    for (let k = 0, x = x0; x <= x0 + w + 0.5; x += step, k++) {
+      ctx.strokeStyle = k % 5 === 0 ? C.grid : C["grid-2"];
+      ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y0 + h); ctx.stroke();
+    }
+    for (let k = 0, y = y0 + h; y >= y0 - 0.5; y -= step, k++) {
+      ctx.strokeStyle = k % 5 === 0 ? C.grid : C["grid-2"];
+      ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + 0.5); ctx.lineTo(x0 + w, Math.round(y) + 0.5); ctx.stroke();
+    }
+  }
+  function hailstone(ctx, x, y, r) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = C.hail; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = C["hail-edge"]; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
+  }
+  function niceStep(range, target) {
+    const raw = range / Math.max(1, target), mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / mag;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+  }
+
+  /* ================= Chapter 0: Origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const stones = []; let seedIdx = 0, t = 0, landed = 0;
+    const pile = [];
+    const LOGMAX = 18.2;
+    function spawn(slot) {
+      const seed = ORIGIN_SEEDS[seedIdx++ % ORIGIN_SEEDS.length];
+      const o = orbitNumber(seed);
+      stones[slot] = { seed, vals: o.values, steps: o.steps, k: 0, f: 0, slot, falling: -1, fade: 1, rate: 3.2 + (slot % 3) * 0.6 };
+    }
+    const SLOTS = 3;
+    for (let s = 0; s < SLOTS; s++) spawn(s);
+    // stagger
+    stones[1].k = 30; stones[2].k = 70;
+    if (reduceMotion) stones.forEach(s => { s.k = Math.min(s.steps, Math.floor(s.steps * 0.85)); });
+
+    function geom(w, h) {
+      const ground = h - 26, top = 18;
+      return { ground, top, yOf: v => ground - 14 - (Math.log2(v) / LOGMAX) * (ground - 14 - top - 10) };
+    }
+    return {
+      step(dt) {
+        if (reduceMotion) return;
+        t += dt;
+        for (const s of stones) {
+          if (s.falling >= 0) {
+            s.falling += dt * 1.6;
+            if (s.falling >= 1) {
+              landed++;
+              pile.push({ x: (pile.length * 37.3) % 1, r: 3 + (pile.length * 7) % 3 });
+              if (pile.length > 60) pile.shift();
+              spawn(s.slot);
+            }
+            continue;
+          }
+          s.f += dt * s.rate;
+          while (s.f >= 1) { s.f -= 1; s.k++; if (s.k >= s.steps) { s.k = s.steps; s.f = 0; s.falling = 0; break; } }
+        }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        paper(ctx, 0, 0, w, h, w < 500 ? 16 : 20);
+        const g = geom(w, h);
+        // cloud: soft overlapping lobes across the top third
+        const cloudBase = g.yOf(2 ** 12.5);
+        const drift = reduceMotion ? 0 : Math.sin(t * 0.15) * 8;
+        // three merged silhouettes, each one path filled once: light underside, dark core
+        const depthC = cloudBase - g.top;
+        for (let layer = 0; layer < 3; layer++) {
+          const base = cloudBase - layer * depthC * 0.3;
+          const lobes = Math.max(6, Math.round(w / (70 - layer * 8)));
+          ctx.fillStyle = [rgba(C["cloud-3"], 0.6), rgba(C.cloud, 0.5), rgba(C["cloud-2"], 0.55)][layer];
+          ctx.beginPath(); ctx.rect(-20, -20, w + 40, base + 20 - depthC * 0.25);
+          for (let i = 0; i <= lobes; i++) {
+            const cx = (i / lobes) * (w + 40) - 20 + drift * (layer + 1) * 0.6 + Math.sin(i * 2.3 + layer) * 10;
+            const r = (w / lobes) * (0.62 + 0.18 * Math.sin(i * 3.1 + layer * 1.7));
+            const cy = base - depthC * 0.25 - r * 0.35 + Math.sin(i * 1.3 + layer) * 6;
+            ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          }
+          ctx.fill("nonzero");
+        }
+        // rain streaks below the cloud
+        ctx.strokeStyle = rgba(C["cloud-2"], 0.25); ctx.lineWidth = 1;
+        for (let i = 0; i < 40; i++) {
+          const x = ((i * 97.13) % w), y0 = cloudBase + 10 + ((i * 53.7 + (reduceMotion ? 0 : t * 90)) % (g.ground - cloudBase));
+          ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x - 3, y0 + 10); ctx.stroke();
+        }
+        // ground and pile
+        ctx.fillStyle = rgba(C.ground, 0.22); ctx.fillRect(0, g.ground, w, h - g.ground);
+        ctx.strokeStyle = C.ground; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, g.ground + 0.5); ctx.lineTo(w, g.ground + 0.5); ctx.stroke();
+        const pileN = reduceMotion ? 18 : pile.length;
+        for (let i = 0; i < pileN; i++) {
+          const px = w * 0.62 + ((i * 0.618) % 1 - 0.5) * Math.min(w * 0.3, 40 + i * 3);
+          const py = g.ground + 4 + ((i * 0.37) % 1) * 6;
+          hailstone(ctx, px, py, 3 + (i % 3));
+        }
+        if (!reduceMotion) text(ctx, `reached 1: ${landed}`, w - 12, h - 8, `500 11px ${MONO}`, C.muted, "right");
+        text(ctx, "1", 8, g.yOf(1) + 4, `500 11px ${MONO}`, C.muted);
+        // traces
+        for (const s of stones) {
+          const x0 = w * 0.06, x1 = w * 0.94, dx = (x1 - x0) / s.steps;
+          const alpha = s.falling >= 0 ? 1 - s.falling : 1;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 1.6; ctx.lineJoin = "round";
+          for (let i = 0; i < s.k; i++) {
+            const a = s.vals[i], b = s.vals[i + 1];
+            ctx.strokeStyle = b > a ? C.rise : C.fall;
+            ctx.beginPath(); ctx.moveTo(x0 + i * dx, g.yOf(a)); ctx.lineTo(x0 + (i + 1) * dx, g.yOf(b)); ctx.stroke();
+          }
+          // a few numbers written along the trace
+          ctx.font = `400 10px ${MONO}`;
+          let lastX = -99;
+          for (let i = 0; i <= s.k; i++) {
+            const v = s.vals[i], x = x0 + i * dx;
+            const isPeak = i > 0 && i < s.steps && v > s.vals[i - 1] && v > s.vals[i + 1];
+            if (isPeak && x - lastX > 34 && v > 200) {
+              text(ctx, String(v), x, g.yOf(v) - 5, `400 10px ${MONO}`, rgba(C.ink, 0.7), "center");
+              lastX = x;
+            }
+          }
+          // head
+          let hx, hy, label;
+          if (s.falling >= 0) {
+            hx = x1; hy = g.yOf(1) + (g.ground - 6 - g.yOf(1)) * ease(Math.min(1, s.falling)); label = "1";
+          } else {
+            const a = s.vals[s.k], b = s.vals[Math.min(s.steps, s.k + 1)], f = ease(s.f);
+            hx = x0 + (s.k + f) * dx; hy = g.yOf(a) + (g.yOf(b) - g.yOf(a)) * f; label = String(a);
+          }
+          hailstone(ctx, hx, hy, 6);
+          ctx.font = `500 12px ${MONO}`;
+          const lw = ctx.measureText(label).width + 8;
+          const lx = clamp(hx + 9, 2, w - lw - 2);
+          ctx.fillStyle = rgba(C.sheet, 0.85); ctx.fillRect(lx, hy - 8, lw, 16);
+          text(ctx, label, lx + 4, hy + 4, `500 12px ${MONO}`, C.ink);
+          if (s.k > 3) text(ctx, String(s.seed), x0 - 4, g.yOf(s.seed) + 4, `500 10px ${MONO}`, C.ink, "right");
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: One number ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    let orb = null, vf = [], lf = [], p = 0, playing = true, logScale = false, hover = -1, startBig = 27n, lastShown = -1;
+    let speed = 20;
+    function load(n) {
+      startBig = BigInt(n);
+      $("#startIn").value = startBig.toString();
+      $("#startErr").textContent = "";
+      orb = orbit(startBig);
+      vf = orb.values.map(v => Number(v));
+      lf = orb.values.map(v => log10Big(v));
+      speed = clamp(orb.steps / 6, 6, 80);
+      p = reduceMotion ? orb.steps : 0; playing = !reduceMotion; hover = -1; lastShown = -1;
+      $("#playBtn").textContent = playing ? "Pause" : "Play";
+      // big numbers read better on a log scale
+      if (orb.peak > 10n ** 12n && !logScale) setLog(true);
+      $$("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === startBig.toString())));
+      update(true);
+    }
+    function setLog(v) { logScale = v; $("#logBtn").setAttribute("aria-pressed", String(v)); }
+    function update(force) {
+      const k = Math.floor(p);
+      if (!force && k === lastShown) return;
+      lastShown = k;
+      const done = k >= orb.steps;
+      let peakSoFar = orb.values[0], at = 0;
+      for (let i = 1; i <= k; i++) if (orb.values[i] > peakSoFar) { peakSoFar = orb.values[i]; at = i; }
+      $("#oneRead").innerHTML =
+        `start <b>${fmtBig(startBig, 15)}</b><br>step <b>${k}</b>${done ? " (reached 1)" : ""} · now <b>${fmtBig(orb.values[k], 15)}</b><br>` +
+        `highest so far <b>${fmtBig(peakSoFar, 15)}</b> at step ${at}` +
+        (done ? `<br><b>${orb.steps}</b> steps in all${orb.big ? " · exact big-integer arithmetic" : ""}` : "");
+      const shown = orb.values.slice(0, Math.min(k + 1, 400)).map(v => v.toString());
+      $("#oneSeq").textContent = shown.join(" → ") + (k + 1 > 400 ? " → …" : "");
+      $("#oneSeq").scrollTop = $("#oneSeq").scrollHeight;
+    }
+    function frame(w, h) {
+      const narrow = w < 560;
+      const L = narrow ? 50 : 72, R = 18, T = 30, B = 40;
+      const x0 = L, x1 = w - R, y0 = T, y1 = h - B;
+      const steps = Math.max(orb.steps, 8);
+      const X = i => x0 + (i / steps) * (x1 - x0);
+      let Y, ticks = [];
+      if (logScale) {
+        const top = Math.max(1, Math.max(...lf)) * 1.04;
+        Y = i => y1 - (lf[i] / top) * (y1 - y0);
+        const st = Math.max(1, Math.ceil(top / 7));
+        for (let e = 0; e <= top; e += st) ticks.push({ y: y1 - (e / top) * (y1 - y0), s: e <= 6 ? fmt(10 ** e) : "10" + sup(e) });
+      } else {
+        const top = Math.max(4, Math.max(...vf)) * 1.06;
+        Y = i => y1 - (vf[i] / top) * (y1 - y0);
+        const st = niceStep(top, 6);
+        for (let v = 0; v <= top; v += st) ticks.push({ y: y1 - (v / top) * (y1 - y0), s: v < 1e7 ? fmt(v) : v.toExponential(0).replace("e+", "e") });
+      }
+      return { narrow, x0, x1, y0, y1, X, Y, ticks, steps };
+    }
+    cv.addEventListener("pointermove", e => pick(e));
+    cv.addEventListener("pointerdown", e => pick(e));
+    cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hover = -1; });
+    function pick(e) {
+      const r = cv.getBoundingClientRect(), s = sizes.get(cv); if (!s || !orb) return;
+      const f = frame(s.w, s.h);
+      const i = Math.round(((e.clientX - r.left) - f.x0) / (f.x1 - f.x0) * f.steps);
+      hover = clamp(i, 0, Math.min(orb.steps, Math.floor(p)));
+    }
+    return {
+      load, setLog, update,
+      get start() { return startBig; },
+      togglePlay() {
+        if (!playing && p >= orb.steps) p = 0;
+        playing = !playing; $("#playBtn").textContent = playing ? "Pause" : "Play"; update(true);
+      },
+      stepOne() { playing = false; $("#playBtn").textContent = "Play"; p = Math.min(orb.steps, Math.floor(p) + 1); update(); },
+      toEnd() { playing = false; $("#playBtn").textContent = "Play"; p = orb.steps; update(); },
+      step(dt) {
+        if (!orb || !playing) return;
+        p += dt * speed;
+        if (p >= orb.steps) { p = orb.steps; playing = false; $("#playBtn").textContent = "Play"; }
+        update();
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+        if (!orb) return;
+        const f = frame(w, h);
+        paper(ctx, f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0, f.narrow ? 12 : 16);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x0, f.y1); ctx.lineTo(f.x1, f.y1); ctx.stroke();
+        for (const t of f.ticks) {
+          text(ctx, t.s, f.x0 - 6, t.y + 4, `400 11px ${MONO}`, C.muted, "right");
+        }
+        const xs = niceStep(f.steps, f.narrow ? 4 : 8);
+        for (let i = 0; i <= f.steps; i += xs) text(ctx, String(i), f.X(i), f.y1 + 16, `400 11px ${MONO}`, C.muted, "center");
+        text(ctx, "step", f.x1, f.y1 + 32, `500 11px ${MONO}`, C.muted, "right");
+        text(ctx, logScale ? "value (log scale)" : "value", f.x0, f.y0 - 12, `500 11px ${MONO}`, C.muted, "left");
+        const k = Math.floor(p), fr = p - k;
+        // peak line
+        if (orb.peakAt <= k) {
+          const py = f.Y(orb.peakAt);
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = rgba(C.rise, 0.6); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(f.x0, py); ctx.lineTo(f.x1, py); ctx.stroke(); ctx.setLineDash([]);
+          const s = `peak ${fmtBig(orb.peak)} at step ${orb.peakAt}`;
+          ctx.font = `500 12px ${MONO}`;
+          const tw = ctx.measureText(s).width;
+          const px = clamp(f.X(orb.peakAt) + 8, f.x0 + 4, f.x1 - tw - 4);
+          ctx.fillStyle = rgba(C.sheet, 0.9); ctx.fillRect(px - 3, py - 17, tw + 6, 15);
+          text(ctx, s, px, py - 5, `500 12px ${MONO}`, C.rise);
+        }
+        // the path
+        ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.lineWidth = orb.steps > 300 ? 1.3 : 2.2;
+        for (let i = 0; i < Math.min(k, orb.steps); i++) {
+          ctx.strokeStyle = orb.values[i + 1] > orb.values[i] ? C.rise : C.fall;
+          ctx.beginPath(); ctx.moveTo(f.X(i), f.Y(i)); ctx.lineTo(f.X(i + 1), f.Y(i + 1)); ctx.stroke();
+        }
+        // point labels on short paths
+        if (orb.steps <= 26) {
+          for (let i = 0; i <= Math.min(k, orb.steps); i++) {
+            const up = i === 0 || orb.values[i] > orb.values[i - 1];
+            ctx.beginPath(); ctx.arc(f.X(i), f.Y(i), 2.5, 0, Math.PI * 2); ctx.fillStyle = C.ink; ctx.fill();
+            text(ctx, fmtBig(orb.values[i], 8), f.X(i), f.Y(i) + (up ? -8 : 15), `400 ${f.narrow ? 9 : 11}px ${MONO}`, C.ink, "center");
+          }
+        }
+        // the falling hailstone
+        let hx, hy;
+        if (k < orb.steps) {
+          const a = f.Y(k), b = f.Y(k + 1);
+          ctx.strokeStyle = orb.values[k + 1] > orb.values[k] ? C.rise : C.fall;
+          ctx.beginPath(); ctx.moveTo(f.X(k), a); ctx.lineTo(f.X(k + fr), a + (b - a) * fr); ctx.stroke();
+          hx = f.X(k + fr); hy = a + (b - a) * fr;
+        } else { hx = f.X(orb.steps); hy = f.Y(orb.steps); }
+        hailstone(ctx, hx, hy, 7);
+        // hover readout
+        if (hover >= 0) {
+          const x = f.X(hover), y = f.Y(hover);
+          ctx.strokeStyle = rgba(C.ink, 0.45); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x + 0.5, f.y0); ctx.lineTo(x + 0.5, f.y1); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = C.trace; ctx.fill();
+          const v = orb.values[hover];
+          const s = `step ${hover}: ${fmtBig(v, 14)} ${hover < orb.steps ? (v % 2n === 0n ? "even, halve" : "odd, ×3+1") : "done"}`;
+          ctx.font = `500 12px ${MONO}`;
+          const tw = ctx.measureText(s).width;
+          const bx = clamp(x - tw / 2, f.x0 + 2, f.x1 - tw - 8), by = clamp(y - 34, f.y0 + 2, f.y1 - 24);
+          ctx.fillStyle = C.ink; ctx.fillRect(bx, by, tw + 10, 20);
+          text(ctx, s, bx + 5, by + 14, `500 12px ${MONO}`, C.sheet);
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: Many numbers ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const NMAX = 10000;
+    const steps = stepTable(NMAX), peaks = peakTable(NMAX);
+    let N = 10000, mode = "steps", reveal = 0, sel = 6171, hov = -1;
+    const recs = { 1000: records(steps, 1000), 10000: records(steps, 10000) };
+    function frame(w, h) {
+      const narrow = w < 560;
+      const L = narrow ? 42 : 60, R = narrow ? 14 : 22, T = 34;
+      const histH = Math.round(h * (narrow ? 0.24 : 0.26));
+      const sy1 = h - histH - 62, hy0 = sy1 + 56, hy1 = h - 26;
+      let maxY;
+      if (mode === "steps") { maxY = 0; for (let n = 1; n <= N; n++) maxY = Math.max(maxY, steps[n]); maxY = Math.ceil(maxY * 1.06 / 10) * 10; }
+      else { maxY = 0; for (let n = 1; n <= N; n++) maxY = Math.max(maxY, Math.log10(peaks[n])); maxY = Math.ceil(maxY * 1.04 * 2) / 2; }
+      const X = n => L + ((n - 1) / (N - 1)) * (w - R - L);
+      const Y = n => sy1 - ((mode === "steps" ? steps[n] : Math.log10(peaks[n])) / maxY) * (sy1 - T);
+      return { narrow, L, R, T, sy1, hy0, hy1, X, Y, maxY, w };
+    }
+    function pickAt(e) {
+      const r = cv.getBoundingClientRect(), s = sizes.get(cv); if (!s) return -1;
+      const f = frame(s.w, s.h), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (my > f.sy1 + 8) return -1;
+      const nc = Math.round(1 + (mx - f.L) / (s.w - f.R - f.L) * (N - 1));
+      const span = Math.ceil(14 / ((s.w - f.R - f.L) / N));
+      let best = -1, bd = 22 * 22;
+      for (let n = Math.max(1, nc - span); n <= Math.min(N, nc + span); n++) {
+        const dx = f.X(n) - mx, dy = f.Y(n) - my, d = dx * dx + dy * dy;
+        if (d < bd || (d === bd && n < best)) { bd = d; best = n; }
+      }
+      return best;
+    }
+    cv.addEventListener("pointermove", e => { hov = pickAt(e); });
+    cv.addEventListener("pointerleave", () => { hov = -1; });
+    cv.addEventListener("pointerdown", e => { const n = pickAt(e); if (n > 0) { sel = n; readout(); } });
+    function readout() {
+      const n = sel, rl = recs[N].some(r => r.n === n);
+      const best = argmaxSteps(steps, N);
+      $("#manyRead").innerHTML = `selected <b>${fmt(n)}</b>: ${steps[n]} steps, highest value ${fmt(peaks[n])}${rl ? " · a record" : ""}<br>` +
+        `most steps in 1 to ${fmt(N)}: <b>${fmt(best.n)}</b> with ${best.steps}`;
+      $("#followBtn").textContent = `Follow ${fmt(n)} in chapter 1`;
+    }
+    return {
+      steps, peaks,
+      setN(n) { N = n; if (sel > N) sel = argmaxSteps(steps, N).n; reveal = reduceMotion ? N : 0; readout(); },
+      setMode(m) { mode = m; },
+      get sel() { return sel; },
+      enter() { if (reveal === 0 && reduceMotion) reveal = N; readout(); },
+      step(dt) { if (reveal < N) reveal = Math.min(N, reveal + dt * N / 2.2); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+        const f = frame(w, h);
+        paper(ctx, f.L, f.T, w - f.R - f.L, f.sy1 - f.T, f.narrow ? 12 : 16);
+        // y ticks
+        const st = mode === "steps" ? niceStep(f.maxY, 5) : 1;
+        for (let v = 0; v <= f.maxY + 1e-9; v += st) {
+          const y = f.sy1 - (v / f.maxY) * (f.sy1 - f.T);
+          text(ctx, mode === "steps" ? String(v) : (v <= 6 ? fmt(10 ** v) : "10" + sup(v)), f.L - 6, y + 4, `400 11px ${MONO}`, C.muted, "right");
+        }
+        text(ctx, mode === "steps" ? "steps to reach 1" : "highest value reached (log scale)", f.L, f.T - 12, `500 11px ${MONO}`, C.muted);
+        const xs = niceStep(N, f.narrow ? 3 : 5);
+        for (let v = 0; v <= N; v += xs) text(ctx, fmt(Math.max(1, v)), f.X(Math.max(1, v)), f.sy1 + 16, `400 11px ${MONO}`, C.muted, v === N ? "right" : v === 0 ? "left" : "center");
+        text(ctx, "starting number", w - f.R, f.sy1 + 31, `500 11px ${MONO}`, C.muted, "right");
+        // dots
+        const rv = Math.floor(reveal), ds = N > 2000 ? (f.narrow ? 1.6 : 2) : (f.narrow ? 2.6 : 3.4);
+        ctx.fillStyle = rgba(C.trace, N > 2000 ? 0.42 : 0.65);
+        for (let n = 1; n <= rv; n++) ctx.fillRect(f.X(n) - ds / 2, f.Y(n) - ds / 2, ds, ds);
+        // records staircase (steps view)
+        const rl = recs[N].filter(r => r.n <= rv);
+        if (mode === "steps" && rl.length) {
+          ctx.strokeStyle = rgba(C.rise, 0.55); ctx.lineWidth = 1;
+          ctx.beginPath();
+          rl.forEach((r, i) => { const x = f.X(r.n), y = f.Y(r.n); if (i === 0) ctx.moveTo(x, y); else { ctx.lineTo(x, f.Y(rl[i - 1].n)); ctx.lineTo(x, y); } });
+          ctx.lineTo(f.X(rv), f.Y(rl[rl.length - 1].n)); ctx.stroke();
+        }
+        ctx.lineWidth = 1.6; ctx.strokeStyle = C.rise;
+        const labelled = rl.slice(-(f.narrow ? 3 : 6));
+        for (const r of rl) { ctx.beginPath(); ctx.arc(f.X(r.n), f.Y(r.n), 4.5, 0, Math.PI * 2); ctx.stroke(); }
+        if (mode === "steps") {
+          let lastX = 1e9;
+          for (let i = labelled.length - 1; i >= 0; i--) {
+            const r = labelled[i], x = f.X(r.n);
+            if (lastX - x < (f.narrow ? 46 : 64)) continue;
+            text(ctx, fmt(r.n), x, f.Y(r.n) - 9, `500 11px ${MONO}`, C.rise, x > w - 60 ? "right" : "center");
+            lastX = x;
+          }
+        }
+        // selected and hovered
+        const mark = (n, col) => {
+          if (n < 1 || n > rv) return;
+          const x = f.X(n), y = f.Y(n);
+          ctx.strokeStyle = col; ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + 0.5, y); ctx.lineTo(x + 0.5, f.sy1); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = C.sheet; ctx.stroke();
+        };
+        mark(sel, C.ink);
+        if (hov > 0 && hov !== sel) {
+          mark(hov, C.trace);
+          const s = `${fmt(hov)}: ${steps[hov]} steps, peak ${fmt(peaks[hov])}`;
+          ctx.font = `500 12px ${MONO}`;
+          const tw = ctx.measureText(s).width, x = f.X(hov), y = f.Y(hov);
+          const bx = clamp(x - tw / 2, 4, w - tw - 14), by = clamp(y - 32, 4, f.sy1 - 24);
+          ctx.fillStyle = C.ink; ctx.fillRect(bx, by, tw + 10, 20);
+          text(ctx, s, bx + 5, by + 14, `500 12px ${MONO}`, C.sheet);
+        }
+        // histogram of steps
+        const H = histogram(steps, N, 5), maxC = Math.max(...H.bins);
+        const hx0 = f.L, hx1 = w - f.R, bw = (hx1 - hx0) / H.bins.length;
+        text(ctx, f.narrow ? "how many starts per step count" : "how many starts take each number of steps (bins of 5)", hx0, f.hy0 - 8, `500 11px ${MONO}`, C.muted);
+        const selBin = Math.floor(steps[sel] / 5), hovBin = hov > 0 ? Math.floor(steps[hov] / 5) : -1;
+        const share = Math.min(1, reveal / N);
+        for (let i = 0; i < H.bins.length; i++) {
+          const bh = (H.bins[i] / maxC) * (f.hy1 - f.hy0) * ease(share);
+          ctx.fillStyle = i === selBin ? C.ink : i === hovBin ? C.trace : rgba(C.fall, 0.75);
+          ctx.fillRect(hx0 + i * bw + 0.5, f.hy1 - bh, Math.max(1, bw - 1), bh);
+        }
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hx0, f.hy1 + 0.5); ctx.lineTo(hx1, f.hy1 + 0.5); ctx.stroke();
+        for (let v = 0; v <= H.max; v += 50) text(ctx, String(v), hx0 + (v / 5) * bw, f.hy1 + 14, `400 10px ${MONO}`, C.muted, "center");
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: The tree ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const FULL = reverseTree(40);
+    let depth = 34, ev = 8.5, od = 16, lay = null, grow = 0, cache = null, cacheKey = "", hov = -1, sel = -1;
+    const order = [];   // node indices sorted by depth (BFS order already is)
+    function relayout() { lay = coralLayout(FULL, ev, od); cache = null; }
+    relayout();
+    function view(w, h) {
+      // fit nodes up to the chosen depth
+      let minX = 0, maxX = 0, minY = 0, maxY = 0;
+      for (let i = 0; i < FULL.count && FULL.depth[i] <= depth; i++) {
+        const x = lay.x[i], y = lay.y[i];
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+      maxY = Math.max(maxY, 0.6);
+      const pad = 26, s = Math.min((w - 2 * pad) / Math.max(1e-6, maxX - minX), (h - 2 * pad - 20) / Math.max(1e-6, maxY - minY));
+      const ox = pad + ((w - 2 * pad) - (maxX - minX) * s) / 2 - minX * s;
+      const oy = pad + ((h - 2 * pad - 20) - (maxY - minY) * s) / 2 - minY * s;
+      return { s, ox, oy, P: i => [ox + lay.x[i] * s, oy + lay.y[i] * s] };
+    }
+    function colorOf(d) {
+      const t = d / Math.max(1, depth);
+      return t < 0.5 ? mix(C.ink, C.fall, t * 2) : mix(C.fall, C.tip, (t - 0.5) * 2);
+    }
+    function drawTree(ctx, v, upto) {
+      const full = Math.floor(upto), frac = upto - full;
+      ctx.lineCap = "round";
+      // root stub
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3.2;
+      const [rx, ry] = v.P(0);
+      ctx.beginPath(); ctx.moveTo(rx, ry + Math.min(16, v.s * 0.8)); ctx.lineTo(rx, ry); ctx.stroke();
+      let curD = -1;
+      for (let i = 1; i < FULL.count; i++) {
+        const d = FULL.depth[i];
+        if (d > depth || d > full + 1) break;
+        if (d !== curD) {
+          if (curD >= 0) ctx.stroke();
+          curD = d;
+          ctx.strokeStyle = colorOf(d);
+          ctx.lineWidth = Math.max(0.6, 3.2 * (1 - (d - 1) / Math.max(1, depth)) ** 1.3);
+          ctx.beginPath();
+        }
+        const [ax, ay] = v.P(FULL.parent[i]), [bx, by] = v.P(i);
+        const f = d <= full ? 1 : frac;
+        ctx.moveTo(ax, ay); ctx.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
+      }
+      if (curD >= 0) ctx.stroke();
+    }
+    function pathTo(i) { const out = []; while (i >= 0) { out.push(i); i = FULL.parent[i]; } return out; }
+    function pickAt(e) {
+      const r = cv.getBoundingClientRect(), s = sizes.get(cv); if (!s) return -1;
+      const v = view(s.w, s.h), mx = e.clientX - r.left, my = e.clientY - r.top;
+      let best = -1, bd = 16 * 16;
+      for (let i = 0; i < FULL.count && FULL.depth[i] <= depth; i++) {
+        const dx = v.ox + lay.x[i] * v.s - mx, dy = v.oy + lay.y[i] * v.s - my, d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+    cv.addEventListener("pointermove", e => { if (grow >= depth) hov = pickAt(e); });
+    cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hov = -1; });
+    cv.addEventListener("pointerdown", e => { const i = pickAt(e); if (i >= 0) { sel = i; hov = i; readout(); } });
+    function countAt(d) { let c = 0; for (let i = 0; i < FULL.count && FULL.depth[i] <= d; i++) c++; return c; }
+    function readout() {
+      const i = hov >= 0 ? hov : sel;
+      let s = `${fmt(countAt(depth))} numbers within ${depth} steps of 1`;
+      if (i >= 0) {
+        const p = pathTo(i).map(j => fmt(FULL.value[j]));
+        s += `<br><b>${fmt(FULL.value[i])}</b> reaches 1 in ${FULL.depth[i]} steps:<br>` + (p.length > 14 ? p.slice(0, 12).join(" → ") + " → … → 1" : p.join(" → "));
+      }
+      $("#treeRead").innerHTML = s;
+    }
+    let lastHov = -2;
+    return {
+      invalidate() { cache = null; },
+      setDepth(d) { depth = d; grow = Math.min(grow, d); if (grow >= d - 1 || reduceMotion) grow = d; cache = null; if (sel >= 0 && FULL.depth[sel] > d) sel = -1; hov = -1; readout(); },
+      setTurns(e, o) { ev = e; od = o; relayout(); readout(); },
+      regrow() { grow = reduceMotion ? depth : 0; cache = null; hov = -1; },
+      enter() { if (grow < depth && reduceMotion) grow = depth; readout(); },
+      step(dt) {
+        if (grow < depth) grow = Math.min(depth, grow + dt * depth / 2.6);
+        if (hov !== lastHov) { lastHov = hov; readout(); }
+      },
+      draw() {
+        const sz = sizes.get(cv);
+        const { ctx, w, h, dpr } = ctxOf(cv);
+        const v = view(w, h);
+        if (grow >= depth) {
+          const key = [w, h, depth, ev, od].join(",");
+          if (!cache || cacheKey !== key) {
+            cache = document.createElement("canvas"); cache.width = Math.round(w * dpr); cache.height = Math.round(h * dpr);
+            const cx = cache.getContext("2d"); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            paper(cx, 0, 0, w, h, w < 500 ? 16 : 20);
+            drawTree(cx, v, depth);
+            cacheKey = key;
+          }
+          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } else {
+          paper(ctx, 0, 0, w, h, w < 500 ? 16 : 20);
+          drawTree(ctx, v, grow);
+        }
+        // labels for small trees
+        const small = countAt(Math.min(depth, Math.floor(grow))) <= 70;
+        if (small) {
+          for (let i = 0; i < FULL.count && FULL.depth[i] <= Math.min(depth, Math.floor(grow)); i++) {
+            const [x, y] = v.P(i);
+            ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fillStyle = FULL.kind[i] ? C.rise : C.ink; ctx.fill();
+            text(ctx, fmt(FULL.value[i]), x + 5, y - 4, `400 10px ${MONO}`, C.ink);
+          }
+        }
+        // highlighted path to 1
+        const i = hov >= 0 ? hov : sel;
+        if (i >= 0 && grow >= depth) {
+          const p = pathTo(i);
+          ctx.strokeStyle = C.rise; ctx.lineWidth = 3; ctx.lineJoin = "round";
+          ctx.beginPath(); p.forEach((j, k) => { const [x, y] = v.P(j); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+          const [x, y] = v.P(i);
+          hailstone(ctx, x, y, 6);
+          const s = fmt(FULL.value[i]);
+          ctx.font = `500 12px ${MONO}`;
+          const tw = ctx.measureText(s).width;
+          const bx = clamp(x + 10, 2, w - tw - 12);
+          ctx.fillStyle = C.ink; ctx.fillRect(bx, y - 10, tw + 10, 20);
+          text(ctx, s, bx + 5, y + 4, `500 12px ${MONO}`, C.sheet);
+        }
+        const [rx, ry] = v.P(0);
+        text(ctx, "1", rx + 8, ry + 14, `500 13px ${MONO}`, C.ink);
+        text(ctx, `even step: turn left ${ev}°   odd step: turn right ${od}°`, 12, h - 10, `400 11px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: Why it's hard ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const N = 120;
+    let a = 3, b = 1, sv = surveyRule(3, 1, N), sel = 27, anim = 1, hits = [];
+    const PAL = () => [C.fall, C.rise, C.c3, C.c4, C.c5, C.c6];
+    function colorFor(f) {
+      if (f.kind === "open") return C.open;
+      const i = sv.cycles.findIndex(c => c.min === f.min);
+      return PAL()[Math.min(i, 5)] || C.c6;
+    }
+    const ruleStr = () => `${a === 1 ? "" : a}n ${b < 0 ? "−" : "+"} ${Math.abs(b)}`;
+    function readout() {
+      const f = sv.fates[sel - 1];
+      const p = f.path.slice(0, 40).map(String).join(" → ");
+      let s = `start <b>${sel}</b> under ${ruleStr()}: `;
+      if (f.kind === "cycle") s += f.cycle.includes(1) ? `reaches the loop through 1 after ${f.tail} steps` : `falls into the loop through ${f.min} after ${f.tail} steps`;
+      else s += `no end seen: it passed 10<sup>15</sup> or ran 5,000 steps`;
+      s += `<br><span style="color:var(--muted)">${p}${f.path.length > 40 ? " → …" : ""}</span>`;
+      $("#ruleRead").innerHTML = s;
+    }
+    function set(na, nb) {
+      a = na; b = nb; sv = surveyRule(a, b, N); anim = reduceMotion ? 1 : 0;
+      $$("[data-a]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.a === a)));
+      $$("[data-b]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.b === b)));
+      readout();
+    }
+    cv.addEventListener("pointerdown", e => {
+      const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      for (const t of hits) if (mx >= t.x && mx <= t.x + t.s && my >= t.y && my <= t.y + t.s) { sel = t.n; readout(); break; }
+    });
+    return {
+      set, readout,
+      step(dt) { if (anim < 1) anim = Math.min(1, anim + dt * 1.4); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        paper(ctx, 0, 0, w, h, w < 500 ? 16 : 20);
+        const narrow = w < 560, pad = narrow ? 12 : 20;
+        text(ctx, `odd n → ${ruleStr()}`, pad, pad + 22, `800 ${narrow ? 22 : 28}px ${DISPLAY}`, C.ink);
+        text(ctx, "even n → n / 2", pad, pad + 42, `500 13px ${MONO}`, C.muted);
+        // tile grid
+        const cols = narrow ? 10 : 20, gap = 3;
+        const ts = Math.floor((w - 2 * pad - (cols - 1) * gap) / cols);
+        const ts2 = Math.min(ts, narrow ? 40 : 44);
+        const gx = pad, gy = pad + 58;
+        hits = [];
+        for (let n = 1; n <= N; n++) {
+          const i = n - 1, c = i % cols, r = Math.floor(i / cols);
+          const x = gx + c * (ts2 + gap), y = gy + r * (ts2 + gap);
+          const f = sv.fates[i], shown = (i / N) <= anim * 1.05;
+          ctx.fillStyle = shown ? colorFor(f) : C["paper-3"];
+          ctx.fillRect(x, y, ts2, ts2);
+          if (shown && f.kind === "open") {
+            ctx.save(); ctx.beginPath(); ctx.rect(x, y, ts2, ts2); ctx.clip();
+            ctx.strokeStyle = rgba(C.sheet, 0.25); ctx.lineWidth = 1;
+            for (let k = -ts2; k < ts2; k += 6) { ctx.beginPath(); ctx.moveTo(x + k, y + ts2); ctx.lineTo(x + k + ts2, y); ctx.stroke(); }
+            ctx.restore();
+          }
+          if (ts2 >= 22) text(ctx, String(n), x + ts2 / 2, y + ts2 / 2 + 4, `500 ${ts2 >= 34 ? 12 : 10}px ${MONO}`, shown ? C.sheet : C.muted, "center");
+          if (n === sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.strokeRect(x - 2.5, y - 2.5, ts2 + 5, ts2 + 5); ctx.strokeStyle = C.sheet; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, ts2 + 1, ts2 + 1); }
+          hits.push({ x, y, s: ts2, n });
+        }
+        let y = gy + Math.ceil(N / cols) * (ts2 + gap) + 20;
+        // legend of loops
+        text(ctx, `WHERE STARTS 1 TO ${N} END UP`, pad, y, `500 11px ${MONO}`, C.muted); y += 8;
+        const maxW = w - 2 * pad - 22;
+        const shownC = sv.cycles.slice(0, narrow ? 4 : 5);
+        for (let k = 0; k < shownC.length; k++) {
+          const c = shownC[k];
+          const body = c.cycle.join(" → ") + " → " + c.cycle[0];
+          const lines = wrapLines(ctx, body, maxW - 70, `400 12px ${MONO}`, " → ");
+          const showL = lines.slice(0, 2);
+          ctx.fillStyle = PAL()[Math.min(k, 5)]; ctx.fillRect(pad, y + 6, 14, 14);
+          showL.forEach((ln, j) => text(ctx, ln + (j < showL.length - 1 ? " →" : (lines.length > 2 ? " → …" : "")), pad + 22, y + 18 + j * 16, `400 12px ${MONO}`, C.ink));
+          text(ctx, `${c.count}`, w - pad, y + 18, `500 12px ${MONO}`, C.muted, "right");
+          y += 8 + showL.length * 16;
+        }
+        if (sv.cycles.length > shownC.length) { text(ctx, `and ${sv.cycles.length - shownC.length} more loops`, pad + 22, y + 14, `400 12px ${MONO}`, C.muted); y += 18; }
+        if (sv.open) {
+          ctx.fillStyle = C.open; ctx.fillRect(pad, y + 6, 14, 14);
+          text(ctx, `no end seen (passed 10¹⁵ or 5,000 steps)`, pad + 22, y + 18, `400 12px ${MONO}`, C.ink);
+          text(ctx, `${sv.open}`, w - pad, y + 18, `500 12px ${MONO}`, C.muted, "right");
+          y += 24;
+        }
+        // drift gauge
+        y = Math.max(y + 18, h - 74);
+        const gx0 = pad + 4, gx1 = w - pad - 4, lo = Math.log2(0.2), hi = Math.log2(2.2);
+        const GX = v => gx0 + (Math.log2(v) - lo) / (hi - lo) * (gx1 - gx0);
+        text(ctx, "AVERAGE CHANGE FROM ONE ODD VALUE TO THE NEXT", gx0, y - 6, `500 11px ${MONO}`, C.muted);
+        ctx.fillStyle = rgba(C.fall, 0.14); ctx.fillRect(gx0, y + 4, GX(1) - gx0, 14);
+        ctx.fillStyle = rgba(C.rise, 0.14); ctx.fillRect(GX(1), y + 4, gx1 - GX(1), 14);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(gx0, y + 18.5); ctx.lineTo(gx1, y + 18.5); ctx.stroke();
+        for (const v of [0.25, 0.5, 1, 2]) {
+          ctx.beginPath(); ctx.moveTo(GX(v) + 0.5, y + 18); ctx.lineTo(GX(v) + 0.5, y + 23); ctx.stroke();
+          text(ctx, "×" + v, GX(v), y + 35, `400 10px ${MONO}`, C.muted, "center");
+        }
+        text(ctx, "shrinks", gx0 + 4, y + 15, `400 10px ${MONO}`, C.fall);
+        text(ctx, "grows", gx1 - 4, y + 15, `400 10px ${MONO}`, C.rise, "right");
+        // predicted triangle, measured dot
+        const px = GX(clamp(sv.predicted, 0.2, 2.2));
+        ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(px, y + 4); ctx.lineTo(px - 6, y - 5); ctx.lineTo(px + 6, y - 5); ctx.closePath(); ctx.fill();
+        if (isFinite(sv.measured)) {
+          const mx = GX(clamp(sv.measured, 0.2, 2.2));
+          ctx.beginPath(); ctx.arc(mx, y + 11, 5, 0, Math.PI * 2); ctx.fillStyle = C.trace; ctx.fill(); ctx.strokeStyle = C.sheet; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        const m = isFinite(sv.measured) ? sv.measured.toFixed(2) : "–";
+        text(ctx, `▼ predicted ×${a}/4 = ${sv.predicted.toFixed(2)}    ● measured ×${m}`, gx0, y + 52, `500 12px ${MONO}`, C.ink);
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: What it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    const CHECK = 68 * Math.log10(2);   // log10 of 2^68
+    const traces = [27, 871, 6171].map(n => orbitNumber(n));
+    let t = 0;
+    return {
+      step(dt) { t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        paper(ctx, 0, 0, w, h, w < 500 ? 16 : 20);
+        const narrow = w < 560, pad = narrow ? 14 : 28;
+        const x0 = pad + 6, x1 = w - pad - 26, E = 30;
+        const X = e => x0 + (e / E) * (x1 - x0);
+        text(ctx, "Every start ever checked", pad, pad + 20, `800 ${narrow ? 20 : 26}px ${DISPLAY}`, C.ink);
+        text(ctx, narrow ? "log scale: each tick is ×100,000" : "starting numbers on a log scale: each tick is 100,000 times the last", pad, pad + 40, `400 ${narrow ? 11 : 12}px ${MONO}`, C.muted);
+        // little hailstone traces living inside the checked band
+        const by0 = pad + 62, by1 = h * (narrow ? 0.5 : 0.56);
+        ctx.fillStyle = rgba(C.fall, 0.1); ctx.fillRect(X(0), by0, X(CHECK) - X(0), by1 - by0);
+        // hatch the unchecked part
+        ctx.save(); ctx.beginPath(); ctx.rect(X(CHECK), by0, x1 + 20 - X(CHECK), by1 - by0); ctx.clip();
+        ctx.strokeStyle = rgba(C.muted, 0.28); ctx.lineWidth = 1;
+        const off = reduceMotion ? 0 : (t * 6) % 10;
+        for (let k = -200; k < w + 200; k += 10) { ctx.beginPath(); ctx.moveTo(k + off, by1); ctx.lineTo(k + off + (by1 - by0), by0); ctx.stroke(); }
+        ctx.restore();
+        traces.forEach((o, j) => {
+          const lmax = Math.log10(o.peak);
+          ctx.strokeStyle = [C.fall, C.trace, C.rise][j]; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          o.values.forEach((v, i) => {
+            const x = X(0) + (i / o.steps) * (X(CHECK) - X(0)) * 0.94 + 6;
+            const y = by1 - 8 - (Math.log10(v) / lmax) * (by1 - by0 - 20);
+            if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          });
+          ctx.stroke(); ctx.globalAlpha = 1;
+        });
+        const lab = (s, x, y, col, align) => text(ctx, s, x, y, `500 ${narrow ? 11 : 12}px ${MONO}`, col, align);
+        const cl = wrapLines(ctx, "checked by computer: every start reaches 1", X(CHECK) - X(0) - 16, `500 ${narrow ? 11 : 12}px ${MONO}`);
+        cl.forEach((ln, i) => { ctx.font = `500 ${narrow ? 11 : 12}px ${MONO}`; const tw = ctx.measureText(ln).width; ctx.fillStyle = rgba(C.sheet, 0.9); ctx.fillRect(X(0) + 5, by0 + 6 + i * 15, tw + 6, 15); lab(ln, X(0) + 8, by0 + 18 + i * 15, C.fall); });
+        const ul = wrapLines(ctx, "not checked: infinitely many", x1 + 18 - X(CHECK) - 12, `500 ${narrow ? 11 : 12}px ${MONO}`);
+        ul.forEach((ln, i) => { ctx.font = `500 ${narrow ? 11 : 12}px ${MONO}`; const tw = ctx.measureText(ln).width; ctx.fillStyle = rgba(C.sheet, 0.9); ctx.fillRect(X(CHECK) + 6, by0 + 6 + i * 15, tw + 6, 15); lab(ln, X(CHECK) + 9, by0 + 18 + i * 15, C.ink); });
+        // the frontier line
+        ctx.strokeStyle = C.fall; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(X(CHECK), by0 - 6); ctx.lineTo(X(CHECK), by1 + 10); ctx.stroke();
+        // axis
+        const ay = by1 + 10;
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(X(0), ay + 0.5); ctx.lineTo(x1 + 18, ay + 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1 + 18, ay - 4); ctx.lineTo(x1 + 26, ay + 0.5); ctx.lineTo(x1 + 18, ay + 5); ctx.fill();
+        for (let e = 0; e <= E; e += 5) {
+          ctx.beginPath(); ctx.moveTo(X(e) + 0.5, ay); ctx.lineTo(X(e) + 0.5, ay + 6); ctx.stroke();
+          text(ctx, e === 0 ? "1" : "10" + sup(e), X(e), ay + 20, `400 11px ${MONO}`, C.muted, "center");
+        }
+        const fl = narrow ? ["2⁶⁸ ≈ 2.95 × 10²⁰", "Barina, 2021"] : ["2⁶⁸ ≈ 2.95 × 10²⁰ (Barina, 2021)"];
+        fl.forEach((s, i) => lab(s, X(CHECK), ay + 38 + i * 15, C.fall, "center"));
+        // what is proved, as rows
+        let y = ay + (narrow ? 82 : 70);
+        const rows = [
+          ["1976", "Terras: almost all starts eventually dip below where they began."],
+          ["2019", "Tao: almost all starts dip below any slowly growing bound."],
+          ["1972", "Conway: some rules of the same kind are undecidable."],
+          ["open", "Every start reaches 1? No proof either way."]
+        ];
+        const fnt = `400 ${narrow ? 12 : 13}px ${BODY}`;
+        for (const [k, s] of rows) {
+          if (y > h - 14) break;
+          text(ctx, k, pad, y, `500 12px ${MONO}`, k === "open" ? C.rise : C.fall);
+          const ls = wrapLines(ctx, s, w - pad * 2 - 52, fnt);
+          ls.forEach((ln, i) => text(ctx, ln, pad + 50, y + i * 17, fnt, C.ink));
+          y += ls.length * 17 + 8;
+        }
+      }
+    };
+  })();
+
+  /* ================= wiring ================= */
+  // chapter 1
+  $("#startForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const r = parseStart($("#startIn").value);
+    if (r.error) { $("#startErr").textContent = r.error; return; }
+    ch1.load(r.value);
+  });
+  $$("[data-preset]").forEach(b => b.addEventListener("click", () => ch1.load(BigInt(b.dataset.preset))));
+  $("#plusBtn").addEventListener("click", () => ch1.load(ch1.start + 1n));
+  $("#minusBtn").addEventListener("click", () => { if (ch1.start > 1n) ch1.load(ch1.start - 1n); });
+  $("#playBtn").addEventListener("click", () => ch1.togglePlay());
+  $("#stepBtn").addEventListener("click", () => ch1.stepOne());
+  $("#endBtn").addEventListener("click", () => ch1.toEnd());
+  $("#logBtn").addEventListener("click", () => ch1.setLog($("#logBtn").getAttribute("aria-pressed") !== "true"));
+  ch1.load(27n);
+
+  // chapter 2
+  $$("[data-n]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-n]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ch2.setN(+b.dataset.n);
+  }));
+  $$("[data-y]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-y]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ch2.setMode(b.dataset.y);
+  }));
+  $("#followBtn").addEventListener("click", () => { ch1.load(BigInt(ch2.sel)); show(1, true); });
+
+  // chapter 3
+  const depthIn = $("#depthIn"), evenIn = $("#evenIn"), oddIn = $("#oddIn");
+  depthIn.addEventListener("input", () => { $("#depthOut").textContent = depthIn.value; ch3.setDepth(+depthIn.value); });
+  const turns = () => { $("#evenOut").textContent = evenIn.value + "°"; $("#oddOut").textContent = oddIn.value + "°"; ch3.setTurns(+evenIn.value, +oddIn.value); };
+  evenIn.addEventListener("input", turns); oddIn.addEventListener("input", turns);
+  $("#growBtn").addEventListener("click", () => ch3.regrow());
+  $("#resetTree").addEventListener("click", () => { evenIn.value = 8.5; oddIn.value = 16; turns(); });
+
+  // chapter 4
+  let ra = 3, rb = 1;
+  $$("[data-a]").forEach(x => x.addEventListener("click", () => { ra = +x.dataset.a; ch4.set(ra, rb); }));
+  $$("[data-b]").forEach(x => x.addEventListener("click", () => { rb = +x.dataset.b; ch4.set(ra, rb); }));
+  ch4.set(3, 1);
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  const entered = new Set();
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter(!entered.has(n));
+    entered.add(n);
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
