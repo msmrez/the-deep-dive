@@ -119,6 +119,8 @@ nav.chapters button[aria-current="true"] .n { color: var(--sun); }
   .s3 { height: 600px; grid-template-rows: minmax(0, 1fr) 230px; }
 }
 
+.scene.s4 { height: auto; }
+
 /* controls */
 .btn {
   min-height: 42px; padding: 8px 14px; border-radius: 2px;
@@ -772,7 +774,7 @@ function hawkAt(t, w, h, t0, dur) {
     ctx.fill();
   }
   // headings in 12 dark tints for chapter 3
-  const HUES = Array.from({ length: 12 }, (_, k) => `hsl(${k * 30 + 10}, 62%, 27%)`);
+  const HUES = Array.from({ length: 12 }, (_, k) => `hsl(${k * 30 + 10}, 85%, 33%)`);
   function drawFlockHued(ctx, S, sc, size) {
     for (let b = 0; b < 12; b++) {
       ctx.fillStyle = HUES[b]; ctx.beginPath();
@@ -831,7 +833,9 @@ function hawkAt(t, w, h, t0, dur) {
       if (!S) {
         S = createFlock({ n: small ? 230 : 380, w: W, h: H, seed: 1931, speed: 2 });
         P = Object.assign(defaultParams(), PRESETS.murmuration, { r: 40, sepDist: 13, maxSpeed: 2.6, coh: 1.1, target: { x: 0, y: 0, w: 0.35 } });
-        if (reduceMotion) { for (let t = 0; t < 520; t++) { aim(); step(S, P); } frozen = true; }
+        const pre = reduceMotion ? 520 : 140;
+        for (let t = 0; t < pre; t++) { aim(); step(S, P); }
+        frozen = reduceMotion;
       } else resizeWorld(S, W, H);
     }
     function aim() {
@@ -1170,8 +1174,8 @@ function hawkAt(t, w, h, t0, dur) {
       while (job && performance.now() - t0 < budgetMs) {
         if (!job.S) { job.S = createFlock({ n: 300, w: 760, h: 480, seed: 2008 + job.k, speed: 1.6 }); job.P.noise = NOISES[job.k]; job.t = 0; job.sum = 0; }
         step(job.S, job.P, 10); job.t += 10;
-        if (job.t > 300) job.sum += orderParam(job.S) * 10;
-        if (job.t >= 450) {
+        if (job.t > 450) job.sum += orderParam(job.S) * 10;
+        if (job.t >= 600) {
           scans[job.mode].push([NOISES[job.k], job.sum / 150]);
           job.k++; job.S = null;
           if (job.k >= NOISES.length) { job = null; updText(); }
@@ -1193,7 +1197,7 @@ function hawkAt(t, w, h, t0, dur) {
       draw() {
         const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !S) return;
         sky(ctx, w, h, cv);
-        drawFlockHued(ctx, S, sc, clamp(3.3 * sc, 2.4, 4));
+        drawFlockHued(ctx, S, sc, clamp(4.2 * sc, 3.2, 5));
         const o = hn ? hist[(hn - 1) % hist.length] : orderParam(S);
         $("#read3").textContent = `order ${o.toFixed(2)} · noise ±${Math.round(noise * 180)}° · ${vicsek ? "Vicsek" : "boids"}`;
         label(ctx, "colour = heading", 12, 12);
@@ -1209,8 +1213,8 @@ function hawkAt(t, w, h, t0, dur) {
       ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = C.rule; ctx.fillRect(0, 0, w, 1);
       const stacked = w < 560;
-      const A = stacked ? { x: 40, y: 26, w: w - 54, h: (h - 70) / 2 } : { x: 44, y: 28, w: w * 0.58 - 60, h: h - 58 };
-      const B = stacked ? { x: 40, y: 26 + (h - 70) / 2 + 36, w: w - 54, h: (h - 70) / 2 } : { x: w * 0.58 + 40, y: 28, w: w * 0.42 - 56, h: h - 58 };
+      const A = stacked ? { x: 40, y: 26, w: w - 54, h: (h - 92) / 2 } : { x: 44, y: 28, w: w * 0.58 - 60, h: h - 58 };
+      const B = stacked ? { x: 40, y: 26 + (h - 92) / 2 + 44, w: w - 54, h: (h - 92) / 2 } : { x: w * 0.58 + 40, y: 28, w: w * 0.42 - 56, h: h - 58 };
       function axes(R, title, xl, xr) {
         text(ctx, title, R.x - 30, R.y - 10, `500 11px ${MONO}`, C.muted);
         ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
@@ -1286,7 +1290,7 @@ function hawkAt(t, w, h, t0, dur) {
       const { ctx, w, h, ok } = ctxOf(cv); if (!ok) return;
       const sc = w / WW;
       sky(ctx, w, h, cv);
-      drawFlock(ctx, S, sc, 0, 0, clamp(3.4 * sc, 2, 3.6));
+      drawFlock(ctx, S, sc, 0, 0, clamp(3.6 * sc, 2.5, 3.8));
       if (P.pred) drawHawk(ctx, P.pred.x * sc, P.pred.y * sc, P.predR * sc, sc);
       ctx.fillStyle = col; ctx.fillRect(0, 0, w, 3);
     }
@@ -1316,7 +1320,7 @@ function hawkAt(t, w, h, t0, dur) {
   const ch5 = (() => {
     const cv = $("#cv5");
     let S = null, sc = 1, tick = clock(45), lastKey = "", pick = 0, pickAt = -1;
-    const P = Object.assign(defaultParams(), PRESETS.murmuration);
+    const P = Object.assign(defaultParams(), PRESETS.murmuration, { rule: "topo", k: 7 });
     const nb = new Int32Array(16);
     function build(w, h) {
       sc = h / 520;
@@ -1332,7 +1336,7 @@ function hawkAt(t, w, h, t0, dur) {
         if (!reduceMotion) step(S, P, tick(dt));
         if (pickAt < 0 || (!reduceMotion && S.t - pickAt > 160)) {
           // pick a bird in the biggest group, deterministically
-          groups(S, P.r);
+          groups(S, 40);
           let root = 0; for (let i = 0; i < S.n; i++) if (S.parent[i] === i && S.size[i] > S.size[root]) root = i;
           const members = []; for (let i = 0; i < S.n; i++) { let a = i; while (S.parent[a] !== a) a = S.parent[a]; if (a === root) members.push(i); }
           pick = members[(S.t * 7919) % members.length]; pickAt = S.t;
