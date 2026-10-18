@@ -95,7 +95,8 @@ main { padding-top: 18px; padding-bottom: 40px; }
 .cv canvas { display: block; }
 .cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-2); }
-.legend li { display: flex; gap: 6px; align-items: baseline; }
+.legend li { display: block; }
+.legend li b { margin-right: 6px; }
 .legend b { font-weight: 700; }
 .legend .lg { color: var(--guess-ink); }
 .legend .lt { color: var(--truth); }
@@ -103,8 +104,7 @@ main { padding-top: 18px; padding-bottom: 40px; }
 /* the panel is an index card: red header rule, faint blue lines */
 .panel {
   min-width: 0; background-color: var(--paper); border: 1px solid var(--rule);
-  background-image: repeating-linear-gradient(transparent 0 25px, var(--line-blue) 25px 26px);
-  background-position: 0 70px; background-repeat: repeat-y;
+  border-top: 6px solid var(--line-blue);
   padding: 16px 18px 20px;
 }
 .panel h2 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--card-red); font: 400 27px/1.1 var(--font-display); background: var(--paper); }
@@ -199,7 +199,7 @@ fieldset.entry legend { font-weight: 700; padding: 0 4px; }
 .bar-row.neg .fill { background: repeating-linear-gradient(45deg, var(--guess) 0 4px, var(--guess-wash) 4px 8px); }
 .bar-row output { font: 500 15px var(--font-mono); text-align: right; }
 
-.swans { display: block; width: 100%; height: auto; margin: 2px 0 6px; }
+.swans { display: block; width: 100%; max-width: 520px; height: auto; margin: 2px 0 6px; }
 .sum-list { margin: 0 0 10px; padding-left: 20px; }
 .sum-list li { margin-bottom: 6px; }
 .sources { margin: 0; padding-left: 20px; font-size: 14px; }
@@ -331,7 +331,7 @@ fieldset.entry legend { font-weight: 700; padding: 0 4px; }
 <!-- 3 -->
 <section class="chapter" data-ch="3" aria-labelledby="h3" hidden>
   <div class="stage">
-    <svg class="swans" id="c3-swans" viewBox="0 0 640 74" role="img" aria-label="A row of 27 white swans and one black swan."></svg>
+    <svg class="swans" id="c3-swans" viewBox="0 0 360 74" role="img" aria-label="A row of 14 white swans and one black swan."></svg>
     <div class="stage-head"><h3>Replay with a coach</h3><p id="g3-note">The coach suggests tests your guess says no to.</p></div>
     <div class="cv"><canvas id="g3-space" role="img" aria-label=""></canvas></div>
     <ul class="legend" id="g3-legend"></ul>
@@ -640,7 +640,7 @@ function radiusFor(p, rMin, rMax) { return rMin + (rMax - rMin) * Math.log(1 + M
 function layout(box, view) {
   const { stats, flags, sealed } = view;
   const rMax = Math.min(box.h / 2 - 6, box.w / 3.1);
-  const rMin = Math.max(22, rMax * 0.26);
+  const rMin = Math.max(30, rMax * (sealed ? 0.42 : 0.3));
   const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   const shapeFor = (p, x, r) => p >= 0.999 ? { type: "rect", x: box.x, y: box.y, w: box.w, h: box.h } : { type: "circle", x, y: cy, r };
   const rA = radiusFor(stats.pA, rMin, rMax), rB = radiusFor(stats.pB, rMin, rMax);
@@ -684,7 +684,7 @@ function placeDot(box, A, B, inA, inB, key) {
   const r = TT.mulberry32(TT.hashStr(key));
   const m = 12;
   for (let i = 0; i < 600; i++) {
-    const x = box.x + m + r() * (box.w - 2 * m), y = box.y + m + r() * (box.h - 2 * m);
+    const x = box.x + m + r() * (box.w - 2 * m), y = box.y + m + 8 + r() * (box.h - 2 * m - 26);
     const a = inShape(A, x, y), b = B ? inShape(B, x, y) : null;
     if (a !== inA) continue;
     if (B && b !== inB) continue;
@@ -738,7 +738,8 @@ function drawSpace(canvas, view) {
   const lab = (text, s, color, where) => {
     ctx.font = `500 11.5px ${C.mono}`; ctx.fillStyle = color; ctx.textAlign = "center";
     if (s.type === "rect") { ctx.textAlign = "left"; ctx.fillText(text, s.x + 10, s.y + 18); return; }
-    const y = where === "bottom" ? s.y + s.r - 10 : s.y - s.r + 18;
+    const outside = s.y - s.r - 8 > box.y + 14;
+    const y = where === "bottom" ? s.y + s.r - 10 : (outside ? s.y - s.r - 8 : s.y - s.r + 18);
     ctx.fillText(text, s.x, y);
   };
   if (B && A === B) lab("GUESS = RULE", A, C.truth, "top");
@@ -1155,8 +1156,8 @@ const ch2 = (() => {
     p.setAttribute("stroke", black ? "var(--ink)" : "var(--ink-2)"); p.setAttribute("stroke-width", "1.2");
     g.appendChild(p); svg.appendChild(g);
   };
-  for (let i = 0; i < 27; i++) swan(16 + i * 21, false);
-  swan(16 + 28 * 21 + 8, true);
+  for (let i = 0; i < 14; i++) swan(16 + i * 22, false);
+  swan(16 + 15 * 22 + 4, true);
   const t = document.createElementNS(ns, "text"); t.setAttribute("x", "8"); t.setAttribute("y", "70");
   t.setAttribute("style", "font:500 11px var(--font-mono);fill:var(--muted)"); t.textContent = "WHITE, WHITE, WHITE … AND ONE BLACK";
   svg.appendChild(t);
