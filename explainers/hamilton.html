@@ -725,7 +725,7 @@ const ch0 = (() => {
         } else if (c.type === "egg") { ctx.fillStyle = T.larva; ctx.beginPath(); ctx.ellipse(c.x, c.y, R * 0.08, R * 0.22, c.hue * 3, 0, 7); ctx.fill(); }
       }
     }
-    for (const b of bees) drawBee(ctx, b.x, b.y, b.ang, R * 1.15, reduceMotion.matches ? 0 : Math.sin(t * 40 + b.phase));
+    for (const b of bees) drawBee(ctx, b.x, b.y, b.ang, R * 1.4, reduceMotion.matches ? 0 : Math.sin(t * 40 + b.phase));
     ctx.fillStyle = T.wax; ctx.font = `500 11px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.fillText("BROOD FRAME", fx + 6, top - 13);
   }
@@ -910,14 +910,14 @@ const ch2 = (() => {
       hexPath(ctx, tx, ty, unit * 0.86); ctx.fillStyle = T.cell; ctx.fill();
       ctx.save(); hexPath(ctx, tx, ty, unit * 0.86); ctx.clip(); ctx.fillStyle = T.sting; ctx.fillRect(tx - unit, ty + unit - 2 * unit * part, 2 * unit, 2 * unit * part); ctx.restore();
       hexPath(ctx, tx, ty, unit * 0.86); ctx.strokeStyle = T.sting; ctx.lineWidth = 1.5; ctx.stroke();
-    }), "Cost  C = " + num(st.C), "offspring you lose", T.sting);
+    }), "Cost  C = " + num(st.C), w < 500 ? "you lose" : "offspring you lose", T.sting);
     pan(rx, ry, (x, by) => stack(x, by, st.B, (tx, ty, part) => {
       // each unit of benefit outlined to its own size (part), filled to r
       const rr = unit * 0.86 * Math.sqrt(part);
       hexPath(ctx, tx, ty, rr); ctx.fillStyle = T.cell; ctx.fill();
       ctx.save(); hexPath(ctx, tx, ty, rr); ctx.clip(); ctx.fillStyle = T.honey; ctx.fillRect(tx - unit, ty + rr - 2 * rr * st.r, 2 * unit, 2 * rr * st.r); ctx.restore();
       hexPath(ctx, tx, ty, rr); ctx.strokeStyle = T.wax; ctx.lineWidth = 1.2; ctx.stroke();
-    }), "r×B = " + num(st.r * st.B), `${num(st.B)} offspring, each × ${frac(st.r)}`, T.honey);
+    }), "r×B = " + num(st.r * st.B), w < 500 ? `${num(st.B)} × ${frac(st.r)}` : `${num(st.B)} offspring, each × ${frac(st.r)}`, T.honey);
     if (st.B === 0) { ctx.fillStyle = T.muted; ctx.font = `400 13px ${T.body}`; ctx.textAlign = "center"; ctx.fillText("no benefit", rx, ry + drop - 26); }
     const R = H.rule(st.r, st.B, st.C);
     ctx.font = `400 ${w < 500 ? 20 : 26}px ${T.display}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -1108,25 +1108,26 @@ const ch4 = (() => {
     ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     for (let i = 0; i < dn; i++) {
       let dx, dy;
-      if (small) { dx = w * 0.5 + (i - (dn - 1) / 2) * Math.min(34, (w - 40) / dn); dy = 14; }
+      if (small) { dx = w * 0.5 + (i - (dn - 1) / 2) * Math.min(34, (w - 40) / dn); dy = 34; }
       else { const cols = Math.ceil(dn / 5); dx = w * 0.06 + Math.floor(i / 5) * 26; dy = h * 0.2 + (i % 5) * 26 - (cols > 0 ? 0 : 0); }
       hexPath(ctx, dx, dy + (small ? 0 : 0), 9); ctx.fillStyle = PAL[i % PAL.length]; ctx.fill();
     }
     // queen
-    ctx.save(); ctx.translate(qx, small ? 58 : qy);
-    ctx.fillStyle = T["honey-deep"]; ctx.beginPath(); ctx.ellipse(0, 0, 26, 14, 0, 0, 7); ctx.fill();
-    ctx.restore();
+    drawBee(ctx, qx + 14, small ? 70 : qy, Math.PI, 26, 0);
     ctx.fillStyle = T.ink; ctx.font = `400 ${small ? 14 : 16}px ${T.display}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
-    ctx.fillText("Queen", qx, (small ? 58 : qy) + 18);
+    ctx.fillText("Queen", qx, (small ? 70 : qy) + 18);
     ctx.fillStyle = T.muted; ctx.font = `400 12px ${T.mono}`;
     if (small) ctx.fillText(m > dn ? `${m} drones (${dn} shown)` : `${m} drone${m > 1 ? "s" : ""}`, w * 0.5, 0);
     else ctx.fillText(`${m} drone${m > 1 ? "s" : ""}`, w * 0.06 + 20, h * 0.2 - 26);
     // workers grid
-    const gx0 = small ? 16 : w * 0.4, gx1 = w - 16, gy0 = small ? 110 : 28, gy1 = h - 16;
+    const gx0 = small ? 16 : w * 0.4, gx1 = w - 16, gy0 = small ? 124 : 28, gy1 = h - 16;
     const cols = small ? 12 : 12, rows = small ? 6 : 8, n = cols * rows;
+    const frng = H.rngFor("patriline", m), fathers = [];
+    for (let i = 0; i < n; i++) fathers.push(i % m);
+    for (let i = n - 1; i > 1; i--) { const j = 1 + Math.floor(frng() * i); const tt = fathers[i]; fathers[i] = fathers[j]; fathers[j] = tt; }
     const cw = (gx1 - gx0) / cols, chh = (gy1 - gy0) / rows, R = Math.min(cw, chh) * 0.42;
     for (let i = 0; i < n; i++) {
-      const father = i === 0 ? 0 : (Math.floor((i * 7919) % (m * 1000) / 1000)) % m;
+      const father = fathers[i];
       const x = gx0 + (i % cols + 0.5) * cw, y = gy0 + (Math.floor(i / cols) + 0.5) * chh;
       hexPath(ctx, x, y, R); ctx.fillStyle = PAL[father % PAL.length]; ctx.globalAlpha = father === 0 ? 1 : 0.55; ctx.fill(); ctx.globalAlpha = 1;
       if (i === 0) { hexPath(ctx, x, y, R + 3); ctx.strokeStyle = T.ink; ctx.lineWidth = 2.5; ctx.stroke(); }
@@ -1178,7 +1179,7 @@ const ch4 = (() => {
       ctx.fillStyle = "#4a3b2a"; ctx.beginPath(); ctx.ellipse(px, gy - 9, 30, 8, 0, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.ellipse(px - 30, gy - 13, 10, 6, -0.2, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.moveTo(px + 26, gy - 10); ctx.quadraticCurveTo(px + 50, gy - 22, px + 58, gy - 10); ctx.lineWidth = 5; ctx.strokeStyle = "#4a3b2a"; ctx.stroke();
-      ctx.fillStyle = T.sting; ctx.font = `400 12px ${T.mono}`; ctx.fillText("predator", px, gy + 4 - 40);
+      ctx.fillStyle = T.sting; ctx.font = `400 12px ${T.mono}`; ctx.fillText("predator", Math.min(px, w - 34), gy - 36);
     }
     ctx.fillStyle = T.muted; ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
     ctx.fillText("Illustration", 10, 10);

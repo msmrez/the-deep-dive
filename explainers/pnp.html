@@ -375,7 +375,7 @@ svg.graph .hit:focus-visible { stroke: rgba(31,71,150,0.18); }
       <h2>Doubling outruns everything</h2>
       <p>Each extra number doubles the picks to try. A method that takes n² or n³ steps barely notices a bigger input; 2<sup>n</sup> explodes.</p>
       <p>Suppose a computer checks a billion picks every second. With 50 numbers, trying all 2<sup>50</sup> picks takes about 13 days. With <strong>80 numbers</strong> it takes about <strong>38 million years</strong>. With <strong>89 numbers</strong> it takes about 20 billion years, longer than the age of the universe, about 13.8 billion years. An n³ method on 89 numbers would finish in under a thousandth of a second.</p>
-      <p class="note">Search the chart: drag the slider or point at the chart to read off any n.</p>
+      <p class="note">Read the chart: drag the slider or point at the chart to read off any n.</p>
     </div>
     <div class="aside">
       <p class="label">Honest small print</p>
@@ -411,7 +411,7 @@ svg.graph .hit:focus-visible { stroke: rgba(31,71,150,0.18); }
     <div class="prose">
       <h2>Sometimes there is a shortcut</h2>
       <p>With <strong>two colours</strong> there is a fast method. Colour any region, give its neighbours the other colour, their neighbours the first colour, and keep spreading. Either every border ends up fine, or two neighbours are forced to share a colour. In that case the method has found a loop with an odd number of regions, and no 2-colouring can exist. The work grows roughly with the number of borders, so 2-colouring is in P.</p>
-      <p>With <strong>three colours</strong> no such method is known. The search below tries colours region by region and backs up when it gets stuck. On small maps that is fine. On large maps the backing up can grow exponentially, and nobody has found a method that avoids this on every map.</p>
+      <p>With <strong>three colours</strong> no such method is known. The search in the game tries colours region by region and backs up when it gets stuck. On small maps that is fine. On large maps the backing up can grow exponentially, and nobody has found a method that avoids this on every map.</p>
       <p>Hard-looking problems sometimes do have shortcuts. The shortest route between two towns can be found fast (Dijkstra's method, 1959). The shortest round trip through many towns, the travelling salesman problem, has no known fast method.</p>
     </div>
     <div class="aside">
@@ -871,15 +871,18 @@ function drawPiece(ctx, cell, x, y, s, rot, alpha) {
   ctx.globalAlpha = alpha == null ? 1 : alpha;
   piecePath(ctx, s, sd);
   ctx.save(); ctx.clip(); ctx.translate(-c * s, -r * s); drawPicture(ctx, PC * s, PR * s); ctx.restore();
+  piecePath(ctx, s, sd);
   ctx.lineWidth = Math.max(1, s / 50); ctx.strokeStyle = 'rgba(20,30,30,0.55)'; ctx.stroke();
   ctx.restore();
 }
 function sceneGeom(W, H) {
-  const bw = Math.min(W * 0.34, H * 0.6 * PC / PR), s = bw / PC;
-  const top = Math.max(H * 0.2, 36);
-  const lx = W * 0.05, rx = W * 0.95 - bw;
+  const narrow = W < 600;
+  const bw = narrow ? Math.min(W * 0.44, H * 0.5 * PC / PR) : Math.min(W * 0.34, H * 0.6 * PC / PR), s = bw / PC;
+  const top = Math.max(H * (narrow ? 0.15 : 0.2), 36);
+  const lx = W * (narrow ? 0.04 : 0.05), rx = W * (narrow ? 0.96 : 0.95) - bw;
   const mid0 = lx + bw + s * 0.25, mid1 = rx - s * 0.25;
   const loose = MISSING.map(function (cell, i) {
+    if (narrow) return { x: lx + s * 0.2 + i * s * 1.3, y: top + s * PR + s * 0.55 + (i % 2) * s * 0.35, rot: ((i * 37) % 7 - 3) * 0.09 };
     const col = i % 2, row = Math.floor(i / 2);
     const mx = mid0 + (mid1 - mid0 - s) * (col ? 0.85 : 0.1) + (row % 2 ? s * 0.12 : 0);
     const my = top + row * s * 1.08 + (col ? s * 0.35 : 0);
@@ -1166,7 +1169,6 @@ function grDraw() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   const xstep = log ? 10 : 5;
   for (let n = 0; n <= rg.x1; n += xstep) { if (n < rg.x0) continue; const x = X(n); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.fillText(String(n), x, H - padB + 6); }
-  ctx.fillText('n', W - padR - 4, H - padB + 6);
   // reference lines (log only)
   if (log) {
     const refs = [[1e9, 'one second'], [AGE_OF_UNIVERSE_YEARS * SECONDS_PER_YEAR * RATE, 'age of the universe']];
@@ -1311,7 +1313,7 @@ function mpAuto() {
       if (res.ok) { mpRender(); msg.className = 'msg good'; msg.textContent = 'Done in ' + res.steps.length + ' steps, one per region, looking at each border. No search needed.'; }
       else {
         mp.loop = res.cycle; mpRender(); msg.className = 'msg bad';
-        msg.textContent = 'Regions ' + (res.clash[0] + 1) + ' and ' + (res.clash[1] + 1) + ' are forced to match. They sit on a loop of ' + res.cycle.length + ' regions (marked). An odd loop can never alternate two colours, so this map has no 2-colouring.';
+        msg.textContent = 'Two neighbours are forced to share a colour. They sit on a loop of ' + res.cycle.length + ' regions, marked in red. An odd loop can never alternate two colours, so this map has no 2-colouring.';
       }
     };
     if (reduce) { res.steps.forEach(function (s) { mp.col[s.v] = s.c; }); i = res.steps.length; }
