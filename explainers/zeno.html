@@ -463,7 +463,7 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
   const DISP = 'Marcellus, Optima, "Palatino Linotype", serif';
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const CHAPTERS = ['Achilles and the tortoise', 'Stacking the halves', 'Not every sum is finite', 'The arrow', 'What it means'];
+  const CHAPTERS = ['Origins', 'Achilles and the tortoise', 'Stacking the halves', 'Not every sum is finite', 'The arrow', 'What it means'];
   const VA = 10, VT = 1, HEAD = 100, R = VT / VA;
   const CATCH = catchUp(VA, VT, HEAD);
   const MAXSTAGE = 15;
@@ -558,7 +558,80 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
     c3: { s: 0, log: false, q1: null, q2: null },
     c4: { mode: 'arrow', s: 0, freeze: false, fly: 0, lampT: 0, lampRun: false, hold: 0 },
     c5: { t: 0 },
+    c0: { t: 0 },
   };
+
+  /* ===================== Chapter 0: Origins ===================== */
+  function c0Step(dt) { S.c0.t += dt; }
+  function c0Draw() {
+    const t = S.c0.t;
+    const narrow = W < 560;
+    const sceneH = H * 0.62;
+    const horizon = sceneH * 0.58;
+    // sky, a low sun over the sea
+    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, COL.glaze); sky.addColorStop(1, COL['glaze-3']);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+    const sunX = W * 0.72, sunY = horizon - sceneH * 0.1;
+    ctx.fillStyle = COL.clay; ctx.beginPath(); ctx.arc(sunX, sunY, Math.min(46, W * 0.07), 0, 7); ctx.fill();
+    // sea with slow ripples
+    ctx.fillStyle = COL.glaze; ctx.fillRect(0, horizon, W, sceneH - horizon);
+    ctx.strokeStyle = COL.ochre; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const y = horizon + 8 + i * (sceneH - horizon - 10) / 6;
+      const off = Math.sin(t * 0.6 + i) * 14;
+      ctx.globalAlpha = 0.25 + 0.08 * i;
+      for (let x = (i * 37) % 90 - 90; x < W; x += 90) line(x + off, y, x + off + 34 + i * 3, y);
+    }
+    ctx.globalAlpha = 1;
+    // headland with a temple, like the city on its hill
+    const hillX = narrow ? W * 0.02 : W * 0.06;
+    ctx.fillStyle = COL['glaze-3'];
+    ctx.beginPath(); ctx.moveTo(0, sceneH); ctx.lineTo(0, horizon - sceneH * 0.08);
+    ctx.quadraticCurveTo(hillX + W * 0.25, horizon - sceneH * 0.2, W * 0.5, sceneH);
+    ctx.closePath(); ctx.fill();
+    const tx = hillX + W * 0.08, ty = horizon - sceneH * 0.155, tw = Math.min(170, W * 0.26), th = tw * 0.42;
+    ctx.fillStyle = COL.clay;
+    ctx.beginPath(); ctx.moveTo(tx - 6, ty - th); ctx.lineTo(tx + tw / 2, ty - th - tw * 0.16); ctx.lineTo(tx + tw + 6, ty - th); ctx.closePath(); ctx.fill();
+    ctx.fillRect(tx - 6, ty - th, tw + 12, 5);
+    ctx.fillRect(tx - 8, ty, tw + 16, 5);
+    const cols = 6;
+    for (let i = 0; i < cols; i++) ctx.fillRect(tx + i * (tw - 8) / (cols - 1), ty - th + 5, 8, th - 5);
+    // the race track in the foreground
+    const trackY = sceneH - 8;
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1; line(0, trackY, W, trackY);
+    const s = Math.min(46, sceneH * 0.16);
+    const bob = reduce.matches ? 0 : Math.sin(t * 1.4) * 0.25;
+    runner(W * 0.48, trackY, s, 0.6 + bob);
+    tortoise(W * 0.48 + Math.max(90, W * 0.2), trackY, s * 0.7, 0);
+    labelBox('Achilles', W * 0.48, trackY - s * 1.3, COL.achilles, `700 12px ${BODY}`);
+    labelBox('the tortoise', W * 0.48 + Math.max(90, W * 0.2), trackY - s * 0.7, COL.clay, `700 12px ${BODY}`);
+    text('Elea, on the coast of southern Italy', 16, 26, COL.muted, `500 11px ${MONO}`);
+    // timeline
+    const items = [
+      ['5th c. BCE', 'Zeno poses', 'the paradoxes'],
+      ['4th c. BCE', 'Aristotle', 'replies'],
+      ['c. 1350', 'Oresme on', 'the harmonic sum'],
+      ['1821', 'Cauchy builds', 'on limits'],
+      ['1954', 'Thomson\'s', 'lamp'],
+    ];
+    const L = 24, Rr = 24, ly = sceneH + (H - sceneH) * (narrow ? 0.55 : 0.34);
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 2; line(L, ly, W - Rr, ly);
+    text('TIMELINE (not to scale)', L, sceneH + 22, COL.muted, `500 11px ${MONO}`);
+    const pulse = (t * 0.5) % items.length;
+    items.forEach((it, i) => {
+      const x = L + (i + 0.5) * (W - L - Rr) / items.length;
+      const lit = Math.floor(pulse) === i && !reduce.matches;
+      ctx.fillStyle = lit ? COL.achilles : COL.ochre;
+      ctx.beginPath(); ctx.arc(x, ly, lit ? 7 : 5, 0, 7); ctx.fill();
+      const up = narrow && i % 2 === 1;
+      const y0 = up ? ly - 50 : ly + 22;
+      text(it[0], x, y0, COL.achilles, `500 ${narrow ? 10 : 12}px ${MONO}`, 'center');
+      text(it[1], x, y0 + 16, COL.muted, `${narrow ? 10 : 12}px ${BODY}`, 'center');
+      text(it[2], x, y0 + 30, COL.muted, `${narrow ? 10 : 12}px ${BODY}`, 'center');
+    });
+    $('caption').textContent = 'Where the puzzle began, and where it went';
+  }
 
   /* ===================== Chapter 1 ===================== */
   const STAGE_DUR = 1.3, RUN_FRAC = 0.72;
@@ -577,8 +650,8 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
   }
   function c1Stage() {
     const c = S.c1;
+    if (c.mode !== 'stage') { c.mode = 'stage'; c.k = 0; c.runT = 0; c.anim = null; }
     if (c.k >= MAXSTAGE || c.anim) return;
-    if (c.mode !== 'stage') { c.mode = 'stage'; c.k = 0; c.runT = 0; }
     c.anim = { p: reduce.matches ? 1 : 0 };
     if (reduce.matches) { c.anim = null; c.k++; }
     c1Panel();
@@ -696,7 +769,7 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
       lo = CATCH.distance - 1.3 * gz; hi = CATCH.distance + 0.32 * gz;
     }
     const ly = laneT + Math.max(70, H * 0.17);
-    const lh = Math.min(150, H - ly - 46);
+    const lh = Math.min(230, H - ly - 46);
     const lx0 = L, lx1 = W - Rr;
     const LX = (m) => lx0 + ((m - lo) / (hi - lo)) * (lx1 - lx0);
     // magnifier connectors
@@ -798,7 +871,7 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
       gx = pad + sq + 50; gy = 40; gw = W - gx - pad; gh = H - 90;
     } else {
       sq = Math.min(W - 2 * pad, H * 0.44);
-      gx = pad + 30; gy = sq + 70; gw = W - gx - pad; gh = H - gy - 46;
+      gx = pad + 30; gy = sq + 30 + 62; gw = W - gx - pad; gh = H - gy - 46;
     }
     const sx = wide ? pad : (W - sq) / 2, sy = wide ? (H - sq) / 2 - 6 : 30;
     // square
@@ -916,7 +989,7 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
     labelBox('doubling down, stuck below 2', L + 6, Y(2) - 8, COL.achilles, `700 12px ${BODY}`, 'left');
     // grouping strip
     const gy = H - B + 4, gh = B - 40;
-    text('WHY IT KEEPS GROWING: GROUP THE TERMS', L, gy, COL.muted, `500 11px ${MONO}`);
+    text(W < 560 ? 'GROUP THE TERMS' : 'WHY IT KEEPS GROWING: GROUP THE TERMS', L, gy, COL.muted, `500 11px ${MONO}`);
     const groups = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32]];
     const cols = W < 560 ? 4 : 6;
     const cw = pw / cols;
@@ -1099,7 +1172,7 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
     ];
     rows.forEach((r, i) => {
       const y = 30 + i * rowH;
-      text(r.title, L, y + 14, COL.text, `400 ${W < 560 ? 17 : 20}px ${DISP}`);
+      text(r.title, L, y + 14, COL.text, `700 ${W < 560 ? 15 : 18}px ${BODY}`);
       const by = y + 30, bh = Math.min(26, rowH * 0.22);
       ctx.fillStyle = COL.glaze; ctx.fillRect(L, by, bw, bh);
       const v = r.val(n);
@@ -1118,33 +1191,33 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
   function c5Step(dt) { S.c5.t += dt; }
 
   /* ---------- chapter switching ---------- */
-  const STEP = { 1: c1Step, 2: c2Step, 3: c3Step, 4: (dt) => { c4Step(dt); c4LampStep(dt); }, 5: c5Step };
-  const DRAW = { 1: c1Draw, 2: c2Draw, 3: c3Draw, 4: c4Draw, 5: c5Draw };
+  const STEP = { 0: c0Step, 1: c1Step, 2: c2Step, 3: c3Step, 4: (dt) => { c4Step(dt); c4LampStep(dt); }, 5: c5Step };
+  const DRAW = { 0: c0Draw, 1: c1Draw, 2: c2Draw, 3: c3Draw, 4: c4Draw, 5: c5Draw };
   const nav = $('chapters');
   CHAPTERS.forEach((t, i) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.dataset.ch = String(i + 1);
-    b.innerHTML = `<span class="n">${i + 1}</span>${t}`;
-    b.addEventListener('click', () => go(i + 1, true));
+    b.type = 'button'; b.dataset.ch = String(i);
+    b.innerHTML = `<span class="n">${i}</span>${t}`;
+    b.addEventListener('click', () => go(i));
     nav.appendChild(b);
   });
-  function go(n, focusPanel) {
+  function go(n) {
     S.ch = n;
     document.querySelectorAll('.panel [data-ch]').forEach((d) => { d.hidden = d.dataset.ch !== String(n); });
     nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.ch === String(n))));
-    $('prev').disabled = n === 1; $('next').disabled = n === 5;
+    $('prev').disabled = n === 0; $('next').disabled = n === 5;
     $('next').textContent = n === 5 ? 'The end' : 'Next →';
-    cv.setAttribute('aria-label', 'Animation: ' + CHAPTERS[n - 1]);
+    cv.setAttribute('aria-label', 'Animation: ' + CHAPTERS[n]);
     if (n === 1) c1Panel();
     if (n === 2) { if (S.playing) S.c2.shown = 0; c2Panel(); }
     if (n === 3) { c3Panel(); c3PassText(); }
     if (n === 4) { c4Panel(); c4Rows(); c4LampPanel(); }
     const cur = nav.querySelector('[aria-current="true"]');
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (focusPanel && window.innerWidth < 980) { /* keep the visual in view on phones */ }
     draw();
   }
-  $('prev').addEventListener('click', () => { if (S.ch > 1) go(S.ch - 1); });
+  $('prev').addEventListener('click', () => { if (S.ch > 0) go(S.ch - 1); });
+  $('begin').addEventListener('click', () => go(1));
   $('next').addEventListener('click', () => { if (S.ch < 5) go(S.ch + 1); });
 
   function setPlaying(p) { S.playing = p; $('play').textContent = p ? 'Pause' : 'Play'; }
@@ -1209,10 +1282,10 @@ function lampOn(t) { if (t >= 1) return null; return lampSwitches(t) % 2 === 1; 
   reduce.addEventListener && reduce.addEventListener('change', () => setPlaying(!reduce.matches));
 
   /* open on chapter 1 unless the hash names one */
-  const m = /^#(?:ch(?:apter)?-?)?([1-5])$/.exec(location.hash || '');
+  const m = /^#(?:ch(?:apter)?-?)?([0-5])$/.exec(location.hash || '');
   if (reduce.matches) { S.c1.mode = 'stage'; S.c1.k = 3; S.c3.s = 400; S.c4.s = 200; }
   setPlaying(S.playing);
-  go(m ? +m[1] : 1);
+  go(m ? +m[1] : 0);
   resize();
   requestAnimationFrame(frame);
 })();

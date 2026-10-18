@@ -214,6 +214,28 @@ main .wrap { padding-block: 26px 48px; }
 .refs { font-size: 14px; color: var(--muted); padding-left: 18px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .essay ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 
+/* origins: a quiet length of tape at rest, and a timeline punched like the tape */
+.scene { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--desk-2); }
+.scene .paper { fill: var(--paper); }
+.scene .roll-ring { fill: none; stroke: var(--paper-2); stroke-width: 1.5; }
+.scene .core { fill: var(--desk-2); }
+.scene .rule-line { stroke: rgba(24,32,31,0.13); stroke-dasharray: 3 3; }
+.scene .sprocket { fill: var(--desk-2); opacity: 0.7; }
+.scene .one { fill: var(--desk); }
+.scene .zero { fill: none; stroke: var(--ink); stroke-width: 2; }
+.scene .frame { fill: none; stroke: var(--head); stroke-width: 2; }
+.scene .st { fill: var(--sA); }
+.scene .st-t { fill: var(--desk); font: 700 13px var(--font-mono); }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.timeline li { position: relative; display: grid; grid-template-columns: 4.5ch 1fr; gap: 14px; padding: 0 0 14px 34px; }
+.timeline li::before { /* the hole */
+  content: ""; position: absolute; left: 4px; top: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--desk); box-shadow: 0 0 0 4px var(--paper), inset 0 2px 3px rgba(0,0,0,0.6);
+}
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+.timeline .yr { font: 500 14px/1.55 var(--font-mono); color: var(--head); font-variant-numeric: tabular-nums; }
+.timeline p { margin: 0; font-size: 15px; }
+
 @media (prefers-reduced-motion: reduce) {
   .track.slide { transition: none; }
   .sym.punch { animation: none; }
@@ -532,13 +554,15 @@ saved.tables = saved.tables || {};
 saved.solved = saved.solved || [];
 
 const S = {
-  level: 0, table: null, machine: null, input: '', running: false, speed: 'normal', timer: 0,
+  level: -1, table: null, machine: null, input: '', running: false, speed: 'normal', timer: 0,
   maxSeen: 0, results: null, hintsShown: 0, utmProgram: 'add', utmInput: '1011', direct: null,
 };
 
 /* ---- helpers ---- */
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
-function lvl() { return LEVELS[S.level]; }
+/* Origins sits before level 0 and is unnumbered, so S.level is -1 there and LEVELS keep their numbers. */
+const ORIGINS = { id: 'origins', name: 'Origins', kind: 'origins' };
+function lvl() { return S.level < 0 ? ORIGINS : LEVELS[S.level]; }
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
 function chip(s) { return `<span class="chip ${esc(s)}">${s === 'H' ? 'HALT' : esc(s)}</span>`; }
@@ -1047,7 +1071,12 @@ function renderEssay(container) {
     </ul>
     <h3>Sources</h3>
     <ol class="refs">
+      <li>D. Hilbert, W. Ackermann, <i>Grundzüge der theoretischen Logik</i>, 1928.</li>
       <li>A. M. Turing, “On Computable Numbers, with an Application to the Entscheidungsproblem”, 1936.</li>
+      <li>A. Church, “An Unsolvable Problem of Elementary Number Theory”, 1936; “A Note on the Entscheidungsproblem”, 1936.</li>
+      <li>E. L. Post, “Finite Combinatory Processes. Formulation 1”, 1936.</li>
+      <li>J. von Neumann, “First Draft of a Report on the EDVAC”, 1945.</li>
+      <li>F. C. Williams, T. Kilburn, “Electronic Digital Computers”, <i>Nature</i>, 1948.</li>
       <li>M. Minsky, <i>Computation: Finite and Infinite Machines</i>, 1967.</li>
       <li>E. Berlekamp, J. Conway, R. Guy, <i>Winning Ways for Your Mathematical Plays</i>, 1982.</li>
       <li>P. Rendell, “A Turing Machine in Conway’s Game of Life”, 2000; “A Universal Turing Machine in Conway’s Game of Life”, 2011.</li>
@@ -1056,10 +1085,63 @@ function renderEssay(container) {
   </article>`;
 }
 
+/* ---- origins ---- */
+function originsScene() {
+  // A static length of tape coming off a roll, under the reading head. Nothing moves.
+  const bits = '1011_0110_110__';
+  const c = 40, y0 = 56, h = 64;
+  let cells = '';
+  for (let i = 0; i < bits.length; i++) {
+    const x = 20 + i * c, cx = x + c / 2, b = bits[i];
+    cells += `<line class="rule-line" x1="${x + c}" y1="${y0}" x2="${x + c}" y2="${y0 + h}"/><circle class="sprocket" cx="${cx}" cy="${y0 + 8}" r="2.5"/>`;
+    if (b === '1') cells += `<circle class="one" cx="${cx}" cy="${y0 + 36}" r="9"/>`;
+    if (b === '0') cells += `<circle class="zero" cx="${cx}" cy="${y0 + 36}" r="8"/>`;
+  }
+  const hx = 20 + 5 * c;
+  return `<svg class="scene" viewBox="0 0 680 176" role="img" aria-label="A strip of punched paper tape unrolling from a spool, under a reading head">
+    <defs><linearGradient id="oFade" x1="0" x2="1"><stop offset="0" style="stop-color:var(--desk-2);stop-opacity:1"/><stop offset="1" style="stop-color:var(--desk-2);stop-opacity:0"/></linearGradient></defs>
+    <rect class="paper" x="0" y="${y0}" width="600" height="${h}"/>
+    ${cells}
+    <rect x="0" y="${y0 - 2}" width="90" height="${h + 4}" fill="url(#oFade)"/>
+    <circle class="paper" cx="606" cy="${y0 + h / 2}" r="52"/>
+    <circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="42"/><circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="32"/><circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="22"/>
+    <circle class="core" cx="606" cy="${y0 + h / 2}" r="11"/>
+    <rect class="frame" x="${hx - 4}" y="${y0 - 7}" width="${c + 8}" height="${h + 14}" rx="8"/>
+    <rect class="st" x="${hx + c / 2 - 12}" y="${y0 - 40}" width="24" height="24" rx="6"/><text class="st-t" x="${hx + c / 2}" y="${y0 - 23.5}" text-anchor="middle">A</text>
+  </svg>`;
+}
+
+function renderOrigins(container) {
+  container.innerHTML = `<article class="essay">
+    <div class="label">Origins</div>
+    <h2>A question about following rules</h2>
+    ${originsScene()}
+    <p>In 1928 David Hilbert and Wilhelm Ackermann asked the <i>Entscheidungsproblem</i>, the “decision problem”: is there a definite procedure that can decide, for any statement of logic, whether it can be proved?</p>
+    <p>Back then a “computer” was a person who calculated by following rules. In 1936 Alan Turing, a young fellow of King’s College, Cambridge, pictured the simplest possible one: a strip of paper read one square at a time, and only a few states of mind. With it he showed the answer is no.</p>
+    <p>The surprise came along the way. One machine, handed another’s rules written on its tape, could imitate it exactly. In Princeton, Alonzo Church reached the same no with a completely different tool, the lambda calculus, and Turing soon went to work with him there.</p>
+    <h3>Timeline</h3>
+    <ol class="timeline">
+      <li><span class="yr">1928</span><p>Hilbert and Ackermann pose the decision problem.</p></li>
+      <li><span class="yr">1936</span><p>Church answers no with the lambda calculus; Emil Post describes a model much like Turing’s.</p></li>
+      <li><span class="yr">1936</span><p>Turing’s “On Computable Numbers” answers no, and introduces the universal machine.</p></li>
+      <li><span class="yr">1945</span><p>John von Neumann’s EDVAC report describes a computer that keeps its program in memory.</p></li>
+      <li><span class="yr">1948</span><p>In June, the Manchester Baby runs the first stored program.</p></li>
+    </ol>
+    <p>In the eight levels ahead you’ll write rule cards for Turing’s paper machine, then watch one sealed card run them all.</p>
+    <div class="row-inline"><button class="btn primary" id="beginBtn" type="button">Begin →</button></div>
+  </article>`;
+  $('beginBtn').addEventListener('click', () => goLevel(0));
+}
+
 /* ---- navigation ---- */
 function renderNav() {
   const nav = $('levels');
   nav.innerHTML = '';
+  const o = el('button', '', esc(ORIGINS.name));
+  o.type = 'button';
+  o.setAttribute('aria-current', String(S.level < 0));
+  o.addEventListener('click', () => goLevel(-1));
+  nav.appendChild(o);
   LEVELS.forEach((L, i) => {
     const b = el('button', saved.solved.includes(L.id) ? 'solved' : '', `<span class="n">${i}</span>${esc(L.name)}`);
     b.type = 'button';
@@ -1073,8 +1155,9 @@ function rebuild() {
   const L = lvl();
   const main = $('main');
   main.innerHTML = '';
-  $('stage').hidden = L.kind === 'essay';
+  $('stage').hidden = L.kind === 'essay' || L.kind === 'origins';
   if (L.kind === 'essay') { renderEssay(main); return; }
+  if (L.kind === 'origins') { renderOrigins(main); return; }
   const grid = el('div', 'grid');
   main.appendChild(grid);
   if (L.kind === 'utm') renderUTM(grid);
@@ -1098,7 +1181,7 @@ function bindBrief() {
 
 function goLevel(i) {
   stopRun();
-  S.level = Math.max(0, Math.min(LEVELS.length - 1, i));
+  S.level = Math.max(-1, Math.min(LEVELS.length - 1, i));
   const L = lvl();
   S.results = null; S.hintsShown = 0;
   if (L.states) { S.table = loadTable(L); S.input = L.tests ? L.tests[0].input : (L.input || ''); }
@@ -1120,9 +1203,9 @@ function boot() {
   $('bBack').addEventListener('click', () => { stopRun(); if (S.machine.back) { S.machine.back(); renderAll(); } });
   $('bReset').addEventListener('click', () => { newMachine(); setCaption(lvl().caption); });
   $('scrub').addEventListener('input', (e) => seek(parseInt(e.target.value, 10) || 0));
-  window.addEventListener('resize', () => renderTape(S.machine.pos));
+  window.addEventListener('resize', () => { if (S.machine) renderTape(S.machine.pos); });
   const fromHash = LEVELS.findIndex((l) => '#' + l.id === location.hash);
-  goLevel(fromHash >= 0 ? fromHash : 0);
+  goLevel(fromHash >= 0 ? fromHash : -1);
 }
 boot();
 </script>

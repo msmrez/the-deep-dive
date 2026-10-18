@@ -115,6 +115,11 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--yellow); ba
 .sources { font-size: 14.5px; }
 .sources li { color: var(--muted); }
 .sources cite { color: var(--chalk); font-style: italic; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); font-size: 15px; }
+.timeline li { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px; }
+.timeline li + li { margin-top: 8px; }
+.timeline .yr { font: 500 13.5px/1.7 var(--font-mono); color: var(--yellow); }
+.btn.begin { align-self: flex-start; border-color: var(--yellow); color: var(--yellow); padding-left: 20px; padding-right: 20px; }
 .pager { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 </style>
 
@@ -143,8 +148,25 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--yellow); ba
     </div>
 
     <div>
+      <!-- Origins (chapter 0) -->
+      <section class="brief" data-ch="-1">
+        <h2><span class="num">0 / 5 · Origins</span>A question about heat</h2>
+        <p>In 1807 Joseph Fourier, then prefect of Isère in Grenoble, sent a long memoir to the Institut in Paris. His question was practical: when part of a solid is hot and part is cold, how does the temperature at each point change as the heat spreads?</p>
+        <p>His answer was to split the starting temperature into sine and cosine waves. Each wave simply fades at its own rate, so one hard problem becomes many easy ones. Then the bold part: he claimed any function could be written this way, even one with sudden jumps. Lagrange and Laplace, among others, objected that the argument lacked rigour.</p>
+        <p class="note">The picture is far older than the algebra. Ptolemy's <cite>Almagest</cite> (2nd century CE) tracked planets with circles riding on circles.</p>
+        <ol class="timeline" aria-label="Timeline">
+          <li><span class="yr">1822</span><span>Fourier publishes <cite>Théorie analytique de la chaleur</cite>.</span></li>
+          <li><span class="yr">1829</span><span>Dirichlet gives conditions under which the series really converges.</span></li>
+          <li><span class="yr">1848</span><span>Wilbraham notices the overshoot at a jump; Gibbs describes it again in 1899.</span></li>
+          <li><span class="yr">1965</span><span>Cooley and Tukey publish the fast Fourier transform.</span></li>
+          <li><span class="yr">1992</span><span>JPEG compresses photos with a close cousin, the discrete cosine transform.</span></li>
+        </ol>
+        <p>Here you will spin circles, stack them into waves, draw a loop of your own and watch circles rebuild it.</p>
+        <button class="btn begin" type="button" id="beginBtn">Begin</button>
+      </section>
+
       <!-- Chapter 1 -->
-      <section class="brief" data-ch="0">
+      <section class="brief" data-ch="0" hidden>
         <h2><span class="num">1 / 5</span>One circle</h2>
         <p>Spin an arrow around a circle and watch only its height. Traced over time, that height is a sine wave, the smoothest possible wiggle.</p>
         <p>The radius sets how tall the wave is (its <b>amplitude</b>). The speed sets how many waves pass each second (its <b>frequency</b>).</p>
@@ -263,6 +285,11 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--yellow); ba
           <ul class="sources">
             <li>Joseph Fourier, <cite>Théorie analytique de la chaleur</cite> (Paris, 1822).</li>
             <li>J. Willard Gibbs, <cite>Fourier's Series</cite>, letter in <cite>Nature</cite> 59 (1899), on the overshoot near a jump.</li>
+            <li>Claudius Ptolemy, <cite>Almagest</cite> (Alexandria, 2nd century CE), on epicycles.</li>
+            <li>P. G. Lejeune Dirichlet, <cite>Sur la convergence des séries trigonométriques qui servent à représenter une fonction arbitraire entre des limites données</cite>, <cite>Journal für die reine und angewandte Mathematik</cite> 4 (1829).</li>
+            <li>Henry Wilbraham, <cite>On a certain periodic function</cite>, <cite>Cambridge and Dublin Mathematical Journal</cite> 3 (1848).</li>
+            <li>James W. Cooley and John W. Tukey, <cite>An algorithm for the machine calculation of complex Fourier series</cite>, <cite>Mathematics of Computation</cite> 19 (1965).</li>
+            <li>ITU-T Recommendation T.81 (1992), the JPEG still-image standard.</li>
           </ul>
         </div>
       </section>
@@ -558,17 +585,25 @@ function circlesForEnergy(coeffs, frac) {
 
   const S_IMG = 48;
   const state = {
-    ch: 0, playing: !reduceMotion, t: 0, dirty: true,
+    ch: -1, playing: !reduceMotion, t: 0, dirty: true,
     c1: { speed: 0.3, radius: 0.8 },
     c2: { terms: 5 },
     c3: { data: null, count: 40, curve: null, curveFor: -1, drawing: false, stroke: [], building: null },
     c4: { mode: 'sound', preset: 'odd', harm: 9, keep: 60, width: 6, img: null, spec: null, rebuilt: null, rebuiltFor: -1 },
   };
 
-  try { const s = parseInt(localStorage.getItem('circles.ch'), 10); if (s >= 0 && s < 5) state.ch = s; } catch (e) { /* storage unavailable */ }
+  // Always open on Origins; a hash such as #3 deep-links a chapter (#0 is Origins).
+  { const m = /^#(\d)$/.exec(location.hash || ''); if (m && Number(m[1]) <= 5) state.ch = Number(m[1]) - 1; }
 
   // ---------- nav ----------
   const nav = $('nav');
+  {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">0</span>Origins';
+    b.addEventListener('click', () => go(-1));
+    nav.appendChild(b);
+  }
   CHAPTERS.forEach((name, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -578,15 +613,16 @@ function circlesForEnergy(coeffs, frac) {
   });
   $('prevBtn').addEventListener('click', () => go(state.ch - 1));
   $('nextBtn').addEventListener('click', () => go(state.ch + 1));
+  $('beginBtn').addEventListener('click', () => go(0));
 
   function go(i) {
-    if (i < 0 || i > 4) return;
+    if (i < -1 || i > 4) return;
     state.ch = i;
-    try { localStorage.setItem('circles.ch', String(i)); } catch (e) { /* ignore */ }
-    nav.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false'));
+    nav.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j - 1 === i ? 'true' : 'false'));
+    document.querySelector('.pager').hidden = i === -1;
     document.querySelectorAll('section.brief[data-ch]').forEach(s => { s.hidden = Number(s.dataset.ch) !== i; });
-    $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === 4;
-    $('prevBtn').style.visibility = i === 0 ? 'hidden' : 'visible';
+    $('prevBtn').disabled = i === -1; $('nextBtn').disabled = i === 4;
+    $('prevBtn').style.visibility = i === -1 ? 'hidden' : 'visible';
     $('nextBtn').textContent = i === 4 ? 'Next' : 'Next: ' + CHAPTERS[i + 1];
     $('nextBtn').style.visibility = i === 4 ? 'hidden' : 'visible';
     stage.classList.toggle('drawable', i === 2);
@@ -766,6 +802,60 @@ function circlesForEnergy(coeffs, frac) {
     const q = P(tip); dot(q[0], q[1], 4.5, C.yellow);
   }
 
+  // Origins: two calm chalk sketches. Left, Ptolemy's circle on a circle; right, Fourier's
+  // heat in a bar, written as fading sine waves (it cools, then gently warms again).
+  function renderOrigins() {
+    const wide = W >= 560;
+    const A = wide ? { x: 0, y: 0, w: W * 0.46, h: H } : { x: 0, y: 0, w: W, h: H * 0.5 };
+    const B = wide ? { x: W * 0.46, y: 0, w: W * 0.54, h: H } : { x: 0, y: H * 0.5, w: W, h: H * 0.5 };
+    // epicycles
+    const R = Math.min(A.h * 0.36, A.w * 0.36), cx = A.x + A.w / 2, cy = A.y + A.h * (wide ? 0.5 : 0.56);
+    const r1 = R * 0.72, r2 = R * 0.28, k = 6, th = TAU * 0.04 * state.t;
+    text('c. 150 CE · Ptolemy: circles riding on circles', A.x + 16, A.y + 26, C.muted);
+    circle(cx, cy, r1, C['chalk-faint'], 1);
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i <= 720; i++) {
+      const a = TAU * i / 720, x = cx + r1 * Math.cos(a) + r2 * Math.cos(k * a), y = cy - r1 * Math.sin(a) - r2 * Math.sin(k * a);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    const ex = cx + r1 * Math.cos(th), ey = cy - r1 * Math.sin(th);
+    const px = ex + r2 * Math.cos(k * th), py = ey - r2 * Math.sin(k * th);
+    circle(ex, ey, r2, C['chalk-dim'], 1);
+    ctx.strokeStyle = C.chalk; ctx.lineWidth = 1.4; ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.lineTo(px, py); ctx.stroke();
+    dot(cx, cy, 4, C.blue); text('Earth', cx, cy + 18, C.muted, 'center');
+    dot(px, py, 4.5, C.yellow);
+    // heat in a bar: u(x, s) = sum b_n sin(n pi x) e^(-n^2 pi^2 s), starting hot in the middle
+    const left = B.x + 24, right = B.x + B.w - 24;
+    const s = 0.002 + 0.03 * (0.5 - 0.5 * Math.cos(TAU * 0.03 * state.t));
+    const bn = n => 2 / (n * Math.PI) * (Math.cos(0.3 * n * Math.PI) - Math.cos(0.7 * n * Math.PI));
+    const mode = (n, x) => bn(n) * Math.sin(n * Math.PI * x) * Math.exp(-n * n * Math.PI * Math.PI * s);
+    const u = x => { let v = 0; for (let n = 1; n <= 31; n++) v += mode(n, x); return v; };
+    text('1807 · Fourier: how heat spreads along a bar', left, B.y + 26, C.muted);
+    const barY = B.y + B.h * 0.17, barH = 16;
+    for (let x = left; x < right; x += 2) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, u((x - left) / (right - left)))) * 0.85;
+      ctx.fillStyle = C.pink; ctx.fillRect(x, barY, 2, barH);
+    }
+    ctx.globalAlpha = 1; ctx.strokeStyle = C.chalk; ctx.lineWidth = 1.2; ctx.strokeRect(left + 0.5, barY + 0.5, right - left - 1, barH);
+    const g0 = B.y + B.h * (wide ? 0.78 : 0.86), gh = B.h * (wide ? 0.44 : 0.5);
+    const gx = x => left + (right - left) * x, gy = v => g0 - v * gh;
+    ctx.strokeStyle = C['chalk-faint']; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, g0); ctx.lineTo(right, g0); ctx.stroke();
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = C['chalk-dim']; ctx.beginPath();
+    ctx.moveTo(gx(0), gy(0)); ctx.lineTo(gx(0.3), gy(0)); ctx.lineTo(gx(0.3), gy(1)); ctx.lineTo(gx(0.7), gy(1)); ctx.lineTo(gx(0.7), gy(0)); ctx.lineTo(gx(1), gy(0));
+    ctx.stroke(); ctx.setLineDash([]);
+    for (const n of [1, 3, 5]) {
+      ctx.strokeStyle = n === 1 ? C['chalk-dim'] : C['chalk-faint']; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = i / 200, X = gx(x), Y = gy(mode(n, x)); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const x = i / 300, X = gx(x), Y = gy(u(x)); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+    ctx.stroke();
+    text('temperature along the bar · faint: its first sine waves', left, g0 + 18, C.muted);
+  }
+
   // Chapter 4
   function soundHarmonics() { return timbre(state.c4.preset, state.c4.harm).filter(h => h.amp > 0); }
   function render4() {
@@ -857,7 +947,8 @@ function circlesForEnergy(coeffs, frac) {
 
   function render() {
     clear();
-    if (state.ch === 0) render1();
+    if (state.ch === -1) renderOrigins();
+    else if (state.ch === 0) render1();
     else if (state.ch === 1) render2();
     else if (state.ch === 2) render3(10);
     else if (state.ch === 3) render4();
@@ -874,7 +965,9 @@ function circlesForEnergy(coeffs, frac) {
       '',
       'Your loop from chapter 3, rebuilt with all 255 circles',
     ];
-    cap.innerHTML = map[state.ch];
+    cap.innerHTML = state.ch === -1
+      ? '<b class="k-yellow">yellow</b>: a planet on its epicycle · <b class="k-pink">pink</b>: its path, and heat fading along a bar'
+      : map[state.ch];
     if (state.ch === 3) cap.innerHTML = state.c4.mode === 'sound' ? '<b class="k-pink">pink</b>: the shape of the tone, scaled to fit'
       : state.c4.mode === 'picture' ? 'left: the picture · right: only the biggest ripples' : '<b class="k-yellow">yellow</b>: circles that carry 99% of the energy';
   }

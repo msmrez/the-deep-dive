@@ -130,6 +130,13 @@ canvas.fig { height: 170px; }
 .bar .val { position: absolute; top: 2px; font: 500 13px/20px var(--font-mono); white-space: nowrap; }
 
 .sources li { font-size: 14px; }
+.timeline { list-style: none; padding: 0 !important; margin: 12px 0 14px; border-left: 1px solid var(--line); }
+.timeline li { position: relative; padding-left: 16px; margin-bottom: 10px; font-size: 15px; }
+.timeline li::before { content: ""; position: absolute; left: -5px; top: 6px; width: 9px; height: 9px; background: var(--paper); border: 1px solid var(--muted); }
+.timeline li.key::before { background: var(--photon); border-color: var(--photon); }
+.timeline time { display: block; font: 500 13px/1.4 var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
+.begin { width: 100%; background: var(--text); color: var(--paper); border-color: var(--text); font-weight: 700; }
+.begin:hover { background: var(--rest); }
 .pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .pager .btn { flex: 1 1 0; }
 
@@ -157,8 +164,25 @@ canvas.fig { height: 170px; }
     </section>
 
     <section class="panel" aria-live="off">
+      <!-- 0 -->
+      <div data-ch="0">
+        <h2><span class="n">CHAPTER 0</span>Origins</h2>
+        <p>In the 1860s, James Clerk Maxwell's equations for electricity and magnetism predicted that light travels at one fixed speed. Fixed relative to what? By Newton's rules, speeds add: rush towards a beam and it should reach you faster. Most physicists assumed light was a wave in an invisible “ether”, so Earth's motion through it should show up as an ether wind.</p>
+        <p>In 1887, Albert Michelson and Edward Morley in Cleveland, Ohio, looked for that wind with a very sensitive instrument and found no sign of it. FitzGerald and Lorentz suggested that moving objects shrink just enough to hide it, and Poincaré also worked on the mathematics.</p>
+        <p>In 1905, Albert Einstein, then a technical expert at the patent office in Bern, took a bolder step: make the speed of light the same for everyone, as a principle. The price was that time itself depends on motion, an idea debated for years.</p>
+        <ol class="timeline">
+          <li><time>1860s</time>Maxwell's equations fix the speed of light.</li>
+          <li><time>1887</time>Michelson and Morley find no ether wind.</li>
+          <li><time>1889–1892</time>FitzGerald, then Lorentz, propose length contraction.</li>
+          <li class="key"><time>1905</time>Einstein, “On the Electrodynamics of Moving Bodies”.</li>
+          <li><time>1971</time>Hafele and Keating fly atomic clocks around the world.</li>
+        </ol>
+        <p>You'll build a light clock (a later teaching device, not Einstein's own picture), set it moving, and watch time stretch.</p>
+        <button class="btn begin" id="begin" type="button">Begin →</button>
+      </div>
+
       <!-- 1 -->
-      <div data-ch="1">
+      <div data-ch="1" hidden>
         <h2><span class="n">CHAPTER 1</span>A clock made of light</h2>
         <p>Two mirrors face each other. A pulse of light bounces between them. Each trip up and back is one tick.</p>
         <p>Light always travels at the same speed, <i>c</i>, about 300,000 km every second. So every tick of this clock lasts exactly as long as the last.</p>
@@ -264,6 +288,8 @@ canvas.fig { height: 170px; }
         </ul>
         <h3>Sources</h3>
         <ul class="sources">
+          <li>J. C. Maxwell, “A Dynamical Theory of the Electromagnetic Field”, <i>Philosophical Transactions of the Royal Society</i> (1865).</li>
+          <li>A. A. Michelson &amp; E. W. Morley, “On the Relative Motion of the Earth and the Luminiferous Ether”, <i>American Journal of Science</i> (1887).</li>
           <li>A. Einstein, “On the Electrodynamics of Moving Bodies”, <i>Annalen der Physik</i> (1905).</li>
           <li>B. Rossi &amp; D. B. Hall, “Variation of the Rate of Decay of Mesotrons with Momentum”, <i>Physical Review</i> (1941).</li>
           <li>J. C. Hafele &amp; R. E. Keating, “Around-the-World Atomic Clocks”, <i>Science</i> (1972). Atomic clocks flown on airliners.</li>
@@ -382,7 +408,7 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
   const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const CHAPTERS = ['A clock made of light', 'Set it moving', 'Two twins', "It's real", 'What it means'];
+  const CHAPTERS = ['Origins', 'A clock made of light', 'Set it moving', 'Two twins', "It's real", 'What it means'];
   const fmt = (x, d = 2) => x.toFixed(d);
 
   /* ---------- state ---------- */
@@ -439,6 +465,69 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
     c.lineWidth = 1.5; c.globalAlpha = 0.35; c.setLineDash([3, 5]);
     line(c, cx - w / 2, yb, cx - w / 2, yb - L); line(c, cx + w / 2, yb, cx + w / 2, yb - L);
     c.setLineDash([]); c.globalAlpha = 1;
+  }
+
+  /* ---------- chapter 0: a schematic of the 1887 interferometer ---------- */
+  const S0 = { t: 0 };
+  const PERIOD0 = 6; // seconds per slow pulse
+  function step0(dt) { S0.t += dt; }
+  function mirrorAt(c, x, y, vertical, len, col) {
+    c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.45;
+    for (let k = -len / 2 + 4; k < len / 2; k += 7) {
+      if (vertical) line(c, x + 3, y + k, x + 9, y + k - 5); else line(c, x + k, y - 3, x + k - 5, y - 9);
+    }
+    c.globalAlpha = 1; c.lineWidth = 4;
+    if (vertical) line(c, x, y - len / 2, x, y + len / 2); else line(c, x - len / 2, y, x + len / 2, y);
+  }
+  function draw0() {
+    const small = W < 520;
+    const A = Math.max(90, Math.min(W * 0.32, (H - 150) / 1.75, 230));
+    const cx = W / 2 + A * 0.05, cy = 64 + A + (H - 64 - 1.75 * A) / 2 - 10;
+    const src = [cx - A, cy], m1 = [cx + A, cy], m2 = [cx, cy - A], det = [cx, cy + 0.7 * A];
+    // stone slab the apparatus rested on
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(13,28,46,0.55)';
+    const pad = 26;
+    ctx.beginPath(); ctx.rect(src[0] - pad, m2[1] - pad, 2 * A + 2 * pad, 1.7 * A + 2 * pad); ctx.fill(); ctx.stroke();
+    text(ctx, small ? 'stone slab' : 'stone slab, floating on mercury', src[0] - pad + 8, det[1] + pad - 8, COL.muted, `12px ${MONO}`, 'left', 'bottom');
+    // the expected ether wind (faint)
+    ctx.strokeStyle = COL.cone; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.2; ctx.setLineDash([5, 6]);
+    for (const dy of [-0.55, 0.35]) {
+      const y = cy + dy * A, x1 = src[0] - pad + 12, x2 = x1 + Math.min(110, A * 0.6);
+      line(ctx, x1, y, x2, y); ctx.setLineDash([]); line(ctx, x2, y, x2 - 6, y - 4); line(ctx, x2, y, x2 - 6, y + 4); ctx.setLineDash([5, 6]);
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    text(ctx, 'expected “ether wind”', src[0] - pad + 12, cy - 0.55 * A - 10, COL.cone, `12px ${BODY}`, 'left', 'bottom');
+    // beam paths, faint
+    ctx.strokeStyle = COL.photon; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.28;
+    line(ctx, src[0], src[1], m1[0], m1[1]); line(ctx, cx, cy, m2[0], m2[1]); line(ctx, cx, cy, det[0], det[1]);
+    ctx.globalAlpha = 1;
+    // parts
+    ctx.fillStyle = COL.rest; ctx.beginPath(); ctx.arc(src[0], src[1], 6, 0, Math.PI * 2); ctx.fill();
+    mirrorAt(ctx, m1[0], m1[1], true, 54, COL.rest);
+    mirrorAt(ctx, m2[0], m2[1], false, 54, COL.rest);
+    ctx.strokeStyle = COL.rest; ctx.lineWidth = 3; line(ctx, cx - 16, cy + 16, cx + 16, cy - 16);
+    ctx.lineWidth = 2; line(ctx, det[0] - 22, det[1], det[0] + 22, det[1]);
+    // one slow pulse: source -> splitter, splits along both arms, recombines, reaches the detector
+    const u = (S0.t % PERIOD0) / PERIOD0, total = 3.7 * A, s = u * total;
+    const pts = [];
+    if (s < A) pts.push([src[0] + s, cy]);
+    else if (s < 3 * A) {
+      const r = s - A, d = r < A ? r : 2 * A - r;
+      pts.push([cx + d, cy], [cx, cy - d]);
+    } else pts.push([cx, cy + (s - 3 * A)]);
+    for (const [x, y] of pts) photon(ctx, x, y, 5);
+    if (s > 3.55 * A) { ctx.globalAlpha = (s - 3.55 * A) / (0.15 * A); ctx.fillStyle = COL.photon; ctx.fillRect(det[0] - 20, det[1] + 3, 40, 3); ctx.globalAlpha = 1; }
+    // labels
+    const f = `${small ? 12 : 13}px ${BODY}`;
+    text(ctx, 'light source', src[0], src[1] + 16, COL.muted, f, 'center', 'top');
+    text(ctx, 'mirror', m1[0] - 10, m1[1] + 34, COL.muted, f, 'right', 'top');
+    text(ctx, 'mirror', m2[0] + 34, m2[1], COL.muted, f, 'left', 'middle');
+    text(ctx, small ? 'splitter' : 'half-silvered mirror', cx + 22, cy + 6, COL.muted, f, 'left', 'top');
+    if (small) text(ctx, 'no shift found', det[0] + 26, det[1], COL.text, `500 12px ${MONO}`, 'left', 'middle');
+    else text(ctx, 'detector: no shift found', det[0] + 30, det[1], COL.text, `500 13px ${MONO}`, 'left', 'middle');
+    text(ctx, 'Michelson–Morley, 1887', 16, 28, COL.text, `700 ${small ? 14 : 16}px ${BODY}`);
+    text(ctx, 'two beams race along arms at right angles', 16, 47, COL.muted, `${small ? 12 : 13}px ${BODY}`);
   }
 
   /* ---------- chapter 1 ---------- */
@@ -799,6 +888,7 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
 
   /* ---------- loop ---------- */
   const CAPTIONS = {
+    0: 'Schematic, not to scale. The real arms were folded with many mirrors.',
     1: 'Shown hugely slowed down.',
     2: 'Platform view. Shown hugely slowed down.',
     3: 'Spacetime diagram, Earth frame. Same scale on both axes.',
@@ -808,13 +898,15 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
   function draw() {
     if (!W) return;
     ctx.clearRect(0, 0, W, H);
-    if (S.ch === 1) draw1();
+    if (S.ch === 0) draw0();
+    else if (S.ch === 1) draw1();
     else if (S.ch === 2 || S.ch === 5) draw2();
     else if (S.ch === 3) draw3();
     else if (S.ch === 4) draw4();
   }
   function step(dt) {
-    if (S.ch === 1) step1(dt);
+    if (S.ch === 0) step0(dt);
+    else if (S.ch === 1) step1(dt);
     else if (S.ch === 2 || S.ch === 5) step2(dt);
     else if (S.ch === 3) step3(dt);
     else if (S.ch === 4) step4(dt);
@@ -832,9 +924,9 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
   const nav = $('chapters');
   CHAPTERS.forEach((name, i) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.dataset.go = i + 1;
-    b.innerHTML = `<span class="n">${i + 1}</span>${name}`;
-    b.addEventListener('click', () => go(i + 1));
+    b.type = 'button'; b.dataset.go = i;
+    b.innerHTML = `<span class="n">${i}</span>${name}`;
+    b.addEventListener('click', () => go(i));
     nav.appendChild(b);
   });
   function setPlayLabel() {
@@ -845,22 +937,24 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
     S.ch = n;
     document.querySelectorAll('[data-ch]').forEach((el) => { el.hidden = Number(el.dataset.ch) !== n; });
     nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', Number(b.dataset.go) === n ? 'true' : 'false'));
-    $('prev').disabled = n === 1; $('next').disabled = n === CHAPTERS.length;
+    const lastCh = CHAPTERS.length - 1;
+    document.querySelector('.pager').hidden = n === 0;
+    $('prev').disabled = n === 1; $('next').disabled = n === lastCh;
     $('prev').style.visibility = n === 1 ? 'hidden' : '';
-    $('next').style.visibility = n === CHAPTERS.length ? 'hidden' : '';
+    $('next').style.visibility = n === lastCh ? 'hidden' : '';
     $('caption').textContent = CAPTIONS[n];
-    cv.setAttribute('aria-label', ['Light clock: a photon bouncing between two mirrors', 'A resting clock and a moving clock whose light traces a zig-zag', 'Spacetime diagram of the twins’ trip to Proxima Centauri', 'Muons falling through 15 km of air, with and without time dilation', 'Resting and moving light clocks'][n - 1]);
+    cv.setAttribute('aria-label', ['Schematic of the Michelson–Morley interferometer: one light beam split along two arms at right angles and recombined', 'Light clock: a photon bouncing between two mirrors', 'A resting clock and a moving clock whose light traces a zig-zag', 'Spacetime diagram of the twins’ trip to Proxima Centauri', 'Muons falling through 15 km of air, with and without time dilation', 'Resting and moving light clocks'][n]);
     if (n === 2 || n === 5) { if (n === 5 && S.c2.beta < 0.3) S.c2.beta = 0.8; reset2(); }
     if (n === 2) { [GW, GH] = fit(gcv, gctx); drawTriangle(); drawGPlot(); }
     if (n === 3) { S.c3.t = S.running ? 0 : twinTrip(PROXIMA_LY, S.c3.beta).earthYears; panel3(); }
     if (n === 4) { reset4(); panel4(); }
     if (n === 4 && !S.running) { for (let i = 0; i < 60; i++) step4(0.05); }
     if (n === 5) panel5();
-    try { localStorage.setItem('atlas-light-clock-ch', String(n)); } catch (e) { /* storage unavailable */ }
     draw();
   }
   $('prev').addEventListener('click', () => go(Math.max(1, S.ch - 1)));
-  $('next').addEventListener('click', () => go(Math.min(CHAPTERS.length, S.ch + 1)));
+  $('next').addEventListener('click', () => go(Math.min(CHAPTERS.length - 1, S.ch + 1)));
+  $('begin').addEventListener('click', () => go(1));
   $('play').addEventListener('click', () => { S.running = !S.running; setPlayLabel(); });
 
   $('v2').addEventListener('input', (e) => {
@@ -891,10 +985,11 @@ function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
   gpsPanel();
   $('c1real').textContent = `With mirrors 1.5 m apart, a real light clock would tick about ${Math.round(lightClockRate(1.5) / 1e6)} million times a second. Here it is slowed right down so you can watch.`;
   setPlayLabel();
-  let start = 1;
-  try { const v = Number(localStorage.getItem('atlas-light-clock-ch')); if (v >= 1 && v <= 5) start = v; } catch (e) { /* storage unavailable */ }
-  if (reduce.matches) S.c1.t = HALF * 0.5;
-  go(start);
+  // Always open on Origins; a hash such as #3 or #ch3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch-?)?(\d)$/i.exec(location.hash); const v = m ? Number(m[1]) : NaN; return v >= 0 && v < CHAPTERS.length ? v : null; };
+  window.addEventListener('hashchange', () => { const v = fromHash(); if (v !== null) go(v); });
+  if (reduce.matches) { S.c1.t = HALF * 0.5; S0.t = PERIOD0 * 0.4; }
+  go(fromHash() ?? 0);
   requestAnimationFrame(frame);
 })();
 </script>
