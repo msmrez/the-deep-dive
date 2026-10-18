@@ -95,7 +95,7 @@ nav.chapters button[aria-current="true"] .n { background: var(--lamp); border-co
 }
 @media (max-width: 520px) {
   .scene { height: 560px; }
-  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .s0 { height: auto; grid-template-rows: 420px auto; }
   .s2 { height: 640px; }
   .s3 { height: 600px; }
   .s4 { height: 620px; }
@@ -177,12 +177,12 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--ink); backg
     <div class="scene s0" data-ch="0">
       <div class="cv"><canvas id="cv0" role="img" aria-label="A 1960s desk. A manila folder holds airmail envelopes. A map of the United States is pinned above it, and pencil routes hop from town to town, from Nebraska towards Boston. Some routes reach Boston; more of them stop short with a cross."></canvas></div>
       <ol class="timeline" aria-label="Timeline">
-        <li><b>1929</b>Frigyes Karinthy publishes the short story <i>Láncszemek</i> ("Chains").</li>
-        <li><b>1967</b>Stanley Milgram, "The Small World Problem", <i>Psychology Today</i>.</li>
-        <li><b>1969</b>Travers and Milgram report the letter chains in <i>Sociometry</i>.</li>
-        <li><b>1990</b>John Guare's play <i>Six Degrees of Separation</i>.</li>
-        <li><b>1998</b>Watts and Strogatz, small-world networks, <i>Nature</i>.</li>
-        <li><b>2016</b>Facebook reports about 3.5 degrees between its users.</li>
+        <li><b>1929</b><span>Frigyes Karinthy publishes the short story <i>Láncszemek</i> ("Chains").</span></li>
+        <li><b>1967</b><span>Stanley Milgram, "The Small World Problem", <i>Psychology Today</i>.</span></li>
+        <li><b>1969</b><span>Travers and Milgram report the letter chains in <i>Sociometry</i>.</span></li>
+        <li><b>1990</b><span>John Guare's play <i>Six Degrees of Separation</i>.</span></li>
+        <li><b>1998</b><span>Watts and Strogatz, small-world networks, <i>Nature</i>.</span></li>
+        <li><b>2016</b><span>Facebook reports about 3.5 degrees between its users.</span></li>
       </ol>
     </div>
     <div class="scene s1" data-ch="1" hidden>
@@ -375,13 +375,16 @@ const SW = (() => {
     };
   }
   // Mix several integers into one seed (for per-edge streams).
-  function mix(a, b, c) {
-    let h = (a | 0) ^ 0x9E3779B9;
-    h = Math.imul(h ^ (b | 0), 0x85EBCA6B); h ^= h >>> 13;
-    h = Math.imul(h ^ (c | 0), 0xC2B2AE35); h ^= h >>> 16;
+  function fmix(h) {
+    h ^= h >>> 16; h = Math.imul(h, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16;
     return h >>> 0;
   }
-
+  function mix(a, b, c) {
+    let h = fmix((a | 0) + 0x9E3779B9);
+    h = fmix(h + Math.imul(b | 0, 0x9E3779B1) + 0x7F4A7C15);
+    h = fmix(h + Math.imul(c | 0, 0x85EBCA77) + 0x165667B1);
+    return h;
+  }
   function graph(n) { return { n, adj: Array.from({ length: n }, () => new Set()) }; }
   function addEdge(g, a, b) {
     if (a === b || g.adj[a].has(b)) return false;
@@ -510,7 +513,7 @@ const SW = (() => {
   function logSpace(a, b, m) { const out = []; for (let i = 0; i < m; i++) out.push(Math.pow(10, a + (b - a) * i / (m - 1))); return out; }
 
   // Kleinberg-style map: people on a cols x rows grid, each knows the 4 people next door,
-  // plus one long-range friend v chosen with probability proportional to distance^-r.
+  // plus one long-range friend v (not next door) chosen with probability proportional to distance^-r.
   function manhattan(pos, a, b) { return Math.abs(pos[a][0] - pos[b][0]) + Math.abs(pos[a][1] - pos[b][1]); }
   function kleinberg(cols, rows, r, seed) {
     const n = cols * rows, g = graph(n), rand = rng(seed), pos = [];
@@ -524,10 +527,10 @@ const SW = (() => {
     const w = new Float64Array(n);
     for (let u = 0; u < n; u++) {
       let tot = 0;
-      for (let v = 0; v < n; v++) { w[v] = v === u ? 0 : Math.pow(manhattan(pos, u, v), -r); tot += w[v]; }
+      for (let v = 0; v < n; v++) { const d = manhattan(pos, u, v); w[v] = d <= 1 ? 0 : Math.pow(d, -r); tot += w[v]; }
       let x = rand() * tot, v = 0;
       for (; v < n - 1; v++) { x -= w[v]; if (x < 0) break; }
-      if (v === u) v = (u + 1) % n;
+      while (w[v] === 0) v = (v + 1) % n;
       g.long[u] = v;
       addEdge(g, u, v);
     }
@@ -775,7 +778,7 @@ const SW = (() => {
     dot(ctx, mx + 12, my + 6, 4, K.cord, K['cord-ink'], 1); dot(ctx, mx + mw - 12, my + 6, 4, K.cord, K['cord-ink'], 1);
 
     // folder with envelopes
-    const fw = phone ? Math.min(220, w * 0.56) : Math.min(300, w * 0.26), fh = fw * 0.62;
+    const fw = phone ? Math.min(210, w * 0.54) : Math.min(300, w * 0.26), fh = fw * 0.62;
     const fx = phone ? 14 : Math.max(20, w * 0.03), fy = h - fh - (phone ? 12 : Math.max(20, h * 0.07));
     ctx.save(); ctx.translate(fx + fw / 2, fy + fh / 2); ctx.rotate(phone ? 0.02 : 0.05); ctx.translate(-fx - fw / 2, -fy - fh / 2);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(fx + 6, fy + 8, fw, fh);
@@ -791,7 +794,8 @@ const SW = (() => {
     ctx.fillStyle = K.ink; ctx.font = font(phone ? 13 : 15, 'display'); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('SMALL WORLD STUDY', fx + 12, fy + fh * 0.32 + 24);
     ctx.font = font(12, 'mono', 500); ctx.fillStyle = K['ink-2'];
-    ctx.fillText(`chains drawn: ${sent}  arrived: ${arrived}`, fx + 12, fy + fh * 0.32 + 44);
+    if (phone) { ctx.fillText(`chains drawn: ${sent}`, fx + 12, fy + fh * 0.32 + 42); ctx.fillText(`arrived: ${arrived}`, fx + 12, fy + fh * 0.32 + 58); }
+    else ctx.fillText(`chains drawn: ${sent}  arrived: ${arrived}`, fx + 12, fy + fh * 0.32 + 44);
     ctx.restore();
 
     if (!phone) {
@@ -826,11 +830,13 @@ const SW = (() => {
       const isS = sc.has(a + ',' + b);
       if (isS) line(ctx, pts[a], pts[b], K.cord, 2);
       else {
+        const hop = Math.min(Math.abs(a - b), n - Math.abs(a - b));
+        if (hop > 3) { line(ctx, pts[a], pts[b], alpha(K.wire, 0.45), 1.2); continue; }
+        const am = -Math.PI / 2 + (Math.abs(a - b) > n / 2 ? (a + b + n) / 2 : (a + b) / 2) / n * Math.PI * 2;
+        const rq = R * (1 + 0.1 * hop * Math.min(1, 40 / n) + (hop > 1 ? 0.02 : 0));
         ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]);
-        const mx = (pts[a][0] + pts[b][0]) / 2, my = (pts[a][1] + pts[b][1]) / 2;
-        const qx = cx + (mx - cx) * 1.06, qy = cy + (my - cy) * 1.06;
-        ctx.quadraticCurveTo(qx, qy, pts[b][0], pts[b][1]);
-        ctx.strokeStyle = alpha(K.wire, 0.4); ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.quadraticCurveTo(cx + rq * Math.cos(am), cy + rq * Math.sin(am), pts[b][0], pts[b][1]);
+        ctx.strokeStyle = alpha(K.wire, hop > 1 ? 0.5 : 0.65); ctx.lineWidth = 1.3; ctx.stroke();
       }
     }
     if (opts.tri != null) {
@@ -899,10 +905,10 @@ const SW = (() => {
   $('#rand1').addEventListener('click', () => { const r = SW.rng(SW.mix(17, ++s1.pairSeed, s1.n)); s1.A = Math.floor(r() * s1.n); do { s1.B = Math.floor(r() * s1.n); } while (s1.B === s1.A); update1(); });
 
   /* ---------- Chapter 2: rewiring ---------- */
-  const N2 = 50, K2 = 4, SEED2 = 2;
+  const N2 = 50, K2 = 4, SEED2 = 6;
   const s2 = { v: 50, A: 0, B: 25, next: 'A', g: null };
   const pOf = v => v <= 0 ? 0 : Math.pow(10, -4 + 4 * v / 100);
-  const CURVE_P = SW.logSpace(-4, 0, 17), CURVE_SEEDS = [1, 2, 3], CURVE_N = 500, CURVE_K = 10;
+  const CURVE_P = SW.logSpace(-4, 0, 17), CURVE_SEEDS = [1, 2, 3, 4, 5, 6], CURVE_N = 500, CURVE_K = 10;
   const L0 = SW.ringPathLength(CURVE_N, CURVE_K), C0 = SW.ringClustering(CURVE_K);
   const curve = CURVE_P.map(p => ({ p, L: 0, C: 0, done: 0 }));
   let curveJob = 0;
@@ -974,8 +980,8 @@ const SW = (() => {
     if (sw.length) {
       const x1 = X(sw[0].p), x2 = X(sw[sw.length - 1].p);
       ctx.fillStyle = alpha(K.manila, 0.09); ctx.fillRect(x1, P.y, x2 - x1, P.h);
-      ctx.fillStyle = K.manila; ctx.font = font(13, 'display'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText('small world', (x1 + x2) / 2, P.y + 6);
+      ctx.fillStyle = K.manila; ctx.font = font(13, 'display'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('small world', (x1 + x2) / 2, P.y + P.h - 6);
     }
     const series = [['C', K.wire, 'sq'], ['L', K.lamp, 'dot']];
     for (const [key, col, shape] of series) {
@@ -993,7 +999,7 @@ const SW = (() => {
       ctx.fillStyle = K.lamp; ctx.beginPath(); ctx.arc(xp, Y(c.L), 6, 0, 7); ctx.fill();
       ctx.fillStyle = K.wire; ctx.fillRect(xp - 5.5, Y(c.C) - 5.5, 11, 11);
     }
-    legend(ctx, P.x, P.y - 22, [['wire', 'clustering C(p)/C(0)', 'sq'], ['lamp', 'path length L(p)/L(0)', 'dot']]);
+    legend(ctx, P.x, P.y - 22, G.wide ? [['wire', 'clustering C(p)/C(0)', 'sq'], ['lamp', 'path length L(p)/L(0)', 'dot']] : [['wire', 'clustering', 'sq'], ['lamp', 'path length', 'dot']]);
     if (G.wide) legend(ctx, 14, h - 16, [['cord', 'shortcut', 'line'], ['lamp', 'A to B', 'dot']]);
   }
   function layoutHits2() {
@@ -1100,9 +1106,11 @@ const SW = (() => {
     // start, target, holder
     const s = P(s3.s), t = P(s3.t), hp = P(hd);
     dot(ctx, s[0], s[1], 5, K.ink);
+    if (s3.path.length > 1) tag(ctx, 'start', s[0], s[1] + 16, K.map, K.ink, 'center');
     const tr = Math.max(9, G.cell * 0.26);
     ctx.beginPath(); ctx.moveTo(t[0], t[1] - tr); ctx.lineTo(t[0] + tr, t[1]); ctx.lineTo(t[0], t[1] + tr); ctx.lineTo(t[0] - tr, t[1]); ctx.closePath();
     ctx.fillStyle = K['cord-ink']; ctx.fill(); ctx.strokeStyle = K.map; ctx.lineWidth = 2; ctx.stroke();
+    if (!s3.done) tag(ctx, 'target', t[0], t[1] - tr - 14, K.map, K['cord-ink'], 'center');
     // holder: an envelope
     const ew = Math.max(18, G.cell * 0.5), eh = ew * 0.66;
     ctx.fillStyle = '#f4ecd8'; ctx.strokeStyle = K.ink; ctx.lineWidth = 1.5;
@@ -1111,7 +1119,6 @@ const SW = (() => {
     ctx.fillStyle = K.lamp; ctx.fillRect(hp[0] + ew / 2 - 7, hp[1] - eh / 2 + 2, 5, 6);
     legend(ctx, 14, h - 14, [['lamp', 'your route', 'dot'], ['cord', 'long-range friend', 'line'], ...(s3.done ? [['wire', 'shortest chain', 'sq']] : [])]);
     ctx.fillStyle = K.muted; ctx.font = font(12, 'mono', 500); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-    if (w > 520) ctx.fillText('◆ target', w - 14, 24);
   }
   $('#auto3').addEventListener('click', () => {
     if (s3.done) return;
@@ -1153,8 +1160,8 @@ const SW = (() => {
     const stack = w < 640;
     nets4.forEach((net, i) => {
       const bw = stack ? w : w / 3, bh = stack ? h / 3 : h, bx = stack ? 0 : i * bw, by = stack ? i * bh : 0;
-      const cx = stack ? bx + bw * 0.38 : bx + bw / 2, cy = stack ? by + bh / 2 + 6 : by + bh / 2 + 10;
-      const R = stack ? Math.min(bw * 0.3, bh * 0.36) : Math.min(bw * 0.4, bh * 0.34);
+      const cx = stack ? bx + bw * 0.3 : bx + bw / 2, cy = stack ? by + bh / 2 + 6 : by + bh / 2 + 10;
+      const R = stack ? Math.min(bw * 0.25, bh * 0.38) : Math.min(bw * 0.4, bh * 0.34);
       if (i) { ctx.strokeStyle = K.grid; ctx.lineWidth = 1; ctx.beginPath(); if (stack) { ctx.moveTo(10, by); ctx.lineTo(w - 10, by); } else { ctx.moveTo(bx, 14); ctx.lineTo(bx, h - 14); } ctx.stroke(); }
       const pts = []; for (let v = 0; v < N4; v++) pts.push(ringXY(N4, v, cx, cy, R));
       const d = net.sp.dist, r = s4.round;
@@ -1170,11 +1177,12 @@ const SW = (() => {
       }
       const sp = pts[net.seed]; dot(ctx, sp[0], sp[1], 7, null, K.text, 2);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      const tx = stack ? bx + bw * 0.72 - 10 : bx + 16, ty = stack ? by + bh * 0.36 : by + 28;
-      ctx.fillStyle = K[net.col]; ctx.font = font(stack ? 14 : 16, 'display'); ctx.fillText(net.name, tx, ty);
+      const tx = stack ? bx + bw * 0.6 : bx + 16, ty = stack ? by + bh * 0.36 : by + 28;
+      ctx.fillStyle = K[net.col]; ctx.font = font(stack ? 14 : 16, 'display'); ctx.fillText(stack && net.name.length > 10 ? 'Ring +' : net.name, tx, ty); if (stack && net.name.length > 10) { ctx.fillText('shortcuts', tx, ty + 17); }
       ctx.fillStyle = K.muted; ctx.font = font(12, 'mono', 500);
-      ctx.fillText(`${heard} / ${N4} heard`, tx, ty + 20);
-      ctx.fillText(heard === N4 ? `all by round ${net.sp.rounds}` : `round ${r}`, tx, ty + 38);
+      const ex = stack && net.name.length > 10 ? 17 : 0;
+      ctx.fillText(`${heard} / ${N4} heard`, tx, ty + 20 + ex);
+      ctx.fillText(heard === N4 ? `all by round ${net.sp.rounds}` : `round ${r}`, tx, ty + 38 + ex);
     });
   }
 
