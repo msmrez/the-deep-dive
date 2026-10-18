@@ -1,0 +1,1414 @@
+<title>Phantom Jams</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A traffic survey print: grey photographic paper, charcoal ink, an asphalt header with lane paint.
+   Speed runs from brake-light red (stopped) through signal amber to steel blue (free flow).
+   The jam absorber is the one green car. */
+:root {
+  --paper: #e3e5e2;
+  --paper-2: #f0f1ee;
+  --panel: #fafaf8;
+  --ink: #1a1e21;
+  --muted: #535b60;
+  --rule: #b6bcbb;
+  --grid: #d4d8d5;
+  --asphalt: #2f3438;
+  --asphalt-2: #41474c;
+  --lane: #f1eee2;
+  --paint: #e2b33a;
+  --verge: #9aa591;
+  --verge-2: #87927f;
+  --brake: #c8341f;
+  --amber: #df9a1b;
+  --fast: #2d6790;
+  --absorb: #1f8a55;
+  --absorb-ink: #136a40;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--fast); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header: a strip of asphalt with a centre line */
+header { background: var(--asphalt); color: var(--lane); position: relative; }
+header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--paint) 0 34px, transparent 34px 58px);
+}
+header .wrap { padding-top: 16px; padding-bottom: 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 28px; }
+.atlas { flex-basis: 100%; margin: 0 0 4px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: #b9c0c4; }
+h1 { margin: 0; font: 800 clamp(40px, 7vw, 76px)/0.9 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+.tagline { margin: 0 0 4px; max-width: 48ch; font-size: 16px; color: #dfe2e0; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 6px 14px 6px 6px; border: 1px solid var(--rule); border-radius: 3px;
+  background: var(--paper-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 2px; background: var(--grid); color: var(--ink); font: 500 13px var(--font-mono); }
+nav.chapters button:hover { color: var(--ink); border-color: var(--muted); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-color: var(--ink); background: var(--panel); }
+nav.chapters button[aria-current="true"] .n { background: var(--asphalt); color: var(--paint); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+.scene { display: grid; height: clamp(560px, 76vh, 760px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+#cv2 { cursor: pointer; }
+
+.timeline { list-style: none; margin: 0; padding: 16px 16px 16px; border-top: 1px solid var(--grid); background: var(--panel);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--asphalt); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); position: relative; }
+.timeline li::before { content: ""; position: absolute; top: -9px; left: 0; width: 14px; height: 14px; background: var(--paint); border: 3px solid var(--asphalt); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--ink); margin: 4px 0 2px; }
+
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-left: 24px; }
+  .timeline li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; border-top: 0; border-left: 3px solid var(--asphalt); padding: 0 0 0 18px; }
+  .timeline li::before { top: 2px; left: -9px; }
+  .timeline li b { margin: 0; }
+}
+@media (max-width: 480px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 320px auto; }
+  .s3 { height: 520px; }
+  .s5 { height: 520px; }
+}
+
+/* controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--asphalt); border-color: var(--asphalt); color: var(--lane); }
+.btn.primary:hover:not(:disabled) { background: var(--asphalt-2); }
+.btn.brake { border-color: var(--brake); box-shadow: inset 4px 0 0 var(--brake); }
+.btn.green { border-color: var(--absorb); box-shadow: inset 4px 0 0 var(--absorb); }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+.btn.green[aria-pressed="true"] { background: var(--absorb-ink); border-color: var(--absorb-ink); box-shadow: none; }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+
+.brief { background: var(--panel); border: 1px solid var(--rule); border-radius: 3px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 2px 0 10px; font: 800 36px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.status { min-height: 3.1em; font-weight: 700; padding-left: 10px; border-left: 4px solid var(--rule); }
+.status[data-tone="calm"] { border-left-color: var(--fast); }
+.status[data-tone="grow"] { border-left-color: var(--amber); }
+.status[data-tone="jam"] { border-left-color: var(--brake); }
+.status[data-tone="good"] { border-left-color: var(--absorb); }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+
+.field { margin: 12px 0; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+.field label output { font: 500 14px var(--font-mono); color: var(--ink); }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--asphalt); margin: 0; }
+
+.readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.readout div { background: var(--paper-2); border: 1px solid var(--grid); border-radius: 3px; padding: 6px 8px; min-width: 0; }
+.readout span { display: block; font-size: 12px; color: var(--muted); line-height: 1.25; }
+.readout b { display: block; font: 500 17px var(--font-mono); margin-top: 2px; white-space: nowrap; }
+
+.key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.key .ramp { flex: 1 1 auto; height: 8px; border-radius: 2px; max-width: 160px; background: linear-gradient(90deg, var(--brake), var(--amber), var(--fast)); }
+
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+.sib { font-size: 14px; }
+.sib a { color: var(--fast); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <h1>Phantom Jams</h1>
+    <p class="tagline">Traffic can jam with no crash, no roadworks and no junction. Watch a jam appear from nothing and roll backwards.</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapters" aria-label="Chapters">
+    <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+    <button type="button" data-go="1"><span class="n">1</span>The ring road</button>
+    <button type="button" data-go="2"><span class="n">2</span>Tap the brakes</button>
+    <button type="button" data-go="3"><span class="n">3</span>Flow and density</button>
+    <button type="button" data-go="4"><span class="n">4</span>Be the smooth driver</button>
+    <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+  </nav>
+</div>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A drawn aerial survey photo of a circular test track on grass, with 22 cars driving round it. A knot of slow cars forms and drifts backwards around the ring."></canvas></div>
+      <ol class="timeline">
+        <li><b>1935</b><span>Bruce Greenshields publishes measured speed and density from photographs of a road.</span></li>
+        <li><b>1955</b><span>Lighthill and Whitham describe traffic as a kinematic wave.</span></li>
+        <li><b>1956</b><span>Paul Richards reaches the same theory on his own.</span></li>
+        <li><b>1992</b><span>Nagel and Schreckenberg's cellular automaton makes jams from simple rules.</span></li>
+        <li><b>2000</b><span>Treiber, Hennecke and Helbing propose the Intelligent Driver Model.</span></li>
+        <li><b>2008</b><span>Sugiyama's team: 22 real cars on a 230 m circle form a jam.</span></li>
+      </ol>
+    </div>
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A ring road with 22 cars coloured by speed, and below it a space-time chart: time runs left to right and position round the ring runs upward."></canvas></div>
+    </div>
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A ring road where you can tap any car to make it brake, a chart of how widely speeds are spread, and a space-time chart."></canvas></div>
+    </div>
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A chart of traffic flow against density measured from the model, with a live ring in the corner and its current reading shown as a moving point."></canvas></div>
+    </div>
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A ring road with one green jam-absorbing car, or a ring of cells for the cellular automaton, above a space-time chart."></canvas></div>
+    </div>
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A recap: a space-time chart of the 22-car ring with backward-sloping jam stripes, and a small flow against density chart."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In 1935 the American engineer Bruce Greenshields published one of the first measured studies of traffic. He photographed a road at fixed time intervals, counted the cars in each frame and worked out their speeds. The more crowded the road, the slower the cars, falling close to a straight line.</p>
+      <p>In 1955 the mathematicians Michael Lighthill and Gerald Whitham, and in 1956 Paul Richards on his own, treated traffic like a fluid. A change in crowding travels along the road as a wave, and that wave can move backwards while every car in it moves forwards.</p>
+      <p>Later models built traffic out of single drivers. Kai Nagel and Michael Schreckenberg used cells and four rules in 1992. Martin Treiber and colleagues proposed the Intelligent Driver Model in 2000, the rule your cars follow here.</p>
+      <p>In 2008 Yuki Sugiyama and colleagues tried it with real drivers. 22 cars on a 230 m circle were asked to drive steadily at about 30 km/h. With no crash, junction or hill, a stop-and-go jam formed and travelled backwards round the ring.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>The ring road</h2>
+      <p>22 cars share a 230 m ring, the size of the 2008 experiment. Every driver follows one rule: speed up toward 54 km/h, keep a safe time gap, and brake when closing in.</p>
+      <p>They start perfectly evenly spaced. Two seconds in, one driver brakes gently for one second. Then nobody does anything unusual again.</p>
+      <div class="readout">
+        <div><span>Clock</span><b id="r1t">0:00</b></div>
+        <div><span>Average</span><b id="r1v">-</b></div>
+        <div><span>Slowest car</span><b id="r1m">-</b></div>
+      </div>
+      <p class="status" id="status1" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="btn" id="play1" aria-pressed="true">Pause</button>
+        <button type="button" class="btn" id="reset1">Start again</button>
+      </div>
+      <div class="row" role="group" aria-label="Simulation speed">
+        <button type="button" class="btn small" data-speed1="3" aria-pressed="false">×3</button>
+        <button type="button" class="btn small" data-speed1="10" aria-pressed="true">×10</button>
+        <button type="button" class="btn small" data-speed1="30" aria-pressed="false">×30</button>
+      </div>
+      <p class="key" style="margin-top:14px"><span>stopped</span><span class="ramp"></span><span>54 km/h</span></p>
+      <p class="note">Reading the chart below the ring: time runs left to right, and each car leaves a trail that climbs as it drives round. When the trail wraps past the top, the car has done a lap. A red stripe that slopes downward is a jam moving backwards while the cars inside it move forwards.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: tap the brakes</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Tap the brakes</h2>
+      <p>Choose how many cars share the ring. Then tap any car to make it brake hard for about a second, and watch what happens to the ripple.</p>
+      <div class="field">
+        <label for="n2"><span>Cars on the 230 m ring</span><output id="n2Out">16</output></label>
+        <input type="range" id="n2" min="10" max="32" step="1" value="16">
+      </div>
+      <div class="readout">
+        <div><span>Density</span><b id="r2d">-</b></div>
+        <div><span>Average</span><b id="r2v">-</b></div>
+        <div><span>Speed spread</span><b id="r2s">-</b></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn brake" id="tap2">Tap the brakes</button>
+        <button type="button" class="btn" id="reset2">Even traffic again</button>
+      </div>
+      <p class="status" id="status2" aria-live="polite" style="margin-top:12px"></p>
+      <p class="note">The button brakes the car nearest the top of the ring. Speed spread is how far speeds differ from the average (the standard deviation). Changing the number of cars restarts with perfectly even traffic, and left alone it stays even forever: the model needs a nudge.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: flow and density</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Flow and density</h2>
+      <p>Traffic engineers plot <b>flow</b>, the cars passing a point each hour, against <b>density</b>, the cars on each kilometre. This is the fundamental diagram. Each dot is one ring, run for five minutes after a gentle tap, then averaged over five more.</p>
+      <div class="row" role="group" aria-label="Chart">
+        <button type="button" class="btn small" data-view3="flow" aria-pressed="true">Flow vs density</button>
+        <button type="button" class="btn small" data-view3="speed" aria-pressed="false">Speed vs density</button>
+      </div>
+      <div class="row"><button type="button" class="btn small" id="green3" aria-pressed="false">Show Greenshields' straight line</button></div>
+      <div class="field">
+        <label for="n3"><span>Cars on the live ring</span><output id="n3Out">22</output></label>
+        <input type="range" id="n3" min="4" max="36" step="1" value="22">
+      </div>
+      <p class="status" id="status3" aria-live="polite"></p>
+      <p class="note">On the left, roads are light and everyone drives near top speed, so more cars means more flow. Flow peaks at the road's capacity. Past it, cars get in each other's way and flow falls. In this model, the rings that jam (red rings) fall below the dashed curve, which shows the flow if traffic had stayed perfectly even.</p>
+      <p class="note" id="gnote3" hidden>Greenshields' idea: speed falls in a straight line as density rises. Here the line runs from the model's top speed, 54 km/h, to bumper-to-bumper traffic at about 167 cars per km. In the flow view that line becomes a hump.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: be the smooth driver</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Be the smooth driver</h2>
+      <div class="row" role="group" aria-label="Model">
+        <button type="button" class="btn small" data-mode4="idm" aria-pressed="true">Driver model</button>
+        <button type="button" class="btn small" data-mode4="ca" aria-pressed="false">Cellular automaton</button>
+      </div>
+      <div id="idm4" style="margin-top:12px">
+        <p>You drive the green car on the 22-car ring. Ordinary drivers copy every change in front of them. A jam absorber leaves extra room and holds a steady speed, so the gap ahead stretches and shrinks instead of its brakes doing the work.</p>
+        <div class="row">
+          <button type="button" class="btn green" id="abs4" aria-pressed="false">Be the jam absorber</button>
+          <button type="button" class="btn" id="reset4">Start again</button>
+        </div>
+        <div class="field">
+          <label for="gap4"><span>Time gap you keep</span><output id="gap4Out">1.5 s</output></label>
+          <input type="range" id="gap4" min="0.6" max="3" step="0.1" value="1.5">
+        </div>
+        <div class="row"><button type="button" class="btn small" id="steady4" aria-pressed="true">Hold a steady speed: on</button></div>
+        <div class="readout">
+          <div><span>Others' speed spread</span><b id="r4s">-</b></div>
+          <div><span>Average</span><b id="r4v">-</b></div>
+          <div><span>Hardest braking, last 30 s</span><b id="r4b">-</b></div>
+        </div>
+        <p class="status" id="status4" aria-live="polite"></p>
+        <p class="note">Everyone else keeps a 0.6 s gap. Turn the absorber on early and the jam never forms. Turn it on once the jam has formed and it irons out the stop-and-go, though the ring keeps the slow average speed it had settled into.</p>
+        <p class="note">In 2018 Raphael Stern and colleagues reported a field test on a ring track: one automated car, driven to smooth its speed, damped the stop-and-go waves among the human drivers around it. This model only echoes the idea.</p>
+      </div>
+      <div id="ca4" style="margin-top:12px" hidden>
+        <p>Nagel and Schreckenberg's 1992 model cuts the road into cells about 7.5 m long. Every step, each car speeds up by one cell per step (up to 5), slows to fit the gap ahead, slows by one more with probability <i>p</i>, then moves.</p>
+        <div class="field">
+          <label for="p4"><span>Chance of a random slowdown, p</span><output id="p4Out">0.20</output></label>
+          <input type="range" id="p4" min="0" max="0.5" step="0.01" value="0.2">
+        </div>
+        <div class="field">
+          <label for="c4"><span>Cars on 100 cells</span><output id="c4Out">20</output></label>
+          <input type="range" id="c4" min="4" max="60" step="1" value="20">
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="seed4">New random run</button>
+          <button type="button" class="btn small" id="cfree4">Free-flow test: p = 0, 12 cars</button>
+        </div>
+        <div class="readout">
+          <div><span>Average speed</span><b id="r4ca">-</b></div>
+          <div><span>Flow</span><b id="r4cf">-</b></div>
+          <div><span>Stopped cars</span><b id="r4cz">-</b></div>
+        </div>
+        <p class="status" id="status4c" aria-live="polite"></p>
+        <p class="note">Speeds are in cells per step. Each run uses a fixed random seed, so the same settings replay the same way. Set p to 0 with few cars and every car reaches top speed. Raise p and jams start from nothing and drift backwards.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <ul>
+        <li>A jam can need no cause. Above a certain density, even flow is unstable: a small slowdown grows as each driver brakes a little harder than the one ahead.</li>
+        <li>The jam is a wave. Cars drive into its back and out of its front, so the jam itself drifts backwards against the traffic.</li>
+        <li>Flow peaks at a road's capacity. Past that density, jams cut flow further.</li>
+        <li>How you follow matters. One driver who leaves room and holds a steady speed can damp the wave for everyone behind.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>One lane, no overtaking, and identical drivers who react instantly and never err, except for the taps and random slowdowns you add.</li>
+        <li>The driver rule's settings (54 km/h top speed, 0.6 s gap, 4.5 m cars) were picked so jams form on a 230 m ring with 22 cars, as in the experiment. The threshold of about 21 cars and the numbers on the charts belong to this model, and predict nothing about any real road.</li>
+        <li>The jam absorber is a simple rule of our own, inspired by published controllers.</li>
+        <li>The Origins scene is a drawing, not a copy of any real photo.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>B. D. Greenshields, "A study of traffic capacity", <i>Highway Research Board Proceedings</i> 14 (1935).</li>
+        <li>M. J. Lighthill, G. B. Whitham, "On kinematic waves II. A theory of traffic flow on long crowded roads", <i>Proceedings of the Royal Society A</i> 229 (1955).</li>
+        <li>P. I. Richards, "Shock waves on the highway", <i>Operations Research</i> 4 (1956).</li>
+        <li>K. Nagel, M. Schreckenberg, "A cellular automaton model for freeway traffic", <i>Journal de Physique I</i> 2 (1992).</li>
+        <li>M. Treiber, A. Hennecke, D. Helbing, "Congested traffic states in empirical observations and microscopic simulations", <i>Physical Review E</i> 62 (2000).</li>
+        <li>Y. Sugiyama et al., "Traffic jams without bottlenecks: experimental evidence for the physical mechanism of the formation of a jam", <i>New Journal of Physics</i> 10 (2008).</li>
+        <li>R. E. Stern et al., "Dissipation of stop-and-go waves via control of autonomous vehicles: field experiments", <i>Transportation Research Part C</i> 89 (2018).</li>
+      </ol>
+      <p class="sib">Another traffic puzzle in the Atlas: <a href="braess.html">The Road That Slowed Everyone</a>, where a new road makes every trip slower.</p>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure model, no DOM, no randomness except the seeded generator used by the cellular automaton.
+   Single-lane ring road, identical drivers, fixed time step. */
+const RING = 230;          // metres round the ring, as in Sugiyama et al. (2008)
+const CAR_LEN = 4.5;       // metres
+const DT = 0.1;            // seconds per step
+const IDM = { v0: 15, T: 0.6, a: 1.0, b: 1.5, s0: 1.5, delta: 4 };   // v0 = 54 km/h
+const TAP = { decel: 3, dur: 1.2 };                                   // a brief, firm brake
+
+/* Intelligent Driver Model (Treiber, Hennecke & Helbing 2000): acceleration from own speed v,
+   gap to the car ahead, and closing speed dv = v - v_ahead. */
+function idmAccel(v, gap, dv, p) {
+  const ss = p.s0 + Math.max(0, v * p.T + v * dv / (2 * Math.sqrt(p.a * p.b)));
+  const g = Math.max(gap, 0.01);
+  return p.a * (1 - Math.pow(v / p.v0, p.delta) - (ss / g) * (ss / g));
+}
+function equilibriumSpeed(gap, p) {
+  p = p || IDM;
+  if (gap <= p.s0) return 0;
+  let lo = 0, hi = p.v0;
+  for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (idmAccel(m, gap, 0, p) > 0) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+/* n cars evenly spaced, all at the matching steady speed. Car i owns a slot i*L/n; we store how far
+   it has driven from that slot (d), so cars in perfectly even traffic do identical arithmetic and stay
+   identical. Car i+1 is ahead of car i, and the car ahead of the last car is car 0. */
+function makeRing(n, opts) {
+  opts = opts || {};
+  const L = opts.L || RING, p = Object.assign({}, IDM, opts.idm || {});
+  const sp = L / n, v = equilibriumSpeed(sp - CAR_LEN, p);
+  const s = { n, L, sp, p, t: 0, steps: 0, d: new Float64Array(n), v: new Float64Array(n), acc: new Float64Array(n),
+    brake: new Float64Array(n), brakeA: new Float64Array(n), absorber: -1,
+    abs: { steady: true, T: 1.5, gain: 0.25, tau: 20 }, absU: v };
+  for (let i = 0; i < n; i++) s.v[i] = v;
+  if (opts.nudge) s.d[0] -= opts.nudge;
+  return s;
+}
+function leaderOf(s, i) { return i === s.n - 1 ? 0 : i + 1; }
+function gapOf(s, i) { return s.d[leaderOf(s, i)] - s.d[i] + (s.sp - CAR_LEN); }
+function setAbsorber(s, i, opts) {
+  s.absorber = i;
+  if (opts) Object.assign(s.abs, opts);
+  if (i >= 0) s.absU = s.v[leaderOf(s, i)];
+}
+function stepRing(s) {
+  const n = s.n, p = s.p;
+  for (let i = 0; i < n; i++) {
+    const j = leaderOf(s, i);
+    const gap = gapOf(s, i), dv = s.v[i] - s.v[j];
+    let a = idmAccel(s.v[i], gap, dv, p);
+    if (i === s.absorber) {
+      // The jam absorber keeps a larger time gap and, when "steady" is on, aims for a slow running
+      // average of the speed ahead instead of copying every change. It is never bolder than
+      // an ordinary driver.
+      const q = { v0: p.v0, T: s.abs.T, a: p.a, b: p.b, s0: p.s0, delta: p.delta };
+      a = Math.min(a, idmAccel(s.v[i], gap, dv, q));
+      if (s.abs.steady) a = Math.min(a, s.abs.gain * (s.absU - s.v[i]));
+    }
+    if (s.brake[i] > 0) a = Math.min(a, -s.brakeA[i]);
+    s.acc[i] = Math.max(a, -9);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = s.acc[i], v = s.v[i];
+    let nv = v + a * DT;
+    if (nv < 0) { if (a < 0) s.d[i] += -v * v / (2 * a); nv = 0; }
+    else s.d[i] += v * DT + 0.5 * a * DT * DT;
+    s.v[i] = nv;
+    if (s.brake[i] > 0) s.brake[i] = Math.max(0, s.brake[i] - DT);
+  }
+  if (s.absorber >= 0) s.absU += (s.v[leaderOf(s, s.absorber)] - s.absU) * DT / s.abs.tau;
+  s.t += DT; s.steps++;
+}
+function tapBrake(s, i, dur, decel) { s.brake[i] = dur == null ? TAP.dur : dur; s.brakeA[i] = decel == null ? TAP.decel : decel; }
+/* The seeded start used in chapter 1: two seconds in, car 0 brakes gently for one second. */
+const SEED_TAP = { at: 20, car: 0, dur: 1, decel: 1.5 };
+function seededStep(s) { if (s.steps === SEED_TAP.at) tapBrake(s, SEED_TAP.car, SEED_TAP.dur, SEED_TAP.decel); stepRing(s); }
+function runRing(s, steps) { for (let k = 0; k < steps; k++) stepRing(s); return s; }
+function posOf(s, i) { const x = i * s.sp + s.d[i]; return ((x % s.L) + s.L) % s.L; }
+function ringStats(s, skip) {
+  let m = 0, mn = Infinity, at = 0, minGap = Infinity, c = 0;
+  for (let i = 0; i < s.n; i++) {
+    minGap = Math.min(minGap, gapOf(s, i));
+    if (i === skip) continue;
+    m += s.v[i]; c++; if (s.v[i] < mn) { mn = s.v[i]; at = i; }
+  }
+  m /= c;
+  let vr = 0; for (let i = 0; i < s.n; i++) if (i !== skip) vr += (s.v[i] - m) ** 2;
+  return { mean: m, sd: Math.sqrt(vr / c), min: mn, slowest: at, slowPos: posOf(s, at), minGap };
+}
+function orderPreserved(s) { for (let i = 0; i < s.n; i++) if (!(gapOf(s, i) >= 0)) return false; return true; }
+
+/* Where is the jam? The centre of the slowest stretch of road, found from a speed profile
+   smoothed over neighbouring cars. Returns a position in metres along the ring. */
+function jamCentre(s) {
+  let best = Infinity, at = 0;
+  for (let i = 0; i < s.n; i++) {
+    let sum = 0;
+    for (let k = -2; k <= 2; k++) sum += s.v[(i + k + s.n) % s.n];
+    if (sum < best) { best = sum; at = i; }
+  }
+  return posOf(s, at);
+}
+
+/* Fundamental diagram: run each density to a settled state and average flow over time. */
+const FD_WARM = 3000, FD_MEASURE = 3000;
+function fdPoint(n, opts) {
+  opts = opts || {};
+  const s = makeRing(n);
+  const w = opts.warm == null ? FD_WARM : opts.warm;
+  for (let t = 0; t < w; t++) seededStep(s);
+  let vs = 0, k = 0;
+  const m = opts.measure == null ? FD_MEASURE : opts.measure;
+  for (let t = 0; t < m; t++) {
+    stepRing(s);
+    if (t % 10 === 0) { let sum = 0; for (let i = 0; i < n; i++) sum += s.v[i]; vs += sum / n; k++; }
+  }
+  const speed = vs / k;                       // m/s
+  const density = n / s.L * 1000;             // cars per km
+  return { n, density, speed: speed * 3.6, flow: density * speed * 3.6, eq: equilibriumSpeed(s.L / n - CAR_LEN) * 3.6,
+    sd: ringStats(s).sd * 3.6 };
+}
+function equilibriumFlow(density) {           // cars per hour if everyone drove evenly spaced
+  const sp = 1000 / density;
+  return density * equilibriumSpeed(sp - CAR_LEN) * 3.6;
+}
+const FREE_KMH = IDM.v0 * 3.6, JAM_DENSITY = 1000 / (CAR_LEN + IDM.s0);
+function greenshieldsSpeed(density) { return Math.max(0, FREE_KMH * (1 - density / JAM_DENSITY)); }
+function greenshieldsFlow(density) { return density * greenshieldsSpeed(density); }
+
+/* Nagel–Schreckenberg cellular automaton (1992) on a ring of cells, with a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeNaSch(cells, n, opts) {
+  opts = opts || {};
+  const s = { cells, n, vmax: opts.vmax || 5, p: opts.p == null ? 0.25 : opts.p, seed: opts.seed || 1, t: 0,
+    pos: new Int32Array(n), v: new Int32Array(n), moved: 0 };
+  s.rand = mulberry32(s.seed);
+  for (let i = 0; i < n; i++) { s.pos[i] = Math.floor(i * cells / n); s.v[i] = 0; }
+  return s;
+}
+function stepNaSch(s) {
+  const n = s.n, C = s.cells; let moved = 0;
+  // rules in order: accelerate, keep a gap, random slowdown, move (all cars in parallel)
+  for (let i = 0; i < n; i++) {
+    const j = i === n - 1 ? 0 : i + 1;
+    const gap = ((s.pos[j] - s.pos[i] - 1) % C + C) % C;
+    let v = Math.min(s.v[i] + 1, s.vmax);
+    v = Math.min(v, n === 1 ? s.vmax : gap);
+    if (v > 0 && s.rand() < s.p) v -= 1;
+    s.v[i] = v;
+  }
+  for (let i = 0; i < n; i++) { s.pos[i] = (s.pos[i] + s.v[i]) % C; moved += s.v[i]; }
+  s.moved = moved; s.t++;
+}
+function naschStats(s) {
+  let m = 0, stopped = 0;
+  for (let i = 0; i < s.n; i++) { m += s.v[i]; if (s.v[i] === 0) stopped++; }
+  return { mean: m / s.n, flow: m / s.cells, stopped };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "panel", "ink", "muted", "rule", "grid", "asphalt", "asphalt-2", "lane", "paint", "verge", "verge-2",
+   "brake", "amber", "fast", "absorb", "absorb-ink"].forEach(k => { C[k] = rs.getPropertyValue("--" + k).trim(); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const TAU = Math.PI * 2;
+  const kmh = v => v * 3.6;
+  const fmtKmh = v => `${Math.round(kmh(v))} km/h`;
+  const fmtClock = t => { const s = Math.floor(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const fmtInt = n => Math.round(n).toLocaleString("en-US");
+
+  function hexRgb(hex) { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgba(hex, a) { const c = hexRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  function mixRgb(h1, h2, f) { const a = hexRgb(h1), b = hexRgb(h2); return a.map((v, i) => Math.round(v + (b[i] - v) * f)); }
+  /* speed colour: 0 km/h brake red, 22 km/h amber, 45+ km/h steel blue, in 24 bins */
+  const BINS = 24, SPEED_TOP = 45;
+  const PAL = [];
+  for (let k = 0; k < BINS; k++) {
+    const f = k / (BINS - 1), m = 0.48;
+    const c = f < m ? mixRgb(C.brake, C.amber, f / m) : mixRgb(C.amber, C.fast, (f - m) / (1 - m));
+    PAL.push(`rgb(${c.join(",")})`);
+  }
+  const binOf = kmhv => clamp(Math.round(kmhv / SPEED_TOP * (BINS - 1)), 0, BINS - 1);
+  const speedCol = v => PAL[binOf(kmh(v))];
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv, bg) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.fillStyle = bg || C["paper-2"]; ctx.fillRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+
+  /* ---- ring drawing ---- */
+  const angleAt = (pos, L) => -Math.PI / 2 + TAU * pos / L;   // clockwise from the top
+  function drawRoad(ctx, cx, cy, R, roadW) {
+    ctx.strokeStyle = C.asphalt; ctx.lineWidth = roadW;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = rgba(C.lane, 0.8); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, R + roadW / 2 - 2.5, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R - roadW / 2 + 2.5, 0, TAU); ctx.stroke();
+  }
+  function carShape(ctx, x, y, ang, len, wid, fill, stroke, lw) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2);
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(-len / 2, -wid / 2, len, wid, Math.min(3, wid / 3)); ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+    ctx.restore();
+  }
+  /* sim: a ring state from the logic block. opts: {absorber, tapped (Float array), hover} */
+  function drawRingCars(ctx, cx, cy, R, s, opts) {
+    opts = opts || {};
+    const pxm = TAU * R / s.L;
+    const len = CAR_LEN * pxm * 0.92, wid = clamp(len * 0.48, 5, 10);
+    for (let i = 0; i < s.n; i++) {
+      const pos = posOf(s, i), a = angleAt(pos, s.L);
+      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const isAbs = i === s.absorber;
+      carShape(ctx, x, y, a, len, wid, isAbs ? C.absorb : speedCol(s.v[i]), isAbs ? C.panel : rgba(C.ink, 0.55), isAbs ? 2 : 1);
+      // brake lights at the rear when braking firmly
+      if (s.acc[i] < -1.2 || s.brake[i] > 0) {
+        const ra = a - (len / 2) / R;
+        ctx.fillStyle = "#ff5a3c";
+        ctx.beginPath(); ctx.arc(cx + Math.cos(ra) * R, cy + Math.sin(ra) * R, clamp(wid * 0.32, 2, 3.5), 0, TAU); ctx.fill();
+      }
+      if (s.brake[i] > 0) {
+        ctx.strokeStyle = C.brake; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, len * 0.8, 0, TAU); ctx.stroke();
+      }
+      if (opts.hover === i) {
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(x, y, len * 0.85, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+  }
+  function drawDirection(ctx, cx, cy, R, label, col, sign, at) {
+    // an arrow along the outside of the ring (sign +1 = with traffic, -1 = against)
+    const a0 = at, a1 = at + sign * 0.42;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx, cy, R, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+    const hx = cx + Math.cos(a1) * R, hy = cy + Math.sin(a1) * R;
+    const tang = a1 + sign * Math.PI / 2;
+    ctx.fillStyle = col; ctx.beginPath();
+    ctx.moveTo(hx + Math.cos(tang) * 7, hy + Math.sin(tang) * 7);
+    ctx.lineTo(hx + Math.cos(tang + 2.5) * 7, hy + Math.sin(tang + 2.5) * 7);
+    ctx.lineTo(hx + Math.cos(tang - 2.5) * 7, hy + Math.sin(tang - 2.5) * 7);
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      const am = (a0 + a1) / 2, lx = cx + Math.cos(am) * (R + 14), ly = cy + Math.sin(am) * (R + 14);
+      text(ctx, label, lx, ly, `500 11px ${MONO}`, col, Math.cos(am) > 0.2 ? "left" : Math.cos(am) < -0.2 ? "right" : "center", "middle");
+    }
+  }
+  function drawJamMarker(ctx, cx, cy, R, roadW, pos, L, strength) {
+    const a = angleAt(pos, L);
+    ctx.strokeStyle = rgba(C.brake, 0.18 + 0.2 * strength); ctx.lineWidth = roadW + 14; ctx.lineCap = "butt";
+    ctx.beginPath(); ctx.arc(cx, cy, R, a - 0.45, a + 0.45); ctx.stroke();
+    const lx = cx + Math.cos(a) * (R - roadW - 18), ly = cy + Math.sin(a) * (R - roadW - 18);
+    text(ctx, "JAM", lx, ly, `800 16px ${DISP}`, C.brake, "center", "middle");
+  }
+
+  /* ---- history for space-time charts ---- */
+  function makeHist(n, cap, every) {
+    return { n, cap, every, len: 0, head: 0, t: new Float64Array(cap), pos: new Float32Array(cap * n), v: new Float32Array(cap * n) };
+  }
+  function record(h, s, t, posFn, vFn) {
+    const k = h.head;
+    h.t[k] = t;
+    for (let i = 0; i < h.n; i++) { h.pos[k * h.n + i] = posFn(i); h.v[k * h.n + i] = vFn(i); }
+    h.head = (h.head + 1) % h.cap; h.len = Math.min(h.len + 1, h.cap);
+  }
+  /* draw dots batched by colour. rect: {x,y,w,h}; span: time window; L: ring length; vToBin */
+  function drawSpaceTime(ctx, rect, h, span, L, vToBin, opts) {
+    opts = opts || {};
+    const { x, y, w, h: H } = rect;
+    ctx.fillStyle = C.panel; ctx.fillRect(x, y, w, H);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let q = 1; q < 4; q++) { const yy = Math.round(y + H * q / 4) + 0.5; ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); }
+    ctx.stroke();
+    if (!h.len) return;
+    const tNow = h.t[(h.head - 1 + h.cap) % h.cap];
+    const t0 = tNow - span;
+    const groups = Array.from({ length: BINS }, () => []);
+    const d = opts.dot || Math.max(1.6, Math.min(3, w / (span / (opts.dtSample || 0.5)) * 1.1));
+    for (let j = 0; j < h.len; j++) {
+      const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
+      if (tt < t0) continue;
+      const px = x + (tt - t0) / span * w;
+      for (let i = 0; i < h.n; i++) {
+        const py = y + H - h.pos[k * h.n + i] / L * H;
+        groups[vToBin(h.v[k * h.n + i])].push(px, py);
+      }
+    }
+    for (let b = 0; b < BINS; b++) {
+      const g = groups[b]; if (!g.length) continue;
+      ctx.fillStyle = PAL[b];
+      ctx.beginPath();
+      for (let m = 0; m < g.length; m += 2) ctx.rect(g[m] - d / 2, g[m + 1] - d / 2, d, d);
+      ctx.fill();
+    }
+    if (opts.trackAbs != null) {   // highlight one car's trail
+      ctx.fillStyle = C.absorb;
+      ctx.beginPath();
+      for (let j = 0; j < h.len; j++) {
+        const k = (h.head - h.len + j + h.cap) % h.cap, tt = h.t[k];
+        if (tt < t0) continue;
+        const px = x + (tt - t0) / span * w, py = y + H - h.pos[k * h.n + opts.trackAbs] / L * H;
+        ctx.rect(px - d * 0.7, py - d * 0.7, d * 1.4, d * 1.4);
+      }
+      ctx.fill();
+    }
+  }
+  function spaceTimeFrame(ctx, rect, span, yLabel, yMax, unit, tUnit) {
+    const { x, y, w, h } = rect;
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    text(ctx, yLabel, x, y - 8, `500 11px ${MONO}`, C.muted, "left");
+    text(ctx, `${yMax} ${unit}`, x - 6, y + 4, `500 10px ${MONO}`, C.muted, "right", "top");
+    text(ctx, `0`, x - 6, y + h, `500 10px ${MONO}`, C.muted, "right", "bottom");
+    text(ctx, `now`, x + w, y + h + 14, `500 10px ${MONO}`, C.muted, "right");
+    text(ctx, `${span} ${tUnit} ago`, x, y + h + 14, `500 10px ${MONO}`, C.muted, "left");
+    text(ctx, "time →", x + w / 2, y + h + 14, `500 10px ${MONO}`, C.muted, "center");
+  }
+
+  /* layout of a ring-over-chart scene */
+  function ringLayout(w, h, opts) {
+    opts = opts || {};
+    const wide = w >= 620;
+    const topH = Math.round(h * (wide ? 0.54 : 0.53));
+    const R = Math.max(40, Math.min(wide ? topH / 2 - 34 : Math.min(w / 2 - 44, topH / 2 - 30), 230));
+    const cx = wide ? Math.round(Math.min(w * 0.3, R + 70)) + 10 : w / 2, cy = topH / 2 + 4;
+    const left = wide ? 70 : 52;
+    const chart = { x: left, y: topH + 26, w: w - left - 16, h: h - topH - 26 - 30 };
+    const side = wide ? { x: cx + R + 60, y: 26, w: w - (cx + R + 60) - 18, h: topH - 40 } : null;
+    return { wide, topH, R, cx, cy, roadW: clamp(R * 0.12, 12, 22), chart, side };
+  }
+
+  /* ---- a sim runner with fixed steps per sim second ---- */
+  function stepper() {
+    let acc = 0;
+    return (dt, speed, fn) => {
+      acc += dt * speed / DT;
+      let k = Math.floor(acc); acc -= k;
+      k = Math.min(k, 400);
+      for (let j = 0; j < k; j++) fn();
+    };
+  }
+
+  /* ================= chapter 0: survey photo ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    let s = makeRing(22), acc = stepper(), frame = 0, tick = 0;
+    if (reduceMotion) for (let k = 0; k < 2600; k++) seededStep(s);
+    let grain = null, grainKey = "";
+    function makeGrain(w, h) {
+      const g = document.createElement("canvas"); g.width = w; g.height = h;
+      const gc = g.getContext("2d"), rnd = mulberry32(1935);
+      // grass texture: mottled patches and short strokes
+      gc.fillStyle = C.verge; gc.fillRect(0, 0, w, h);
+      for (let k = 0; k < (w * h) / 90; k++) {
+        const x = rnd() * w, y = rnd() * h, r = 1 + rnd() * 5;
+        gc.fillStyle = rnd() < 0.5 ? rgba(C["verge-2"], 0.35) : rgba("#b2bba8", 0.3);
+        gc.beginPath(); gc.arc(x, y, r, 0, TAU); gc.fill();
+      }
+      for (let k = 0; k < (w * h) / 40; k++) {
+        const x = rnd() * w, y = rnd() * h;
+        gc.fillStyle = rnd() < 0.5 ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.08)";
+        gc.fillRect(x, y, 1, 1);
+      }
+      return g;
+    }
+    return {
+      enter() {},
+      step(dt) {
+        if (reduceMotion) return;
+        acc(dt, 8, () => { seededStep(s); if (s.steps > 9000) s = makeRing(22); });
+        tick += dt; if (tick > 0.5) { tick = 0; frame++; }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv, "#151819");
+        const m = 14, px = m, py = m, pw = w - 2 * m, ph = h - 2 * m;
+        const key = pw + "x" + ph;
+        if (key !== grainKey) { grain = makeGrain(Math.max(1, pw), Math.max(1, ph)); grainKey = key; }
+        ctx.drawImage(grain, px, py);
+        const cx = px + pw / 2, cy = py + ph / 2 + 6;
+        const R = Math.min(pw, ph) * 0.34, roadW = clamp(R * 0.13, 12, 26);
+        // trees and a hut, as blobs
+        const rnd = mulberry32(22);
+        for (let k = 0; k < 16; k++) {
+          const a = rnd() * TAU, d = R + roadW + 30 + rnd() * Math.max(pw, ph) * 0.4;
+          const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, r = 7 + rnd() * 12;
+          if (x < px + r || x > px + pw - r || y < py + r || y > py + ph - r) continue;
+          ctx.fillStyle = "rgba(40,48,40,0.35)"; ctx.beginPath(); ctx.arc(x + 3, y + 4, r, 0, TAU); ctx.fill();
+          ctx.fillStyle = "#6d7867"; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.5, 0, TAU); ctx.fill();
+        }
+        // inner field and the track
+        ctx.fillStyle = "#a6ae9c"; ctx.beginPath(); ctx.arc(cx, cy, R - roadW / 2 - 3, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#c9cbc2"; ctx.lineWidth = roadW + 6; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = "#4a4f50"; ctx.lineWidth = roadW; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = "rgba(240,238,228,0.6)"; ctx.lineWidth = 1; ctx.setLineDash([6, 7]);
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        // cars: pale roofs with shadows, brake lights the only colour
+        const pxm = TAU * R / s.L, len = CAR_LEN * pxm * 0.9, wid = clamp(len * 0.5, 5, 12);
+        for (let i = 0; i < s.n; i++) {
+          const a = angleAt(posOf(s, i), s.L), x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+          carShape(ctx, x + 2, y + 3, a, len, wid, "rgba(20,24,24,0.35)");
+          const shade = 200 + (i * 37 % 50);
+          carShape(ctx, x, y, a, len, wid, `rgb(${shade},${shade},${shade - 6})`, "rgba(30,30,30,0.6)", 1);
+          carShape(ctx, x, y, a, len * 0.42, wid * 0.7, "rgba(60,66,70,0.55)");
+          if (s.acc[i] < -1.2 || s.v[i] < 0.6) {
+            const ra = a - (len / 2) / R;
+            ctx.fillStyle = "rgba(230,60,40,0.9)";
+            ctx.beginPath(); ctx.arc(cx + Math.cos(ra) * R, cy + Math.sin(ra) * R, clamp(wid * 0.28, 1.5, 3.5), 0, TAU); ctx.fill();
+          }
+        }
+        // tone the whole frame like a print, and a vignette
+        const vg = ctx.createRadialGradient(cx, cy, Math.min(pw, ph) * 0.3, cx, cy, Math.max(pw, ph) * 0.75);
+        vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.38)");
+        ctx.fillStyle = vg; ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = "rgba(205,200,180,0.10)"; ctx.fillRect(px, py, pw, ph);
+        // fiducial marks
+        ctx.strokeStyle = "rgba(245,245,240,0.85)"; ctx.lineWidth = 1.5;
+        const fm = 16;
+        [[px + fm, py + fm], [px + pw - fm, py + fm], [px + fm, py + ph - fm], [px + pw - fm, py + ph - fm], [px + pw / 2, py + fm], [px + pw / 2, py + ph - fm]].forEach(([x, y]) => {
+          ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, TAU); ctx.stroke();
+        });
+        // data strip
+        const small = pw < 420;
+        const f = `500 ${small ? 9 : 11}px ${MONO}`;
+        ctx.fillStyle = "rgba(10,12,12,0.72)"; ctx.fillRect(px + 34, py + ph - 30, pw - 68, 20);
+        text(ctx, small ? "RING 230 M · 22 CARS" : "RING TRACK · CIRCUMFERENCE 230 M · 22 CARS · ASKED TO HOLD ~30 KM/H", px + 42, py + ph - 20, f, "#e8e6dc", "left", "middle");
+        text(ctx, `FRAME ${String(frame).padStart(4, "0")}`, px + pw - 42, py + ph - 20, f, "#e8e6dc", "right", "middle");
+        text(ctx, "A DRAWING", px + 34, py + 30, `500 ${small ? 9 : 10}px ${MONO}`, "rgba(240,240,232,0.7)", "left", "middle");
+        // scale bar: 20 m
+        const bar = 20 * pxm;
+        ctx.fillStyle = "#f2f0e6"; ctx.fillRect(px + pw - 36 - bar, py + 26, bar, 4);
+        text(ctx, "20 m", px + pw - 36 - bar / 2, py + 42, `500 10px ${MONO}`, "#f2f0e6", "center", "middle");
+      }
+    };
+  })();
+
+  /* ================= chapter 1: the ring road ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1"), SPAN = 150;
+    let s, hist, playing = !reduceMotion, speed = 10, run = stepper(), statusKey = "";
+    function reset() { s = makeRing(22); hist = makeHist(22, 320, 5); record(hist, s, 0, i => posOf(s, i), i => s.v[i]); ui(); }
+    function oneStep() {
+      seededStep(s);
+      if (s.steps % hist.every === 0) record(hist, s, s.t, i => posOf(s, i), i => s.v[i]);
+    }
+    function ui() {
+      const st = ringStats(s);
+      $("#r1t").textContent = fmtClock(s.t);
+      $("#r1v").textContent = fmtKmh(st.mean);
+      $("#r1m").textContent = fmtKmh(st.min);
+      const sd = kmh(st.sd);
+      let key, msg;
+      if (s.t < 2) { key = "start"; msg = "Even traffic. Every car drives at the same speed with the same gap."; }
+      else if (s.t < 4) { key = "tap"; msg = "One driver brakes gently for a second."; }
+      else if (sd < 1.5) { key = "calm"; msg = "Looks calm. The ripple from that brief brake is still tiny, but each driver passes it back a little bigger."; }
+      else if (sd < 8) { key = "grow"; msg = "The ripple is growing. Drivers brake a little harder than the car ahead, and the slow patch spreads."; }
+      else { key = "jam"; msg = "A stop-and-go jam. Cars stop at its back and leave from its front, so the jam rolls backwards round the ring."; }
+      if (key !== statusKey) {
+        statusKey = key; const el = $("#status1"); el.textContent = msg;
+        el.dataset.tone = key === "jam" ? "jam" : key === "grow" ? "grow" : "calm";
+      }
+    }
+    reset();
+    $("#play1").addEventListener("click", () => {
+      playing = !playing;
+      $("#play1").textContent = playing ? "Pause" : "Play"; $("#play1").setAttribute("aria-pressed", String(playing));
+    });
+    $("#reset1").addEventListener("click", () => { reset(); statusKey = ""; ui(); });
+    $$("[data-speed1]").forEach(b => b.addEventListener("click", () => {
+      speed = +b.dataset.speed1;
+      $$("[data-speed1]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    }));
+    if (!playing) { $("#play1").textContent = "Play"; $("#play1").setAttribute("aria-pressed", "false"); }
+    let uiT = 0;
+    return {
+      enter() {},
+      step(dt) {
+        if (playing) run(dt, speed, oneStep);
+        uiT += dt; if (uiT > 0.2) { uiT = 0; ui(); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const Lo = ringLayout(w, h);
+        const st = ringStats(s);
+        drawRoad(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW);
+        if (kmh(st.sd) > 6) drawJamMarker(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW, jamCentre(s), s.L, clamp((kmh(st.sd) - 6) / 8, 0, 1));
+        drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s);
+        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+        // centre readout
+        text(ctx, fmtClock(s.t), Lo.cx, Lo.cy - 6, `800 ${Math.round(clamp(Lo.R * 0.3, 22, 46))}px ${DISP}`, C.ink, "center", "middle");
+        text(ctx, `avg ${fmtKmh(st.mean)}`, Lo.cx, Lo.cy + clamp(Lo.R * 0.2, 16, 30), `500 12px ${MONO}`, C.muted, "center", "middle");
+        if (Lo.side && Lo.side.w > 150) {
+          const sx = Lo.side.x, sy = Lo.side.y + 10;
+          text(ctx, "SPEED OF EACH CAR", sx, sy, `500 11px ${MONO}`, C.muted);
+          const bw = Math.min(Lo.side.w, 360), bh = Lo.side.h - 50, gap = 2, n = s.n, cw = (bw - gap * (n - 1)) / n;
+          const base = sy + 16 + bh;
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+          [0, 20, 40].forEach(v => { const yy = Math.round(base - v / 54 * bh) + 0.5; ctx.beginPath(); ctx.moveTo(sx, yy); ctx.lineTo(sx + bw, yy); ctx.stroke(); text(ctx, String(v), sx + bw + 6, yy, `500 10px ${MONO}`, C.muted, "left", "middle"); });
+          for (let i = 0; i < n; i++) {
+            const hh = kmh(s.v[i]) / 54 * bh;
+            ctx.fillStyle = speedCol(s.v[i]); ctx.fillRect(sx + i * (cw + gap), base - hh, cw, hh);
+          }
+          text(ctx, "km/h", sx + bw + 6, sy + 16, `500 10px ${MONO}`, C.muted, "left", "middle");
+          text(ctx, "cars in order round the ring", sx, base + 16, `500 10px ${MONO}`, C.muted);
+        }
+        drawSpaceTime(ctx, Lo.chart, hist, SPAN, s.L, v => binOf(kmh(v)));
+        spaceTimeFrame(ctx, Lo.chart, SPAN, "POSITION ROUND THE RING", 230, "m", "s");
+      }
+    };
+  })();
+
+  /* ================= chapter 2: tap the brakes ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2"), slider = $("#n2"), SPAN = 150;
+    let s, hist, sdHist, run = stepper(), lastTap = -1, peak = 0, hover = -1, statusKey = "";
+    let L0 = null;
+    function reset() {
+      const n = +slider.value;
+      s = makeRing(n); hist = makeHist(n, 320, 5); sdHist = []; lastTap = -1; peak = 0;
+      record(hist, s, 0, i => posOf(s, i), i => s.v[i]);
+      $("#n2Out").textContent = n;
+      $("#r2d").textContent = `${Math.round(n / s.L * 1000)}/km`;
+      statusKey = ""; ui();
+    }
+    function oneStep() {
+      stepRing(s);
+      if (s.steps % hist.every === 0) {
+        record(hist, s, s.t, i => posOf(s, i), i => s.v[i]);
+        sdHist.push([s.t, kmh(ringStats(s).sd)]);
+        while (sdHist.length && sdHist[0][0] < s.t - SPAN) sdHist.shift();
+      }
+    }
+    function tapCar(i) {
+      tapBrake(s, i); lastTap = s.t; peak = 0; statusKey = "";
+    }
+    function topCar() {
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < s.n; i++) { let d = posOf(s, i); d = Math.min(d, s.L - d); if (d < bd) { bd = d; best = i; } }
+      return best;
+    }
+    function ui() {
+      const st = ringStats(s), sd = kmh(st.sd);
+      $("#r2v").textContent = fmtKmh(st.mean);
+      $("#r2s").textContent = `${sd.toFixed(1)} km/h`;
+      if (lastTap >= 0) peak = Math.max(peak, sd);
+      let key, msg, tone;
+      if (lastTap < 0) { key = "idle"; tone = "calm"; msg = s.n <= 20 ? "Even traffic. Tap a car on the ring, or press the button." : "Even traffic, crowded ring. Tap a car and see what this many cars do with it."; }
+      else {
+        const since = s.t - lastTap;
+        const past = sdHist.find(p => p[0] >= s.t - 12);
+        const trend = past ? sd - past[1] : 0;
+        if (since < 6) { key = "tap"; tone = "grow"; msg = "Brake! The cars behind react one after another."; }
+        else if (sd > 9) { key = "jam"; tone = "jam"; msg = `With ${s.n} cars the ripple grew into a stop-and-go jam. It will not clear by itself.`; }
+        else if (sd < Math.max(0.15, peak * 0.15)) { key = "gone"; tone = "good"; msg = `With ${s.n} cars the ripple faded away. Every driver soaked up a little of it.`; }
+        else if (trend > 0.05) { key = "grow"; tone = "grow"; msg = "The ripple is growing as it passes back from car to car."; }
+        else { key = "fade"; tone = "calm"; msg = "The ripple is shrinking as it passes back from car to car."; }
+      }
+      if (key !== statusKey) { statusKey = key; const el = $("#status2"); el.textContent = msg; el.dataset.tone = tone; }
+    }
+    slider.addEventListener("input", reset);
+    $("#reset2").addEventListener("click", reset);
+    $("#tap2").addEventListener("click", () => tapCar(topCar()));
+    function carAt(ev) {
+      if (!L0) return -1;
+      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      let best = -1, bd = Infinity;
+      for (let i = 0; i < s.n; i++) {
+        const a = angleAt(posOf(s, i), s.L), cx = L0.cx + Math.cos(a) * L0.R, cy = L0.cy + Math.sin(a) * L0.R;
+        const d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = i; }
+      }
+      return bd < Math.max(26, L0.roadW * 1.6) ? best : -1;
+    }
+    cv.addEventListener("pointerdown", ev => { const i = carAt(ev); if (i >= 0) tapCar(i); });
+    cv.addEventListener("pointermove", ev => { hover = carAt(ev); });
+    cv.addEventListener("pointerleave", () => { hover = -1; });
+    reset();
+    let uiT = 0;
+    return {
+      enter() {},
+      step(dt) { run(dt, 6, oneStep); uiT += dt; if (uiT > 0.2) { uiT = 0; ui(); } },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const Lo = ringLayout(w, h); L0 = Lo;
+        const st = ringStats(s);
+        drawRoad(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW);
+        if (kmh(st.sd) > 6) drawJamMarker(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW, jamCentre(s), s.L, clamp((kmh(st.sd) - 6) / 8, 0, 1));
+        drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s, { hover });
+        drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+        text(ctx, `${s.n} cars`, Lo.cx, Lo.cy - 6, `800 ${Math.round(clamp(Lo.R * 0.26, 20, 40))}px ${DISP}`, C.ink, "center", "middle");
+        text(ctx, "tap a car", Lo.cx, Lo.cy + clamp(Lo.R * 0.2, 16, 28), `500 12px ${MONO}`, C.muted, "center", "middle");
+        // speed spread chart
+        const box = Lo.side && Lo.side.w > 150 ? { x: Lo.side.x, y: Lo.side.y + 22, w: Math.min(Lo.side.w - 30, 420), h: Lo.side.h - 40 }
+          : { x: w - Math.min(150, w * 0.36) - 10, y: 12, w: Math.min(150, w * 0.36), h: 56 };
+        ctx.fillStyle = C.panel; ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.strokeStyle = C.rule; ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+        text(ctx, "SPEED SPREAD", box.x, box.y - 7, `500 ${Lo.side ? 11 : 9}px ${MONO}`, C.muted);
+        const top = 16;
+        if (Lo.side) { text(ctx, `${top} km/h`, box.x + box.w + 5, box.y + 2, `500 10px ${MONO}`, C.muted, "left", "top"); text(ctx, "0", box.x + box.w + 5, box.y + box.h, `500 10px ${MONO}`, C.muted, "left", "bottom"); }
+        if (sdHist.length > 1) {
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath();
+          sdHist.forEach(([t, v], k) => {
+            const xx = box.x + (t - (s.t - SPAN)) / SPAN * box.w, yy = box.y + box.h - clamp(v / top, 0, 1) * (box.h - 4) - 2;
+            if (k) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy);
+          });
+          ctx.stroke();
+          if (lastTap >= 0 && lastTap > s.t - SPAN) {
+            const xx = box.x + (lastTap - (s.t - SPAN)) / SPAN * box.w;
+            ctx.strokeStyle = C.brake; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(xx, box.y); ctx.lineTo(xx, box.y + box.h); ctx.stroke(); ctx.setLineDash([]);
+            if (Lo.side) text(ctx, "tap", xx + 4, box.y + 12, `500 10px ${MONO}`, C.brake);
+          }
+        }
+        drawSpaceTime(ctx, Lo.chart, hist, SPAN, s.L, v => binOf(kmh(v)));
+        spaceTimeFrame(ctx, Lo.chart, SPAN, "POSITION ROUND THE RING", 230, "m", "s");
+      }
+    };
+  })();
+
+  /* ================= chapter 3: the fundamental diagram ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3"), slider = $("#n3");
+    const NS = []; for (let n = 2; n <= 38; n++) NS.push(n);
+    const pts = []; let nextIdx = 0;
+    let view = "flow", green = false, live, liveRun = stepper(), samples = [], statusKey = "";
+    const KMAX = 170, QMAX = 3200, VMAX = 60;
+    const curve = []; for (let k = 2; k <= 166; k += 1) curve.push([k, equilibriumFlow(k), equilibriumFlow(k) / k]);
+    function resetLive() {
+      const n = +slider.value; live = makeRing(n); samples = [];
+      $("#n3Out").textContent = n; statusKey = "";
+    }
+    function liveReading() {
+      if (!samples.length) return null;
+      let v = 0; samples.forEach(x => { v += x; }); v /= samples.length;
+      const d = live.n / live.L * 1000;
+      return { density: d, speed: kmh(v), flow: d * kmh(v) };
+    }
+    slider.addEventListener("input", resetLive);
+    $$("[data-view3]").forEach(b => b.addEventListener("click", () => {
+      view = b.dataset.view3; $$("[data-view3]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    }));
+    $("#green3").addEventListener("click", () => {
+      green = !green; $("#green3").setAttribute("aria-pressed", String(green));
+      $("#green3").textContent = green ? "Hide Greenshields' straight line" : "Show Greenshields' straight line";
+      $("#gnote3").hidden = !green;
+    });
+    resetLive();
+    function peakPoint() { let b = null; pts.forEach(p => { if (!b || p.flow > b.flow) b = p; }); return b; }
+    function ui() {
+      const r = liveReading(), done = pts.length === NS.length;
+      let key, msg, tone = "calm";
+      const sd = kmh(ringStats(live).sd);
+      if (!done) { key = "calc"; msg = `Measuring rings: ${pts.length} of ${NS.length}.`; }
+      else if (live.t < 30) { key = "warm" + live.n; msg = `Live ring with ${live.n} cars: gathering a reading.`; }
+      else if (sd > 6) { key = "jam" + live.n; tone = "jam"; msg = `${live.n} cars, ${Math.round(r.density)} per km: jammed, about ${fmtInt(r.flow)} cars an hour. Past the peak, crowding costs flow.`; }
+      else {
+        const pk = peakPoint();
+        key = "ok" + live.n + (live.n <= pk.n ? "a" : "b");
+        msg = live.n <= pk.n ? `${live.n} cars, ${Math.round(r.density)} per km: free flow, about ${fmtInt(r.flow)} cars an hour.` : `${live.n} cars: still even, but past the peak, so flow is already falling.`;
+        tone = "good";
+      }
+      if (key !== statusKey) { statusKey = key; const el = $("#status3"); el.textContent = msg; el.dataset.tone = tone; }
+    }
+    let uiT = 0;
+    return {
+      enter() {},
+      step(dt) {
+        if (nextIdx < NS.length) { pts.push(fdPoint(NS[nextIdx])); nextIdx++; }
+        liveRun(dt, 15, () => {
+          seededStep(live);
+          if (live.steps % 10 === 0 && live.t > 60) {
+            let sum = 0; for (let i = 0; i < live.n; i++) sum += live.v[i];
+            samples.push(sum / live.n); if (samples.length > 1200) samples.shift();
+          }
+        });
+        uiT += dt; if (uiT > 0.25) { uiT = 0; ui(); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 620;
+        const pad = { l: narrow ? 50 : 70, r: 18, t: narrow ? 150 : 40, b: 52 };
+        const X = k => pad.l + k / KMAX * (w - pad.l - pad.r);
+        const ymax = view === "flow" ? QMAX : VMAX;
+        const Y = q => h - pad.b - q / ymax * (h - pad.t - pad.b);
+        // grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+        for (let k = 0; k <= KMAX; k += 20) { ctx.moveTo(Math.round(X(k)) + 0.5, Y(0)); ctx.lineTo(Math.round(X(k)) + 0.5, Y(ymax)); }
+        const ystep = view === "flow" ? 500 : 10;
+        for (let q = 0; q <= ymax; q += ystep) { ctx.moveTo(X(0), Math.round(Y(q)) + 0.5); ctx.lineTo(X(KMAX), Math.round(Y(q)) + 0.5); }
+        ctx.stroke();
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(0), Y(ymax)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(KMAX), Y(0)); ctx.stroke();
+        for (let k = 0; k <= KMAX; k += narrow ? 40 : 20) text(ctx, String(k), X(k), Y(0) + 16, `500 10px ${MONO}`, C.muted, "center");
+        for (let q = 0; q <= ymax; q += ystep * (narrow && view === "flow" ? 2 : 1)) text(ctx, view === "flow" ? fmtInt(q) : String(q), X(0) - 6, Y(q), `500 10px ${MONO}`, C.muted, "right", "middle");
+        text(ctx, "DENSITY, CARS PER KM →", X(KMAX), Y(0) + 36, `500 11px ${MONO}`, C.muted, "right");
+        text(ctx, view === "flow" ? "FLOW, CARS PER HOUR" : "AVERAGE SPEED, KM/H", X(0), Y(ymax) - 10, `500 11px ${MONO}`, C.muted, "left");
+        // even-traffic curve
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath();
+        curve.forEach(([k, q, v], i) => { const yy = Y(view === "flow" ? q : v); if (i) ctx.lineTo(X(k), yy); else ctx.moveTo(X(k), yy); });
+        ctx.stroke(); ctx.setLineDash([]);
+        // Greenshields
+        if (green) {
+          ctx.strokeStyle = C.paint; ctx.lineWidth = 3; ctx.beginPath();
+          for (let k = 0; k <= JAM_DENSITY; k += 1) { const yy = Y(view === "flow" ? greenshieldsFlow(k) : greenshieldsSpeed(k)); if (k) ctx.lineTo(X(k), yy); else ctx.moveTo(X(k), yy); }
+          ctx.stroke();
+          const gk = view === "flow" ? JAM_DENSITY / 2 : JAM_DENSITY * 0.3;
+          text(ctx, "Greenshields", X(gk) + 6, Y(view === "flow" ? greenshieldsFlow(gk) : greenshieldsSpeed(gk)) - 10, `700 12px ${BODY}`, "#8a6510", "left");
+        }
+        // measured points
+        pts.forEach(p => {
+          const yy = Y(view === "flow" ? p.flow : p.speed), jam = p.sd > 3;
+          ctx.beginPath(); ctx.arc(X(p.density), yy, 5.5, 0, TAU);
+          if (jam) { ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.brake; ctx.lineWidth = 2.5; ctx.stroke(); }
+          else { ctx.fillStyle = C.fast; ctx.fill(); }
+        });
+        // annotations
+        if (pts.length === NS.length) {
+          const pk = peakPoint();
+          const px = X(pk.density), py = Y(view === "flow" ? pk.flow : pk.speed);
+          if (view === "flow") {
+            ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px, py - 26); ctx.stroke();
+            text(ctx, `capacity ≈ ${fmtInt(Math.round(pk.flow / 10) * 10)} cars/h`, px, py - 32, `700 13px ${BODY}`, C.ink, "center");
+            text(ctx, "free flow", X(22), Y(equilibriumFlow(22)) - 30, `700 13px ${BODY}`, C.fast, "center");
+            text(ctx, "jammed", X(125), Y(900) - 22, `700 13px ${BODY}`, C.brake, "center");
+            text(ctx, "if traffic stayed even", X(118), Y(equilibriumFlow(118)) - 14, `500 11px ${MONO}`, C.muted, "left");
+          } else {
+            text(ctx, "free flow", X(30), Y(52) - 14, `700 13px ${BODY}`, C.fast, "center");
+            text(ctx, "jammed", X(125), Y(4) - 22, `700 13px ${BODY}`, C.brake, "center");
+          }
+        }
+        // live point
+        const r = liveReading();
+        if (r) {
+          const lx = X(r.density), ly = Y(view === "flow" ? r.flow : r.speed);
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+          ctx.beginPath(); ctx.moveTo(lx, Y(0)); ctx.lineTo(lx, ly); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(lx, ly, 8, 0, TAU); ctx.fill();
+          ctx.fillStyle = C.paint; ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, TAU); ctx.fill();
+        }
+        // live ring inset
+        const iR = narrow ? 44 : 62, icx = narrow ? w / 2 - 60 : w - pad.r - iR - 34, icy = narrow ? 70 : pad.t + iR + 30;
+        ctx.fillStyle = rgba(C.panel, 0.94); ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+        const bx = icx - iR - 26, by = icy - iR - 26, bw = narrow ? 2 * iR + 52 + 130 : 2 * iR + 52, bh = 2 * iR + 52 + (narrow ? 0 : 34);
+        ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        drawRoad(ctx, icx, icy, iR, 10);
+        drawRingCars(ctx, icx, icy, iR, live);
+        text(ctx, `${live.n}`, icx, icy, `800 22px ${DISP}`, C.ink, "center", "middle");
+        const tx = narrow ? icx + iR + 22 : bx + 10, ty = narrow ? icy - 16 : icy + iR + 30;
+        text(ctx, "LIVE RING", tx, ty, `500 10px ${MONO}`, C.muted);
+        text(ctx, r ? `${fmtInt(r.flow)} cars/h` : "warming up", tx, ty + 16, `500 12px ${MONO}`, C.ink);
+        if (narrow) text(ctx, r ? `${Math.round(r.speed)} km/h` : "", tx, ty + 32, `500 12px ${MONO}`, C.ink);
+      }
+    };
+  })();
+
+  /* ================= chapter 4: smooth driver and cellular automaton ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4"), SPAN = 150, CA_SPAN = 150, ABS = 0;
+    let mode = "idm", s, hist, run = stepper(), absOn = false, steady = true, gapT = 1.5, brakeLog = [], statusKey = "";
+    let ca, caHist, caRun = stepper(), caSeed = 1;
+    function resetIdm() {
+      s = makeRing(22); hist = makeHist(22, 320, 5); brakeLog = [];
+      if (absOn) setAbsorber(s, ABS, { steady, T: gapT });
+      s.absorber = absOn ? ABS : -1;
+      record(hist, s, 0, i => posOf(s, i), i => s.v[i]); statusKey = "";
+    }
+    function oneStep() {
+      seededStep(s);
+      let mn = 0; for (let i = 0; i < s.n; i++) if (i !== s.absorber && s.acc[i] < mn) mn = s.acc[i];
+      const sec = Math.floor(s.t);
+      if (!brakeLog.length || brakeLog[brakeLog.length - 1][0] !== sec) brakeLog.push([sec, mn]);
+      else brakeLog[brakeLog.length - 1][1] = Math.min(brakeLog[brakeLog.length - 1][1], mn);
+      while (brakeLog.length && brakeLog[0][0] < sec - 30) brakeLog.shift();
+      if (s.steps % hist.every === 0) record(hist, s, s.t, i => posOf(s, i), i => s.v[i]);
+    }
+    function resetCa() {
+      const n = +$("#c4").value;
+      ca = makeNaSch(100, n, { p: +$("#p4").value, vmax: 5, seed: caSeed });
+      caHist = makeHist(n, CA_SPAN + 2, 1);
+      record(caHist, ca, 0, i => ca.pos[i] + 0.5, i => ca.v[i]);
+      $("#c4Out").textContent = n; $("#p4Out").textContent = (+$("#p4").value).toFixed(2); statusKey = "";
+    }
+    function caStep() { stepNaSch(ca); record(caHist, ca, ca.t, i => ca.pos[i] + 0.5, i => ca.v[i]); }
+    function setAbsUi() {
+      $("#abs4").setAttribute("aria-pressed", String(absOn));
+      $("#abs4").textContent = absOn ? "Jam absorber: on" : "Be the jam absorber";
+      $("#steady4").setAttribute("aria-pressed", String(steady));
+      $("#steady4").textContent = `Hold a steady speed: ${steady ? "on" : "off"}`;
+      $("#gap4Out").textContent = `${gapT.toFixed(1)} s`;
+    }
+    $("#abs4").addEventListener("click", () => {
+      absOn = !absOn;
+      if (absOn) setAbsorber(s, ABS, { steady, T: gapT }); else s.absorber = -1;
+      setAbsUi(); statusKey = "";
+    });
+    $("#steady4").addEventListener("click", () => { steady = !steady; s.abs.steady = steady; setAbsUi(); statusKey = ""; });
+    $("#gap4").addEventListener("input", () => { gapT = +$("#gap4").value; s.abs.T = gapT; setAbsUi(); });
+    $("#reset4").addEventListener("click", resetIdm);
+    $$("[data-mode4]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.mode4; $$("[data-mode4]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+      $("#idm4").hidden = mode !== "idm"; $("#ca4").hidden = mode !== "ca"; statusKey = "";
+    }));
+    $("#p4").addEventListener("input", () => { ca.p = +$("#p4").value; $("#p4Out").textContent = ca.p.toFixed(2); statusKey = ""; });
+    $("#c4").addEventListener("input", resetCa);
+    $("#seed4").addEventListener("click", () => { caSeed++; resetCa(); });
+    $("#cfree4").addEventListener("click", () => { $("#p4").value = "0"; $("#c4").value = "12"; resetCa(); });
+    resetIdm(); resetCa(); setAbsUi();
+    function ui() {
+      if (mode === "idm") {
+        const st = ringStats(s, s.absorber >= 0 ? s.absorber : undefined), sd = kmh(st.sd);
+        let hard = 0; brakeLog.forEach(b => { hard = Math.min(hard, b[1]); });
+        $("#r4s").textContent = `${sd.toFixed(1)} km/h`;
+        $("#r4v").textContent = fmtKmh(ringStats(s).mean);
+        $("#r4b").textContent = `${(-hard).toFixed(1)} m/s²`;
+        let key, msg, tone;
+        if (!absOn) {
+          if (sd > 8) { key = "jam"; tone = "jam"; msg = "The jam is back. Switch the green car to jam absorber and watch the space-time chart."; }
+          else if (sd > 1.5) { key = "grow"; tone = "grow"; msg = "A wave is building. Everyone, including the green car, copies the car ahead."; }
+          else { key = "calm"; tone = "calm"; msg = "Even traffic for now. The same gentle brake as chapter 1 is coming."; }
+        } else {
+          if (sd > 8) { key = "ajam"; tone = "jam"; msg = "Still jammed. The green car is opening a gap and holding its speed; give it a minute."; }
+          else if (sd > 1) { key = "agrow"; tone = "grow"; msg = steady ? "The waves are shrinking. The green car's gap takes up each slowdown instead of passing it back." : "With a big gap alone, the green car still copies each slowdown, only later. Waves get through."; }
+          else { key = "asmooth"; tone = "good"; msg = "Smooth. Every car now drives at one steady speed, with no hard braking anywhere on the ring."; }
+        }
+        if (key !== statusKey) { statusKey = key; const el = $("#status4"); el.textContent = msg; el.dataset.tone = tone; }
+      } else {
+        const st = naschStats(ca);
+        $("#r4ca").textContent = `${st.mean.toFixed(2)} of 5`;
+        $("#r4cf").textContent = `${st.flow.toFixed(2)}`;
+        $("#r4cz").textContent = `${st.stopped} of ${ca.n}`;
+        let key, msg, tone;
+        if (ca.p === 0 && st.mean === 5) { key = "free"; tone = "good"; msg = "Free flow: every car at top speed, nobody ever brakes."; }
+        else if (st.stopped > 0) { key = "jam"; tone = "jam"; msg = "Stopped cars: a jam, made by nothing but random hesitation and crowding."; }
+        else if (ca.p === 0) { key = "settle"; tone = "calm"; msg = "With p = 0 the rules are fully predictable. Watch whether the cars settle."; }
+        else { key = "flow"; tone = "calm"; msg = "Moving, with small random slowdowns rippling through."; }
+        if (key !== statusKey) { statusKey = key; const el = $("#status4c"); el.textContent = msg; el.dataset.tone = tone; }
+      }
+    }
+    let uiT = 0;
+    return {
+      enter() {},
+      step(dt) {
+        if (mode === "idm") run(dt, 10, oneStep); else caRun(dt * (reduceMotion ? 0.5 : 1), 6 * DT, caStep);
+        uiT += dt; if (uiT > 0.2) { uiT = 0; ui(); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const Lo = ringLayout(w, h);
+        if (mode === "idm") {
+          const st = ringStats(s);
+          drawRoad(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW);
+          if (kmh(st.sd) > 6) drawJamMarker(ctx, Lo.cx, Lo.cy, Lo.R, Lo.roadW, jamCentre(s), s.L, clamp((kmh(st.sd) - 6) / 8, 0, 1));
+          drawRingCars(ctx, Lo.cx, Lo.cy, Lo.R, s);
+          // label the green car
+          const a = angleAt(posOf(s, ABS), s.L), lr = Lo.R - Lo.roadW / 2 - 20;
+          text(ctx, absOn ? "you: absorber" : "you", Lo.cx + Math.cos(a) * lr, Lo.cy + Math.sin(a) * lr, `700 12px ${BODY}`, C["absorb-ink"], "center", "middle");
+          if (absOn) {   // the gap you keep ahead
+            const g = gapOf(s, ABS), a0 = angleAt(posOf(s, ABS) + CAR_LEN / 2, s.L), a1 = a0 + TAU * g / s.L;
+            ctx.strokeStyle = C.absorb; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 5, a0, a1); ctx.stroke();
+          }
+          drawDirection(ctx, Lo.cx, Lo.cy, Lo.R + Lo.roadW / 2 + 14, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+          text(ctx, fmtKmh(ringStats(s).mean), Lo.cx, Lo.cy - 4, `800 ${Math.round(clamp(Lo.R * 0.24, 20, 40))}px ${DISP}`, C.ink, "center", "middle");
+          text(ctx, "average", Lo.cx, Lo.cy + clamp(Lo.R * 0.18, 16, 26), `500 12px ${MONO}`, C.muted, "center", "middle");
+          if (Lo.side && Lo.side.w > 150) {
+            const sx = Lo.side.x, sy = Lo.side.y + 10, bw = Math.min(Lo.side.w - 30, 380), bh = Lo.side.h - 50, n = s.n, gp = 2, cw = (bw - gp * (n - 1)) / n, base = sy + 16 + bh;
+            text(ctx, "SPEED OF EACH CAR", sx, sy, `500 11px ${MONO}`, C.muted);
+            for (let i = 0; i < n; i++) {
+              const j = (ABS + 1 + i) % n, hh = kmh(s.v[j]) / 54 * bh;
+              ctx.fillStyle = j === s.absorber ? C.absorb : speedCol(s.v[j]); ctx.fillRect(sx + i * (cw + gp), base - hh, cw, hh);
+            }
+            ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(sx, base + 0.5); ctx.lineTo(sx + bw, base + 0.5); ctx.stroke();
+            text(ctx, "car ahead of you … you", sx, base + 16, `500 10px ${MONO}`, C.muted);
+          }
+          drawSpaceTime(ctx, Lo.chart, hist, SPAN, s.L, v => binOf(kmh(v)), { trackAbs: absOn ? ABS : null });
+          spaceTimeFrame(ctx, Lo.chart, SPAN, absOn ? "POSITION ROUND THE RING · GREEN = YOU" : "POSITION ROUND THE RING", 230, "m", "s");
+        } else {
+          // ring of cells
+          const R = Lo.R, cells = ca.cells, roadW = clamp(R * 0.14, 12, 22);
+          drawRoad(ctx, Lo.cx, Lo.cy, R, roadW);
+          ctx.strokeStyle = rgba(C.lane, 0.35); ctx.lineWidth = 1; ctx.beginPath();
+          for (let c = 0; c < cells; c++) {
+            const a = -Math.PI / 2 + TAU * c / cells;
+            ctx.moveTo(Lo.cx + Math.cos(a) * (R - roadW / 2 + 2), Lo.cy + Math.sin(a) * (R - roadW / 2 + 2));
+            ctx.lineTo(Lo.cx + Math.cos(a) * (R + roadW / 2 - 2), Lo.cy + Math.sin(a) * (R + roadW / 2 - 2));
+          }
+          ctx.stroke();
+          const cl = TAU * R / cells;
+          for (let i = 0; i < ca.n; i++) {
+            const a = -Math.PI / 2 + TAU * (ca.pos[i] + 0.5) / cells;
+            carShape(ctx, Lo.cx + Math.cos(a) * R, Lo.cy + Math.sin(a) * R, a, cl * 0.8, clamp(roadW * 0.6, 5, 11), PAL[Math.round(ca.v[i] / 5 * (BINS - 1))], rgba(C.ink, 0.5), 1);
+          }
+          drawDirection(ctx, Lo.cx, Lo.cy, R + roadW / 2 + 12, "traffic", C.muted, 1, -Math.PI / 2 - 0.15);
+          text(ctx, `step ${ca.t}`, Lo.cx, Lo.cy - 4, `800 ${Math.round(clamp(R * 0.2, 18, 34))}px ${DISP}`, C.ink, "center", "middle");
+          text(ctx, `p = ${ca.p.toFixed(2)}`, Lo.cx, Lo.cy + clamp(R * 0.18, 16, 26), `500 12px ${MONO}`, C.muted, "center", "middle");
+          if (Lo.side && Lo.side.w > 150) {
+            const sx = Lo.side.x, sy = Lo.side.y + 10;
+            text(ctx, "EACH STEP, EVERY CAR:", sx, sy, `500 11px ${MONO}`, C.muted);
+            ["1. speeds up by one (max 5)", "2. slows to fit the gap ahead", "3. with chance p, slows by one", "4. moves that many cells"].forEach((t, k) =>
+              text(ctx, t, sx, sy + 26 + k * 22, `500 13px ${BODY}`, C.ink));
+          }
+          drawSpaceTime(ctx, Lo.chart, caHist, CA_SPAN, cells, v => Math.round(v / 5 * (BINS - 1)), { dtSample: 1 });
+          spaceTimeFrame(ctx, Lo.chart, CA_SPAN, "CELL ROUND THE RING", 100, "", "steps");
+        }
+      }
+    };
+  })();
+
+  /* ================= chapter 5: recap ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    // a fixed run: the 22-car ring from chapter 1, three minutes after the jam formed
+    const s = makeRing(22), hist = makeHist(22, 320, 5);
+    for (let k = 0; k < 3600; k++) { seededStep(s); if (s.steps % 5 === 0) record(hist, s, s.t, i => posOf(s, i), i => s.v[i]); }
+    let pts = null;
+    return {
+      enter() { if (!pts) { pts = []; for (let n = 2; n <= 38; n += 2) pts.push(fdPoint(n, { warm: 2000, measure: 1500 })); } },
+      step() {},
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 700;
+        const A = narrow ? { x: 52, y: 40, w: w - 70, h: h * 0.52 - 60 } : { x: 70, y: 46, w: w * 0.58 - 90, h: h - 110 };
+        const B = narrow ? { x: 52, y: h * 0.52 + 36, w: w - 70, h: h * 0.48 - 80 } : { x: w * 0.58 + 50, y: 46, w: w * 0.42 - 80, h: Math.min(h - 110, 320) };
+        drawSpaceTime(ctx, A, hist, 150, s.L, v => binOf(kmh(v)));
+        spaceTimeFrame(ctx, A, 150, "THE JAM ROLLS BACKWARDS", 230, "m", "s");
+        // annotate one car path and the jam direction
+        const tNow = s.t, t0 = tNow - 150;
+        // car arrow: up-right; jam arrow: down-right, sized to the chart
+        const ax = A.x + A.w * 0.08, ay = A.y + A.h * 0.9;
+        ctx.lineWidth = 3; ctx.lineCap = "round";
+        const arrow = (x0, y0, x1, y1, col, label, al) => {
+          ctx.strokeStyle = col; ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          const an = Math.atan2(y1 - y0, x1 - x0);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 11 * Math.cos(an - 0.45), y1 - 11 * Math.sin(an - 0.45)); ctx.lineTo(x1 - 11 * Math.cos(an + 0.45), y1 - 11 * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill();
+          ctx.font = `700 13px ${BODY}`; const tw = ctx.measureText(label).width;
+          const lx = al === "right" ? x1 - tw - 4 : x1 + 6, ly = y1 + (y1 < y0 ? -8 : 18);
+          ctx.fillStyle = rgba(C.panel, 0.9); ctx.fillRect(lx - 3, ly - 13, tw + 6, 18);
+          text(ctx, label, lx, ly, `700 13px ${BODY}`, col);
+        };
+        // car moves ~ mean speed; jam moves ~ -14 km/h. Slopes in chart units:
+        const mps = ringStats(s).mean, sx = A.w / 150, sy = A.h / s.L, dtA = 26;
+        arrow(ax, ay, ax + dtA * sx, ay - Math.max(30, mps * dtA * sy * 2), C.ink, "a car", "left");
+        const jx = A.x + A.w * 0.55, jy = A.y + A.h * 0.12;
+        arrow(jx, jy, jx + 40 * sx, jy + 3.9 * 40 * sy, C.brake, "the jam", "left");
+        // FD mini
+        const KM = 170, QM = 3200;
+        const X = k => B.x + k / KM * B.w, Y = q => B.y + B.h - q / QM * B.h;
+        ctx.fillStyle = C.panel; ctx.fillRect(B.x, B.y, B.w, B.h);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1);
+        text(ctx, "FLOW VS DENSITY", B.x, B.y - 8, `500 11px ${MONO}`, C.muted);
+        text(ctx, "density →", B.x + B.w, B.y + B.h + 16, `500 10px ${MONO}`, C.muted, "right");
+        if (pts) {
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath();
+          pts.forEach((p, i) => { if (i) ctx.lineTo(X(p.density), Y(p.flow)); else ctx.moveTo(X(p.density), Y(p.flow)); });
+          ctx.stroke();
+          pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p.density), Y(p.flow), 4, 0, TAU); ctx.fillStyle = p.sd > 3 ? C.brake : C.fast; ctx.fill(); });
+          let pk = pts[0]; pts.forEach(p => { if (p.flow > pk.flow) pk = p; });
+          text(ctx, "capacity", X(pk.density), Y(pk.flow) - 12, `700 12px ${BODY}`, C.ink, "center");
+          text(ctx, "free flow", X(25), Y(1900), `700 12px ${BODY}`, C.fast, "center");
+          text(ctx, "jams", X(130), Y(1000), `700 12px ${BODY}`, C.brake, "center");
+        }
+        if (!narrow) {
+          const ky = B.y + B.h + 50;
+          text(ctx, "In the chart on the left, each dot is a car", B.x, ky, `400 13px ${BODY}`, C.muted);
+          text(ctx, "at one moment; red is slow, blue is fast.", B.x, ky + 18, `400 13px ${BODY}`, C.muted);
+        }
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  const fromHash = () => { const m = /^#(?:chapter-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
