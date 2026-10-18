@@ -195,12 +195,12 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--brass); b
     <div class="scene s0" data-scene="0">
       <div class="cv"><canvas id="cv0" role="img" aria-label="An ancient shore at dusk: a measuring stick casts a shadow on the sand, a wax tablet lies covered in tally marks, and nested squares grow outward from one grain of sand, each ten times wider than the last."></canvas></div>
       <ol class="timeline">
-        <li><b>3rd c. BC</b>Archimedes' <i>Sand Reckoner</i> names numbers big enough to count the sand that would fill the universe.</li>
-        <li><b>c. 240 BC</b>Eratosthenes estimates Earth's size from noon shadows in two Egyptian cities.</li>
-        <li><b>1838</b>Friedrich Bessel measures the parallax of 61 Cygni, the first distance to a star.</li>
-        <li><b>1912</b>Henrietta Leavitt links how fast Cepheid stars pulse to how bright they are.</li>
-        <li><b>1957</b>Kees Boeke publishes <i>Cosmic View: The Universe in 40 Jumps</i>.</li>
-        <li><b>1977</b>Charles and Ray Eames release <i>Powers of Ten</i>, after a 1968 rough sketch.</li>
+        <li><b>3rd c. BC</b><span>Archimedes' <i>Sand Reckoner</i> names numbers big enough to count the sand that would fill the universe.</span></li>
+        <li><b>c. 240 BC</b><span>Eratosthenes estimates Earth's size from noon shadows in two Egyptian cities.</span></li>
+        <li><b>1838</b><span>Friedrich Bessel measures the parallax of 61 Cygni, the first distance to a star.</span></li>
+        <li><b>1912</b><span>Henrietta Leavitt links how fast Cepheid stars pulse to how bright they are.</span></li>
+        <li><b>1957</b><span>Kees Boeke publishes <i>Cosmic View: The Universe in 40 Jumps</i>.</span></li>
+        <li><b>1977</b><span>Charles and Ray Eames release <i>Powers of Ten</i>, after a 1968 rough sketch.</span></li>
       </ol>
     </div>
     <!-- 1 -->
@@ -473,7 +473,8 @@ function layoutRow(objs) {
   return xs;
 }
 function smoothstep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-/* Camera centre for a scale-bar exponent s: when s = log10(size of thing i), thing i is centred. */
+/* Camera centre for a scale-bar exponent s: when s = log10(size of thing i), thing i is centred.
+   Between two things the pan grows with the view width, so it never outruns the zoom. */
 function cameraX(s, objs, xs) {
   const n = objs.length;
   const L0 = Math.log10(objs[0].m), Ln = Math.log10(objs[n - 1].m);
@@ -481,7 +482,12 @@ function cameraX(s, objs, xs) {
   if (s >= Ln) return xs[n - 1];
   for (let i = 0; i < n - 1; i++) {
     const a = Math.log10(objs[i].m), b = Math.log10(objs[i + 1].m);
-    if (s >= a && s <= b) { const t = smoothstep((s - a) / (b - a)); return xs[i] + (xs[i + 1] - xs[i]) * t; }
+    if (s >= a && s <= b) {
+      if (s === a) return xs[i];
+      if (s === b) return xs[i + 1];
+      const t = (Math.pow(10, s) - Math.pow(10, a)) / (Math.pow(10, b) - Math.pow(10, a));
+      return xs[i] + (xs[i + 1] - xs[i]) * t;
+    }
   }
   return xs[n - 1];
 }
@@ -751,9 +757,10 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
     if (rc) { ctx.fillStyle = rc; ctx.beginPath(); ctx.arc(x1, cy, Math.max(1.6, rr), 0, Math.PI * 2); ctx.fill(); }
   }
   function miniSpiral(ctx, x, y, r, tilt, col) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
+    r = Math.max(3.5, r);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, rgba(col, 0.95)); g.addColorStop(0.35, rgba(col, 0.45)); g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, tilt); ctx.beginPath(); ctx.arc(0, 0, Math.max(1.5, r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, tilt); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 
   /* Draw thing o centred at (cx, cy) where its measured size m is px pixels. */
@@ -871,7 +878,6 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
         if (px > 6) {
           ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
           ctx.fillStyle = rgba(C.land, 0.85); earthBlobs.forEach(b => { blob(ctx, cx + b.x * R, cy + b.y * R, R, b.pts, 0.3); ctx.fill(); });
-          ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(cx - R, cy - R, px, R * 0.12); ctx.fillRect(cx - R, cy + R * 0.9, px, R * 0.12);
           const sh = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.3, R * 0.5, cx, cy, R * 1.05); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,10,0.55)");
           ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, px, px); ctx.restore();
           ctx.strokeStyle = rgba(C.sky, 0.5); ctx.lineWidth = Math.max(1, px * 0.008); ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
@@ -1071,11 +1077,14 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
         if (px >= 10 && cx > -40 && cx < W + 40) labels.push({ o, x: Math.max(60, Math.min(W - 60, cx)), y: Math.min(H - 62, cy + px * o.h / 2 + 22), tiny: false });
         else if (px > 0.05 && px < 10 && cx > 0 && cx < W) labels.push({ o, x: cx, y: cy - 34, tiny: true, cx });
       });
+      const tinies = labels.filter(L => L.tiny);
+      if (tinies.length > 1) { const keep = tinies.reduce((p, q) => (q.o.m > p.o.m ? q : p)); for (let j = labels.length - 1; j >= 0; j--) if (labels[j].tiny && labels[j] !== keep) labels.splice(j, 1); }
       labels.forEach(L => {
         if (L.tiny) {
           ctx.strokeStyle = rgba(C.muted, 0.8); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(L.cx, cy, 6, 0, Math.PI * 2); ctx.moveTo(L.cx, cy - 7); ctx.lineTo(L.cx, L.y + 4); ctx.stroke();
           if (L.o.m * k < 1.2) { ctx.fillStyle = C.text; ctx.fillRect(L.cx - 0.5, cy - 0.5, 1, 1); }
-          txt(ctx, L.o.name, Math.max(40, Math.min(W - 40, L.cx)), L.y, `400 13px ${BODY}`, C.muted, "center");
+          ctx.font = `400 13px ${BODY}`; const hw = ctx.measureText(L.o.name).width / 2 + 6;
+          txt(ctx, L.o.name, Math.max(hw, Math.min(W - hw, L.cx)), L.y, `400 13px ${BODY}`, C.muted, "center");
         } else {
           ctx.fillStyle = rgba(C.night2, 0.7); ctx.font = `700 15px ${BODY}`; const tw = ctx.measureText(L.o.name).width;
           ctx.fillRect(L.x - tw / 2 - 5, L.y - 15, tw + 10, 36);
@@ -1137,7 +1146,7 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
           const ok = v === q.answer; if (ok) score++;
           $$("#qOpts .btn").forEach(x => { x.disabled = true; if (+x.textContent === q.answer) x.classList.add("right"); });
           if (!ok) b.classList.add("wrong");
-          $("#qFb").textContent = `${ok ? "Right." : "Not quite."} ${A.name} is ${fmtSci(A.m, 2)} m and ${B.name.toLowerCase()} is ${fmtSci(B.m, 2)} m: about ${q.steps.toFixed(1)} steps, so ${q.answer}.`;
+          $("#qFb").textContent = `${ok ? "Right." : "Not quite."} ${A.name} is ${fmtSci(A.m, 2)} m and ${B.name} is ${fmtSci(B.m, 2)} m: about ${q.steps.toFixed(1)} steps, so ${q.answer}.`;
           $("#qScore").textContent = `${score} of ${asked} right`;
           set(Math.min(LOG_MAX, Math.ceil(Math.log10(B.m))));
         });
@@ -1232,7 +1241,7 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
         drawPow(ctx, String(l), railL - 10, y + 5, 13, C.muted, "right", " s");
       }
       // selection line
-      ctx.strokeStyle = rgba(C.brass, 0.5); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(railL - 4, Y(s)); ctx.lineTo(W - 28, Y(s)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.brass; ctx.beginPath(); ctx.moveTo(railL - 3, Y(s)); ctx.lineTo(railL - 11, Y(s) - 5); ctx.lineTo(railL - 11, Y(s) + 5); ctx.fill();
       // events
       const ci = nearestIndex(s, TIMES, "s");
       const items = [];
@@ -1248,6 +1257,20 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
         if (label !== it.ev.name) label = label.trimEnd() + "…";
         txt(ctx, label, railR + 20, it.ly + 5, font, sel ? C.text : C.muted);
       });
+      // big readout on wide stages
+      if (W > 640) {
+        const ev = TIMES[ci], bx = Math.max(railR + 300, W * 0.52), bw = W - 40 - bx;
+        ctx.font = `400 22px ${DISP}`; let nm = ev.name; while (ctx.measureText(nm).width > bw && nm.length > 6) nm = nm.slice(0, -2);
+        txt(ctx, nm, bx, H * 0.36, ctx.font, C.brass);
+        txt(ctx, fmtTime(ev.s), bx, H * 0.36 + 44, `500 30px ${MONO}`, C.text);
+        const p = sciParts(ev.s, 3);
+        let px0 = bx;
+        if (p.mant !== 1) { const pre = p.mant + " \u00d7 "; txt(ctx, pre, bx, H * 0.36 + 84, `500 18px ${MONO}`, C.muted); px0 += ctx.measureText(pre).width; }
+        drawPow(ctx, String(p.exp), px0, H * 0.36 + 84, 18, C.muted, "left", " s");
+        const r = Math.round(Math.log10(TIMES[TIMES.length - 1].s / ev.s)), q = Math.round(Math.log10(ev.s / TIMES[0].s));
+        txt(ctx, `${q} steps of ten above the Planck time`, bx, H * 0.36 + 124, `400 15px ${BODY}`, C.muted);
+        txt(ctx, `${r} steps of ten below the age of the universe`, bx, H * 0.36 + 146, `400 15px ${BODY}`, C.muted);
+      }
       // overview
       ctx.strokeStyle = C.rule; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy0); ctx.lineTo(ox, oy1); ctx.stroke();
       ctx.fillStyle = rgba(C.brass, 0.3); const wy0 = OY(Math.min(T_LOG_MAX, shown + span)), wy1 = OY(Math.max(T_LOG_MIN, shown - span)); ctx.fillRect(ox - 5, wy0, 10, wy1 - wy0);
@@ -1269,7 +1292,7 @@ function coinDistance(width, arcsec) { return width / Math.tan(arcsec / 3600 * M
       $("#distOut").textContent = sig(ly, 3) + " ly";
       dist.setAttribute("aria-valuetext", sig(ly, 3) + " light-years");
       const coin = coinDistance(0.02, p);
-      $("#dRead").innerHTML = `<span class="big">Shift: ${p >= 0.01 ? sig(p, 3) : sig(p * 1000, 3) + " milli"}arcseconds</span>${sig(d / PC, 3)} parsecs = ${sig(ly, 3)} light-years<p>That shift is as small as a 2&nbsp;cm coin seen from ${fmtLength(coin)} away. ${ly < 12 ? "Bessel's 61 Cygni shifts by about 0.29 arcseconds." : ""}</p>`;
+      $("#dRead").innerHTML = `<span class="big">Shift: ${p >= 0.01 ? sig(p, 3) + " arcseconds" : sig(p * 1000, 3) + " milliarcseconds"}</span>${sig(d / PC, 3)} parsecs = ${sig(ly, 3)} light-years<p>That shift is as small as a 2&nbsp;cm coin seen from ${fmtLength(coin)} away. ${ly < 12 ? "Bessel's 61 Cygni shifts by about 0.29 arcseconds." : ""}</p>`;
       dirty = true;
     }
     dist.addEventListener("input", () => set(Math.pow(10, LMIN + (+dist.value) * (LMAX - LMIN))));
