@@ -1,0 +1,1479 @@
+<title>Ant Roads</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* The forest floor. The page is dark loam; the stage is dry earth and leaf litter seen from
+   above. Ants are a dark red-brown, food is a pale crumb, and scent, the one thing ants cannot
+   see but we can, is an indigo stain. The interface accent is lichen. */
+:root {
+  --loam: #16130e;
+  --loam-2: #1e1a14;
+  --loam-3: #2a241b;
+  --rule: #453b2c;
+  --grid: #302920;
+  --text: #f0e9d9;
+  --muted: #b5aa93;
+  --lichen: #c5d06c;
+  --lichen-soft: #dfe6a6;
+  --ground: #a8936b;
+  --ground-dk: #8a7553;
+  --ground-lt: #c6b48c;
+  --leaf-1: #6e4f2a;
+  --leaf-2: #8c6a33;
+  --leaf-3: #5d6233;
+  --leaf-4: #a27a3e;
+  --twig: #4c3a26;
+  --pebble: #8f877a;
+  --hole: #20150c;
+  --ant: #2b1209;
+  --ant-hi: #6a2c17;
+  --crumb: #f1d488;
+  --crumb-dk: #b98a3a;
+  --scent: #3443b8;
+  --scent-hi: #9aa6ff;
+  --plank: #d8c7a0;
+  --plank-edge: #6f5b3d;
+  --gate: #7d2f20;
+  --greedy: #e2a457;
+  --focus: #fff6dc;
+  --font-display: "Zilla Slab", "Rockwell", "Roboto Slab", "Courier New", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--loam); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--lichen-soft); }
+:focus-visible { outline: 2px solid var(--lichen); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header: the title sits over a dotted line, an ant trail */
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 26px; padding-bottom: 14px;
+  background: radial-gradient(circle, var(--ant-hi) 1.6px, transparent 2.2px) left bottom / 11px 5px repeat-x; }
+h1 { margin: 0; font: 700 clamp(44px, 7vw, 76px)/0.95 var(--font-display); letter-spacing: -0.01em; color: var(--text); }
+h1 em { font-style: normal; color: var(--lichen); }
+.tagline { margin: 0; color: var(--muted); max-width: 58ch; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--muted); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { color: var(--text); border-bottom-color: var(--lichen); background: var(--loam-2); }
+nav.chapters button[aria-current="true"] .n { color: var(--lichen); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--loam-2); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s5 { grid-template-rows: minmax(0, 1fr); }
+.s2 { grid-template-rows: minmax(0, 1fr) 150px; }
+.s3 { grid-template-rows: minmax(0, 1fr) 190px; }
+.s4 { grid-template-rows: minmax(0, 1fr) 180px; }
+.chart { border-top: 1px solid var(--rule); background: var(--loam); }
+.ground { touch-action: none; cursor: crosshair; }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 1px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--lichen); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 980px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 500px; }
+  .s1, .s5 { height: 470px; }
+  .s0 { height: auto; grid-template-rows: 300px auto; }
+  .s2 { height: 540px; grid-template-rows: minmax(0, 1fr) 140px; }
+  .s3 { height: 600px; grid-template-rows: minmax(0, 1fr) 200px; }
+  .s4 { height: 600px; grid-template-rows: minmax(0, 1fr) 190px; }
+}
+
+/* controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--loam-3); color: var(--text); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--lichen); }
+.btn[aria-pressed="true"] { border-color: var(--lichen); color: var(--lichen-soft); background: #2d2f1c; }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.group-label { margin: 12px 0 6px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.btn.next { margin-top: 16px; width: 100%; }
+
+.sliders { display: grid; gap: 10px; margin: 14px 0; }
+.sl { display: grid; grid-template-columns: 104px minmax(0, 1fr) 64px; align-items: center; gap: 10px; font-size: 14px; }
+.sl output { font: 500 13px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 40px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; background: var(--rule); }
+input[type=range]::-moz-range-track { height: 3px; background: var(--rule); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: var(--lichen-soft); border: 2px solid var(--loam); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--lichen-soft); border: 2px solid var(--loam); }
+input[type=range]:focus-visible { outline: 2px solid var(--lichen); outline-offset: 2px; }
+
+.brief { background: var(--loam-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--lichen); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 600 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.readout { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; margin: 12px 0; padding: 8px 10px; border-left: 2px solid var(--lichen); background: var(--loam); }
+.k { display: inline-block; width: 18px; height: 4px; vertical-align: 3px; margin-right: 5px; }
+.k.scent { background: var(--scent-hi); }
+.k.best { background: var(--lichen); }
+.k.greedy { background: var(--greedy); }
+.twist { border-left: 2px solid var(--scent-hi); padding-left: 12px; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Ant <em>Roads</em></h1>
+      <p class="tagline">No ant knows the way. Together they lay a road, and it is usually the short one.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Follow the scent</button>
+      <button type="button" data-go="2"><span class="n">2</span>The double bridge</button>
+      <button type="button" data-go="3"><span class="n">3</span>Fading and wandering</button>
+      <button type="button" data-go="4"><span class="n">4</span>Ants as computers</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="The forest floor seen from above: dry earth, fallen leaves and twigs. A column of ants streams along a faint scent trail between the dark mouth of a nest and a large bread crumb, curving around a leaf. Ants walking home carry crumbs."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1959</b><span>Pierre-Paul Grassé names <i>stigmergy</i> while studying termites rebuilding their nest.</span></li>
+        <li><b>1962</b><span>E. O. Wilson traces the fire ant's trail scent to a single gland.</span></li>
+        <li><b>1989</b><span>Goss, Aron, Deneubourg and Pasteels: Argentine ants on a double bridge settle on the shorter branch.</span></li>
+        <li><b>1990</b><span>Deneubourg and colleagues: with two equal branches, the colony still settles on one.</span></li>
+        <li><b>1992</b><span>Marco Dorigo's PhD thesis in Milan proposes ant algorithms for optimization.</span></li>
+        <li><b>1996</b><span>Dorigo, Maniezzo and Colorni publish <i>Ant System</i>.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" class="ground" role="img" aria-label="Ants wander out of a nest on bare ground. Ants that find the crumb walk home laying indigo scent. Other ants follow the scent, and an indigo road builds up between nest and food. Tap to drop food or drag to erase scent."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A nest on the left and food on the right, joined by two paper bridges. Ants walk both, and indigo scent builds up on the one they use most."></canvas></div>
+      <div class="cv chart"><canvas id="cv2c" role="img" aria-label="Chart of the share of ants leaving the nest on the upper bridge, over time."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A nest and food joined by four roads of different lengths, each labelled with its length. Scent builds up on the roads the ants use."></canvas></div>
+      <div class="cv chart"><canvas id="cv3c" role="img" aria-label="Notebook chart: for each tested setting, the share of traffic on the shortest road for 12 colonies, plotted against the evaporation rate."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" class="ground" role="img" aria-label="A map of cities. Lines between cities darken as artificial ants lay scent on them. The best round trip found so far is drawn in green."></canvas></div>
+      <div class="cv chart"><canvas id="cv4c" role="img" aria-label="Chart of tour length against rounds: the best tour so far, the average tour in each round, the greedy tour and the shortest possible tour."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A settled colony with scent roads running from the nest to two piles of food."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In 1959 the French zoologist Pierre-Paul Grassé was studying termites as they rebuilt a damaged nest. No termite had a plan of the nest, and none directed the others, yet the work stayed coordinated. Grassé's answer was that the work guides the workers. A pellet of earth left by one termite prompts the next to add another on top. He called this <b>stigmergy</b>, from the Greek words for "mark" and "work".</p>
+      <p>Ants do the same with scent. In 1962 E. O. Wilson showed that fire ants lay a chemical trail from a gland, and that nestmates follow it. In 1989 Simon Goss, Serge Aron, Jean-Louis Deneubourg and Jacques Pasteels gave Argentine ants two bridges of different length to reach food. Most ants ended up on the shorter one, though no ant ever compared the two.</p>
+      <p>A few years later Marco Dorigo, a doctoral student in Milan, turned the trick into a way for computers to find short routes. Here you will grow a trail, race two bridges, and set artificial ants loose on a map.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Follow the scent</h2>
+      <p>Each ant has three habits. While searching it wanders, and turns toward any scent it smells just ahead. When it finds food it picks up a crumb and walks home, laying scent as it goes. And every step, all scent on the ground fades a little.</p>
+      <p>At first ants find the crumb by luck. Each finder leaves a faint line. Searchers that cross a line follow it to the food, then lay more scent on the way back. Soon a road joins nest and crumb.</p>
+      <p class="group-label" id="tool1-label">Tap the ground to</p>
+      <div class="row" role="group" aria-labelledby="tool1-label" id="tool1">
+        <button type="button" class="btn small" data-tool="food" aria-pressed="true">Drop food</button>
+        <button type="button" class="btn small" data-tool="erase" aria-pressed="false">Erase scent</button>
+      </div>
+      <p class="readout" id="read1">&nbsp;</p>
+      <div class="row">
+        <button type="button" class="btn" id="pause1" aria-pressed="false">Pause</button>
+        <button type="button" class="btn" id="fast1" aria-pressed="false">Fast</button>
+        <button type="button" class="btn" id="restart1">Restart</button>
+        <button type="button" class="btn" id="new1">New colony</button>
+      </div>
+      <p class="note" style="margin-top:12px">Dropped food runs out, and its road fades once ants stop using it. Drag across a road to wipe it and watch the colony find the food again. Restart replays the same colony exactly; New colony changes the random seed.</p>
+      <p class="note">These ants walk home by a sense of direction, as some real ants can. Scent only leads them to food.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: the double bridge</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>The double bridge</h2>
+      <p>Goss and colleagues joined an Argentine ant nest to food by a bridge that splits in two. Here the ants lay scent both ways. At each fork an ant picks a branch, with odds that rise with the scent at its start: weight (20 + scent)², a rule Deneubourg's group fitted to their ants.</p>
+      <p>Ants on the short branch get back sooner, so its end at the nest is marked first. And each trip lays the same amount of scent, so a short branch gets a thicker coat. Both effects feed themselves.</p>
+      <p class="group-label" id="br-label">Branches</p>
+      <div class="row" role="group" aria-labelledby="br-label" id="lens2">
+        <button type="button" class="btn small" data-lens="unequal" aria-pressed="true">Short and long (1:2)</button>
+        <button type="button" class="btn small" data-lens="equal" aria-pressed="false">Equal</button>
+      </div>
+      <p class="group-label" id="ord-label">Order</p>
+      <div class="row" role="group" aria-labelledby="ord-label" id="order2">
+        <button type="button" class="btn small" data-order="both" aria-pressed="true">Both at once</button>
+        <button type="button" class="btn small" data-order="late" aria-pressed="false">Long one first</button>
+      </div>
+      <div class="sliders">
+        <div class="sl"><label for="evap2">Evaporation</label><input type="range" id="evap2" min="0" max="40" step="1" value="4"><output for="evap2" id="o-evap2"></output></div>
+      </div>
+      <p class="readout" id="read2">&nbsp;</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="add2" hidden>Add the short bridge</button>
+        <button type="button" class="btn" id="pause2" aria-pressed="false">Pause</button>
+        <button type="button" class="btn" id="fast2" aria-pressed="false">Fast</button>
+        <button type="button" class="btn" id="new2">New colony</button>
+      </div>
+      <div id="text2" style="margin-top:12px"></div>
+      <button type="button" class="btn primary next" data-go="3">Next: fading and wandering</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Fading and wandering</h2>
+      <p>Four roads, 40, 44, 50 and 56 steps long. Two dials: how fast scent fades, and how often an ant ignores the scent and picks a road at random.</p>
+      <div class="sliders">
+        <div class="sl"><label for="evap3">Evaporation</label><input type="range" id="evap3" min="0" max="70" step="1" value="1"><output for="evap3" id="o-evap3"></output></div>
+        <div class="sl"><label for="eps3">Randomness</label><input type="range" id="eps3" min="0" max="40" step="1" value="0"><output for="eps3" id="o-eps3"></output></div>
+      </div>
+      <p class="readout" id="read3">&nbsp;</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="test3">Test 12 colonies</button>
+        <button type="button" class="btn" id="new3">New colony</button>
+        <button type="button" class="btn" id="fast3" aria-pressed="false">Fast</button>
+        <button type="button" class="btn" id="clear3">Clear notebook</button>
+      </div>
+      <p id="text3" style="margin-top:12px"></p>
+      <p class="note">With little evaporation, whichever road gets busy first keeps winning, short or not. With a lot, no road holds enough scent to stand out, and traffic spreads over all four. Try the far left, the middle and the far right, and test each.</p>
+      <p class="note">A test runs 12 fresh colonies for 4000 steps each and plots the share of trips on the shortest road over the second half.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: ants as computers</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Ants as computers</h2>
+      <p>A salesman must visit every city once and come back. With <span id="n4">12</span> cities there are <span id="tours4">about 20 million</span> different round trips.</p>
+      <p>In Dorigo's method each artificial ant builds a whole round trip, picking the next city with odds that favour nearby cities and strong scent. After every round all scent fades by 10%, and each ant lays scent on the roads it used: more for a shorter trip.</p>
+      <p class="readout" id="read4">&nbsp;</p>
+      <div class="row">
+        <button type="button" class="btn" id="pause4" aria-pressed="false">Pause</button>
+        <button type="button" class="btn" id="round4">One round</button>
+        <button type="button" class="btn" id="again4">Start over</button>
+        <button type="button" class="btn" id="new4">New map</button>
+      </div>
+      <p class="note" style="margin-top:12px"><span class="k best"></span>best trip so far, <span class="k scent"></span>scent. On the chart the dashed white line is the shortest possible trip, found here by exact search, and <span class="k greedy"></span>is a greedy trip that always goes to the nearest unvisited city.</p>
+      <p class="note">Tap the map to add a city (up to 14), or tap a city to remove it. Eight ants work each round.</p>
+      <p>The ants usually beat the greedy trip within a few rounds and often reach the true shortest. Nothing guarantees it: on large maps ACO is used because it finds good trips fast, not perfect ones.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <ul>
+        <li>No ant knows the map. Each reacts to the scent under its feet, and by reacting it changes the scent the next ant meets. Coordination through marks left in the shared world is what Grassé called stigmergy.</li>
+        <li>The road is a memory written on the ground. Positive feedback makes it strong. Evaporation lets the colony forget, so it can change its mind.</li>
+        <li>The balance matters. Too much memory locks in an early choice; too little forgets everything.</li>
+        <li>The same loop, run in software, finds good routes for problems such as delivery rounds and scheduling.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The ants here are dots on a grid or on fixed roads. Real ants have bodies, crowd each other and respond to the terrain.</li>
+        <li>Real ants use several pheromones and other cues: sight, landmarks, a sense of direction, and contact with nestmates. Many lay more scent for better food.</li>
+        <li>The bridge model uses Deneubourg's choice rule with simple bookkeeping. The rule that each trip lays the same amount of scent, so short roads get a thicker coat, is a modelling choice; ACO uses the same idea.</li>
+        <li>The travelling salesman maps are small enough to solve exactly. For big maps nobody can check every trip, and ACO gives good answers with no proof that they are best.</li>
+        <li>Every run is seeded, so the same settings replay the same colony.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>P.-P. Grassé, "La reconstruction du nid et les coordinations interindividuelles chez <i>Bellicositermes natalensis</i> et <i>Cubitermes</i> sp.", <i>Insectes Sociaux</i> 6, 41–80 (1959).</li>
+        <li>E. O. Wilson, "Chemical communication among workers of the fire ant <i>Solenopsis saevissima</i>", <i>Animal Behaviour</i> 10, 134–164 (1962).</li>
+        <li>S. Goss, S. Aron, J.-L. Deneubourg and J. M. Pasteels, "Self-organized shortcuts in the Argentine ant", <i>Naturwissenschaften</i> 76, 579–581 (1989).</li>
+        <li>J.-L. Deneubourg, S. Aron, S. Goss and J. M. Pasteels, "The self-organizing exploratory pattern of the Argentine ant", <i>Journal of Insect Behavior</i> 3, 159–168 (1990).</li>
+        <li>M. Dorigo, V. Maniezzo and A. Colorni, "Ant System: optimization by a colony of cooperating agents", <i>IEEE Transactions on Systems, Man, and Cybernetics, Part B</i> 26(1), 29–41 (1996).</li>
+      </ol>
+      <p class="note">Another Atlas game about order with no leader: <a href="flock.html">The Flock</a>.</p>
+      <button type="button" class="btn next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Ant Roads: pure logic. No DOM, no clocks, no Math.random. Every run is seeded. */
+const TAU = Math.PI * 2;
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+function angDiff(a, b) { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+
+/* ---------- evaporation: one multiplicative step, never below zero ---------- */
+function evaporate(grid, rate) {
+  const f = 1 - clampN(rate, 0, 1);
+  for (let i = 0; i < grid.length; i++) grid[i] *= f;
+}
+
+/* =====================================================================
+   1. The open field: ants on a pheromone grid
+   ===================================================================== */
+const FIELD_DEFAULTS = {
+  evap: 0.006,       // fraction of scent lost per step
+  deposit: 1,        // scent laid per step by a laden ant
+  speed: 0.8,        // cells per step
+  sensorDist: 4.5, sensorAngle: 0.6, turn: 0.32,
+  wiggle: 0.28,      // random turning when no scent is felt
+  explore: 0.04,     // chance per step of ignoring the scent
+  threshold: 0.02,   // weakest scent an ant notices
+};
+function createField(o) {
+  const W = o.w || 160, H = o.h || 100, n = o.n == null ? 160 : o.n;
+  const rng = mulberry32(o.seed >>> 0 || 1);
+  const F = {
+    W, H, n, t: 0, rng, seed: o.seed,
+    P: Object.assign({}, FIELD_DEFAULTS, o.params || {}),
+    pher: new Float64Array(W * H),
+    x: new Float64Array(n), y: new Float64Array(n), a: new Float64Array(n), carry: new Uint8Array(n),
+    nest: { x: o.nest ? o.nest.x : W * 0.18, y: o.nest ? o.nest.y : H * 0.62, r: 4.5 },
+    foods: [], delivered: 0,
+  };
+  for (let i = 0; i < n; i++) {
+    F.x[i] = F.nest.x; F.y[i] = F.nest.y; F.a[i] = rng() * TAU;
+  }
+  for (const f of (o.foods || [{ x: W * 0.8, y: H * 0.32, amount: Infinity }])) addFood(F, f.x, f.y, f.amount);
+  return F;
+}
+function addFood(F, x, y, amount) {
+  F.foods.push({ x: clampN(x, 3, F.W - 3), y: clampN(y, 3, F.H - 3), r: 3.5, amount: amount == null ? 400 : amount, start: amount == null ? 400 : amount });
+}
+function scentAt(F, x, y) {
+  const cx = x | 0, cy = y | 0;
+  if (x < 0 || y < 0 || cx >= F.W || cy >= F.H) return -1;
+  return F.pher[cy * F.W + cx];
+}
+function eraseAt(F, x, y, r) {
+  const r2 = r * r;
+  for (let cy = Math.max(0, Math.floor(y - r)); cy <= Math.min(F.H - 1, Math.ceil(y + r)); cy++)
+    for (let cx = Math.max(0, Math.floor(x - r)); cx <= Math.min(F.W - 1, Math.ceil(x + r)); cx++)
+      if ((cx + 0.5 - x) ** 2 + (cy + 0.5 - y) ** 2 <= r2) F.pher[cy * F.W + cx] = 0;
+}
+function fieldStep(F, steps) {
+  const P = F.P, rng = F.rng, W = F.W, H = F.H, nest = F.nest;
+  for (let s = 0; s < (steps || 1); s++) {
+    F.t++;
+    evaporate(F.pher, P.evap);
+    for (let i = 0; i < F.n; i++) {
+      let x = F.x[i], y = F.y[i], a = F.a[i];
+      if (F.carry[i]) {
+        // laden: walk home by its sense of direction, laying scent
+        const want = Math.atan2(nest.y - y, nest.x - x);
+        a += clampN(angDiff(want, a), -0.25, 0.25) + (rng() - 0.5) * P.wiggle;
+        const cx = x | 0, cy = y | 0;
+        if (cx >= 0 && cy >= 0 && cx < W && cy < H) F.pher[cy * W + cx] += P.deposit;
+        if ((x - nest.x) ** 2 + (y - nest.y) ** 2 < nest.r * nest.r) {
+          F.carry[i] = 0; F.delivered++; a += Math.PI + (rng() - 0.5) * 0.6;
+        }
+      } else {
+        // searching: smell ahead, left and right
+        let near = null;
+        for (const f of F.foods) {
+          if (f.amount <= 0) continue;
+          const d2 = (f.x - x) ** 2 + (f.y - y) ** 2;
+          if (d2 < (f.r + 6) ** 2) { near = f; break; }
+        }
+        if (near) {
+          a += clampN(angDiff(Math.atan2(near.y - y, near.x - x), a), -0.5, 0.5);
+          if ((near.x - x) ** 2 + (near.y - y) ** 2 < near.r * near.r) {
+            F.carry[i] = 1; near.amount--; a += Math.PI + (rng() - 0.5) * 0.4;
+          }
+        } else {
+          const sd = P.sensorDist, sa = P.sensorAngle;
+          const l = scentAt(F, x + Math.cos(a - sa) * sd, y + Math.sin(a - sa) * sd);
+          const c = scentAt(F, x + Math.cos(a) * sd, y + Math.sin(a) * sd);
+          const r = scentAt(F, x + Math.cos(a + sa) * sd, y + Math.sin(a + sa) * sd);
+          const m = Math.max(l, c, r), roll = rng();
+          if (m < P.threshold || roll < P.explore) a += (rng() - 0.5) * 2 * P.wiggle;
+          else if (c >= l && c >= r) a += (rng() - 0.5) * 0.3 * P.wiggle;
+          else if (l > r) a -= P.turn * (0.6 + 0.4 * rng());
+          else a += P.turn * (0.6 + 0.4 * rng());
+        }
+      }
+      x += Math.cos(a) * P.speed; y += Math.sin(a) * P.speed;
+      if (x < 0.5) { x = 0.5; a = Math.PI - a; } else if (x > W - 0.5) { x = W - 0.5; a = Math.PI - a; }
+      if (y < 0.5) { y = 0.5; a = -a; } else if (y > H - 0.5) { y = H - 0.5; a = -a; }
+      F.x[i] = x; F.y[i] = y; F.a[i] = a % TAU;
+    }
+  }
+  return F;
+}
+function fieldHash(F) {
+  let h = 2166136261 >>> 0;
+  const mix = v => { h ^= (Math.round(v * 1e6) | 0); h = Math.imul(h, 16777619) >>> 0; };
+  for (let i = 0; i < F.n; i++) { mix(F.x[i]); mix(F.y[i]); mix(F.carry[i]); }
+  for (let i = 0; i < F.pher.length; i += 7) mix(F.pher[i]);
+  mix(F.delivered);
+  return h >>> 0;
+}
+
+/* =====================================================================
+   2. Bridges: branches made of segments between a nest and a food source.
+   Each tick an ant lays one unit of scent on its segment and moves one
+   segment. At each end it picks a branch with Deneubourg's choice rule,
+   weight (k + scent)^n, read on the branch's first segment from that end.
+   ===================================================================== */
+const BRIDGE_DEFAULTS = { k: 20, n: 2, evap: 0.004, eps: 0, q: 1, ants: 100, releaseEvery: 1, window: 200 };
+function createBridges(o) {
+  const lengths = o.lengths.map(v => Math.max(2, Math.round(v)));
+  const P = Object.assign({}, BRIDGE_DEFAULTS, o);
+  const m = lengths.length, N = P.ants;
+  return {
+    P, L: lengths, m, t: 0, rng: mulberry32(o.seed >>> 0 || 1), seed: o.seed,
+    openAt: lengths.map((_, i) => (o.openAt && o.openAt[i]) || 0),
+    pher: lengths.map(l => new Float64Array(l)),
+    // every trip lays the same total scent, so a longer branch gets a thinner coat
+    coat: lengths.map(l => P.q * Math.min(...lengths) / l),
+    b: new Int8Array(N), p: new Int32Array(N), d: new Int8Array(N), active: 0,
+    counts: new Float64Array(m),             // all nest departures, per branch
+    recent: new Int8Array(P.window).fill(-1), recentAt: 0,
+    trips: 0,
+  };
+}
+function isOpen(S, i) { return S.openAt[i] <= S.t; }
+function bridgeChoose(S, atFood) {
+  const P = S.P; let open = 0, tot = 0;
+  const w = new Float64Array(S.m);
+  for (let i = 0; i < S.m; i++) {
+    if (!isOpen(S, i)) continue;
+    open++;
+    const c = S.pher[i][atFood ? S.L[i] - 1 : 0];
+    w[i] = Math.pow(P.k + c, P.n); tot += w[i];
+  }
+  let r = S.rng(), pick = -1;
+  for (let i = 0; i < S.m; i++) {
+    if (!isOpen(S, i)) continue;
+    const p = (1 - P.eps) * w[i] / tot + P.eps / open;
+    pick = i;
+    if (r < p) break;
+    r -= p;
+  }
+  return pick;
+}
+function bridgeProbs(S, atFood) {
+  const P = S.P, out = new Array(S.m).fill(0); let open = 0, tot = 0;
+  for (let i = 0; i < S.m; i++) if (isOpen(S, i)) { open++; tot += Math.pow(P.k + S.pher[i][atFood ? S.L[i] - 1 : 0], P.n); }
+  for (let i = 0; i < S.m; i++) if (isOpen(S, i)) out[i] = (1 - P.eps) * Math.pow(P.k + S.pher[i][atFood ? S.L[i] - 1 : 0], P.n) / tot + P.eps / open;
+  return out;
+}
+function depart(S, j) {
+  const b = bridgeChoose(S, false);
+  S.b[j] = b; S.p[j] = 0; S.d[j] = 1;
+  S.counts[b]++; S.recent[S.recentAt] = b; S.recentAt = (S.recentAt + 1) % S.recent.length;
+}
+function bridgeStep(S, steps) {
+  const P = S.P;
+  for (let s = 0; s < (steps || 1); s++) {
+    S.t++;
+    for (let i = 0; i < S.m; i++) evaporate(S.pher[i], P.evap);
+    if (S.active < P.ants && S.t % P.releaseEvery === 0) depart(S, S.active++);
+    for (let j = 0; j < S.active; j++) {
+      const b = S.b[j];
+      S.pher[b][S.p[j]] += S.coat[b];
+      S.p[j] += S.d[j];
+      if (S.d[j] > 0 && S.p[j] >= S.L[b]) {
+        const nb = bridgeChoose(S, true);
+        S.b[j] = nb; S.p[j] = S.L[nb] - 1; S.d[j] = -1;
+      } else if (S.d[j] < 0 && S.p[j] < 0) {
+        S.trips++; depart(S, j);
+      }
+    }
+  }
+  return S;
+}
+/* share of the last `window` nest departures that took branch i */
+function recentShare(S, i) {
+  let n = 0, k = 0;
+  for (let q = 0; q < S.recent.length; q++) { const v = S.recent[q]; if (v < 0) continue; n++; if (v === i) k++; }
+  return n ? k / n : 0;
+}
+/* run a colony and report the share of departures on branch `target` during the last half */
+function bridgeRun(o, ticks, target) {
+  const S = createBridges(o);
+  bridgeStep(S, Math.floor(ticks / 2));
+  const before = Array.from(S.counts);
+  bridgeStep(S, ticks - Math.floor(ticks / 2));
+  let tot = 0; for (let i = 0; i < S.m; i++) tot += S.counts[i] - before[i];
+  return tot ? (S.counts[target] - before[target]) / tot : 0;
+}
+function bridgeHash(S) {
+  let h = 2166136261 >>> 0;
+  const mix = v => { h ^= (Math.round(v * 1e6) | 0); h = Math.imul(h, 16777619) >>> 0; };
+  for (let j = 0; j < S.active; j++) { mix(S.b[j]); mix(S.p[j]); mix(S.d[j]); }
+  for (const a of S.pher) for (let i = 0; i < a.length; i++) mix(a[i]);
+  return h >>> 0;
+}
+/* chapter presets (lengths in segments) */
+const CH2 = { short: 40, ants: 100, k: 20, n: 2, evap: 0.004, addAt: 1200 };
+const CH3 = { lengths: [40, 44, 50, 56], ants: 60, k: 20, n: 2 };
+
+/* =====================================================================
+   3. Ant Colony Optimization on a travelling-salesman map (Ant System,
+   Dorigo, Maniezzo & Colorni 1996): tau^alpha * (1/d)^beta choice,
+   evaporation, deposit 1/L on every edge of each ant's tour.
+   ===================================================================== */
+function makeCities(n, seed) {
+  const r = mulberry32(seed >>> 0 || 1), pts = [];
+  let guard = 0;
+  while (pts.length < n && guard++ < 10000) {
+    const x = 0.06 + r() * 0.88, y = 0.08 + r() * 0.84;
+    if (pts.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 > 0.012)) pts.push({ x, y });
+  }
+  return pts;
+}
+function distMatrix(pts, sx, sy) {
+  sx = sx || 1; sy = sy || 1;
+  const n = pts.length, D = [];
+  for (let i = 0; i < n; i++) { D.push(new Float64Array(n)); for (let j = 0; j < n; j++) D[i][j] = Math.hypot((pts[i].x - pts[j].x) * sx, (pts[i].y - pts[j].y) * sy); }
+  return D;
+}
+function tourLength(D, t) { let s = 0; for (let i = 0; i < t.length; i++) s += D[t[i]][t[(i + 1) % t.length]]; return s; }
+/* checks every ordering with city 0 fixed (and each direction once) */
+function bruteForce(D) {
+  const n = D.length; if (n < 4) { const t = Array.from({ length: n }, (_, i) => i); return { length: tourLength(D, t), tour: t }; }
+  const rest = Array.from({ length: n - 1 }, (_, i) => i + 1);
+  let best = Infinity, bestT = null, count = 0;
+  const perm = [0], used = new Uint8Array(n);
+  (function rec(len) {
+    if (perm.length === n) {
+      if (perm[1] > perm[n - 1]) return;
+      count++;
+      const L = len + D[perm[n - 1]][0];
+      if (L < best) { best = L; bestT = perm.slice(); }
+      return;
+    }
+    for (const c of rest) {
+      if (used[c]) continue;
+      const L = len + D[perm[perm.length - 1]][c];
+      if (L >= best) continue;
+      used[c] = 1; perm.push(c); rec(L); perm.pop(); used[c] = 0;
+    }
+  })(0);
+  return { length: best, tour: bestT, count };
+}
+/* exact optimum by dynamic programming over subsets (Held and Karp) */
+function heldKarp(D) {
+  const n = D.length; if (n < 4) return bruteForce(D);
+  const FULL = 1 << (n - 1), dp = new Float64Array(FULL * (n - 1)).fill(Infinity), par = new Int8Array(FULL * (n - 1)).fill(-1);
+  for (let j = 0; j < n - 1; j++) dp[(1 << j) * (n - 1) + j] = D[0][j + 1];
+  for (let S = 1; S < FULL; S++) {
+    for (let j = 0; j < n - 1; j++) {
+      if (!(S & (1 << j))) continue;
+      const v = dp[S * (n - 1) + j]; if (v === Infinity) continue;
+      for (let k = 0; k < n - 1; k++) {
+        if (S & (1 << k)) continue;
+        const S2 = S | (1 << k), nv = v + D[j + 1][k + 1], idx = S2 * (n - 1) + k;
+        if (nv < dp[idx]) { dp[idx] = nv; par[idx] = j; }
+      }
+    }
+  }
+  let best = Infinity, last = -1;
+  for (let j = 0; j < n - 1; j++) { const v = dp[(FULL - 1) * (n - 1) + j] + D[j + 1][0]; if (v < best) { best = v; last = j; } }
+  const tour = []; let S = FULL - 1, j = last;
+  while (j >= 0) { tour.push(j + 1); const pj = par[S * (n - 1) + j]; S &= ~(1 << j); j = pj; }
+  tour.push(0); tour.reverse();
+  return { length: best, tour };
+}
+function nearestNeighbour(D, start) {
+  const n = D.length, used = new Uint8Array(n), t = [start || 0]; used[t[0]] = 1;
+  while (t.length < n) {
+    const a = t[t.length - 1]; let b = -1, bd = Infinity;
+    for (let j = 0; j < n; j++) if (!used[j] && D[a][j] < bd) { bd = D[a][j]; b = j; }
+    used[b] = 1; t.push(b);
+  }
+  return { length: tourLength(D, t), tour: t };
+}
+const ACO_DEFAULTS = { alpha: 1, beta: 2, rho: 0.1, ants: 8 };
+function createACO(D, o) {
+  o = o || {};
+  const n = D.length, P = Object.assign({}, ACO_DEFAULTS, o);
+  const ants = P.ants;
+  const nn = nearestNeighbour(D, 0).length;
+  const tau0 = ants / nn;
+  const tau = []; for (let i = 0; i < n; i++) tau.push(new Float64Array(n).fill(tau0));
+  const eta = []; for (let i = 0; i < n; i++) { eta.push(new Float64Array(n)); for (let j = 0; j < n; j++) eta[i][j] = i === j ? 0 : Math.pow(1 / D[i][j], P.beta); }
+  return { D, n, P, ants, tau, eta, tau0, rng: mulberry32(o.seed >>> 0 || 1), iter: 0, best: Infinity, bestTour: null, last: [], hist: [], foundAt: -1 };
+}
+function acoIterate(A) {
+  const { D, n, P, tau, eta, rng } = A;
+  const tours = [], w = new Float64Array(n);
+  for (let k = 0; k < A.ants; k++) {
+    const used = new Uint8Array(n), t = [Math.floor(rng() * n)]; used[t[0]] = 1;
+    while (t.length < n) {
+      const a = t[t.length - 1]; let tot = 0;
+      for (let j = 0; j < n; j++) { w[j] = used[j] ? 0 : Math.pow(tau[a][j], P.alpha) * eta[a][j]; tot += w[j]; }
+      let r = rng() * tot, pick = -1;
+      for (let j = 0; j < n; j++) { if (used[j]) continue; pick = j; if (r < w[j]) break; r -= w[j]; }
+      used[pick] = 1; t.push(pick);
+    }
+    tours.push({ tour: t, length: tourLength(D, t) });
+  }
+  for (let i = 0; i < n; i++) evaporate(tau[i], P.rho);
+  let sum = 0, ib = tours[0];
+  for (const T of tours) {
+    const d = 1 / T.length; sum += T.length; if (T.length < ib.length) ib = T;
+    for (let i = 0; i < n; i++) { const a = T.tour[i], b = T.tour[(i + 1) % n]; tau[a][b] += d; tau[b][a] += d; }
+  }
+  A.iter++;
+  if (ib.length < A.best - 1e-12) { A.best = ib.length; A.bestTour = ib.tour.slice(); A.foundAt = A.iter; }
+  A.last = tours;
+  A.hist.push({ best: A.best, iterBest: ib.length, mean: sum / tours.length });
+  return A;
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const C = {};
+  ["loam", "loam-2", "loam-3", "rule", "grid", "text", "muted", "lichen", "lichen-soft", "ground", "ground-dk", "ground-lt",
+   "leaf-1", "leaf-2", "leaf-3", "leaf-4", "twig", "pebble", "hole", "ant", "ant-hi", "crumb", "crumb-dk", "scent", "scent-hi",
+   "plank", "plank-edge", "gate", "greedy", "focus"].forEach(k => { C[k] = rs.getPropertyValue("--" + k).trim(); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const small = Math.min(screen.width || 9999, innerWidth) < 640;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function rgba(hex, a) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  const hexRGB = hex => { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h, ok: s.w > 40 && s.h > 40 };
+  }
+  const sizeOf = cv => sizes.get(cv) || { w: 0, h: 0 };
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function label(ctx, s, x, y, align) {
+    ctx.font = `500 12px ${MONO}`;
+    const tw = ctx.measureText(s).width, pad = 6;
+    const bx = align === "right" ? x - tw - pad * 2 : align === "center" ? x - tw / 2 - pad : x;
+    ctx.fillStyle = rgba(C.loam, 0.78); ctx.fillRect(bx, y, tw + pad * 2, 22);
+    text(ctx, s, bx + pad, y + 15, `500 12px ${MONO}`, C.text);
+  }
+  /* fixed-rate stepper: a set number of model steps per second, whatever the frame rate */
+  function clock(rate) {
+    let acc = 0;
+    const f = (dt, mult) => { acc += dt * rate * (mult || 1); const n = Math.min(60, Math.floor(acc)); acc -= n; if (acc > 2) acc = 0; return n; };
+    f.frac = () => acc;
+    return f;
+  }
+  function pressed(btn, on) { btn.setAttribute("aria-pressed", String(!!on)); }
+  function radio(rowSel, attr, val) { $$(`${rowSel} [data-${attr}]`).forEach(b => pressed(b, b.dataset[attr] === val)); }
+
+  /* ---- the forest floor, painted once per size ---- */
+  function groundTexture(w, h, seed, opts) {
+    opts = opts || {};
+    const off = document.createElement("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    off.width = Math.round(w * dpr); off.height = Math.round(h * dpr);
+    const g = off.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = mulberry32(seed);
+    g.fillStyle = C.ground; g.fillRect(0, 0, w, h);
+    // soft blotches of damp and dry earth
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, rad = 40 + r() * 140;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      const col = r() < 0.5 ? C["ground-dk"] : C["ground-lt"];
+      gr.addColorStop(0, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // grains of soil
+    const grains = Math.round(w * h / 90);
+    for (let i = 0; i < grains; i++) {
+      const v = r();
+      g.fillStyle = v < 0.5 ? rgba(C["ground-dk"], 0.55) : v < 0.85 ? rgba(C["ground-lt"], 0.6) : rgba(C.twig, 0.4);
+      const s = 0.6 + r() * 1.6;
+      g.fillRect(r() * w, r() * h, s, s);
+    }
+    // pebbles
+    const peb = Math.round(w * h / 9000 * (opts.pebbles == null ? 1 : opts.pebbles));
+    for (let i = 0; i < peb; i++) {
+      const x = r() * w, y = r() * h, rx = 2 + r() * 5, ry = rx * (0.6 + r() * 0.4), a = r() * Math.PI;
+      g.fillStyle = rgba(C.twig, 0.35); g.beginPath(); g.ellipse(x + 1, y + 1.2, rx, ry, a, 0, TAU); g.fill();
+      g.fillStyle = C.pebble; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill();
+      g.fillStyle = rgba("#ffffff", 0.18); g.beginPath(); g.ellipse(x - rx * 0.3, y - ry * 0.3, rx * 0.4, ry * 0.3, a, 0, TAU); g.fill();
+    }
+    // twigs
+    const tw = Math.round(w * h / 40000 * (opts.twigs == null ? 1 : opts.twigs));
+    g.lineCap = "round";
+    for (let i = 0; i < tw; i++) {
+      let x = r() * w, y = r() * h, a = r() * TAU; const len = 30 + r() * 90;
+      g.strokeStyle = rgba(C.twig, 0.85); g.lineWidth = 1.5 + r() * 2.5;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { a += (r() - 0.5) * 0.5; x += Math.cos(a) * len / 4; y += Math.sin(a) * len / 4; g.lineTo(x, y); }
+      g.stroke();
+    }
+    // fallen leaves
+    const nl = Math.round(w * h / 16000 * (opts.leaves == null ? 1 : opts.leaves));
+    const cols = [C["leaf-1"], C["leaf-2"], C["leaf-3"], C["leaf-4"]];
+    for (let i = 0; i < nl; i++) drawLeaf(g, r() * w, r() * h, 10 + r() * 22, r() * TAU, cols[(r() * 4) | 0], opts.leafAlpha == null ? 0.9 : opts.leafAlpha);
+    if (opts.veil) { g.fillStyle = rgba(C.ground, opts.veil); g.fillRect(0, 0, w, h); }
+    return off;
+  }
+  function drawLeaf(g, x, y, s, a, col, alpha) {
+    g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = alpha;
+    g.fillStyle = rgba(C.twig, 0.3);
+    g.beginPath(); g.moveTo(-s + 1.5, 2); g.quadraticCurveTo(0, -s * 0.55 + 2, s + 1.5, 2); g.quadraticCurveTo(0, s * 0.55 + 2, -s + 1.5, 2); g.fill();
+    g.fillStyle = col;
+    g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.55, s, 0); g.quadraticCurveTo(0, s * 0.55, -s, 0); g.fill();
+    g.strokeStyle = rgba(C.twig, 0.6); g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(-s * 1.15, 0); g.lineTo(s * 0.9, 0);
+    for (let k = -2; k <= 2; k++) { const px = k * s * 0.3; g.moveTo(px, 0); g.lineTo(px + s * 0.2, -s * 0.25); g.moveTo(px, 0); g.lineTo(px + s * 0.2, s * 0.25); }
+    g.stroke();
+    g.restore();
+  }
+  const texCache = new Map();
+  function texture(cv, w, h, seed, opts) {
+    const key = w + "x" + h + ":" + seed;
+    let t = texCache.get(cv);
+    if (!t || t.key !== key) { t = { key, img: groundTexture(w, h, seed, opts) }; texCache.set(cv, t); }
+    return t.img;
+  }
+
+  /* an ant seen from above: abdomen, thorax, head, six legs */
+  function drawAnt(ctx, x, y, a, s, carry, phase) {
+    const c = Math.cos(a), si = Math.sin(a), px = -si, py = c;
+    if (s >= 4.5) {
+      ctx.strokeStyle = C.ant; ctx.lineWidth = Math.max(0.7, s * 0.12);
+      ctx.beginPath();
+      const sw = Math.sin(phase || 0) * 0.25;
+      for (let k = -1; k <= 1; k++) {
+        const bx = x + c * s * 0.05 * k, by = y + si * s * 0.05 * k;
+        for (const side of [-1, 1]) {
+          const kk = k + side * sw * (k === 0 ? -1 : 1);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + px * side * s * 0.75 + c * s * 0.35 * kk, by + py * side * s * 0.75 + si * s * 0.35 * kk);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = C.ant;
+    ctx.beginPath(); ctx.ellipse(x - c * s * 0.55, y - si * s * 0.55, s * 0.42, s * 0.3, a, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, s * 0.24, s * 0.14, a, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + c * s * 0.4, y + si * s * 0.4, s * 0.2, 0, TAU); ctx.fill();
+    if (s >= 5) { ctx.fillStyle = rgba(C["ant-hi"], 0.8); ctx.beginPath(); ctx.ellipse(x - c * s * 0.62, y - si * s * 0.62, s * 0.16, s * 0.1, a, 0, TAU); ctx.fill(); }
+    if (carry) {
+      ctx.fillStyle = C.crumb; ctx.strokeStyle = C["crumb-dk"]; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(x + c * s * 0.78, y + si * s * 0.78, Math.max(1.4, s * 0.26), 0, TAU); ctx.fill(); ctx.stroke();
+    }
+  }
+  function drawNest(ctx, x, y, r, seed) {
+    const rnd = mulberry32(seed || 5);
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * TAU, d = r * (1.1 + rnd() * 1.1), s = 0.8 + rnd() * 2;
+      ctx.fillStyle = rnd() < 0.6 ? rgba(C["ground-lt"], 0.9) : rgba(C["ground-dk"], 0.9);
+      ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85, s, s);
+    }
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.2);
+    g.addColorStop(0, C.hole); g.addColorStop(0.7, rgba(C.hole, 0.9)); g.addColorStop(1, rgba(C.hole, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r, 0, 0, TAU); ctx.fill();
+  }
+  function drawCrumb(ctx, x, y, r, seed) {
+    const rnd = mulberry32(seed || 9), n = 11;
+    ctx.fillStyle = rgba(C.twig, 0.35);
+    ctx.beginPath(); ctx.ellipse(x + r * 0.15, y + r * 0.2, r * 1.02, r * 0.92, 0, 0, TAU); ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * TAU, rr = r * (0.82 + rnd() * 0.25);
+      const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.9;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = C.crumb; ctx.fill();
+    ctx.strokeStyle = C["crumb-dk"]; ctx.lineWidth = Math.max(1.2, r * 0.14); ctx.stroke();
+    ctx.fillStyle = rgba(C["crumb-dk"], 0.55);
+    for (let i = 0; i < 6; i++) { const a = rnd() * TAU, d = rnd() * r * 0.55; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(0.8, r * 0.07), 0, TAU); ctx.fill(); }
+  }
+
+  /* ---- scent grid to image ---- */
+  function scentImage(F, holder) {
+    if (!holder.off || holder.off.width !== F.W || holder.off.height !== F.H) {
+      holder.off = document.createElement("canvas"); holder.off.width = F.W; holder.off.height = F.H;
+      holder.g = holder.off.getContext("2d"); holder.img = holder.g.createImageData(F.W, F.H);
+    }
+    const d = holder.img.data, p = F.pher, k = 1 / Math.log(1 + 40);
+    const [r, g, b] = hexRGB(C.scent);
+    for (let i = 0; i < p.length; i++) {
+      const v = p[i], a = v < 0.01 ? 0 : Math.min(1, Math.log(1 + v) * k);
+      const o = i * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = a * 235;
+    }
+    holder.g.putImageData(holder.img, 0, 0);
+    return holder.off;
+  }
+
+  /* ---- roads for the bridge chapters: cubic curves fitted to the stage ---- */
+  function curvePts(h, n) {
+    // unit space: nest (0,0) to food (1,0), bulging by h
+    const P = [[0, 0], [0.22, h], [0.78, h], [1, 0]], out = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      out.push([u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0],
+                u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1]]);
+    }
+    return out;
+  }
+  const polyLen = pts => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
+  function solveBulge(target, sign) {
+    let lo = 0, hi = 3;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (polyLen(curvePts(m, 60)) < target) lo = m; else hi = m; }
+    return sign * (lo + hi) / 2;
+  }
+  /* lengths: model lengths; signs: which side each road bulges; base: unit length of the shortest road */
+  function buildRoads(lengths, signs, base, w, h, pad) {
+    const minL = Math.min(...lengths);
+    const unit = lengths.map((L, i) => curvePts(solveBulge(base * L / minL, signs[i]), 160));
+    let x0 = 0, x1 = 1, y0 = 0, y1 = 0;
+    for (const pts of unit) for (const [x, y] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const pl = pad.l, pr = pad.r, pt = pad.t, pb = pad.b;
+    const sc = Math.min((w - pl - pr) / (x1 - x0), (h - pt - pb) / Math.max(0.01, y1 - y0));
+    const ox = pl + ((w - pl - pr) - sc) / 2, oy = pt + ((h - pt - pb) - (y1 - y0) * sc) / 2 - y0 * sc;
+    const roads = unit.map(pts => {
+      const P = pts.map(([x, y]) => [ox + x * sc, oy + y * sc]);
+      const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      return { P, cum, len: cum[cum.length - 1] };
+    });
+    return { roads, nest: { x: ox, y: oy }, food: { x: ox + sc, y: oy }, sc };
+  }
+  function roadAt(rd, f) {
+    const target = clamp(f, 0, 1) * rd.len, cum = rd.cum;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < target) lo = m; else hi = m; }
+    const seg = cum[hi] - cum[lo] || 1, t = (target - cum[lo]) / seg;
+    const a = rd.P[lo], b = rd.P[hi], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return { x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), tx: dx / l, ty: dy / l };
+  }
+  function drawRoads(ctx, S, G, opts) {
+    const width = opts.width;
+    for (let i = 0; i < S.m; i++) {
+      const rd = G.roads[i], open = S.openAt[i] <= S.t;
+      // the paper bridge
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = rgba(C["plank-edge"], open ? 0.9 : 0.5); ctx.lineWidth = width + 3;
+      ctx.beginPath(); rd.P.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      ctx.strokeStyle = open ? C.plank : rgba(C.plank, 0.45); ctx.lineWidth = width;
+      ctx.stroke();
+      // scent, one stroke per model step of road
+      const L = S.L[i], ph = S.pher[i];
+      ctx.lineCap = "butt"; ctx.lineWidth = width - 2;
+      for (let k = 0; k < L; k++) {
+        const v = ph[k]; if (v < 0.05) continue;
+        const a = Math.min(0.92, Math.log(1 + v) / Math.log(1 + opts.full));
+        const p = roadAt(rd, k / L), q = roadAt(rd, (k + 1) / L);
+        ctx.strokeStyle = rgba(C.scent, a);
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      }
+      if (!open) {
+        // not yet placed: a dashed outline with a barrier at each end
+        for (const f of [0.1, 0.9]) {
+          const p = roadAt(rd, f);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.ty, p.tx));
+          ctx.fillStyle = C.gate; ctx.fillRect(-3, -width, 6, width * 2); ctx.restore();
+        }
+      }
+    }
+  }
+  function drawRoadAnts(ctx, S, G, frac, size) {
+    for (let j = 0; j < S.active; j++) {
+      const b = S.b[j], L = S.L[b], d = S.d[j];
+      const pos = clamp((S.p[j] + 0.5 + d * (frac - 0.5)) / L, 0, 1);
+      const p = roadAt(G.roads[b], pos);
+      const lane = (((j * 37) % 7) - 3) * size * 0.32 + (d > 0 ? -size * 0.5 : size * 0.5);
+      const x = p.x - p.ty * lane, y = p.y + p.tx * lane;
+      drawAnt(ctx, x, y, Math.atan2(p.ty * d, p.tx * d), size, d < 0, S.t * 1.7 + j);
+    }
+  }
+
+  /* ---- strip charts ---- */
+  function axes(ctx, x0, y0, x1, y1) {
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+
+  /* ================= chapter 0: the forest floor ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    let t = 0, key = "", path = null, ants = null;
+    const rnd = mulberry32(1959);
+    function build(w, h) {
+      key = w + "x" + h;
+      const nest = [w * 0.14, h * 0.74], food = [w * 0.84, h * 0.28];
+      const ctrl = [nest, [w * 0.33, h * 0.78], [w * 0.47, h * 0.48], [w * 0.56, h * 0.2], [w * 0.7, h * 0.36], food];
+      // Catmull-Rom through the control points
+      const P = [];
+      for (let i = 0; i < ctrl.length - 1; i++) {
+        const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
+        for (let k = 0; k < 30; k++) {
+          const s = k / 30, s2 = s * s, s3 = s2 * s;
+          P.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * s + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * s2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * s3),
+                  0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * s + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * s2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * s3)]);
+        }
+      }
+      P.push(food);
+      const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      path = { P, cum, len: cum[cum.length - 1], nest, food };
+      const n = small ? 46 : 74;
+      if (!ants) {
+        ants = [];
+        for (let i = 0; i < n; i++) ants.push({ u: rnd(), dir: rnd() < 0.5 ? 1 : -1, lane: (rnd() - 0.5) * 2, v: 0.85 + rnd() * 0.3, ph: rnd() * TAU });
+      }
+    }
+    return {
+      enter() {},
+      step(dt) {
+        const { w, h } = sizeOf(cv); if (w < 40) return;
+        if (w + "x" + h !== key) build(w, h);
+        if (reduceMotion) return;
+        t += dt;
+        const sp = 46 / path.len;
+        for (const a of ants) {
+          a.u += a.dir * dt * sp * a.v;
+          if (a.u > 1) { a.u = 1; a.dir = -1; } else if (a.u < 0) { a.u = 0; a.dir = 1; }
+        }
+      },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !path) return;
+        ctx.drawImage(texture(cv, w, h, 1959, { leaves: 1.6, twigs: 1.4 }), 0, 0, w, h);
+        // a big leaf the trail bends around
+        drawLeaf(ctx, w * 0.62, h * 0.62, Math.min(w, h) * 0.2, -0.5, C["leaf-2"], 0.95);
+        drawLeaf(ctx, w * 0.3, h * 0.3, Math.min(w, h) * 0.13, 0.9, C["leaf-3"], 0.9);
+        // scent trail
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        for (const [lw, al] of [[22, 0.1], [12, 0.16], [5, 0.22]]) {
+          ctx.strokeStyle = rgba(C.scent, al); ctx.lineWidth = lw;
+          ctx.beginPath(); path.P.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+        }
+        const R = clamp(Math.min(w, h) * 0.05, 12, 26);
+        drawNest(ctx, path.nest[0], path.nest[1], R, 3);
+        drawCrumb(ctx, path.food[0], path.food[1], R * 1.3, 11);
+        const s = clamp(Math.min(w, h) * 0.017, 5, 9);
+        for (const a of ants) {
+          const target = a.u * path.len, cum = path.cum; let lo = 0, hi = cum.length - 1;
+          while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < target) lo = m; else hi = m; }
+          const A = path.P[lo], B = path.P[hi], f = (target - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+          const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1;
+          const wob = Math.sin(t * 3 + a.ph) * 1.6;
+          const lane = a.lane * s * 0.9 + wob;
+          const x = lerp(A[0], B[0], f) - dy / l * lane, y = lerp(A[1], B[1], f) + dx / l * lane;
+          drawAnt(ctx, x, y, Math.atan2(dy * a.dir, dx * a.dir) + Math.cos(t * 3 + a.ph) * 0.15, s, a.dir < 0, t * 14 + a.ph);
+        }
+        // dappled light through the canopy
+        {
+          for (let k = 0; k < 4; k++) {
+            const x = w * (0.2 + 0.22 * k) + Math.sin(t * 0.13 + k * 1.7) * w * 0.04, y = h * (0.3 + 0.35 * ((k * 7) % 3) / 2) + Math.cos(t * 0.11 + k) * h * 0.04;
+            const r = Math.min(w, h) * (0.16 + 0.05 * (k % 2));
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, "rgba(255,240,200,0.16)"); g.addColorStop(1, "rgba(255,240,200,0)");
+            ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+        }
+        label(ctx, "nest", path.nest[0] - 20, path.nest[1] + R + 8);
+        label(ctx, "crumb", path.food[0] - 26, path.food[1] - R * 1.3 - 32);
+      },
+    };
+  })();
+
+  /* ================= chapter 1: follow the scent ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1"), holder = {};
+    let F = null, seed = 1, asp = 0, tick = clock(32), tool = "food", fast = false, paused = reduceMotion, dragging = false;
+    function build() {
+      const { w, h } = sizeOf(cv);
+      asp = w / h;
+      const W = Math.round(Math.sqrt(15000 * asp)), H = Math.round(15000 / W);
+      const wide = asp >= 1;
+      F = createField({ w: W, h: H, seed, n: small ? 130 : 170,
+        nest: { x: wide ? W * 0.16 : W * 0.3, y: wide ? H * 0.68 : H * 0.84 },
+        foods: [{ x: wide ? W * 0.8 : W * 0.68, y: wide ? H * 0.3 : H * 0.17, amount: Infinity }] });
+      if (reduceMotion) fieldStep(F, 900);
+    }
+    function toWorld(e) {
+      const r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width * F.W, y: (e.clientY - r.top) / r.height * F.H };
+    }
+    function act(e) {
+      if (!F) return;
+      const p = toWorld(e);
+      if (tool === "food") {
+        const live = F.foods.filter(f => f.amount > 0 && f.amount !== Infinity);
+        if (live.length >= 6) live[0].amount = 0;
+        addFood(F, p.x, p.y, 300);
+        F.foods = F.foods.filter(f => f.amount > 0);
+      } else eraseAt(F, p.x, p.y, 6);
+    }
+    cv.addEventListener("pointerdown", e => { dragging = true; cv.setPointerCapture(e.pointerId); act(e); });
+    cv.addEventListener("pointermove", e => { if (dragging && tool === "erase") act(e); });
+    const stop = () => { dragging = false; };
+    cv.addEventListener("pointerup", stop); cv.addEventListener("pointercancel", stop);
+    $$("#tool1 [data-tool]").forEach(b => b.addEventListener("click", () => { tool = b.dataset.tool; radio("#tool1", "tool", tool); }));
+    const pb = $("#pause1");
+    pb.addEventListener("click", () => { paused = !paused; pressed(pb, paused); pb.textContent = paused ? "Play" : "Pause"; });
+    $("#fast1").addEventListener("click", e => { fast = !fast; pressed(e.currentTarget, fast); });
+    $("#restart1").addEventListener("click", () => build());
+    $("#new1").addEventListener("click", () => { seed++; build(); });
+    if (paused) { pressed(pb, true); pb.textContent = "Play"; }
+    return {
+      enter() {},
+      step(dt) {
+        const { w, h } = sizeOf(cv); if (w < 40) return;
+        if (!F || Math.abs(w / h - asp) / asp > 0.12) build();
+        if (!paused) fieldStep(F, tick(dt, fast ? 5 : 1));
+      },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !F) return;
+        ctx.drawImage(texture(cv, w, h, 7, { leaves: 0.45, twigs: 0.5, pebbles: 0.6, leafAlpha: 0.55, veil: 0.25 }), 0, 0, w, h);
+        const sx = w / F.W, sy = h / F.H;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(scentImage(F, holder), 0, 0, w, h);
+        drawNest(ctx, F.nest.x * sx, F.nest.y * sy, F.nest.r * sx, 2);
+        F.foods.forEach((f, i) => {
+          if (f.amount <= 0) return;
+          const frac = f.amount === Infinity ? 1 : Math.sqrt(f.amount / f.start);
+          drawCrumb(ctx, f.x * sx, f.y * sy, Math.max(4, f.r * sx * (0.45 + 0.75 * frac)), 20 + i);
+        });
+        const s = clamp(sx * 1.25, 4, 8);
+        for (let i = 0; i < F.n; i++) drawAnt(ctx, F.x[i] * sx, F.y[i] * sy, F.a[i], s, F.carry[i], F.t * 1.3 + i);
+        let carrying = 0; for (let i = 0; i < F.n; i++) carrying += F.carry[i];
+        $("#read1").textContent = `step ${F.t} · crumbs home ${F.delivered} · carrying ${carrying}`;
+        label(ctx, "nest", F.nest.x * sx - 20, F.nest.y * sy + F.nest.r * sx + 6);
+      },
+    };
+  })();
+
+  /* ================= chapter 2: the double bridge ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2"), cvc = $("#cv2c");
+    let S = null, G = null, gkey = "", lens = "unequal", order = "both", seed = 1, tick = clock(14), fast = false, paused = reduceMotion;
+    let hist = [], added = false;
+    const evIn = $("#evap2"), evOut = $("#o-evap2");
+    const evap = () => +evIn.value / 1000;
+    function reset() {
+      const Ls = lens === "equal" ? [CH2.short, CH2.short] : [CH2.short, CH2.short * 2];
+      S = createBridges({ lengths: Ls, ants: CH2.ants, k: CH2.k, n: CH2.n, seed, evap: evap(), openAt: order === "late" ? [1e9, 0] : [0, 0] });
+      hist = []; added = false; gkey = "";
+      if (reduceMotion) { bridgeStep(S, 1500); }
+      ui();
+    }
+    function ui() {
+      const late = order === "late";
+      $("#add2").hidden = !late; $("#add2").disabled = added;
+      $("#text2").innerHTML = late
+        ? `<p class="twist">Goss and colleagues also tried this: the long bridge alone first, the short one added later. Their colony mostly stayed on the long bridge. Its trail was already strong. ${added ? "Now raise evaporation to about 2% and watch. The old trail fades fast enough that ants start trying the short bridge, and it takes over." : "Let the trail form, then add the short bridge."}</p>`
+        : lens === "equal"
+          ? `<p>With two equal branches the colony still settles on one, picked by chance. Deneubourg and colleagues saw this with real Argentine ants. New colony replays it with another seed.</p>`
+          : `<p>Early on, ants split about evenly. Within a couple of round trips the short branch pulls ahead, and soon nearly every ant uses it.</p>`;
+    }
+    evIn.addEventListener("input", () => { evOut.textContent = (evap() * 100).toFixed(1) + "%"; if (S) S.P.evap = evap(); });
+    evOut.textContent = (evap() * 100).toFixed(1) + "%";
+    $$("#lens2 [data-lens]").forEach(b => b.addEventListener("click", () => { lens = b.dataset.lens; radio("#lens2", "lens", lens); reset(); }));
+    $$("#order2 [data-order]").forEach(b => b.addEventListener("click", () => {
+      order = b.dataset.order; radio("#order2", "order", order);
+      if (order === "late" && lens === "equal") { lens = "unequal"; radio("#lens2", "lens", lens); }
+      reset();
+    }));
+    $("#add2").addEventListener("click", () => { if (S && !added) { S.openAt[0] = S.t; added = true; ui(); } });
+    const pb = $("#pause2");
+    pb.addEventListener("click", () => { paused = !paused; pressed(pb, paused); pb.textContent = paused ? "Play" : "Pause"; });
+    $("#fast2").addEventListener("click", e => { fast = !fast; pressed(e.currentTarget, fast); });
+    $("#new2").addEventListener("click", () => { seed++; reset(); });
+    if (paused) { pressed(pb, true); pb.textContent = "Play"; }
+    reset();
+    function geom(w, h) {
+      const k = w + "x" + h + lens;
+      if (k === gkey) return;
+      gkey = k;
+      const signs = lens === "equal" ? [-1, 1] : [-1, 1];
+      G = buildRoads(S.L, signs, 1.04, w, h, { l: 46, r: 46, t: 40, b: 30 });
+      if (lens === "equal") { /* both bulge equally */ }
+    }
+    return {
+      enter() {},
+      step(dt) {
+        if (!S) return;
+        if (!paused) {
+          const n = tick(dt, fast ? 6 : 1);
+          for (let i = 0; i < n; i++) { bridgeStep(S, 1); if (S.t % 10 === 0) hist.push(S.active ? recentShare(S, 0) : 0); }
+          if (hist.length > 1200) hist.splice(0, hist.length - 1200);
+        }
+      },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !S) return;
+        geom(w, h);
+        ctx.drawImage(texture(cv, w, h, 1989, { leaves: 0.7, leafAlpha: 0.75, veil: 0.15 }), 0, 0, w, h);
+        const width = clamp(G.sc * 0.035, 9, 18);
+        drawRoads(ctx, S, G, { width, full: 400 });
+        const R = clamp(G.sc * 0.045, 12, 22);
+        drawNest(ctx, G.nest.x, G.nest.y, R, 4);
+        drawCrumb(ctx, G.food.x, G.food.y, R * 1.15, 12);
+        drawRoadAnts(ctx, S, G, paused ? 0.5 : tick.frac(), clamp(G.sc * 0.012, 4.5, 7.5));
+        const share = S.active ? recentShare(S, 0) : 0;
+        const names = lens === "equal" ? ["upper", "lower"] : ["short", "long"];
+        for (let i = 0; i < 2; i++) {
+          const p = roadAt(G.roads[i], 0.5), open = S.openAt[i] <= S.t;
+          const s = i === 0 ? share : 1 - share;
+          const txt = open ? `${names[i]} · ${Math.round(s * 100)}%` : `${names[i]} · not added yet`;
+          ctx.font = `500 12px ${MONO}`;
+          const tw = ctx.measureText(txt).width;
+          label(ctx, txt, clamp(p.x, tw / 2 + 12, w - tw / 2 - 12), i === 0 ? p.y - 38 : p.y + 16, "center");
+        }
+        label(ctx, "nest", G.nest.x - 20, G.nest.y + R + 6);
+        label(ctx, "food", G.food.x - 20, G.food.y + R + 8);
+        $("#read2").textContent = `step ${S.t} · last 200 ants out: ${Math.round(share * 100)}% ${names[0]}`;
+        // chart
+        const c = ctxOf(cvc); if (!c.ok) return;
+        const g = c.ctx, x0 = 44, x1 = c.w - 12, y0 = 14, y1 = c.h - 24;
+        axes(g, x0, y0, x1, y1);
+        g.setLineDash([3, 4]); g.strokeStyle = C.rule; g.beginPath(); g.moveTo(x0, (y0 + y1) / 2); g.lineTo(x1, (y0 + y1) / 2); g.stroke(); g.setLineDash([]);
+        text(g, "100%", x0 - 6, y0 + 4, `500 11px ${MONO}`, C.muted, "right", "middle");
+        text(g, "50%", x0 - 6, (y0 + y1) / 2, `500 11px ${MONO}`, C.muted, "right", "middle");
+        text(g, "0%", x0 - 6, y1, `500 11px ${MONO}`, C.muted, "right", "middle");
+        const span = Math.max(300, hist.length);
+        g.strokeStyle = C["scent-hi"]; g.lineWidth = 2; g.beginPath();
+        hist.forEach((v, i) => { const x = x0 + (i / span) * (x1 - x0), y = lerp(y1, y0, v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+        g.stroke();
+        if (order === "late" && added) {
+          const ia = Math.floor(S.openAt[0] / 10) - (Math.floor(S.t / 10) - hist.length);
+          if (ia >= 0) { const x = x0 + ia / span * (x1 - x0); g.strokeStyle = C.lichen; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); text(g, "short added", x + 4, y0 + 10, `500 11px ${MONO}`, C.lichen); }
+        }
+        text(g, `share of ants leaving on the ${names[0]} branch, over time`, x0, c.h - 6, `500 11px ${MONO}`, C.muted);
+      },
+    };
+  })();
+
+  /* ================= chapter 3: fading and wandering ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3"), cvc = $("#cv3c");
+    let S = null, G = null, gkey = "", seed = 1, tick = clock(16), fast = false, notes = [], testN = 0;
+    const evIn = $("#evap3"), epsIn = $("#eps3");
+    const evap = () => +evIn.value / 1000, eps = () => +epsIn.value / 100;
+    const EVMAX = 0.07;
+    function outs() { $("#o-evap3").textContent = (evap() * 100).toFixed(1) + "%"; $("#o-eps3").textContent = Math.round(eps() * 100) + "%"; }
+    function reset() {
+      S = createBridges({ lengths: CH3.lengths, ants: CH3.ants, k: CH3.k, n: CH3.n, seed: 300 + seed, evap: evap(), eps: eps() });
+      if (reduceMotion) bridgeStep(S, 2500);
+    }
+    evIn.addEventListener("input", () => { outs(); if (S) S.P.evap = evap(); });
+    epsIn.addEventListener("input", () => { outs(); if (S) S.P.eps = eps(); });
+    $("#new3").addEventListener("click", () => { seed++; reset(); });
+    $("#fast3").addEventListener("click", e => { fast = !fast; pressed(e.currentTarget, fast); });
+    $("#clear3").addEventListener("click", () => { notes = []; $("#text3").textContent = ""; });
+    $("#test3").addEventListener("click", () => {
+      const r = [];
+      for (let k = 0; k < 12; k++) r.push(bridgeRun({ lengths: CH3.lengths, ants: CH3.ants, k: CH3.k, n: CH3.n, seed: 1000 + k, evap: evap(), eps: eps() }, 4000, 0));
+      const mean = r.reduce((s, v) => s + v, 0) / r.length, stuck = r.filter(v => v < 0.5).length;
+      notes.push({ evap: evap(), eps: eps(), r, mean });
+      testN++;
+      $("#text3").textContent = `Evaporation ${(evap() * 100).toFixed(1)}%, randomness ${Math.round(eps() * 100)}%: on average ${Math.round(mean * 100)}% of trips used the shortest road. ${stuck ? `${stuck} of 12 colonies mostly used a longer road.` : "Every colony found it."}`;
+    });
+    outs(); reset();
+    return {
+      enter() {},
+      step(dt) { if (S && !reduceMotion) bridgeStep(S, tick(dt, fast ? 6 : 1)); },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !S) return;
+        const k = w + "x" + h;
+        if (k !== gkey) { gkey = k; G = buildRoads(S.L, [-1, 1, -1, 1], 1.03, w, h, { l: 46, r: 46, t: 34, b: 34 }); }
+        ctx.drawImage(texture(cv, w, h, 1990, { leaves: 0.7, leafAlpha: 0.75, veil: 0.15 }), 0, 0, w, h);
+        const width = clamp(G.sc * 0.03, 8, 15);
+        drawRoads(ctx, S, G, { width, full: 300 });
+        const R = clamp(G.sc * 0.04, 11, 20);
+        drawNest(ctx, G.nest.x, G.nest.y, R, 6);
+        drawCrumb(ctx, G.food.x, G.food.y, R * 1.1, 13);
+        drawRoadAnts(ctx, S, G, reduceMotion ? 0.5 : tick.frac(), clamp(G.sc * 0.011, 4.2, 7));
+        const shares = S.L.map((_, i) => recentShare(S, i));
+        for (let i = 0; i < S.m; i++) {
+          const p = roadAt(G.roads[i], 0.5), above = p.y < G.nest.y;
+          const txt = `${S.L[i]} steps · ${Math.round(shares[i] * 100)}%`;
+          ctx.font = `500 12px ${MONO}`; const tw = ctx.measureText(txt).width;
+          label(ctx, txt, clamp(p.x, tw / 2 + 10, w - tw / 2 - 10), above ? p.y - 32 : p.y + 10, "center");
+        }
+        label(ctx, "nest", G.nest.x - 20, G.nest.y + R + 6);
+        label(ctx, "food", G.food.x - 20, G.food.y + R + 6);
+        $("#read3").textContent = `step ${S.t} · shortest road: ${Math.round(shares[0] * 100)}% of the last 200 trips`;
+        // notebook
+        const c = ctxOf(cvc); if (!c.ok) return;
+        const g = c.ctx, x0 = 44, x1 = c.w - 14, y0 = 16, y1 = c.h - 38;
+        axes(g, x0, y0, x1, y1);
+        const X = e => x0 + e / EVMAX * (x1 - x0), Y = v => lerp(y1, y0, v);
+        for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+          text(g, Math.round(v * 100) + "%", x0 - 6, Y(v), `500 11px ${MONO}`, C.muted, "right", "middle");
+          if (v > 0) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x1, Y(v)); g.stroke(); }
+        }
+        g.setLineDash([3, 4]); g.strokeStyle = C.muted; g.beginPath(); g.moveTo(x0, Y(0.25)); g.lineTo(x1, Y(0.25)); g.stroke(); g.setLineDash([]);
+        text(g, "1 in 4: no preference", x1, Y(0.25) - 6, `500 11px ${MONO}`, C.muted, "right");
+        for (const e of [0, 0.02, 0.04, 0.06]) text(g, (e * 100).toFixed(0) + "%", X(e), y1 + 14, `500 11px ${MONO}`, C.muted, "center");
+        text(g, "evaporation per step → ", x1, c.h - 6, `500 11px ${MONO}`, C.muted, "right");
+        text(g, "share on shortest road, 12 colonies per test", x0, c.h - 6, `500 11px ${MONO}`, C.muted);
+        notes.forEach((nt, q) => {
+          const latest = q === notes.length - 1;
+          const col = nt.eps > 0 ? C.greedy : C["scent-hi"];
+          nt.r.forEach((v, i) => { g.fillStyle = rgba(col, latest ? 0.9 : 0.5); g.beginPath(); g.arc(X(nt.evap) + ((i % 4) - 1.5) * 2.4, Y(v), 2.6, 0, TAU); g.fill(); });
+          g.strokeStyle = latest ? C.text : rgba(C.text, 0.6); g.lineWidth = 2; g.beginPath(); g.moveTo(X(nt.evap) - 9, Y(nt.mean)); g.lineTo(X(nt.evap) + 9, Y(nt.mean)); g.stroke(); g.lineWidth = 1;
+        });
+        // the live colony
+        g.strokeStyle = C.lichen; g.lineWidth = 1.5; g.beginPath(); g.arc(X(evap()), Y(shares[0]), 6, 0, TAU); g.stroke(); g.lineWidth = 1;
+        if (!notes.length) text(g, "ring: this colony now · press Test to add dots", x0 + 10, y0 + 12, `500 11px ${MONO}`, C.lichen);
+        else if (notes.some(n => n.eps > 0)) text(g, "orange dots: tested with randomness", x0 + 10, y0 + 12, `500 11px ${MONO}`, C.greedy);
+      },
+    };
+  })();
+
+  /* ================= chapter 4: ants as computers ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4"), cvc = $("#cv4c");
+    const MAPA = 1.5; // map width / height
+    let pts = null, D = null, opt = null, greedy = null, A = null, mapSeed = 7, runSeed = 1, paused = reduceMotion, acc = 0, phase = 0, box = null;
+    const RATE = 2.2; // rounds per second
+    function solve() {
+      D = distMatrix(pts, MAPA, 1);
+      opt = heldKarp(D); greedy = nearestNeighbour(D, 0);
+      restart();
+      const n = pts.length; let f = 1; for (let i = 2; i < n; i++) f *= i; f /= 2;
+      $("#n4").textContent = n;
+      $("#tours4").textContent = f < 1000 ? f.toLocaleString("en-US") : f < 1e6 ? "about " + Math.round(f / 1000).toLocaleString("en-US") + " thousand" : f < 1e9 ? "about " + Math.round(f / 1e6).toLocaleString("en-US") + " million" : "about " + Math.round(f / 1e9).toLocaleString("en-US") + " billion";
+    }
+    function restart() { A = createACO(D, { seed: runSeed }); acc = 0; phase = 0; if (reduceMotion) for (let i = 0; i < 40; i++) acoIterate(A); }
+    function newMap() { pts = makeCities(12, mapSeed); solve(); }
+    const pb = $("#pause4");
+    pb.addEventListener("click", () => { paused = !paused; pressed(pb, paused); pb.textContent = paused ? "Play" : "Pause"; });
+    if (paused) { pressed(pb, true); pb.textContent = "Play"; }
+    $("#round4").addEventListener("click", () => { acoIterate(A); phase = 0; });
+    $("#again4").addEventListener("click", () => { runSeed++; restart(); });
+    $("#new4").addEventListener("click", () => { mapSeed++; newMap(); });
+    cv.addEventListener("pointerdown", e => {
+      if (!box) return;
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      let hit = -1, bd = 22 * 22;
+      pts.forEach((p, i) => { const d = (box.x + p.x * box.w - x) ** 2 + (box.y + p.y * box.h - y) ** 2; if (d < bd) { bd = d; hit = i; } });
+      if (hit >= 0) { if (pts.length > 5) { pts.splice(hit, 1); solve(); } }
+      else {
+        const nx = (x - box.x) / box.w, ny = (y - box.y) / box.h;
+        if (nx > 0.02 && nx < 0.98 && ny > 0.02 && ny < 0.98 && pts.length < 14) { pts.push({ x: nx, y: ny }); solve(); }
+      }
+    });
+    newMap();
+    const fmt = v => (v * 100).toFixed(0);
+    return {
+      enter() {},
+      step(dt) {
+        if (paused || !A) return;
+        acc += dt * RATE; phase = Math.min(1, acc);
+        if (acc >= 1) { acc = 0; phase = 0; if (A.iter < 400) acoIterate(A); }
+      },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !A) return;
+        ctx.drawImage(texture(cv, w, h, 1992, { leaves: 0.5, leafAlpha: 0.6, veil: 0.35, twigs: 0.4 }), 0, 0, w, h);
+        const pad = 26;
+        let bw = w - pad * 2, bh = bw / MAPA;
+        if (bh > h - pad * 2) { bh = h - pad * 2; bw = bh * MAPA; }
+        box = { x: (w - bw) / 2, y: (h - bh) / 2, w: bw, h: bh };
+        ctx.strokeStyle = rgba(C.twig, 0.35); ctx.setLineDash([2, 5]); ctx.strokeRect(box.x - 10, box.y - 10, box.w + 20, box.h + 20); ctx.setLineDash([]);
+        const P = i => [box.x + pts[i].x * box.w, box.y + pts[i].y * box.h];
+        const n = pts.length;
+        // scent on every road
+        let mx = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) mx = Math.max(mx, A.tau[i][j]);
+        ctx.lineCap = "round";
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const v = A.tau[i][j] / mx; if (v < 0.04) continue;
+          const [ax, ay] = P(i), [bx, by] = P(j);
+          ctx.strokeStyle = rgba(C.scent, 0.15 + 0.75 * v); ctx.lineWidth = 1 + 6 * v;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        }
+        // best tour so far
+        if (A.bestTour) {
+          ctx.strokeStyle = C.lichen; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.beginPath();
+          A.bestTour.forEach((c, k) => { const [x, y] = P(c); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke();
+        }
+        // this round's ants walking their trips
+        const s = clamp(box.w * 0.009, 4.5, 7);
+        A.last.forEach((T, k) => {
+          const f = phase * n, seg = Math.min(n - 1, Math.floor(f)), u = f - seg;
+          const [ax, ay] = P(T.tour[seg]), [bx, by] = P(T.tour[(seg + 1) % n]);
+          drawAnt(ctx, lerp(ax, bx, u) + ((k % 3) - 1) * 3, lerp(ay, by, u) + (((k / 3) | 0) - 1) * 3, Math.atan2(by - ay, bx - ax), s, false, phase * 40 + k);
+        });
+        for (let i = 0; i < n; i++) { const [x, y] = P(i); drawCrumb(ctx, x, y, clamp(box.w * 0.011, 5, 8), 40 + i); }
+        const gap = (A.best / opt.length - 1) * 100;
+        $("#read4").textContent = `round ${A.iter} · best ${A.iter ? fmt(A.best) : "–"}${A.iter ? (gap < 0.05 ? " (shortest)" : ` (+${gap.toFixed(1)}%)`) : ""} · greedy ${fmt(greedy.length)} · shortest ${fmt(opt.length)}`;
+        // chart
+        const c = ctxOf(cvc); if (!c.ok) return;
+        const g = c.ctx, x0 = 48, x1 = c.w - 14, y0 = 14, y1 = c.h - 38;
+        axes(g, x0, y0, x1, y1);
+        const H = A.hist, span = Math.max(30, H.length);
+        let top = greedy.length * 1.04; for (const r of H.slice(0, 6)) top = Math.max(top, r.mean);
+        top = Math.min(top, opt.length * 1.8);
+        const bot = opt.length * 0.97;
+        const X = i => x0 + (i / span) * (x1 - x0), Y = v => lerp(y1, y0, clamp((v - bot) / (top - bot), 0, 1));
+        g.setLineDash([5, 4]); g.lineWidth = 1.5;
+        g.strokeStyle = C.text; g.beginPath(); g.moveTo(x0, Y(opt.length)); g.lineTo(x1, Y(opt.length)); g.stroke();
+        g.strokeStyle = C.greedy; g.beginPath(); g.moveTo(x0, Y(greedy.length)); g.lineTo(x1, Y(greedy.length)); g.stroke();
+        g.setLineDash([]);
+        text(g, "shortest " + fmt(opt.length), x1, Y(opt.length) + 13, `500 11px ${MONO}`, C.text, "right");
+        text(g, "greedy " + fmt(greedy.length), x1, Y(greedy.length) - 5, `500 11px ${MONO}`, C.greedy, "right");
+        g.lineWidth = 1.5; g.strokeStyle = rgba(C.muted, 0.8); g.beginPath();
+        H.forEach((r, i) => { const x = X(i + 1), y = Y(r.mean); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+        g.lineWidth = 2.5; g.strokeStyle = C.lichen; g.beginPath();
+        H.forEach((r, i) => { const x = X(i + 1), y = Y(r.best); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+        text(g, fmt(top), x0 - 6, y0 + 4, `500 11px ${MONO}`, C.muted, "right", "middle");
+        text(g, "0", x0, y1 + 14, `500 11px ${MONO}`, C.muted, "center");
+        text(g, String(span), x1, y1 + 14, `500 11px ${MONO}`, C.muted, "right");
+        text(g, "trip length by round: best so far (green), average ant (grey)", x0, c.h - 6, `500 11px ${MONO}`, C.muted);
+      },
+    };
+  })();
+
+  /* ================= chapter 5: what it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5"), holder = {};
+    let F = null, asp = 0, tick = clock(26);
+    function build() {
+      const { w, h } = sizeOf(cv); asp = w / h;
+      const W = Math.round(Math.sqrt(15000 * asp)), H = Math.round(15000 / W), wide = asp >= 1;
+      F = createField({ w: W, h: H, seed: 1962, n: small ? 130 : 180,
+        nest: { x: W * 0.5, y: wide ? H * 0.72 : H * 0.6 },
+        foods: [{ x: W * (wide ? 0.18 : 0.22), y: H * (wide ? 0.25 : 0.15), amount: Infinity }, { x: W * (wide ? 0.85 : 0.8), y: H * (wide ? 0.3 : 0.3), amount: Infinity }] });
+      fieldStep(F, 1400);
+    }
+    return {
+      enter() {},
+      step(dt) {
+        const { w, h } = sizeOf(cv); if (w < 40) return;
+        if (!F || Math.abs(w / h - asp) / asp > 0.12) build();
+        if (!reduceMotion) fieldStep(F, tick(dt));
+      },
+      draw() {
+        const { ctx, w, h, ok } = ctxOf(cv); if (!ok || !F) return;
+        ctx.drawImage(texture(cv, w, h, 5, { leaves: 0.45, twigs: 0.5, pebbles: 0.6, leafAlpha: 0.55, veil: 0.25 }), 0, 0, w, h);
+        const sx = w / F.W, sy = h / F.H;
+        ctx.drawImage(scentImage(F, holder), 0, 0, w, h);
+        drawNest(ctx, F.nest.x * sx, F.nest.y * sy, F.nest.r * sx, 8);
+        F.foods.forEach((f, i) => drawCrumb(ctx, f.x * sx, f.y * sy, f.r * sx * 1.2, 30 + i));
+        const s = clamp(sx * 1.25, 4, 8);
+        for (let i = 0; i < F.n; i++) drawAnt(ctx, F.x[i] * sx, F.y[i] * sy, F.a[i], s, F.carry[i], F.t * 1.3 + i);
+        label(ctx, "no ant planned these roads", 12, 12);
+      },
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
