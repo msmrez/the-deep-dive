@@ -133,7 +133,9 @@ per browser autoplay rules.
 
 ## 3. Interaction
 
-- No tutorial and no achievements. One optional overlay (`?`) lists every control. It ends with a short note on where the rule comes from (von Neumann and Ulam, Conway 1970,
+- No tutorial and no achievements. One optional overlay (`?`) lists every control. It opens with a
+  one-paragraph "Simply put" statement of the rule in everyday words (matching the explainers'
+  simple-first layer), and ends with a short note on where the rule comes from (von Neumann and Ulam, Conway 1970,
   Gardner's column): history only, no instructions, and no claim about what the rule can compute.
 - Click flips a cell; drag pans; wheel or +/− zooms; F follow; M sound; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
