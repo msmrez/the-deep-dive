@@ -1,0 +1,1456 @@
+<title>The Sandpile</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A desert table at dusk under a lab lamp. Heights are four steps of sand, from wet basalt-dark
+   (0) to dry pale dune (3), so height reads as lightness. Toppling glows a cool lamp blue, the
+   one colour that is not sand. The leaky, non-critical pile is clay. The display face is speckled
+   like a handful of grains. */
+:root {
+  --night: #15120e;
+  --panel: #1c1813;
+  --panel-2: #241e17;
+  --panel-3: #2f271e;
+  --rule: #44392c;
+  --grid: #2a231b;
+  --text: #f2e8d7;
+  --muted: #b5a690;
+  --h0: #2f2a24;
+  --h1: #6e5232;
+  --h2: #b9874a;
+  --h3: #f1d394;
+  --spark: #8fdcec;
+  --spark-2: #3c8fa3;
+  --clay: #e07e62;
+  --wood: #3b2a1c;
+  --wood-2: #2c1f14;
+  --paper: #e6dcc6;
+  --paper-rule: #b9c6cf;
+  --ink: #23365e;
+  --ink-red: #a8432f;
+  --glass: #9fb7bd;
+  --font-display: "Rubik Dirt", "Rubik", "Arial Black", Impact, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--spark); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header .wrap { padding-top: 22px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 14px; position: relative; }
+/* a line of grains under the title, getting sparser to the right */
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background:
+    radial-gradient(circle, var(--h3) 0 1.4px, transparent 1.9px) 0 0 / 7px 6px repeat-x,
+    linear-gradient(90deg, transparent 0, var(--night) 70%);
+  background-blend-mode: normal; -webkit-mask: linear-gradient(90deg, #000 0, #000 30%, transparent 92%); mask: linear-gradient(90deg, #000 0, #000 30%, transparent 92%); }
+h1 { margin: 0; font: 400 clamp(40px, 6.6vw, 68px)/1 var(--font-display); color: var(--h3); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 3px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--panel-3); border-color: var(--h2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--h3); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* the stage is a sheet of graph paper laid in shadow */
+.stage { position: relative; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden;
+  background-color: var(--panel);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px; }
+.scene { display: grid; height: clamp(540px, 76vh, 740px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2, .s3, .s4, .s5 { grid-template-rows: minmax(0, 1fr); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--rule); background: var(--panel);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--h3); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 290px auto; }
+  .s1 { height: 470px; }
+  .s3 { height: 500px; }
+  .s4 { height: 620px; }
+  .s5 { height: 520px; }
+}
+
+/* tap targets over the chapter 1 grid */
+.hits { position: absolute; inset: 0; pointer-events: none; }
+.hits button { position: absolute; pointer-events: auto; background: transparent; border: 0; border-radius: 2px; padding: 0; }
+.hits button:focus-visible { outline: 3px solid var(--spark); outline-offset: -3px; }
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--rule); background: var(--panel-3); color: var(--text); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--h2); }
+.btn[aria-pressed="true"] { border-color: var(--spark); color: var(--spark); background: var(--panel-2); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.lbl { display: block; margin: 12px 0 6px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.brief { background: var(--panel); border: 1px solid var(--rule); border-radius: 3px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--h3); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 30px/1.1 var(--font-display); color: var(--text); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; color: var(--muted); }
+.seed input { width: 9ch; min-height: 40px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 3px;
+  background: var(--night); font: 500 14px var(--font-mono); }
+
+.read { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 12px 0; padding: 10px 12px;
+  background: var(--night); border: 1px solid var(--grid); border-radius: 3px; font: 400 14px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.read dt { color: var(--muted); }
+.read dd { margin: 0; text-align: right; color: var(--text); }
+.status { min-height: 3em; font-weight: 700; }
+.k { display: inline-block; width: 12px; height: 12px; border-radius: 1px; vertical-align: -1px; margin-right: 4px; }
+.k.h0 { background: var(--h0); outline: 1px solid var(--rule); } .k.h1 { background: var(--h1); } .k.h2 { background: var(--h2); } .k.h3 { background: var(--h3); }
+.k.spark { background: var(--spark); } .k.clay { background: var(--clay); }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>The Sandpile</h1>
+      <p class="tagline">Add one grain at a time. Most do nothing. A few move the whole table. Nobody tunes it.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Drop a grain</button>
+      <button type="button" data-go="2"><span class="n">2</span>Let it pile</button>
+      <button type="button" data-go="3"><span class="n">3</span>Every size</button>
+      <button type="button" data-go="4"><span class="n">4</span>Order and identity</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk under a lamp. On the left, a graph-paper notebook holds a small grid of numbers; now and then a number reaches 4, is circled, and passes one to each neighbour. On the right, sand trickles from a glass funnel onto a cone that slips in small avalanches."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1944</b><span>Gutenberg and Richter count California earthquakes: each step up in magnitude is a steady factor rarer.</span></li>
+        <li><b>1987</b><span>Bak, Tang and Wiesenfeld publish <i>Self-organized criticality</i> in <i>Physical Review Letters</i>.</span></li>
+        <li><b>1990</b><span>Deepak Dhar shows the order of adding grains never changes the result.</span></li>
+        <li><b>1990</b><span>Held and colleagues at IBM weigh a real sandpile as grains are added.</span></li>
+        <li><b>1996</b><span>Bak's book <i>How Nature Works</i> makes the case to a wide audience.</span></li>
+        <li><b>1996</b><span>Frette and colleagues in Oslo report avalanches of all sizes in a pile of rice, in <i>Nature</i>.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="An 8 by 8 grid of sand cells, each showing how many grains it holds, from 0 to 3. Toppling cells glow and send grains to their neighbours."></canvas>
+        <div class="hits" id="hits" role="group" aria-label="Grid cells: use arrow keys to move, Enter to add a grain"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A 128 by 128 sandpile seen from above, coloured by height, with recent avalanches lit in blue. Beside it, a chart of the average height over time and a strip of recent avalanche sizes."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A log-log chart of how common each avalanche size is, for the critical sandpile and for a leaky variant. The figures are given in the panel."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="The sandpile pattern made by pouring many grains on one cell."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A running record of avalanche sizes drawn like a seismograph, a small live sandpile, and the share of grains that set off avalanches of each size."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In 1987 three physicists at Brookhaven National Laboratory on Long Island, Per Bak, Chao Tang and Kurt Wiesenfeld, were puzzling over a pattern that turns up all over nature. One form is flicker, or "1/f noise", where slow swings and fast jitters mix at every timescale. Another is fractal shapes, with detail at every size.</p>
+      <p>Physicists knew one way to get behaviour with no typical size: tune a system to a critical point, such as a magnet held at exactly the temperature where it loses its magnetism. But nobody tunes a river, a fault or a star.</p>
+      <p>Their answer was a toy on a grid. Add grains one at a time. When a spot holds four, it topples and passes one to each neighbour, which may topple in turn. The pile builds itself into a state where the next grain may do nothing, or set off an avalanche across the whole pile. They called this self-organised criticality.</p>
+      <p>In 1990 Deepak Dhar found exact mathematics inside the toy. Real sand proved messier.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Drop a grain</h2>
+      <p>Each square holds 0 to 3 grains. Tap a square to add one. A square that reaches 4 topples: it gives one grain to each neighbour above, below, left and right. Those may reach 4 and topple too. Grains pushed past the edge fall off the table.</p>
+      <p class="status" id="s1Status" aria-live="polite">Tap any square.</p>
+      <dl class="read">
+        <dt>This avalanche</dt><dd id="r1Top">0 topplings</dd>
+        <dt>Squares involved</dt><dd id="r1Area">0</dd>
+        <dt>Fell off the edge</dt><dd id="r1Lost">0</dd>
+        <dt>Biggest so far</dt><dd id="r1Best">0 topplings</dd>
+      </dl>
+      <div class="row">
+        <button type="button" class="btn" id="b1Rand">Drop at random</button>
+        <button type="button" class="btn" id="b1Fill">Fill with 3s</button>
+        <button type="button" class="btn" id="b1Clear">Clear</button>
+      </div>
+      <span class="lbl" id="l1Speed">Speed</span>
+      <div class="row" role="group" aria-labelledby="l1Speed">
+        <button type="button" class="btn small" data-speed1="0" aria-pressed="false">Slow</button>
+        <button type="button" class="btn small" data-speed1="1" aria-pressed="true">Normal</button>
+        <button type="button" class="btn small" data-speed1="2" aria-pressed="false">Fast</button>
+      </div>
+      <p class="note" style="margin-top:12px">That is the whole rule. Try "Fill with 3s" and then add one grain anywhere. Heights: <span class="k h0"></span>0 <span class="k h1"></span>1 <span class="k h2"></span>2 <span class="k h3"></span>3 <span class="k spark"></span>toppling.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: let it pile</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Let it pile</h2>
+      <p>Now the table is 128 × 128 and starts empty. Grains land one at a time. Darker squares hold fewer grains, the palest hold 3. Squares that toppled recently glow blue.</p>
+      <p>Watch the average height. It climbs, then levels off a little above 2 and stays there. Nobody set that number. Grains arrive, avalanches carry the surplus to the edges, and the pile holds itself where one grain can do anything from nothing to everything.</p>
+      <dl class="read" aria-live="off">
+        <dt>Grains dropped</dt><dd id="r2Added">0</dd>
+        <dt>Fallen off</dt><dd id="r2Lost">0</dd>
+        <dt>Average height</dt><dd id="r2Mean">0.000</dd>
+        <dt>Last avalanche</dt><dd id="r2Last">0</dd>
+        <dt>Biggest</dt><dd id="r2Best">0</dd>
+      </dl>
+      <span class="lbl" id="l2Rate">Grains per second</span>
+      <div class="row" role="group" aria-labelledby="l2Rate">
+        <button type="button" class="btn small" data-rate2="0" aria-pressed="false">Pause</button>
+        <button type="button" class="btn small" data-rate2="1" aria-pressed="false">8</button>
+        <button type="button" class="btn small" data-rate2="2" aria-pressed="false">200</button>
+        <button type="button" class="btn small" data-rate2="3" aria-pressed="true">3,000</button>
+        <button type="button" class="btn small" data-rate2="4" aria-pressed="false">20,000</button>
+      </div>
+      <span class="lbl" id="l2Where">Where grains land</span>
+      <div class="row" role="group" aria-labelledby="l2Where">
+        <button type="button" class="btn small" data-where2="random" aria-pressed="true">Anywhere</button>
+        <button type="button" class="btn small" data-where2="centre" aria-pressed="false">Centre only</button>
+        <button type="button" class="btn small" id="b2One">Drop one</button>
+      </div>
+      <div class="seed"><label for="seed2">Seed</label><input id="seed2" type="number" inputmode="numeric" min="1" max="999999" value="1987"><button type="button" class="btn small" id="b2Reset">Restart empty</button></div>
+      <p class="note">You can also tap the pile to drop a grain there. Landing spots come from a seeded generator, so a seed always replays the same run, whatever the speed.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: avalanches of every size</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Avalanches of every size</h2>
+      <p>Two piles are fed grain after grain. For each, the chart counts avalanches by size (number of topplings) and shows how common each size is. Both axes are logarithmic, so each step is ten times the last.</p>
+      <p><span class="k spark"></span><b>Sandpile.</b> The points fall along a fairly straight line. That shape, a power law, means there is no typical avalanche: each size is a fixed factor rarer than one a step smaller, all the way up until avalanches reach the size of the table.</p>
+      <p><span class="k clay"></span><b>Leaky pile.</b> The same rule, except every grain passed in a topple is lost with chance <i>p</i>. It never reaches the critical state. Small avalanches look similar, then large ones drop away fast.</p>
+      <dl class="read" id="r3" aria-live="off">
+        <dt>Sandpile avalanches</dt><dd id="r3nC">0</dd>
+        <dt>Measured slope</dt><dd id="r3Slope">…</dd>
+        <dt>Biggest (sandpile)</dt><dd id="r3MaxC">0</dd>
+        <dt>Biggest (leaky)</dt><dd id="r3MaxL">0</dd>
+      </dl>
+      <span class="lbl" id="l3Size">Table size</span>
+      <div class="row" role="group" aria-labelledby="l3Size">
+        <button type="button" class="btn small" data-size3="32" aria-pressed="false">32 × 32</button>
+        <button type="button" class="btn small" data-size3="64" aria-pressed="true">64 × 64</button>
+        <button type="button" class="btn small" data-size3="128" aria-pressed="false">128 × 128</button>
+      </div>
+      <span class="lbl" id="l3Leak">Leak chance p</span>
+      <div class="row" role="group" aria-labelledby="l3Leak">
+        <button type="button" class="btn small" data-leak3="0.01" aria-pressed="false">0.01</button>
+        <button type="button" class="btn small" data-leak3="0.05" aria-pressed="true">0.05</button>
+        <button type="button" class="btn small" data-leak3="0.2" aria-pressed="false">0.2</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="btn" id="b3Run" aria-pressed="true">Running</button>
+        <button type="button" class="btn" id="b3Reset">Start over</button>
+      </div>
+      <p class="note" style="margin-top:12px">Try a bigger table: the sandpile's line runs further before it bends down, while the leaky pile's cut-off stays put. The slope is measured here, on your run, by a straight-line fit. Published estimates for this model vary, roughly 1.0 to 1.3 depending on method and grid size, and some researchers argue it is not one clean power law at all. Treat the number as approximate.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: order and identity</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Order and identity</h2>
+      <div class="row" role="group" aria-label="What to show">
+        <button type="button" class="btn small" data-mode4="one" aria-pressed="true">One cell</button>
+        <button type="button" class="btn small" data-mode4="order" aria-pressed="false">Either order</button>
+        <button type="button" class="btn small" data-mode4="id" aria-pressed="false">The identity</button>
+      </div>
+
+      <div data-pane4="one">
+        <p style="margin-top:12px">Pour a heap of grains on one single cell and let it settle. The toppling rule alone draws this: nested triangles, stripes and patches, symmetric four ways. Nobody designed it.</p>
+        <span class="lbl" id="l4N">Grains on the centre</span>
+        <div class="row" role="group" aria-labelledby="l4N">
+          <button type="button" class="btn small" data-n4="4096" aria-pressed="false">4,096</button>
+          <button type="button" class="btn small" data-n4="16384" aria-pressed="false">16,384</button>
+          <button type="button" class="btn small" data-n4="65536" aria-pressed="true">65,536</button>
+        </div>
+        <p class="mono" id="r4One" aria-live="polite" style="margin-top:12px"></p>
+        <p class="note">It is worked out a slice at a time so the page never freezes. Blue marks squares still holding 4 or more: the front of the spreading pile.</p>
+      </div>
+
+      <div data-pane4="order" hidden>
+        <p style="margin-top:12px">Dhar's discovery: the order in which grains arrive, or in which squares topple, never changes where the pile ends up. Both tables start the same. The left adds a grain at A, then at B. The right adds at B, then at A.</p>
+        <p class="status" id="s4Order" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="b4Run">Run both orders</button>
+          <button type="button" class="btn" id="b4New">New start</button>
+        </div>
+        <p class="note" style="margin-top:12px">The avalanches in between run differently, yet the final piles match cell for cell, and every square toppled the same number of times on both sides. Order not mattering is what "abelian" means, as in a + b = b + a.</p>
+      </div>
+
+      <div data-pane4="id" hidden>
+        <p style="margin-top:12px">Dhar also showed that the stable piles of the critical state can be added: stack two and let them topple. One of them acts like zero. Add it to any critical pile and nothing changes. On a square table it looks like this.</p>
+        <p>The recipe: fill every square with 6, let it topple, take that result away from 6, and let it topple again.</p>
+        <p class="mono" id="r4Id" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="b4Add" disabled>Add it to a critical pile</button>
+          <button type="button" class="btn" id="b4Again">Build it again</button>
+        </div>
+        <p class="note" style="margin-top:12px">This zero is not the empty table. The empty table is not a critical state; add this pattern to it and you simply get the pattern.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <p>The sandpile shows that a simple, slowly fed system with a threshold can organise itself into a state where events of every size happen, with no one tuning it. The record above looks like a seismograph: long quiet, small tremors, rare large shocks, all from the same rule.</p>
+      <p>That made people look again at things with heavy-tailed records:</p>
+      <ul>
+        <li><b>Earthquakes.</b> The Gutenberg–Richter law: in a region, each step up in magnitude is about ten times rarer. Stress builds slowly and releases in slips of every size. Whether faults are truly self-organised critical is still argued.</li>
+        <li><b>Forest fires.</b> Fire-size records span many scales, and a "forest-fire model" (Drossel and Schwabl, 1992) showed SOC-like behaviour. Real fires also depend on weather, fuel and firefighting.</li>
+        <li><b>Neuronal avalanches.</b> Beggs and Plenz (2003) recorded bursts of activity in slices of rat cortex whose sizes followed a power law. Whether the brain sits near a critical point is an active debate.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>This is the Bak–Tang–Wiesenfeld model: a square grid, a threshold of 4, open edges, one grain at a time, each avalanche allowed to finish before the next grain. Real sand has friction, inertia and grain shape. Experiments on real sandpiles mostly did not show clean power laws; Frette and colleagues found them in rice only for elongated grains.</li>
+        <li>A straight-ish line on a log-log plot is weak evidence on its own. Many different mechanisms produce power laws, and careful tests often reject them.</li>
+        <li>The exponents shown in chapter 3 are measured on small grids and are approximate.</li>
+        <li>Random landing spots come from a seeded generator so runs repeat exactly.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>P. Bak, C. Tang and K. Wiesenfeld, "Self-organized criticality: An explanation of 1/f noise", <i>Physical Review Letters</i> 59, 381 (1987).</li>
+        <li>D. Dhar, "Self-organized critical state of sandpile automaton models", <i>Physical Review Letters</i> 64, 1613 (1990).</li>
+        <li>P. Bak, <i>How Nature Works: The Science of Self-Organized Criticality</i>, Copernicus (1996).</li>
+        <li>V. Frette, K. Christensen, A. Malthe-Sørenssen, J. Feder, T. Jøssang and P. Meakin, "Avalanche dynamics in a pile of rice", <i>Nature</i> 379, 49 (1996).</li>
+        <li>B. Gutenberg and C. F. Richter, "Frequency of earthquakes in California", <i>Bulletin of the Seismological Society of America</i> 34, 185 (1944).</li>
+        <li>G. A. Held et al., "Experimental study of critical-mass fluctuations in an evolving sandpile", <i>Physical Review Letters</i> 65, 1120 (1990).</li>
+        <li>B. Drossel and F. Schwabl, "Self-organized critical forest-fire model", <i>Physical Review Letters</i> 69, 1629 (1992).</li>
+        <li>J. M. Beggs and D. Plenz, "Neuronal avalanches in neocortical circuits", <i>Journal of Neuroscience</i> 23, 11167 (2003).</li>
+        <li>A. Clauset, C. R. Shalizi and M. E. J. Newman, "Power-law distributions in empirical data", <i>SIAM Review</i> 51, 661 (2009).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* The Bak-Tang-Wiesenfeld sandpile on a w x h square grid with open edges.
+   A cell holding 4 or more grains topples: it loses 4 and each of its 4 neighbours gains 1.
+   A grain sent past the edge falls off and is counted in pile.lost. Optional "leak" (the
+   non-critical variant) loses each passed grain with probability leak, counted in pile.leaked.
+   Bookkeeping invariant at every moment: sum(z) + lost + leaked === added. */
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makePile(w, h) {
+  h = h || w;
+  const n = w * h;
+  return { w, h, n, z: new Int32Array(n), added: 0, lost: 0, leaked: 0,
+    stack: new Int32Array(n), seen: new Int32Array(n), av: 0 };
+}
+
+function pileFrom(w, h, arr) {
+  const p = makePile(w, h);
+  for (let i = 0; i < p.n; i++) { p.z[i] = arr[i]; p.added += arr[i]; }
+  return p;
+}
+
+function clonePile(p) {
+  const q = makePile(p.w, p.h);
+  q.z.set(p.z); q.added = p.added; q.lost = p.lost; q.leaked = p.leaked;
+  return q;
+}
+
+function total(p) { let s = 0; for (let i = 0; i < p.n; i++) s += p.z[i]; return s; }
+function balanced(p) { return total(p) + p.lost + p.leaked === p.added; }
+function isStable(p) { for (let i = 0; i < p.n; i++) if (p.z[i] > 3) return false; return true; }
+function maxHeight(p) { let m = 0; for (let i = 0; i < p.n; i++) if (p.z[i] > m) m = p.z[i]; return m; }
+function meanHeight(p) { return total(p) / p.n; }
+function sameHeights(a, b) {
+  if (a.w !== b.w || a.h !== b.h) return false;
+  for (let i = 0; i < a.n; i++) if (a.z[i] !== b.z[i]) return false;
+  return true;
+}
+function addGrains(p, i, k) { k = k == null ? 1 : k; p.z[i] += k; p.added += k; }
+
+/* Relax by single topplings from a stack. opts: { leak, rng, mark }.
+   mark (optional typed array) gets 1 at every cell that topples.
+   Returns { topples, area } where area counts distinct cells that toppled. */
+function relaxFrom(p, starts, opts) {
+  const leak = opts && opts.leak ? opts.leak : 0, rng = opts && opts.rng, mark = opts && opts.mark;
+  const w = p.w, h = p.h, z = p.z, st = p.stack, seen = p.seen;
+  const av = ++p.av;
+  let sp = 0, topples = 0, area = 0;
+  for (const i of starts) if (z[i] >= 4) st[sp++] = i;
+  while (sp > 0) {
+    const i = st[--sp];
+    const x = i % w, y = (i - x) / w;
+    while (z[i] >= 4) {
+      z[i] -= 4; topples++;
+      if (seen[i] !== av) { seen[i] = av; area++; if (mark) mark[i] = 1; }
+      for (let d = 0; d < 4; d++) {
+        if (leak > 0 && rng() < leak) { p.leaked++; continue; }
+        const nx = d === 0 ? x - 1 : d === 1 ? x + 1 : x;
+        const ny = d === 2 ? y - 1 : d === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { p.lost++; continue; }
+        const j = ny * w + nx;
+        if (++z[j] === 4) st[sp++] = j;
+      }
+    }
+  }
+  return { topples, area };
+}
+
+function relax(p, opts) {
+  const starts = [];
+  for (let i = 0; i < p.n; i++) if (p.z[i] >= 4) starts.push(i);
+  return relaxFrom(p, starts, opts);
+}
+
+/* Add one grain at cell i and relax. Returns the avalanche { topples, area }. */
+function drop(p, i, opts) {
+  p.z[i]++; p.added++;
+  if (p.z[i] < 4) return { topples: 0, area: 0 };
+  return relaxFrom(p, [i], opts);
+}
+
+/* One parallel wave: every cell holding 4+ at the start topples exactly once.
+   Returns { cells, edges } where edges lists [fromCell, dir] for grains that fell off.
+   dir: 0 left, 1 right, 2 up, 3 down. */
+function waveStep(p) {
+  const w = p.w, h = p.h, z = p.z, cells = [], edges = [];
+  for (let i = 0; i < p.n; i++) if (z[i] >= 4) cells.push(i);
+  for (const i of cells) z[i] -= 4;
+  for (const i of cells) {
+    const x = i % w, y = (i - x) / w;
+    for (let d = 0; d < 4; d++) {
+      const nx = d === 0 ? x - 1 : d === 1 ? x + 1 : x;
+      const ny = d === 2 ? y - 1 : d === 3 ? y + 1 : y;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) { p.lost++; edges.push([i, d]); }
+      else z[ny * w + nx]++;
+    }
+  }
+  return { cells, edges };
+}
+
+/* Relaxer for big piles: a queue of unstable cells; each visit topples a cell as many
+   times as it can at once (k = floor(z/4)). step(budget) does at most budget visits and
+   returns true when the pile is stable, so a page can spread the work over frames. */
+function makeRelaxer(p) {
+  const n = p.n, w = p.w, h = p.h, z = p.z;
+  const q = new Int32Array(n), inq = new Uint8Array(n);
+  let head = 0, tail = 0, count = 0;
+  const push = i => { if (!inq[i]) { inq[i] = 1; q[tail] = i; tail = tail + 1 === n ? 0 : tail + 1; count++; } };
+  for (let i = 0; i < n; i++) if (z[i] >= 4) push(i);
+  const r = { topples: 0, visits: 0, done: count === 0, pending: () => count };
+  r.step = function (budget) {
+    while (count > 0 && budget-- > 0) {
+      const i = q[head]; head = head + 1 === n ? 0 : head + 1; count--; inq[i] = 0; r.visits++;
+      const k = z[i] >> 2;
+      if (k === 0) continue;
+      z[i] -= 4 * k; r.topples += k;
+      const x = i % w, y = (i - x) / w;
+      if (x > 0) { z[i - 1] += k; if (z[i - 1] >= 4) push(i - 1); } else p.lost += k;
+      if (x < w - 1) { z[i + 1] += k; if (z[i + 1] >= 4) push(i + 1); } else p.lost += k;
+      if (y > 0) { z[i - w] += k; if (z[i - w] >= 4) push(i - w); } else p.lost += k;
+      if (y < h - 1) { z[i + w] += k; if (z[i + w] >= 4) push(i + w); } else p.lost += k;
+    }
+    r.done = count === 0;
+    return r.done;
+  };
+  return r;
+}
+
+function stabilize(p) { const r = makeRelaxer(p); r.step(Infinity); return r.topples; }
+
+/* Side length that comfortably holds n grains dropped on one cell (mean height near 2). */
+function sizeForPile(n) { const r = Math.ceil(Math.sqrt(n / 5.6)) + 4; return 2 * r + 1; }
+
+function centrePile(n, size) {
+  size = size || sizeForPile(n);
+  const p = makePile(size, size), c = (size >> 1) * size + (size >> 1);
+  addGrains(p, c, n);
+  stabilize(p);
+  return p;
+}
+
+/* The identity of the sandpile group on a w x h grid: e = stab(6 - stab(6)). Done in
+   phases so a page can show it growing. */
+function makeIdentityJob(w, h) {
+  h = h || w;
+  const a = makePile(w, h);
+  a.z.fill(6); a.added = 6 * a.n;
+  const job = { phase: 1, pile: a, relaxer: makeRelaxer(a), result: null, done: false };
+  job.step = function (budget) {
+    if (job.done) return true;
+    if (job.relaxer.step(budget)) {
+      if (job.phase === 1) {
+        const b = makePile(w, h);
+        for (let i = 0; i < b.n; i++) b.z[i] = 6 - a.z[i];
+        b.added = total(b);
+        job.phase = 2; job.pile = b; job.relaxer = makeRelaxer(b);
+      } else {
+        job.result = job.pile; job.done = true; job.phase = 3;
+      }
+    }
+    return job.done;
+  };
+  return job;
+}
+function identity(w, h) { const j = makeIdentityJob(w, h); j.step(Infinity); j.step(Infinity); return j.result; }
+
+/* Add two piles cell by cell and stabilise. */
+function addPiles(a, b) {
+  const c = makePile(a.w, a.h);
+  for (let i = 0; i < c.n; i++) c.z[i] = a.z[i] + b.z[i];
+  c.added = total(c);
+  stabilize(c);
+  return c;
+}
+
+/* A recurrent (critical) pile: start full at 3, then add grains at random and relax. */
+function criticalPile(w, h, seed, grains) {
+  const p = makePile(w, h); p.z.fill(3); p.added = 3 * p.n;
+  const rng = mulberry32(seed);
+  for (let k = 0; k < grains; k++) drop(p, (rng() * p.n) | 0);
+  return p;
+}
+
+/* Log-binned histogram of avalanche sizes (topplings), 4 bins per factor of two. */
+const BINS_PER_OCTAVE = 4;
+function makeHist() { return { counts: [], n: 0, zeros: 0, max: 0 }; }
+function binOf(s) { return Math.floor(Math.log2(s) * BINS_PER_OCTAVE + 1e-9); }
+function binEdges(b) { return [Math.pow(2, b / BINS_PER_OCTAVE), Math.pow(2, (b + 1) / BINS_PER_OCTAVE)]; }
+function histAdd(hg, s) {
+  if (s <= 0) { hg.zeros++; return; }
+  const b = binOf(s);
+  while (hg.counts.length <= b) hg.counts.push(0);
+  hg.counts[b]++; hg.n++; if (s > hg.max) hg.max = s;
+}
+/* Points (s, density) where density = share of avalanches per unit size, so a power law
+   P(s) ~ s^-tau shows as a straight line of slope -tau on log-log axes. */
+function histPoints(hg) {
+  const out = [];
+  for (let b = 0; b < hg.counts.length; b++) {
+    const c = hg.counts[b]; if (!c) continue;
+    const [lo, hi] = binEdges(b);
+    const width = Math.ceil(hi - 1e-9) - Math.ceil(lo - 1e-9); // integers in [lo, hi)
+    if (width <= 0) continue;
+    out.push({ s: Math.sqrt(lo * hi), lo, hi, count: c, p: c / (hg.n * width) });
+  }
+  return out;
+}
+/* Least-squares slope of log10 density against log10 size for points with smin <= s <= smax. */
+function fitSlope(points, smin, smax, minCount) {
+  minCount = minCount || 5;
+  let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const q of points) {
+    if (q.s < smin || q.s > smax || q.count < minCount) continue;
+    const x = Math.log10(q.s), y = Math.log10(q.p);
+    n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+  }
+  if (n < 3) return null;
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  return { slope, intercept: (sy - slope * sx) / n, n };
+}
+
+/* A run: a pile fed one grain at a time at seeded random cells. leak = 0 is the critical
+   sandpile; leak > 0 is the non-critical variant. The first `warm` avalanches are not counted. */
+function makeRun(L, seed, leak, warm) {
+  const p = makePile(L, L); p.z.fill(3); p.added = 3 * p.n;
+  const rng = mulberry32(seed);
+  return { L, seed, leak: leak || 0, pile: p, rng, hist: makeHist(), warm: warm == null ? p.n >> 2 : warm, drops: 0, last: 0 };
+}
+function runDrop(run, mark) {
+  const i = (run.rng() * run.pile.n) | 0;
+  const r = drop(run.pile, i, { leak: run.leak, rng: run.rng, mark });
+  run.drops++; run.last = r.topples;
+  if (run.warm > 0) run.warm--; else histAdd(run.hist, r.topples);
+  return r;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const tok = n => rs.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["night", "panel", "panel-2", "panel-3", "rule", "grid", "text", "muted", "h0", "h1", "h2", "h3", "spark", "spark-2",
+   "clay", "wood", "wood-2", "paper", "paper-rule", "ink", "ink-red", "glass"].forEach(k => { C[k] = tok(k); });
+  const DISPLAY = '"Rubik Dirt", "Rubik", "Arial Black", sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const hexRgb = hex => { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const rgba = (hex, a) => { const c = hexRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+  const HRGB = [hexRgb(C.h0), hexRgb(C.h1), hexRgb(C.h2), hexRgb(C.h3)];
+  const SPARK = hexRgb(C.spark);
+  const HEX = [C.h0, C.h1, C.h2, C.h3];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const fmt = n => Math.round(n).toLocaleString("en-US");
+  const now = () => performance.now();
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+
+  /* A pile drawn as pixels: one pixel per cell into an offscreen canvas, then scaled up crisp.
+     glow (optional) blends toward lamp blue; cells holding 4+ are drawn blue outright. */
+  function makeRaster() {
+    const off = document.createElement("canvas"); let img = null;
+    return {
+      paint(p, glow) {
+        if (off.width !== p.w || off.height !== p.h) { off.width = p.w; off.height = p.h; img = null; }
+        const octx = off.getContext("2d");
+        if (!img) img = octx.createImageData(p.w, p.h);
+        const d = img.data, z = p.z;
+        for (let i = 0, k = 0; i < p.n; i++, k += 4) {
+          const v = z[i];
+          let r, g, b;
+          if (v > 3) { r = SPARK[0]; g = SPARK[1]; b = SPARK[2]; }
+          else {
+            const c = HRGB[v < 0 ? 0 : v]; r = c[0]; g = c[1]; b = c[2];
+            if (glow) { const q = glow[i]; if (q > 0.01) { const a = q * 0.85; r += (SPARK[0] - r) * a; g += (SPARK[1] - g) * a; b += (SPARK[2] - b) * a; } }
+          }
+          d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+        }
+        octx.putImageData(img, 0, 0);
+      },
+      draw(ctx, x, y, s, sh) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(off, x, y, s, sh == null ? s : sh);
+        ctx.imageSmoothingEnabled = true;
+      }
+    };
+  }
+
+  function frame(ctx, x, y, w, h) { ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(Math.round(x) - 0.5, Math.round(y) - 0.5, Math.round(w) + 1, Math.round(h) + 1); }
+
+  /* Log-log axes helper. Returns mappers. */
+  function logAxes(ctx, x0, y0, x1, y1, xd0, xd1, yd0, yd1, xlabel, ylabel, small) {
+    const X = v => x0 + (Math.log10(v) - xd0) / (xd1 - xd0) * (x1 - x0);
+    const Y = v => y1 - (Math.log10(v) - yd0) / (yd1 - yd0) * (y1 - y0);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    const f = `400 ${small ? 10 : 11}px ${MONO}`;
+    for (let d = xd0; d <= xd1; d++) {
+      const x = Math.round(X(Math.pow(10, d))) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      const lab = d <= 0 ? "1" : d < 3 ? String(Math.pow(10, d)) : d < 6 ? Math.pow(10, d - 3) + "k" : Math.pow(10, d - 6) + "M";
+      text(ctx, lab, x, y1 + 14, f, C.muted, "center");
+    }
+    const ystep = (yd1 - yd0) > 8 ? 2 : 1;
+    for (let d = yd1; d >= yd0; d -= ystep) {
+      const y = Math.round(Y(Math.pow(10, d))) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+      text(ctx, d === 0 ? "1" : "10" + sup(d), x0 - 5, y + 4, f, C.muted, "right");
+    }
+    ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(x0 + 0.5, y0); ctx.lineTo(x0 + 0.5, y1 + 0.5); ctx.lineTo(x1, y1 + 0.5); ctx.stroke();
+    text(ctx, xlabel, (x0 + x1) / 2, y1 + 32, `400 ${small ? 11 : 12}px ${BODY}`, C.muted, "center");
+    if (ylabel) text(ctx, ylabel, x0, y0 - 10, `400 ${small ? 11 : 12}px ${BODY}`, C.muted, "left");
+    return { X, Y };
+  }
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  const sup = n => String(n).split("").map(c => SUP[c]).join("");
+
+  /* ================= chapter 0: origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const NB = 6;
+    const P = makePile(NB, NB);
+    const seedR = mulberry32(1987);
+    for (let i = 0; i < P.n; i++) addGrains(P, i, 1 + ((seedR() * 3) | 0));
+    const rnd = mulberry32(59);
+    let wait = 0.8, phase = "idle", t = 0, cells = [], av = 0, lastAdd = -1, avShown = 0;
+    const rings = new Float32Array(P.n);
+    // sand cone state
+    const speck = []; { const r = mulberry32(7); for (let k = 0; k < 260; k++) { const u = r(), v = r(); speck.push([u, v, r()]); } }
+    const falling = []; let spawn = 0, cone = 0.82, slip = null, tt = 0;
+    const fr = mulberry32(11);
+
+    function step(dt) {
+      tt += dt;
+      if (reduceMotion) return;
+      for (let i = 0; i < P.n; i++) rings[i] = Math.max(0, rings[i] - dt * 1.2);
+      if (phase === "idle") {
+        wait -= dt;
+        if (wait <= 0) {
+          lastAdd = (rnd() * P.n) | 0; addGrains(P, lastAdd, 1); av = 0;
+          if (P.z[lastAdd] >= 4) { phase = "wave"; t = -0.25; } else { wait = 0.9; }
+        }
+      } else {
+        t += dt;
+        if (t >= 0.5) {
+          if (isStable(P)) { phase = "idle"; wait = 1.4; avShown = av; }
+          else { cells = waveStep(P).cells; av += cells.length; for (const c of cells) rings[c] = 1; t = 0; }
+        }
+      }
+      // sand stream
+      spawn -= dt;
+      while (spawn <= 0) { spawn += 0.045; falling.push({ x: (fr() - 0.5) * 0.012, y: 0, v: 0.2 + fr() * 0.1, side: fr() < 0.5 ? -1 : 1, roll: -1, sp: 0.25 + fr() * 0.3 }); }
+      for (const g of falling) {
+        if (g.roll < 0) { g.v += dt * 1.6; g.y += g.v * dt; if (g.y >= 1) { g.roll = 0; } }
+        else g.roll += dt * g.sp;
+      }
+      for (let k = falling.length - 1; k >= 0; k--) if (falling[k].roll > 1) falling.splice(k, 1);
+      if (!slip) { cone += dt * 0.004; if (cone > 0.9) slip = { t: 0, side: fr() < 0.5 ? -1 : 1, size: 0.05 + fr() * 0.07 }; }
+      else { slip.t += dt / 1.4; if (slip.t >= 1) { cone -= slip.size * 0.5; slip = null; } }
+    }
+
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      // desk and lamp light
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C["wood-2"]); g.addColorStop(1, C.wood);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = rgba(C.night, 0.35); ctx.lineWidth = 1;
+      for (let k = 1; k < 7; k++) { const y = Math.round(h * k / 7) + 0.5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const lamp = ctx.createRadialGradient(w * 0.45, h * 0.2, 10, w * 0.45, h * 0.3, Math.max(w, h) * 0.8);
+      lamp.addColorStop(0, "rgba(255,226,170,0.16)"); lamp.addColorStop(1, "rgba(0,0,0,0.35)");
+      ctx.fillStyle = lamp; ctx.fillRect(0, 0, w, h);
+
+      const narrow = w < 640;
+      // notebook page
+      const pw = narrow ? w * 0.56 : Math.min(w * 0.46, h * 0.95), ph = Math.min(h * 0.86, pw * 1.18);
+      const px = narrow ? w * 0.04 : w * 0.06, py = (h - ph) / 2 + 4;
+      ctx.save();
+      ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.025); ctx.translate(-pw / 2, -ph / 2);
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(5, 7, pw, ph);
+      ctx.fillStyle = C.paper; ctx.fillRect(0, 0, pw, ph);
+      const sq = pw / 18;
+      ctx.strokeStyle = rgba(C["paper-rule"], 0.55); ctx.lineWidth = 0.6;
+      for (let x = sq; x < pw; x += sq) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ph); ctx.stroke(); }
+      for (let y = sq; y < ph; y += sq) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke(); }
+      const fs = Math.max(9, Math.round(pw / 26));
+      text(ctx, "z ≥ 4  →  topple", sq * 1.2, sq * 1.6, `500 ${fs}px ${MONO}`, C.ink);
+      text(ctx, "z − 4,  each neighbour + 1", sq * 1.2, sq * 1.6 + fs * 1.5, `400 ${Math.round(fs * 0.85)}px ${MONO}`, C.ink);
+      // the grid of numbers
+      const gs = Math.min(pw - sq * 2.4, ph - sq * 6.2), cs = gs / NB, gx = (pw - gs) / 2, gy = sq * 3.6;
+      ctx.strokeStyle = rgba(C.ink, 0.5); ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gs, gs);
+      const nfs = Math.round(cs * 0.48);
+      for (let i = 0; i < P.n; i++) {
+        const x = i % NB, y = (i / NB) | 0, cx = gx + (x + 0.5) * cs, cy = gy + (y + 0.5) * cs;
+        const v = P.z[i];
+        text(ctx, String(v), cx, cy + 1, `500 ${nfs}px ${MONO}`, v >= 4 ? C["ink-red"] : C.ink, "center", "middle");
+        if (rings[i] > 0) {
+          ctx.strokeStyle = rgba(C["ink-red"], Math.min(1, rings[i] * 1.4)); ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.ellipse(cx, cy, cs * 0.36, cs * 0.33, 0.3, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (i === lastAdd && phase === "idle" && wait > 0.5) { text(ctx, "+1", cx + cs * 0.28, cy - cs * 0.22, `500 ${Math.round(nfs * 0.55)}px ${MONO}`, C["ink-red"], "left"); }
+      }
+      const avTxt = phase === "wave" ? `avalanche: ${av}` : avShown ? `last avalanche: ${avShown}` : "add a grain";
+      text(ctx, avTxt, gx, gy + gs + fs * 1.8, `400 ${fs}px ${MONO}`, C.ink);
+      ctx.restore();
+
+      // pencil
+      ctx.save(); ctx.translate(px + pw * 0.62, py + ph + (narrow ? -4 : 6)); ctx.rotate(-0.12);
+      const pl = Math.min(150, pw * 0.6);
+      ctx.fillStyle = C.h2; ctx.fillRect(0, -4, pl, 8);
+      ctx.fillStyle = C.paper; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(-14, 0); ctx.lineTo(0, 4); ctx.fill();
+      ctx.fillStyle = "#333"; ctx.beginPath(); ctx.moveTo(-9, -1.4); ctx.lineTo(-14, 0); ctx.lineTo(-9, 1.4); ctx.fill();
+      ctx.restore();
+
+      // sand cone with funnel
+      const cx = narrow ? w * 0.79 : w * 0.76, base = h * 0.86;
+      const bw = (narrow ? w * 0.19 : Math.min(w * 0.17, h * 0.42)) * cone;
+      const ch = bw * 0.62, apex = base - ch;
+      ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(cx, base + 3, bw * 1.08, 7, 0, 0, Math.PI * 2); ctx.fill();
+      const sg = ctx.createLinearGradient(cx - bw, 0, cx + bw, 0); sg.addColorStop(0, C.h1); sg.addColorStop(0.45, C.h2); sg.addColorStop(1, C.h3);
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(cx - bw, base); ctx.lineTo(cx, apex); ctx.lineTo(cx + bw, base); ctx.closePath(); ctx.fill();
+      for (const [u, v, c] of speck) {
+        const yy = apex + (base - apex) * Math.sqrt(v), half = bw * (yy - apex) / ch, xx = cx + (u * 2 - 1) * half;
+        ctx.fillStyle = c < 0.5 ? rgba(C.h1, 0.7) : rgba(C.h3, 0.6); ctx.fillRect(xx, yy, 1.4, 1.4);
+      }
+      if (slip) {
+        const s = slip.side, q = ease(slip.t), a = 1 - slip.t;
+        const t0 = 0.15 + q * 0.75, len = slip.size * 2.2 + 0.08;
+        const pt = f => [cx + s * bw * f, apex + ch * f];
+        const [ax, ay] = pt(t0), [bx, by] = pt(Math.min(1, t0 + len));
+        ctx.fillStyle = rgba(C.h3, 0.75 * a);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx - s * 4, by + 5); ctx.lineTo(ax - s * 6, ay + 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgba(C.h3, 0.9 * a);
+        for (let k = 0; k < 10; k++) { const f = t0 + len * (k / 10); const [x, y] = pt(Math.min(1, f)); ctx.fillRect(x + s * ((k * 7) % 5), y - 2 - (k % 3), 1.6, 1.6); }
+      }
+      // funnel
+      const fy = Math.max(10, apex - (narrow ? 90 : 140)), fw = Math.max(18, bw * 0.32);
+      ctx.strokeStyle = rgba(C.glass, 0.8); ctx.lineWidth = 1.5; ctx.fillStyle = rgba(C.glass, 0.12);
+      ctx.beginPath(); ctx.moveTo(cx - fw, fy - fw * 0.9); ctx.lineTo(cx - 3, fy); ctx.lineTo(cx - 3, fy + 10); ctx.lineTo(cx + 3, fy + 10); ctx.lineTo(cx + 3, fy); ctx.lineTo(cx + fw, fy - fw * 0.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C.h2; ctx.beginPath(); ctx.moveTo(cx - fw * 0.7, fy - fw * 0.63); ctx.lineTo(cx, fy - 2); ctx.lineTo(cx + fw * 0.7, fy - fw * 0.63); ctx.closePath(); ctx.fill();
+      // stand
+      ctx.strokeStyle = rgba(C.muted, 0.55); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx + fw + 2, fy - fw * 0.9); ctx.lineTo(cx + fw + 30, fy - fw * 0.9); ctx.lineTo(cx + fw + 30, base); ctx.stroke();
+      // falling and rolling grains
+      ctx.fillStyle = C.h3;
+      const top = fy + 10;
+      for (const gr of falling) {
+        if (gr.roll < 0) ctx.fillRect(cx + gr.x * w - 0.8, top + (apex - top) * gr.y, 1.6, 1.8);
+        else { const f = gr.roll; ctx.fillRect(cx + gr.side * bw * f - 0.8, apex + ch * f - 2, 1.6, 1.6); }
+      }
+      if (reduceMotion) for (let k = 0; k < 14; k++) ctx.fillRect(cx - 0.8, top + (apex - top) * k / 14, 1.6, 1.8);
+      text(ctx, "Brookhaven, Long Island, 1987", w - 12, h - 10, `400 11px ${MONO}`, rgba(C.text, 0.55), "right");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 1: drop a grain ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1"), hits = $("#hits");
+    const N = 8;
+    let P = makePile(N, N);
+    const r0 = mulberry32(1990);
+    for (let i = 0; i < P.n; i++) { const u = r0(); addGrains(P, i, u < 0.1 ? 0 : u < 0.3 ? 1 : u < 0.65 ? 2 : 3); }
+    const dropR = mulberry32(4);
+    const SPEEDS = [0.6, 0.32, 0.12];
+    let speed = 1;
+    let wave = null, delay = 0, disp = null, active = false;
+    let av = { topples: 0, cells: new Set(), lost: 0 }, best = 0;
+    const flash = new Float32Array(P.n), lit = new Float32Array(P.n);
+    let layout = null;
+
+    const btns = [];
+    for (let i = 0; i < P.n; i++) {
+      const b = document.createElement("button"); b.type = "button"; b.tabIndex = i === 0 ? 0 : -1;
+      b.addEventListener("click", () => add(i));
+      hits.appendChild(b); btns.push(b);
+    }
+    let focusIdx = 0;
+    hits.addEventListener("keydown", e => {
+      const map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N };
+      if (!(e.key in map)) return;
+      e.preventDefault(); e.stopPropagation();
+      const x = focusIdx % N;
+      let j = focusIdx + map[e.key];
+      if ((e.key === "ArrowLeft" && x === 0) || (e.key === "ArrowRight" && x === N - 1) || j < 0 || j >= P.n) return;
+      btns[focusIdx].tabIndex = -1; focusIdx = j; btns[j].tabIndex = 0; btns[j].focus();
+    });
+    btns.forEach((b, i) => b.addEventListener("focus", () => { if (focusIdx !== i) { btns[focusIdx].tabIndex = -1; focusIdx = i; b.tabIndex = 0; } }));
+    function labels() {
+      for (let i = 0; i < P.n; i++) btns[i].setAttribute("aria-label", `Row ${((i / N) | 0) + 1}, column ${i % N + 1}: ${P.z[i]} grain${P.z[i] === 1 ? "" : "s"}`);
+    }
+
+    function startAvalanche() { av = { topples: 0, cells: new Set(), lost: 0 }; lit.fill(0); }
+    function add(i) {
+      if (!active) startAvalanche();
+      addGrains(P, i, 1); flash[i] = 1;
+      if (P.z[i] >= 4 && !wave) { active = true; delay = reduceMotion ? 0 : SPEEDS[speed] * 0.6; }
+      if (reduceMotion) runAll();
+      read(); labels();
+      if (!active) $("#s1Status").textContent = `Square now holds ${P.z[i]}. Nothing toppled.`;
+      else if (!reduceMotion) $("#s1Status").textContent = "It reached 4 and topples…";
+    }
+    function startWave() {
+      const pre = P.z.slice();
+      const s = waveStep(P);
+      disp = pre; for (const c of s.cells) disp[c] -= 4;
+      wave = { t: 0, dur: SPEEDS[speed], cells: s.cells, edges: s.edges };
+      av.topples += s.cells.length; av.lost += s.edges.length;
+      for (const c of s.cells) { av.cells.add(c); lit[c] = 1; }
+    }
+    function finish() {
+      active = false; wave = null; disp = null;
+      if (av.topples > best) best = av.topples;
+      $("#s1Status").textContent = av.topples === 0 ? "Settled." :
+        `Settled after ${fmt(av.topples)} topplings across ${av.cells.size} square${av.cells.size === 1 ? "" : "s"}${av.lost ? `; ${av.lost} grain${av.lost === 1 ? "" : "s"} fell off` : ""}.`;
+      read(); labels();
+    }
+    function runAll() { while (!isStable(P)) startWave(); wave = null; disp = null; if (active || av.topples) finish(); }
+    function read() {
+      $("#r1Top").textContent = `${fmt(av.topples)} topplings`;
+      $("#r1Area").textContent = String(av.cells.size);
+      $("#r1Lost").textContent = String(av.lost);
+      $("#r1Best").textContent = `${fmt(Math.max(best, av.topples))} topplings`;
+    }
+    $("#b1Rand").addEventListener("click", () => add((dropR() * P.n) | 0));
+    $("#b1Fill").addEventListener("click", () => { if (active) runAll(); for (let i = 0; i < P.n; i++) { P.added += 3 - P.z[i]; P.z[i] = 3; } startAvalanche(); read(); labels(); $("#s1Status").textContent = "Every square is one grain from toppling. Add one."; });
+    $("#b1Clear").addEventListener("click", () => { P = makePile(N, N); wave = null; disp = null; active = false; startAvalanche(); read(); labels(); $("#s1Status").textContent = "Empty table. Tap any square."; });
+    $$("[data-speed1]").forEach(b => b.addEventListener("click", () => { speed = +b.dataset.speed1; $$("[data-speed1]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); }));
+
+    function step(dt) {
+      for (let i = 0; i < P.n; i++) { flash[i] = Math.max(0, flash[i] - dt * 2); if (!active) lit[i] = Math.max(0, lit[i] - dt * 0.6); }
+      if (wave) {
+        wave.t += dt;
+        if (wave.t >= wave.dur) { wave = null; disp = null; read(); if (isStable(P)) finish(); else { delay = 0; } }
+      } else if (active) {
+        delay -= dt;
+        if (delay <= 0) { if (isStable(P)) finish(); else startWave(); }
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      const s = Math.floor(Math.min(w - 16, h - 96)), cs = s / N;
+      const gx = Math.round((w - s) / 2), gy = Math.round(Math.max(64, (h - s) / 2 + 20));
+      const key = `${gx},${gy},${s}`;
+      if (layout !== key) {
+        layout = key;
+        btns.forEach((b, i) => { const x = i % N, y = (i / N) | 0; Object.assign(b.style, { left: gx + x * cs + "px", top: gy + y * cs + "px", width: cs + "px", height: cs + "px" }); });
+      }
+      // counter above the grid
+      const n = av.topples;
+      text(ctx, "AVALANCHE", gx, gy - 38, `500 11px ${MONO}`, C.muted);
+      text(ctx, `${fmt(n)} topplings`, gx, gy - 14, `400 ${w < 420 ? 22 : 26}px ${DISPLAY}`, n ? C.spark : C.text);
+      text(ctx, `off the edge: ${av.lost}`, gx + s, gy - 14, `400 13px ${MONO}`, av.lost ? C.text : C.muted, "right");
+      const z = disp || P.z;
+      const gap = Math.max(1.5, cs * 0.05);
+      // table edge
+      ctx.fillStyle = C.night; ctx.fillRect(gx - 4, gy - 4, s + 8, s + 8);
+      for (let i = 0; i < P.n; i++) {
+        const x = i % N, y = (i / N) | 0, v = z[i];
+        const px = gx + x * cs + gap / 2, py = gy + y * cs + gap / 2, q = cs - gap;
+        ctx.fillStyle = v >= 4 ? C.spark : HEX[clamp(v, 0, 3)];
+        ctx.fillRect(px, py, q, q);
+        if (lit[i] > 0 && v < 4) { ctx.strokeStyle = rgba(C.spark, Math.min(1, lit[i]) * 0.9); ctx.lineWidth = 2; ctx.strokeRect(px + 1, py + 1, q - 2, q - 2); }
+        if (flash[i] > 0) { ctx.fillStyle = rgba("#ffffff", flash[i] * 0.35); ctx.fillRect(px, py, q, q); }
+        const dark = v >= 2;
+        text(ctx, String(v), px + q / 2, py + q / 2 + 1, `500 ${Math.round(cs * 0.42)}px ${MONO}`, dark ? C.night : C.text, "center", "middle");
+      }
+      if (wave) {
+        const f = ease(clamp(wave.t / wave.dur, 0, 1));
+        const r = Math.max(2.5, cs * 0.07);
+        ctx.fillStyle = C.h3;
+        const DX = [-1, 1, 0, 0], DY = [0, 0, -1, 1];
+        for (const c of wave.cells) {
+          const x = c % N, y = (c / N) | 0, cx = gx + (x + 0.5) * cs, cy = gy + (y + 0.5) * cs;
+          for (let d = 0; d < 4; d++) {
+            const tx = cx + DX[d] * cs * f, ty = cy + DY[d] * cs * f;
+            const off = (x + DX[d] < 0 || x + DX[d] >= N || y + DY[d] < 0 || y + DY[d] >= N);
+            ctx.globalAlpha = off ? 1 - f * 0.9 : 1;
+            ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = C.night; ctx.lineWidth = 1; ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    read(); labels();
+    return { step, draw };
+  })();
+
+  /* ================= chapter 2: let it pile ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2"), N = 128;
+    const RATES = [0, 8, 200, 3000, 20000];
+    let rate = 3, where = "random", seed = 1987;
+    let P, rng, glow, acc, trace, recent, best, last;
+    const raster = makeRaster();
+    let geo = null;
+    function reset() {
+      P = makePile(N, N); rng = mulberry32(seed); glow = new Float32Array(P.n);
+      acc = 0; trace = [[0, 0]]; recent = []; best = 0; last = 0; read();
+    }
+    function dropAt(i) {
+      const r = drop(P, i, { mark: glow });
+      last = r.topples; if (last > best) best = last;
+      recent.push(last); if (recent.length > 260) recent.shift();
+      if (P.added % 128 === 0) trace.push([P.added, total(P) / P.n]);
+    }
+    function nextCell() { return where === "centre" ? (N >> 1) * N + (N >> 1) : (rng() * P.n) | 0; }
+    let readT = 0;
+    function read() {
+      $("#r2Added").textContent = fmt(P.added);
+      $("#r2Lost").textContent = fmt(P.lost);
+      $("#r2Mean").textContent = (total(P) / P.n).toFixed(3);
+      $("#r2Last").textContent = fmt(last) + " topplings";
+      $("#r2Best").textContent = fmt(best) + " topplings";
+    }
+    $$("[data-rate2]").forEach(b => b.addEventListener("click", () => { rate = +b.dataset.rate2; acc = 0; $$("[data-rate2]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); }));
+    $$("[data-where2]").forEach(b => b.addEventListener("click", () => { where = b.dataset.where2; $$("[data-where2]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); }));
+    $("#b2One").addEventListener("click", () => { dropAt(nextCell()); read(); });
+    $("#b2Reset").addEventListener("click", () => { const v = parseInt($("#seed2").value, 10); seed = Number.isFinite(v) && v > 0 ? v : 1987; $("#seed2").value = seed; reset(); });
+    cv.addEventListener("pointerdown", e => {
+      if (!geo) return;
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left - geo.x, y = e.clientY - r.top - geo.y;
+      if (x < 0 || y < 0 || x >= geo.s || y >= geo.s) return;
+      dropAt(((y / geo.s * N) | 0) * N + ((x / geo.s * N) | 0)); read();
+    });
+    reset();
+
+    function step(dt) {
+      const k = Math.exp(-dt / 0.5);
+      for (let i = 0; i < glow.length; i++) if (glow[i] > 0) glow[i] *= k;
+      if (RATES[rate] > 0) {
+        acc = Math.min(acc + RATES[rate] * dt, RATES[rate] * 0.1 + 1);
+        const stop = now() + 9;
+        let c = 0;
+        while (acc >= 1) { dropAt(nextCell()); acc -= 1; if ((++c & 15) === 0 && now() > stop) { acc = Math.min(acc, 1); break; } }
+      }
+      readT -= dt; if (readT <= 0) { readT = 0.2; read(); }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      const wide = w >= 640;
+      let s, gx, gy, cx0, cy0, cw, chh;
+      if (wide) { s = Math.floor(Math.min(h - 48, w * 0.6)); gx = 24; gy = Math.round((h - s) / 2); cx0 = gx + s + 72; cw = w - cx0 - 24; cy0 = gy; chh = s; }
+      else { s = Math.floor(Math.min(w - 24, h - 230)); gx = Math.round((w - s) / 2); gy = 12; cx0 = 52; cw = w - cx0 - 16; cy0 = gy + s + 34; chh = h - cy0 - 10; }
+      geo = { x: gx, y: gy, s };
+      raster.paint(P, glow);
+      ctx.fillStyle = C.night; ctx.fillRect(gx - 3, gy - 3, s + 6, s + 6);
+      raster.draw(ctx, gx, gy, s);
+      // chart 1: average height against grains dropped
+      const h1 = Math.round(chh * 0.5) - 30, y1 = cy0 + 18, y1b = y1 + h1;
+      text(ctx, "Average height", cx0, y1 - 6, `500 12px ${BODY}`, C.muted);
+      const xmax = Math.max(45000, P.added * 1.08);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let v = 0; v <= 3; v++) {
+        const y = Math.round(y1b - v / 3 * h1) + 0.5;
+        ctx.beginPath(); ctx.moveTo(cx0, y); ctx.lineTo(cx0 + cw, y); ctx.stroke();
+        text(ctx, String(v), cx0 - 8, y + 4, `400 11px ${MONO}`, C.muted, "right");
+      }
+      ctx.strokeStyle = C.h3; ctx.lineWidth = 2; ctx.beginPath();
+      trace.forEach(([a, m], k) => { const x = cx0 + a / xmax * cw, y = y1b - m / 3 * h1; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      const mNow = total(P) / P.n; ctx.lineTo(cx0 + P.added / xmax * cw, y1b - mNow / 3 * h1); ctx.stroke();
+      text(ctx, `${fmt(P.added)} grains`, cx0 + cw, y1b + 16, `400 11px ${MONO}`, C.muted, "right");
+      // chart 2: recent avalanche sizes
+      const y2 = y1b + 50, h2 = cy0 + chh - y2 - (wide ? 18 : 16);
+      text(ctx, "Recent avalanches, newest on the right", cx0, y2 - 6, `500 12px ${BODY}`, C.muted);
+      const top = 5;
+      ctx.strokeStyle = C.grid;
+      for (let d = 0; d <= top; d++) {
+        const y = Math.round(y2 + h2 - d / top * h2) + 0.5;
+        ctx.beginPath(); ctx.moveTo(cx0, y); ctx.lineTo(cx0 + cw, y); ctx.stroke();
+        if (d % (wide ? 1 : 2) === 0 || d === top) text(ctx, d === 0 ? "1" : "10" + sup(d), cx0 - 6, y + 4, `400 10px ${MONO}`, C.muted, "right");
+      }
+      const n = 260, bw = cw / n;
+      ctx.fillStyle = C.spark;
+      for (let k = 0; k < recent.length; k++) {
+        const v = recent[recent.length - 1 - k];
+        if (v <= 0) continue;
+        const bh = Math.max(1, Math.log10(v + 1) / top * h2);
+        ctx.fillRect(cx0 + cw - (k + 1) * bw, y2 + h2 - bh, Math.max(1, bw - 0.4), bh);
+      }
+      text(ctx, "topplings, log scale", cx0 + cw, y2 + h2 + 14, `400 10px ${MONO}`, C.muted, "right");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 3: every size ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    let L = 64, leak = 0.05, running = true, crit, leaky;
+    const CAP = 2000000;
+    function reset() { crit = makeRun(L, 1987, 0); leaky = makeRun(L, 1987, leak); read(); }
+    let readT = 0, fit = null;
+    function read() {
+      const warming = crit.warm > 0;
+      $("#r3nC").textContent = warming ? "settling…" : fmt(crit.hist.n + crit.hist.zeros);
+      fit = fitSlope(histPoints(crit.hist), 10, L * L / 10);
+      $("#r3Slope").textContent = fit ? `${fit.slope.toFixed(2)} (sizes 10 to ${fmt(L * L / 10)})` : "…";
+      $("#r3MaxC").textContent = fmt(crit.hist.max);
+      $("#r3MaxL").textContent = fmt(leaky.hist.max);
+    }
+    $$("[data-size3]").forEach(b => b.addEventListener("click", () => { L = +b.dataset.size3; $$("[data-size3]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); reset(); }));
+    $$("[data-leak3]").forEach(b => b.addEventListener("click", () => { leak = +b.dataset.leak3; $$("[data-leak3]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); leaky = makeRun(L, 1987, leak); }));
+    const runBtn = $("#b3Run");
+    runBtn.addEventListener("click", () => { running = !running; runBtn.setAttribute("aria-pressed", String(running)); runBtn.textContent = running ? "Running" : "Paused"; });
+    $("#b3Reset").addEventListener("click", reset);
+    reset();
+    function step(dt) {
+      if (running && crit.drops < CAP) {
+        const stop = now() + 10;
+        do { for (let k = 0; k < 8; k++) { runDrop(crit); runDrop(leaky); } } while (now() < stop);
+      }
+      readT -= dt; if (readT <= 0) { readT = 0.25; read(); }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      const narrow = w < 520;
+      const x0 = narrow ? 50 : 70, x1 = w - (narrow ? 14 : 30), y0 = narrow ? 76 : 70, y1 = h - 52;
+      const pc = histPoints(crit.hist), pl = histPoints(leaky.hist);
+      let pmin = 1e-3, smax = 100;
+      for (const q of pc.concat(pl)) { if (q.p < pmin) pmin = q.p; if (q.hi > smax) smax = q.hi; }
+      const xd1 = Math.max(3, Math.ceil(Math.log10(smax))), yd0 = Math.max(-14, Math.floor(Math.log10(pmin)));
+      text(ctx, "How common is each avalanche size?", x0 - (narrow ? 40 : 0), narrow ? 24 : 30, `400 ${narrow ? 17 : 22}px ${DISPLAY}`, C.text);
+      const ax = logAxes(ctx, x0, y0, x1, y1, 0, xd1, yd0, 0, "avalanche size (topplings)", "share of avalanches per unit size", narrow);
+      // legend
+      const ly = narrow ? 46 : y0 - 34, lx = narrow ? x0 - 40 : x1 - 300;
+      ctx.fillStyle = C.spark; ctx.beginPath(); ctx.arc(lx + 5, ly - 4, 4.5, 0, Math.PI * 2); ctx.fill();
+      text(ctx, `sandpile ${L}×${L}`, lx + 14, ly, `400 12px ${MONO}`, C.text);
+      ctx.strokeStyle = C.clay; ctx.lineWidth = 2; ctx.strokeRect(lx + 140, ly - 8, 8, 8);
+      text(ctx, `leaky, p = ${leak}`, lx + 156, ly, `400 12px ${MONO}`, C.text);
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0 - 6, x1 - x0 + 6, y1 - y0 + 12); ctx.clip();
+      // fitted line
+      if (fit) {
+        const a = 10, b = L * L / 10, ya = Math.pow(10, fit.intercept + fit.slope * Math.log10(a)), yb = Math.pow(10, fit.intercept + fit.slope * Math.log10(b));
+        ctx.setLineDash([6, 5]); ctx.strokeStyle = rgba(C.text, 0.7); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(ax.X(a), ax.Y(ya)); ctx.lineTo(ax.X(b), ax.Y(yb)); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, `slope ${fit.slope.toFixed(2)}`, ax.X(Math.sqrt(a * b)) + 8, ax.Y(Math.pow(10, fit.intercept + fit.slope * Math.log10(Math.sqrt(a * b)))) - 12, `500 12px ${MONO}`, C.text);
+      }
+      const series = (pts, col, sq) => {
+        ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1.2; ctx.beginPath();
+        pts.forEach((q, k) => { const x = ax.X(q.s), y = ax.Y(q.p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+        for (const q of pts) {
+          const x = ax.X(q.s), y = ax.Y(q.p);
+          if (sq) { ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); }
+          else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill(); }
+        }
+      };
+      series(pl, C.clay, true);
+      series(pc, C.spark, false);
+      ctx.restore();
+      if (crit.warm > 0) text(ctx, "settling into the steady state…", (x0 + x1) / 2, (y0 + y1) / 2, `400 14px ${BODY}`, C.muted, "center");
+      // the table size marker
+      const xs = ax.X(L * L);
+      if (xs < x1) { ctx.strokeStyle = rgba(C.h3, 0.5); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(xs, y0); ctx.lineTo(xs, y1); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, "cells on table", xs - 4, y0 + 12, `400 11px ${MONO}`, C.h3, "right"); }
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 4: order and identity ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    let mode = "one";
+    const raster = makeRaster(), rasterB = makeRaster(), rasterC = makeRaster();
+    // --- one cell
+    let N1 = 65536, P1, R1, t1 = 0;
+    function startOne() { const s = sizeForPile(N1); P1 = makePile(s, s); addGrains(P1, (s >> 1) * s + (s >> 1), N1); R1 = makeRelaxer(P1); t1 = 0; }
+    $$("[data-n4]").forEach(b => b.addEventListener("click", () => { N1 = +b.dataset.n4; $$("[data-n4]").forEach(o => o.setAttribute("aria-pressed", String(o === b))); startOne(); }));
+    startOne();
+    // --- either order
+    const M = 9, SP = [0.34];
+    let seedO = 1990, base, A, B, sides = null, oStart = null;
+    function newStart() {
+      const r = mulberry32(seedO++);
+      const arr = []; for (let i = 0; i < M * M; i++) { const u = r(); arr.push(u < 0.06 ? 0 : u < 0.2 ? 1 : u < 0.5 ? 2 : 3); }
+      base = pileFrom(M, M, arr);
+      const threes = []; for (let i = 0; i < M * M; i++) if (arr[i] === 3) threes.push(i);
+      A = threes[(r() * threes.length) | 0];
+      do { B = threes[(r() * threes.length) | 0]; } while (B === A && threes.length > 1);
+      sides = null; $("#s4Order").textContent = "Two cells, A and B, are picked from squares holding 3. Press run.";
+    }
+    function makeSide(order) { return { P: clonePile(base), order, k: 0, wave: null, t: 0, wait: 0.4, counts: new Int32Array(M * M), topples: 0, done: false, note: "start" }; }
+    function sideStep(sd, dt) {
+      if (sd.done) return;
+      if (sd.wave) { sd.t += dt; if (sd.t < SP[0]) return; sd.wave = null; }
+      sd.wait -= dt; if (sd.wait > 0) return;
+      if (!isStable(sd.P)) {
+        const s = waveStep(sd.P); sd.wave = s.cells; sd.t = 0; sd.topples += s.cells.length;
+        for (const c of s.cells) sd.counts[c]++;
+        sd.note = "toppling";
+        if (reduceMotion) { while (!isStable(sd.P)) { const q = waveStep(sd.P); sd.topples += q.cells.length; for (const c of q.cells) sd.counts[c]++; } sd.wave = null; }
+        return;
+      }
+      if (sd.k < 2) { const c = sd.order[sd.k++]; addGrains(sd.P, c, 1); sd.note = "grain at " + (c === A ? "A" : "B"); sd.wait = 0.45; sd.flash = c; return; }
+      sd.done = true; sd.note = "settled";
+    }
+    function runOrder() { sides = [makeSide([A, B]), makeSide([B, A])]; oStart = true; $("#s4Order").textContent = "Running…"; }
+    function orderVerdict() {
+      const [a, b] = sides;
+      const same = sameHeights(a.P, b.P);
+      let sameCounts = true; for (let i = 0; i < M * M; i++) if (a.counts[i] !== b.counts[i]) sameCounts = false;
+      return { same, sameCounts };
+    }
+    $("#b4Run").addEventListener("click", runOrder);
+    $("#b4New").addEventListener("click", newStart);
+    newStart();
+    // --- identity
+    const LID = 128;
+    let job = null, demo = null;
+    function startId() { job = makeIdentityJob(LID, LID); demo = null; $("#b4Add").disabled = true; }
+    function idText() {
+      const el = $("#r4Id");
+      if (demo) el.textContent = demo.stage === "done" ? (demo.same ? "Critical pile + identity = the same critical pile, cell for cell." : "Mismatch.") : demo.stage === "build" ? "Building a critical pile…" : "Adding and toppling…";
+      else if (!job.done) el.textContent = job.phase === 1 ? "Step 1: a table of 6s topples…" : "Step 2: 6 minus that result topples…";
+      else el.textContent = `Identity for a ${LID} × ${LID} table. Every cell holds 0 to 3.`;
+    }
+    $("#b4Again").addEventListener("click", startId);
+    $("#b4Add").addEventListener("click", () => {
+      const c = makePile(LID, LID); c.z.fill(3); c.added = 3 * c.n;
+      demo = { stage: "build", c, rng: mulberry32(2024), left: 2 * c.n, sum: null, rel: null, same: false };
+    });
+    startId();
+
+    $$("[data-mode4]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.mode4;
+      $$("[data-mode4]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+      $$("[data-pane4]").forEach(p => { p.hidden = p.dataset.pane4 !== mode; });
+      cv.setAttribute("aria-label", mode === "one" ? "The sandpile pattern made by pouring many grains on one cell." :
+        mode === "order" ? "Two copies of the same 9 by 9 sandpile. The left adds a grain at A then B, the right at B then A. Both end identical." :
+        "The identity pile of a 128 by 128 sandpile: a symmetric pattern of nested shapes.");
+    }));
+
+    let oneRead = 0;
+    function step(dt) {
+      const stop = now() + 11;
+      if (mode === "one") {
+        if (!R1.done) { t1 += dt; while (!R1.step(4000) && now() < stop); }
+        oneRead -= dt; if (oneRead <= 0) { oneRead = 0.2;
+          $("#r4One").textContent = R1.done ? `Settled: ${fmt(N1)} grains on a ${P1.w} × ${P1.w} table, ${fmt(R1.topples)} topplings, ${P1.lost} fell off.` : `Toppling… ${fmt(R1.topples)} so far`; }
+      } else if (mode === "order") {
+        if (sides) {
+          sides.forEach(sd => sideStep(sd, dt));
+          if (oStart && sides[0].done && sides[1].done) {
+            oStart = false; const v = orderVerdict();
+            $("#s4Order").textContent = v.same ? `Identical, cell for cell. Each side made ${sides[0].topples} topplings${v.sameCounts ? ", the same number at every square" : ""}.` : "Different. (This should never happen.)";
+          }
+        }
+      } else {
+        if (!job.done) { while (!job.step(4000) && now() < stop); if (job.done) $("#b4Add").disabled = false; }
+        else if (demo && demo.stage === "build") {
+          while (demo.left > 0 && now() < stop) { for (let k = 0; k < 32 && demo.left > 0; k++, demo.left--) drop(demo.c, (demo.rng() * demo.c.n) | 0); }
+          if (demo.left === 0) {
+            const s = makePile(LID, LID); for (let i = 0; i < s.n; i++) s.z[i] = demo.c.z[i] + job.result.z[i]; s.added = total(s);
+            demo.sum = s; demo.rel = makeRelaxer(s); demo.stage = "add";
+          }
+        } else if (demo && demo.stage === "add") {
+          while (!demo.rel.step(4000) && now() < stop);
+          if (demo.rel.done) { demo.stage = "done"; demo.same = sameHeights(demo.sum, demo.c); }
+        }
+        idText();
+      }
+    }
+    function drawGrid(ctx, p, x, y, s, marks, flashCell, wave) {
+      const cs = s / p.w;
+      ctx.fillStyle = C.night; ctx.fillRect(x - 3, y - 3, s + 6, s + 6);
+      const waveSet = wave ? new Set(wave) : null;
+      for (let i = 0; i < p.n; i++) {
+        const cx = i % p.w, cy = (i / p.w) | 0, v = p.z[i];
+        ctx.fillStyle = v >= 4 ? C.spark : HEX[clamp(v, 0, 3)];
+        ctx.fillRect(x + cx * cs + 1, y + cy * cs + 1, cs - 2, cs - 2);
+        if (waveSet && waveSet.has(i)) { ctx.strokeStyle = C.spark; ctx.lineWidth = 2; ctx.strokeRect(x + cx * cs + 2, y + cy * cs + 2, cs - 4, cs - 4); }
+        if (cs > 18) text(ctx, String(v), x + (cx + 0.5) * cs, y + (cy + 0.5) * cs + 1, `500 ${Math.round(cs * 0.4)}px ${MONO}`, v >= 2 && v < 4 ? C.night : v >= 4 ? C.night : C.text, "center", "middle");
+      }
+      for (const [c, lab] of marks) {
+        const cx = c % p.w, cy = (c / p.w) | 0, bx = x + cx * cs + cs - 2, by = y + cy * cs + 2;
+        ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(bx - 6, by + 6, 8, 0, Math.PI * 2); ctx.fill();
+        text(ctx, lab, bx - 6, by + 7, `700 11px ${BODY}`, C.night, "center", "middle");
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      if (mode === "one") {
+        const s = Math.min(w - 24, h - 24), x = (w - s) / 2, y = (h - s) / 2;
+        raster.paint(P1); ctx.fillStyle = C.night; ctx.fillRect(x - 3, y - 3, s + 6, s + 6); raster.draw(ctx, x, y, s);
+        text(ctx, `${fmt(N1)} grains on one cell`, x + 8, y + 20, `500 12px ${MONO}`, rgba(C.text, 0.85));
+      } else if (mode === "order") {
+        const wide = w >= 600;
+        const s = wide ? Math.min((w - 90) / 2, h - 130) : Math.min(w - 24, (h - 130) / 2);
+        const pos = wide ? [[(w - 2 * s - 50) / 2, 60], [(w - 2 * s - 50) / 2 + s + 50, 60]] : [[(w - s) / 2, 34], [(w - s) / 2, 34 + s + 52]];
+        const shownSides = sides || [{ P: base, order: [A, B], note: "start", topples: 0 }, { P: base, order: [B, A], note: "start", topples: 0 }];
+        shownSides.forEach((sd, k) => {
+          const [x, y] = pos[k];
+          text(ctx, k === 0 ? "A, then B" : "B, then A", x, y - 22, `400 ${wide ? 20 : 16}px ${DISPLAY}`, C.text);
+          text(ctx, `${sd.note} · ${sd.topples} topplings`, x + s, y - 22, `400 12px ${MONO}`, C.muted, "right");
+          drawGrid(ctx, sd.P, x, y, s, [[A, "A"], [B, "B"]], null, sd.wave);
+        });
+        if (sides && sides[0].done && sides[1].done) {
+          const v = orderVerdict();
+          const msg = v.same ? "same final pile" : "different";
+          if (wide) { text(ctx, "=", w / 2, 60 + s / 2 + 12, `400 40px ${DISPLAY}`, C.spark, "center"); text(ctx, msg, w / 2, 60 + s + 40, `500 15px ${MONO}`, C.spark, "center"); }
+          else text(ctx, "= " + msg, w / 2, 34 + s + 30, `500 14px ${MONO}`, C.spark, "center");
+        }
+      } else {
+        if (demo && (demo.stage === "add" || demo.stage === "done")) {
+          const wide = w >= 600;
+          const s = wide ? Math.min((w - 120) / 3, h - 120) : Math.min((w - 40) / 2, (h - 120) / 2);
+          const items = [[demo.c, "critical pile"], [job.result, "identity"], [demo.sum, demo.stage === "done" ? "their sum" : "toppling…"]];
+          const P0 = wide ? [[24, 70], [24 + s + 36, 70], [24 + 2 * (s + 36), 70]] : [[(w - 2 * s - 16) / 2, 40], [(w - 2 * s - 16) / 2 + s + 16, 40], [(w - s) / 2, 40 + s + 60]];
+          [raster, rasterB, rasterC].forEach((r, k) => {
+            const [x, y] = P0[k]; r.paint(items[k][0]);
+            ctx.fillStyle = C.night; ctx.fillRect(x - 3, y - 3, s + 6, s + 6); r.draw(ctx, x, y, s);
+            text(ctx, items[k][1], x, y - 10, `500 12px ${MONO}`, C.muted);
+          });
+          if (wide) { text(ctx, "+", 24 + s + 18, 70 + s / 2 + 10, `400 28px ${DISPLAY}`, C.text, "center"); text(ctx, "=", 24 + 2 * s + 54, 70 + s / 2 + 10, `400 28px ${DISPLAY}`, C.text, "center"); }
+          else { text(ctx, "+", w / 2, 40 + s / 2 + 8, `400 22px ${DISPLAY}`, C.text, "center"); text(ctx, "=", w / 2, 40 + s + 36, `400 22px ${DISPLAY}`, C.text, "center"); }
+          if (demo.stage === "done") {
+            const ty = wide ? 70 + s + 40 : 40 + 2 * s + 92;
+            text(ctx, demo.same ? "the sum is the critical pile, unchanged" : "mismatch", w / 2, Math.min(h - 12, ty), `500 14px ${MONO}`, C.spark, "center");
+          }
+        } else {
+          const p = job.done ? job.result : job.pile;
+          const s = Math.min(w - 24, h - 24), x = (w - s) / 2, y = (h - s) / 2;
+          raster.paint(p); ctx.fillStyle = C.night; ctx.fillRect(x - 3, y - 3, s + 6, s + 6); raster.draw(ctx, x, y, s);
+          text(ctx, job.done ? "the identity" : job.phase === 1 ? "step 1: 6s toppling" : "step 2: 6 minus that, toppling", x + 8, y + 20, `500 12px ${MONO}`, rgba(C.text, 0.9));
+        }
+      }
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 5: what it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5"), L = 64;
+    const run = makeRun(L, 1996, 0, 0), stats = makeRun(L, 1944, 0);
+    const glow = new Float32Array(L * L), raster = makeRaster();
+    const rec = []; let acc = 0;
+    function step(dt) {
+      const k = Math.exp(-dt / 0.6); for (let i = 0; i < glow.length; i++) if (glow[i] > 0) glow[i] *= k;
+      if (!reduceMotion || rec.length < 300) {
+        acc += dt * (reduceMotion ? 1e4 : 24);
+        while (acc >= 1) { acc -= 1; const r = runDrop(run, glow); rec.push(r.topples); if (rec.length > 600) rec.shift(); }
+      }
+      if (stats.drops < 400000) { const stop = now() + 5; do { for (let j = 0; j < 8; j++) runDrop(stats); } while (now() < stop); }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      const narrow = w < 600;
+      // seismograph strip
+      const sx = narrow ? 34 : 50, sw = w - sx - 16, sy = 34, sh = narrow ? Math.round(h * 0.36) : Math.round(h * 0.42);
+      text(ctx, "One grain after another, drawn like a seismograph", sx - (narrow ? 26 : 0), 22, `500 12px ${BODY}`, C.muted);
+      ctx.fillStyle = C.night; ctx.fillRect(sx, sy, sw, sh);
+      const mid = sy + sh / 2, top = 5;
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let d = 1; d <= top; d += 2) for (const sg of [-1, 1]) { const y = Math.round(mid - sg * d / top * sh / 2) + 0.5; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + sw, y); ctx.stroke(); }
+      for (const d of [1, 3, 5]) text(ctx, "10" + sup(d), sx - 4, mid - d / top * sh / 2 + 4, `400 10px ${MONO}`, C.muted, "right");
+      ctx.strokeStyle = C.h3; ctx.lineWidth = 1.2; ctx.beginPath();
+      const n = 600, dx = sw / n;
+      for (let k = 0; k < rec.length; k++) {
+        const v = rec[rec.length - 1 - k], x = sx + sw - k * dx, a = v > 0 ? Math.log10(v + 1) / top * sh / 2 : 0.6;
+        const sgn = k % 2 ? 1 : -1;
+        if (k === 0) ctx.moveTo(x, mid + sgn * a); else ctx.lineTo(x, mid + sgn * a);
+      }
+      ctx.stroke();
+      text(ctx, "newest", sx + sw - 4, sy + sh + 14, `400 10px ${MONO}`, C.muted, "right");
+      text(ctx, "topplings", sx + 4, sy + sh + 14, `400 10px ${MONO}`, C.muted);
+      // live pile
+      const by = sy + sh + 40, ps = Math.min(narrow ? w * 0.42 : (w - 60) * 0.34, h - by - 16);
+      raster.paint(run.pile, glow); ctx.fillStyle = C.night; ctx.fillRect(16 - 3, by - 3, ps + 6, ps + 6); raster.draw(ctx, 16, by, ps);
+      text(ctx, `${L} × ${L} pile, live`, 16, by + ps + 14 > h ? by - 6 : by + ps + 14, `400 11px ${MONO}`, C.muted);
+      // shares by size
+      const hx = 16 + ps + (narrow ? 18 : 40), hw = w - hx - 16;
+      const hg = stats.hist, tot = hg.n + hg.zeros;
+      let c1 = 0, c2 = 0, c3 = 0;
+      histPoints(hg).forEach(q => { if (q.lo >= 1000) c3 += q.count; else if (q.lo >= 100) c2 += q.count; else c1 += q.count; });
+      const rows = [["no topple", hg.zeros], ["1 to 99", c1], ["100 to 999", c2], ["1,000 or more", c3]];
+      text(ctx, "What one grain sets off", hx, by + 10, `500 12px ${BODY}`, C.muted);
+      text(ctx, `${fmt(tot)} grains`, hx + hw, by + 10, `400 11px ${MONO}`, C.muted, "right");
+      const rh = Math.min(44, (h - by - 30) / 4);
+      rows.forEach(([lab, c], k) => {
+        const y = by + 26 + k * rh, share = tot ? c / tot : 0;
+        text(ctx, lab, hx, y + 12, `400 ${narrow ? 11 : 13}px ${BODY}`, C.text);
+        text(ctx, (share * 100).toFixed(share < 0.1 ? 1 : 0) + "%", hx + hw, y + 12, `500 12px ${MONO}`, C.text, "right");
+        ctx.fillStyle = C.panel; ctx.fillRect(hx, y + 18, hw, 8);
+        ctx.fillStyle = k === 0 ? C.h1 : C.spark; ctx.fillRect(hx, y + 18, Math.max(1, hw * share), 8);
+      });
+    }
+    return { step, draw };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const NCH = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable || (tg.closest && tg.closest(".hits")))) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : NCH - 1)) % NCH, true);
+  });
+
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = now();
+  function loop(t) {
+    const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

@@ -1,0 +1,1879 @@
+<title>Seven Bridges</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Königsberg at night in Prussian blue: river water, green banks, red-brick roofs and
+   stone bridges. A crossed bridge goes dark; a bridge you can take next glows brass.
+   Odd-degree dots are coral and even ones sea-green, which differ in lightness too.
+   Layout: the stage is the hero; the panel sits beside it, below it on phones. */
+:root {
+  --night: #0e1a2b;
+  --night-2: #142337;
+  --night-3: #1d324c;
+  --rule: #33526f;
+  --grid: #213a54;
+  --text: #ece8de;
+  --muted: #a6b3c0;
+  --paper: #d5d8cb;
+  --paper-2: #bfc4b4;
+  --ink: #1c2738;
+  --water: #2f6584;
+  --water-2: #244f69;
+  --water-hi: #8dbbd2;
+  --land: #5f7d62;
+  --land-2: #4c6850;
+  --roof: #a95b44;
+  --roof-2: #7b3f30;
+  --tree: #3c5843;
+  --stone: #c3b597;
+  --stone-2: #8d8068;
+  --used: #2a3a4f;
+  --brass: #e3b65c;
+  --brass-2: #a77c2e;
+  --trail: #f6e3ae;
+  --odd: #f0876a;
+  --even: #8fd2bc;
+  --node: #ece8de;
+  --font-display: "IM Fell English SC", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header .wrap { padding-top: 24px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 12px; border-bottom: 1px solid var(--rule);
+  background: linear-gradient(var(--rule), var(--rule)) 0 calc(100% - 4px) / 100% 1px no-repeat; }
+h1 { margin: 0; font: 400 clamp(40px, 6.4vw, 66px)/1 var(--font-display); color: var(--brass); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--night-3); border-color: var(--brass); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--night-2); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 740px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+#cv3, #cv4 { touch-action: none; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--brass); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 420px auto; }
+  .s3 { height: 540px; }
+  .s4 { height: 500px; }
+  .s5 { height: 520px; }
+}
+
+.hits { position: absolute; inset: 0; pointer-events: none; }
+.hits button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: auto;
+  background: transparent; border: 0; border-radius: 50%; }
+.hits button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--night-3); color: var(--text); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); background: var(--night); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.label { margin: 14px 0 6px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.brief { background: var(--night-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 32px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.status { min-height: 3.1em; font-weight: 700; margin-top: 12px !important; }
+.status.ok { color: var(--even); }
+.status.bad { color: var(--odd); }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+.route { font: 500 14px/1.6 var(--font-mono); color: var(--trail); min-height: 1.6em; word-break: break-word; }
+.k { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.k.odd { background: var(--odd); } .k.even { background: var(--even); }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.counts div { border: 1px solid var(--grid); padding: 6px 10px; }
+.counts b { display: block; font: 500 22px/1.2 var(--font-mono); color: var(--brass); }
+.counts span { font-size: 13px; color: var(--muted); }
+.degtab { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 14px; }
+.degtab td { padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+.degtab td:last-child { text-align: right; font-family: var(--font-mono); }
+.verdict { padding: 10px 12px; border-left: 3px solid var(--rule); background: var(--night); margin: 12px 0; font-weight: 700; }
+.verdict.circuit, .verdict.path { border-left-color: var(--even); }
+.verdict.none, .verdict.disconnected { border-left-color: var(--odd); }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Seven Bridges</h1>
+      <p class="tagline">One city, seven bridges, one stubborn walk. How Euler turned a stroll into graph theory.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Take a walk</button>
+      <button type="button" data-go="2"><span class="n">2</span>Dots and lines</button>
+      <button type="button" data-go="3"><span class="n">3</span>Build your own</button>
+      <button type="button" data-go="4"><span class="n">4</span>Graphs everywhere</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="An old engraved map of Königsberg. The river Pregel wraps around two islands, the Kneiphof and the Lomse, and seven bridges marked a to g join the four pieces of land, marked A to D. A dotted walk crosses bridge after bridge until it is stranded with a bridge left over."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1735</b><span>Euler presents his solution to the Academy in St Petersburg.</span></li>
+        <li><b>1736</b><span>He writes to Carl Ehler, mayor of Danzig, about the bridges.</span></li>
+        <li><b>1741</b><span>The paper is printed in the Academy's <i>Commentarii</i>, volume 8.</span></li>
+        <li><b>1873</b><span>Carl Hierholzer's proof of the converse appears, after his death.</span></li>
+        <li><b>1936</b><span>Dénes Kőnig publishes the first textbook on graph theory.</span></li>
+        <li><b>1944</b><span>Bombing wrecks old Königsberg. It is renamed Kaliningrad in 1946.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="An illustrated map of Königsberg with four land areas and seven bridges. Your walk is described in the panel."></canvas>
+        <div class="hits" id="hits1"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="The map of Königsberg shrinks into a graph: four dots for the land areas, seven lines for the bridges. Each dot shows its number of lines: Kneiphof 5, the north bank 3, the south bank 3, Lomse 3."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A graph editor. Dots show how many lines meet them; odd dots are coral and even dots are green. The verdict is in the panel."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="An interactive example of graphs in the world. The panel describes the current example."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Six small random graphs, each with its odd dots marked and Euler's verdict below: circuit, path or impossible. Every graph has an even number of odd dots."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>Königsberg, a Prussian port, sat on the river Pregel. The river wrapped around two islands, the Kneiphof and the Lomse, and seven bridges joined the four pieces of land. A puzzle went around: can you take a walk that crosses every bridge exactly once?</p>
+      <p>Leonhard Euler, working at the Academy in St Petersburg, presented an answer in 1735. In a 1736 letter to Carl Ehler, the mayor of Danzig, he said the solution had little to do with mathematics and rested on reasoning alone.</p>
+      <p>Euler saw that distances, angles and street plans did not matter. Only which land touches which bridge counts. His paper, printed in 1741, called this the geometry of position. He proved the Königsberg walk impossible and stated when such a walk exists. The proof of that second part came from Carl Hierholzer, published in 1873 after his death.</p>
+      <p>People had tried routes. Euler counted. His idea of dots and lines is now called a graph. The city was bombed in 1944, and today five bridges join the same four pieces of land.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Take a walk</h2>
+      <p>Try it yourself. Tap the land where you want to start, then tap bridges one after another. You can cross each bridge once. Bridges you can take next glow.</p>
+      <div id="startRow">
+        <p class="label">Start on</p>
+        <div class="row">
+          <button type="button" class="btn small" data-start="0">Kneiphof</button>
+          <button type="button" class="btn small" data-start="1">North bank</button>
+          <button type="button" class="btn small" data-start="2">South bank</button>
+          <button type="button" class="btn small" data-start="3">Lomse</button>
+        </div>
+      </div>
+      <p class="status" id="walkStatus" aria-live="polite">Pick a starting place.</p>
+      <p class="route" id="walkRoute" aria-label="Your route"></p>
+      <div class="row">
+        <button type="button" class="btn small" id="walkUndo" disabled>Undo bridge</button>
+        <button type="button" class="btn small" id="walkNew">New walk</button>
+      </div>
+      <div class="counts">
+        <div><b id="walkAttempts">0</b><span>walks tried</span></div>
+        <div><b id="walkBest">0 of 7</b><span>most bridges crossed</span></div>
+      </div>
+      <p class="note" id="walkHint">The route uses Euler's own lettering: capitals for land, small letters for bridges.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: dots and lines</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Dots and lines</h2>
+      <p>Shrink each piece of land to a dot and each bridge to a line. Shapes and distances vanish. What is left is which land touches which bridge.</p>
+      <div class="row"><button type="button" class="btn" id="morphBtn" aria-pressed="false">Show the map</button></div>
+      <p class="label">Count the lines at each dot</p>
+      <table class="degtab" aria-label="Lines at each land area">
+        <tr><td><span class="k odd"></span>A, Kneiphof</td><td>5</td></tr>
+        <tr><td><span class="k odd"></span>B, North bank</td><td>3</td></tr>
+        <tr><td><span class="k odd"></span>C, South bank</td><td>3</td></tr>
+        <tr><td><span class="k odd"></span>D, Lomse</td><td>3</td></tr>
+      </table>
+      <p>Follow a walk through any land where you neither start nor finish. Each visit uses one line in and one line out, so its lines get used in pairs. That land needs an even number of lines.</p>
+      <p>Only the start and the finish can be odd. Königsberg has four odd dots and a walk has two ends. No route can work.</p>
+      <p class="label">Tap a dot to pair up its lines</p>
+      <div class="row" id="pairRow">
+        <button type="button" class="btn small" data-pair="0" aria-pressed="false">A</button>
+        <button type="button" class="btn small" data-pair="1" aria-pressed="false">B</button>
+        <button type="button" class="btn small" data-pair="2" aria-pressed="false">C</button>
+        <button type="button" class="btn small" data-pair="3" aria-pressed="false">D</button>
+      </div>
+      <p class="status" id="pairText" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="3">Next: build your own</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Build your own</h2>
+      <p>Tap empty space to add a dot. Tap one dot, then another, to join them; keep tapping to draw on. Drag a dot to move it. Two dots can share several lines.</p>
+      <div class="row" role="group" aria-label="Tool">
+        <button type="button" class="btn small" data-tool="draw" aria-pressed="true">Draw</button>
+        <button type="button" class="btn small" data-tool="erase" aria-pressed="false">Erase</button>
+        <button type="button" class="btn small" data-tool="trace" aria-pressed="false">Trace by hand</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn small" id="edKb">Königsberg</button>
+        <button type="button" class="btn small" id="edHouse">Envelope</button>
+        <button type="button" class="btn small" id="edClear">Clear</button>
+      </div>
+      <p class="verdict" id="edVerdict" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn primary" id="edWalk">Walk it</button></div>
+      <p class="label">Puzzles</p>
+      <div class="row">
+        <button type="button" class="btn small" id="pzHouse">Draw the envelope in one stroke</button>
+        <button type="button" class="btn small" id="pzBridge">Build one more bridge</button>
+      </div>
+      <p class="status" id="edStatus" aria-live="polite"></p>
+      <p class="note">The rule assumes all the lines hang together. Loose dots with no lines are ignored. "Walk it" uses Hierholzer's method: walk until you get stuck, then splice in detours from points you passed.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: graphs everywhere</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Graphs everywhere</h2>
+      <div class="row" role="group" aria-label="Example">
+        <button type="button" class="btn small" data-vig="sweep" aria-pressed="true">Street sweeper</button>
+        <button type="button" class="btn small" data-vig="mol" aria-pressed="false">Molecules</button>
+        <button type="button" class="btn small" data-vig="net" aria-pressed="false">The internet</button>
+        <button type="button" class="btn small" data-vig="ham" aria-pressed="false">Every dot once</button>
+      </div>
+      <div data-vigtext="sweep">
+        <p style="margin-top:12px">A sweeper must clean every street and come back to the depot. Odd corners force it to drive some streets twice. In 1962 the mathematician Kwan Mei-Ko asked how to keep the repeats as short as possible: pair up the odd corners so the extra driving is least. It is now called the Chinese postman problem.</p>
+        <div class="row"><button type="button" class="btn primary" id="swGo">Sweep</button><button type="button" class="btn small" id="swReset">Open all streets</button></div>
+        <p class="status" id="swText" aria-live="polite"></p>
+        <p class="note">Tap a street to close it or open it again. Coral lines are streets driven twice.</p>
+      </div>
+      <div data-vigtext="mol" hidden>
+        <p style="margin-top:12px">Atoms are dots and bonds are lines. A double bond is two lines between the same pair, like Königsberg's twin bridges. The number of lines at an atom is its valence: carbon 4, nitrogen 3, oxygen 2, hydrogen 1. The chemist's diagrams gave the subject its name: J. J. Sylvester used the word graph in 1878.</p>
+        <div class="row" id="molRow"></div>
+        <p class="status" id="molText" aria-live="polite"></p>
+        <p class="note">Add up every dot's lines and you get twice the number of lines, because each line has two ends. So any graph has an even number of odd dots.</p>
+      </div>
+      <div data-vigtext="net" hidden>
+        <p style="margin-top:12px">Computers and routers are dots, cables are lines. Your data hops from dot to dot along a path. Tap a dot to choose the ends of a trip; the route shown takes the fewest hops. Tap a line to cut it and watch the route go around.</p>
+        <div class="row"><button type="button" class="btn small" id="netReset">Mend all lines</button></div>
+        <p class="status" id="netText" aria-live="polite"></p>
+        <p class="note">Real networks weigh speed, load and cost. This one counts hops only.</p>
+      </div>
+      <div data-vigtext="ham" hidden>
+        <p style="margin-top:12px">Change the question: visit every dot exactly once. This is a Hamiltonian path, after William Rowan Hamilton, whose 1857 Icosian game asked for a round trip around the corners of a dodecahedron, drawn here flat.</p>
+        <p>Euler's question has a quick test: count odd dots. Here all 20 dots are odd, so no Euler path. For Hamilton's question no quick test is known. In 1972 Richard Karp listed it among the NP-complete problems: a fast general method would settle the P versus NP question. Nobody knows if one exists.</p>
+        <div class="row"><button type="button" class="btn small" id="hamUndo">Undo</button><button type="button" class="btn small" id="hamClear">Clear</button><button type="button" class="btn small" id="hamAuto">Let the computer search</button></div>
+        <p class="status" id="hamText" aria-live="polite"></p>
+      </div>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <p>Every graph on the stage obeys the same rule. Count the odd dots. Zero means a round trip, two means a walk from one odd dot to the other, more means no walk.</p>
+      <div class="row"><button type="button" class="btn" id="galShuffle">Draw six more</button></div>
+      <ul style="margin-top:14px">
+        <li>Euler threw away almost everything about the city and kept one fact: what connects to what. That move started graph theory and topology.</li>
+        <li>A hard-looking search became a count you can do at a glance.</li>
+        <li>A small change of question, every dot once instead of every line once, lands in territory where no shortcut is known.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The maps here are simplified drawings. The real river, islands and bridge positions differed.</li>
+        <li>Euler's paper argued with letters and a map. He did not draw dots and lines; that picture came later.</li>
+        <li>Euler proved that more than two odd areas make the walk impossible, and stated the converse. Hierholzer's paper gave the proof.</li>
+        <li>The rule assumes the lines form one connected piece. The sweeper treats every street as two-way and one pass as enough.</li>
+        <li>"Walk it" shows one route. Most graphs have many.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>L. Euler, "Solutio problematis ad geometriam situs pertinentis", <i>Commentarii academiae scientiarum Petropolitanae</i> 8 (1741).</li>
+        <li>C. Hierholzer and C. Wiener, "Über die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren", <i>Mathematische Annalen</i> 6 (1873).</li>
+        <li>N. L. Biggs, E. K. Lloyd and R. J. Wilson, <i>Graph Theory 1736–1936</i>, Oxford University Press (1976).</li>
+        <li>B. Hopkins and R. J. Wilson, "The Truth about Königsberg", <i>The College Mathematics Journal</i> (2004).</li>
+        <li>Kwan Mei-Ko, "Graphic programming using odd or even points", <i>Chinese Mathematics</i> 1 (1962).</li>
+        <li>R. M. Karp, "Reducibility among combinatorial problems", in <i>Complexity of Computer Computations</i>, Plenum (1972).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for Seven Bridges. No DOM. Graphs are multigraphs: a node count n and a list
+   of edges [u, v]. Repeated pairs are separate edges. Randomness only via seeded mulberry32. */
+"use strict";
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randInt(rnd, n) { return Math.min(n - 1, Math.floor(rnd() * n)); }
+
+/* Königsberg in Euler's lettering: A Kneiphof, B north bank, C south bank, D Lomse.
+   Bridges a, b join A-B; c, d join A-C; e joins A-D; f joins B-D; g joins C-D. */
+const LANDS = [
+  { key: "A", name: "Kneiphof" },
+  { key: "B", name: "North bank" },
+  { key: "C", name: "South bank" },
+  { key: "D", name: "Lomse" }
+];
+const BRIDGE_KEYS = ["a", "b", "c", "d", "e", "f", "g"];
+const KB_EDGES = [[0, 1], [0, 1], [0, 2], [0, 2], [0, 3], [1, 3], [2, 3]];
+
+function degrees(n, edges) {
+  const d = new Array(n).fill(0);
+  for (const [u, v] of edges) { d[u]++; d[v]++; }
+  return d;
+}
+function oddNodes(n, edges) {
+  const d = degrees(n, edges), out = [];
+  for (let i = 0; i < n; i++) if (d[i] % 2 === 1) out.push(i);
+  return out;
+}
+function adjacency(n, edges) {
+  const adj = Array.from({ length: n }, () => []);
+  edges.forEach(([u, v], i) => { adj[u].push([v, i]); if (u !== v) adj[v].push([u, i]); });
+  return adj;
+}
+/* Connected, ignoring nodes that touch no edge. A graph with no edges counts as connected. */
+function isConnected(n, edges) {
+  if (!edges.length) return true;
+  const adj = adjacency(n, edges);
+  const seen = new Array(n).fill(false);
+  const stack = [edges[0][0]];
+  seen[edges[0][0]] = true;
+  while (stack.length) {
+    const u = stack.pop();
+    for (const [v] of adj[u]) if (!seen[v]) { seen[v] = true; stack.push(v); }
+  }
+  for (let i = 0; i < n; i++) if (adj[i].length && !seen[i]) return false;
+  return true;
+}
+/* kind: empty | disconnected | circuit | path | none */
+function eulerInfo(n, edges) {
+  const deg = degrees(n, edges), odd = oddNodes(n, edges);
+  if (!edges.length) return { kind: "empty", deg, odd, start: -1 };
+  if (!isConnected(n, edges)) return { kind: "disconnected", deg, odd, start: -1 };
+  if (odd.length === 0) return { kind: "circuit", deg, odd, start: edges[0][0] };
+  if (odd.length === 2) return { kind: "path", deg, odd, start: odd[0], end: odd[1] };
+  return { kind: "none", deg, odd, start: -1 };
+}
+/* Hierholzer: returns { nodes, edges } where edges[k] joins nodes[k] and nodes[k+1],
+   or null if not every edge could be used from this start. */
+function hierholzer(n, edges, start) {
+  const adj = adjacency(n, edges);
+  const used = new Array(edges.length).fill(false);
+  const ptr = new Array(n).fill(0);
+  const stack = [[start, -1]];
+  const outN = [], outE = [];
+  while (stack.length) {
+    const top = stack[stack.length - 1], u = top[0];
+    while (ptr[u] < adj[u].length && used[adj[u][ptr[u]][1]]) ptr[u]++;
+    if (ptr[u] === adj[u].length) {
+      stack.pop(); outN.push(u); if (top[1] >= 0) outE.push(top[1]);
+    } else {
+      const [v, i] = adj[u][ptr[u]];
+      used[i] = true; stack.push([v, i]);
+    }
+  }
+  outN.reverse(); outE.reverse();
+  if (outE.length !== edges.length) return null;
+  return { nodes: outN, edges: outE };
+}
+function eulerWalk(n, edges) {
+  const info = eulerInfo(n, edges);
+  if (info.kind !== "circuit" && info.kind !== "path") return null;
+  return hierholzer(n, edges, info.start);
+}
+/* Check a walk: every edge exactly once, consecutive edges share endpoints. */
+function checkWalk(edges, walk) {
+  if (!walk || walk.edges.length !== edges.length || walk.nodes.length !== edges.length + 1) return false;
+  const seen = new Array(edges.length).fill(false);
+  for (let k = 0; k < walk.edges.length; k++) {
+    const e = walk.edges[k];
+    if (seen[e]) return false; seen[e] = true;
+    const [u, v] = edges[e], a = walk.nodes[k], b = walk.nodes[k + 1];
+    if (!((u === a && v === b) || (u === b && v === a))) return false;
+  }
+  return true;
+}
+
+/* The open envelope, or house: square, both diagonals, roof. Positions in a unit box. */
+const HOUSE = {
+  nodes: [[0.28, 0.86], [0.72, 0.86], [0.72, 0.46], [0.28, 0.46], [0.5, 0.14]],
+  edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [3, 4], [2, 4]]
+};
+
+/* Dodecahedron drawn flat: outer pentagon 0-4, middle ring 5-14, inner pentagon 15-19. */
+function dodecahedron() {
+  const edges = [];
+  for (let i = 0; i < 5; i++) {
+    edges.push([i, (i + 1) % 5]);
+    edges.push([i, 5 + 2 * i]);
+    edges.push([5 + 2 * i + 1, 15 + i]);
+    edges.push([15 + i, 15 + (i + 1) % 5]);
+  }
+  for (let j = 0; j < 10; j++) edges.push([5 + j, 5 + (j + 1) % 10]);
+  return { n: 20, edges };
+}
+
+function dijkstra(n, edges, lens, s) {
+  const dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
+  const adj = adjacency(n, edges);
+  dist[s] = 0;
+  for (let it = 0; it < n; it++) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity) break;
+    done[u] = true;
+    for (const [v, e] of adj[u]) if (dist[u] + lens[e] < dist[v]) { dist[v] = dist[u] + lens[e]; prev[v] = e; }
+  }
+  return { dist, prev };
+}
+/* Chinese postman on an undirected weighted graph: pair odd nodes by least total shortest-path
+   length (bitmask search), duplicate those paths, then take an Euler circuit from the depot. */
+function chinesePostman(n, edges, lens, depot) {
+  if (!edges.length || !isConnected(n, edges)) return null;
+  if (degrees(n, edges)[depot] === 0) return null;
+  const odd = oddNodes(n, edges), k = odd.length;
+  const sp = odd.map(s => dijkstra(n, edges, lens, s));
+  const memo = new Map(), full = (1 << k) - 1;
+  function best(mask) {
+    if (mask === full) return { cost: 0, pairs: [] };
+    if (memo.has(mask)) return memo.get(mask);
+    let i = 0; while (mask & (1 << i)) i++;
+    let res = null;
+    for (let j = i + 1; j < k; j++) {
+      if (mask & (1 << j)) continue;
+      const sub = best(mask | (1 << i) | (1 << j));
+      const c = sp[i].dist[odd[j]] + sub.cost;
+      if (!res || c < res.cost) res = { cost: c, pairs: [[i, j]].concat(sub.pairs) };
+    }
+    memo.set(mask, res);
+    return res;
+  }
+  const m = best(0);
+  const extra = [];
+  for (const [i, j] of m.pairs) {
+    let v = odd[j];
+    while (v !== odd[i]) { const e = sp[i].prev[v]; extra.push(e); const [a, b] = edges[e]; v = a === v ? b : a; }
+  }
+  const aug = edges.concat(extra.map(e => edges[e]));
+  const source = edges.map((_, i) => i).concat(extra);
+  const route = hierholzer(n, aug, depot);
+  const base = lens.reduce((s, x) => s + x, 0);
+  const added = extra.reduce((s, e) => s + lens[e], 0);
+  return { odd, pairs: m.pairs.map(([i, j]) => [odd[i], odd[j]]), extra, aug, source, route, base, added, total: base + added };
+}
+/* Fewest hops between s and t, skipping edges in `cut` (a Set of edge indices). */
+function bfsPath(n, edges, s, t, cut) {
+  const adj = adjacency(n, edges);
+  const prev = new Array(n).fill(-2); prev[s] = -1;
+  const q = [s];
+  while (q.length) {
+    const u = q.shift();
+    if (u === t) break;
+    for (const [v, e] of adj[u]) if (prev[v] === -2 && !(cut && cut.has(e))) { prev[v] = u; q.push(v); }
+  }
+  if (prev[t] === -2) return null;
+  const path = [];
+  for (let v = t; v !== -1; v = prev[v]) path.push(v);
+  return path.reverse();
+}
+/* Plain backtracking search for a path visiting every node once. Counts the moves it tries. */
+function hamiltonSearch(n, edges, start, limit) {
+  const adj = adjacency(n, edges).map(l => l.map(x => x[0]));
+  const used = new Array(n).fill(false), path = [start];
+  let steps = 0;
+  used[start] = true;
+  function rec(u) {
+    if (path.length === n) return true;
+    if (steps > limit) return false;
+    for (const v of adj[u]) {
+      if (used[v]) continue;
+      steps++; used[v] = true; path.push(v);
+      if (rec(v)) return true;
+      path.pop(); used[v] = false;
+    }
+    return false;
+  }
+  const ok = rec(start);
+  return { path: ok ? path.slice() : null, steps };
+}
+/* A small random connected multigraph for the gallery: a random tree plus extra edges. */
+function randomGraph(rnd) {
+  const n = 4 + randInt(rnd, 3), edges = [];
+  for (let i = 1; i < n; i++) edges.push([randInt(rnd, i), i]);
+  const extra = 1 + randInt(rnd, 4);
+  for (let k = 0; k < extra; k++) {
+    const u = randInt(rnd, n); let v = randInt(rnd, n - 1); if (v >= u) v++;
+    edges.push([u, v]);
+  }
+  return { n, edges };
+}
+
+/* Street grid for the sweeper: 4 x 3 corners, block lengths in metres. */
+const SWEEP = (() => {
+  const xs = [0, 150, 260, 400], ys = [0, 120, 250];
+  const nodes = [], edges = [], lens = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) nodes.push([xs[c], ys[r]]);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { edges.push([r * 4 + c, r * 4 + c + 1]); lens.push(xs[c + 1] - xs[c]); }
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { edges.push([r * 4 + c, (r + 1) * 4 + c]); lens.push(ys[r + 1] - ys[r]); }
+  return { nodes, edges, lens, depot: 0 };
+})();
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const C = {};
+  ["night", "night-2", "night-3", "rule", "grid", "text", "muted", "paper", "paper-2", "ink", "water", "water-2", "water-hi",
+   "land", "land-2", "roof", "roof-2", "tree", "stone", "stone-2", "used", "brass", "brass-2", "trail", "odd", "even", "node"]
+    .forEach(k => { C[k] = rs.getPropertyValue("--" + k).trim(); });
+  const DISPLAY = '"IM Fell English SC", "Iowan Old Style", Palatino, Georgia, serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TAU = Math.PI * 2;
+
+  function rgba(hex, a) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpP = (p, q, t) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
+  const approach = (cur, target, step) => cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h, dpr: s.dpr };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function chip(ctx, s, x, y, font, fg, bg, border) {
+    ctx.font = font;
+    const w = ctx.measureText(s).width + 12, h = 20;
+    ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 + 0.5, y - h / 2 + 0.5, w - 1, h - 1); }
+    text(ctx, s, x, y + 1, font, fg, "center", "middle");
+  }
+  function localPoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function distSeg(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1;
+    const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L, 0, 1);
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+  }
+
+  /* ================= the map of Königsberg (map units, about 1000 x 600) ================= */
+  const ISL = { cx: 390, cy: 300, rx: 150, ry: 52 };
+  const yN = x => 178 + 8 * Math.sin(x / 95) + 4 * Math.sin(x / 37 + 1);
+  const yS = x => 422 + 8 * Math.sin(x / 110 + 1.3) + 4 * Math.sin(x / 41);
+  const dN = x => 242 + 5 * Math.sin((x - 710) / 70);
+  const dS = x => 358 + 5 * Math.sin((x - 710) / 80);
+  const tipX = y => { const u = (y - 300) / 58; return 640 + 70 * u * u; };
+  const islTop = x => { const u = (x - ISL.cx) / ISL.rx; return ISL.cy - ISL.ry * Math.sqrt(Math.max(0, 1 - u * u)); };
+  const islBot = x => 2 * ISL.cy - islTop(x);
+  const BOUNDS = { x0: 150, y0: 108, x1: 935, y1: 492 };
+
+  const MP = (() => {
+    const band = new Path2D();
+    band.moveTo(40, yN(40));
+    for (let x = 40; x <= 1040; x += 8) band.lineTo(x, yN(x));
+    for (let x = 1040; x >= 40; x -= 8) band.lineTo(x, yS(x));
+    band.closePath();
+    const isl = new Path2D(); isl.ellipse(ISL.cx, ISL.cy, ISL.rx, ISL.ry, 0, 0, TAU);
+    const lomse = new Path2D();
+    lomse.moveTo(710, 242);
+    for (let x = 710; x <= 1040; x += 8) lomse.lineTo(x, dN(x));
+    for (let x = 1040; x >= 710; x -= 8) lomse.lineTo(x, dS(x));
+    for (let y = 358; y >= 242; y -= 4) lomse.lineTo(tipX(y), y);
+    lomse.closePath();
+    const water = new Path2D(); water.addPath(band); water.addPath(isl); water.addPath(lomse);
+    const north = new Path2D(); north.moveTo(40, yN(40)); for (let x = 40; x <= 1040; x += 8) north.lineTo(x, yN(x));
+    const south = new Path2D(); south.moveTo(40, yS(40)); for (let x = 40; x <= 1040; x += 8) south.lineTo(x, yS(x));
+    return { band, isl, lomse, water, north, south };
+  })();
+  function landAt(x, y) {
+    const u = (x - ISL.cx) / ISL.rx, v = (y - ISL.cy) / ISL.ry;
+    if (u * u + v * v <= 1) return 0;
+    if (y < yN(x)) return 1;
+    if (y > yS(x)) return 2;
+    if (x >= 640 && y > dN(x) && y < dS(x) && x >= tipX(y)) return 3;
+    return -1;
+  }
+  /* bridges: pu on land u, pv on land v */
+  const BR = (() => {
+    const raw = [
+      { u: 0, v: 1, pu: { x: 318, y: islTop(318) }, pv: { x: 318, y: yN(318) } },
+      { u: 0, v: 1, pu: { x: 462, y: islTop(462) }, pv: { x: 462, y: yN(462) } },
+      { u: 0, v: 2, pu: { x: 318, y: islBot(318) }, pv: { x: 318, y: yS(318) } },
+      { u: 0, v: 2, pu: { x: 462, y: islBot(462) }, pv: { x: 462, y: yS(462) } },
+      { u: 0, v: 3, pu: { x: 540, y: 300 }, pv: { x: 640, y: 300 } },
+      { u: 1, v: 3, pu: { x: 805, y: yN(805) }, pv: { x: 805, y: dN(805) } },
+      { u: 2, v: 3, pu: { x: 805, y: yS(805) }, pv: { x: 805, y: dS(805) } }
+    ];
+    return raw.map((b, i) => {
+      const dx = b.pv.x - b.pu.x, dy = b.pv.y - b.pu.y, L = Math.hypot(dx, dy);
+      const ux = dx / L, uy = dy / L;
+      const pu = { x: b.pu.x - ux * 9, y: b.pu.y - uy * 9 }, pv = { x: b.pv.x + ux * 9, y: b.pv.y + uy * 9 };
+      return { i, u: b.u, v: b.v, pu, pv, mid: lerpP(pu, pv, 0.5), ux, uy, len: L + 18, key: BRIDGE_KEYS[i] };
+    });
+  })();
+  const ANCHOR = [{ x: 390, y: 300 }, { x: 600, y: 140 }, { x: 600, y: 462 }, { x: 870, y: 300 }];
+  const LABEL_AT = [{ x: 392, y: 300 }, { x: 600, y: 138 }, { x: 600, y: 466 }, { x: 880, y: 300 }];
+
+  function legCtrl(L, p, q) {
+    const mx = (p.x + q.x) / 2;
+    if (L === 1) return { x: mx, y: Math.max(118, Math.min(p.y, q.y) - 34) };
+    if (L === 2) return { x: mx, y: Math.min(482, Math.max(p.y, q.y) + 34) };
+    if (L === 0) return { x: mx, y: 300 };
+    return { x: Math.max(mx, 735), y: 300 };
+  }
+  /* A walk as a polyline: start land, then a list of bridge indices. */
+  function buildWalk(start, brs) {
+    let at = start, cur = ANCHOR[start];
+    const pts = [{ x: cur.x, y: cur.y }], marks = [];
+    for (const i of brs) {
+      const b = BR[i];
+      const near = b.u === at ? b.pu : b.pv, far = b.u === at ? b.pv : b.pu;
+      const c = legCtrl(at, cur, near);
+      for (let k = 1; k <= 14; k++) {
+        const t = k / 14, s = 1 - t;
+        pts.push({ x: s * s * cur.x + 2 * s * t * c.x + t * t * near.x, y: s * s * cur.y + 2 * s * t * c.y + t * t * near.y });
+      }
+      pts.push({ x: far.x, y: far.y });
+      marks.push(pts.length - 1);
+      at = b.u === at ? b.v : b.u; cur = far;
+    }
+    const cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
+    return { pts, cum, len: cum[cum.length - 1], end: at, marks: marks.map(k => cum[k]) };
+  }
+  function pointAt(w, d) {
+    const { pts, cum } = w;
+    if (d <= 0) return pts[0];
+    if (d >= w.len) return pts[pts.length - 1];
+    let k = 1; while (cum[k] < d) k++;
+    const t = (d - cum[k - 1]) / (cum[k] - cum[k - 1] || 1);
+    return lerpP(pts[k - 1], pts[k], t);
+  }
+  function strokeWalk(ctx, w, d) {
+    if (d <= 0) return;
+    ctx.beginPath(); ctx.moveTo(w.pts[0].x, w.pts[0].y);
+    for (let k = 1; k < w.pts.length && w.cum[k] <= d; k++) ctx.lineTo(w.pts[k].x, w.pts[k].y);
+    const p = pointAt(w, d); ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  /* view transform: fit bounds, rotate a quarter turn on tall stages (east goes down) */
+  function viewXf(w, h, b, pad) {
+    const bw = b.x1 - b.x0, bh = b.y1 - b.y0, rot = h > w * 1.15;
+    const cw = rot ? bh : bw, chh = rot ? bw : bh;
+    const s = Math.min((w - 2 * pad) / cw, (h - 2 * pad) / chh);
+    const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, cx = w / 2, cy = h / 2;
+    const m = rot ? [0, s, -s, 0, cx + my * s, cy - mx * s] : [s, 0, 0, s, cx - mx * s, cy - my * s];
+    const det = m[0] * m[3] - m[1] * m[2];
+    return {
+      s, rot, m,
+      apply(ctx, dpr) { ctx.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5]); },
+      to(p) { return { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] }; },
+      from(q) {
+        const x = q.x - m[4], y = q.y - m[5];
+        return { x: (m[3] * x - m[2] * y) / det, y: (-m[1] * x + m[0] * y) / det };
+      }
+    };
+  }
+
+  /* deterministic decoration: houses and trees */
+  const DECO = (() => {
+    const rnd = mulberry32(1736), houses = [], trees = [];
+    const nearBridge = (x, y, r) => BR.some(b => distSeg({ x, y }, b.pu, b.pv) < r);
+    const nearWalk = (x, y) => Math.abs(y - 300) < 16 && x < 560;
+    let tries = 0;
+    while (houses.length < 120 && tries++ < 6000) {
+      const x = BOUNDS.x0 + 10 + rnd() * (BOUNDS.x1 - BOUNDS.x0 - 20), y = BOUNDS.y0 + 10 + rnd() * (BOUNDS.y1 - BOUNDS.y0 - 20);
+      const L = landAt(x, y);
+      if (L < 0) continue;
+      if ([[-14, -12], [14, -12], [-14, 12], [14, 12]].some(([dx, dy]) => landAt(x + dx, y + dy) !== L)) continue;
+      if (nearBridge(x, y, 30) || nearWalk(x, y)) continue;
+      if (LABEL_AT.some(p => Math.abs(p.x - x) < 60 && Math.abs(p.y - y) < 18)) continue;
+      if (houses.some(h => Math.abs(h.x - x) < 17 && Math.abs(h.y - y) < 13)) continue;
+      const dense = L === 0 || (L === 1 && x < 560) || (L === 2 && x < 560) || (L === 3 && x < 820);
+      if (!dense && rnd() < 0.65) { if (trees.length < 60) trees.push({ x, y, r: 4 + rnd() * 3 }); continue; }
+      houses.push({ x, y, w: 10 + rnd() * 6, h: 7 + rnd() * 4, a: (rnd() - 0.5) * 0.3 });
+    }
+    return { houses, trees };
+  })();
+
+  /* Illustrated (ch1, ch2) or engraved (ch0) map. */
+  function drawMap(ctx, xf, dpr, style, time) {
+    const eng = style === "engraved";
+    const s = xf.s;
+    xf.apply(ctx, dpr);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(BOUNDS.x0, BOUNDS.y0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0); ctx.clip();
+    ctx.fillStyle = eng ? C.paper : C.land;
+    ctx.fillRect(BOUNDS.x0, BOUNDS.y0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0);
+    if (eng) {
+      // stipple the land
+      ctx.fillStyle = rgba(C.ink, 0.18);
+      const rnd = mulberry32(41);
+      for (let k = 0; k < 900; k++) {
+        const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), y = BOUNDS.y0 + rnd() * (BOUNDS.y1 - BOUNDS.y0);
+        if (landAt(x, y) >= 0) ctx.fillRect(x, y, 1.6, 1.6);
+      }
+    } else {
+      const g = ctx.createLinearGradient(0, BOUNDS.y0, 0, BOUNDS.y1);
+      g.addColorStop(0, rgba(C["land-2"], 0.7)); g.addColorStop(0.5, rgba(C["land-2"], 0)); g.addColorStop(1, rgba(C["land-2"], 0.7));
+      ctx.fillStyle = g; ctx.fillRect(BOUNDS.x0, BOUNDS.y0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0);
+    }
+    // water
+    ctx.save();
+    ctx.clip(MP.water, "evenodd");
+    ctx.fillStyle = eng ? C["paper-2"] : C.water;
+    ctx.fillRect(BOUNDS.x0, BOUNDS.y0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0);
+    // shore shading
+    ctx.strokeStyle = eng ? rgba(C.ink, 0.12) : rgba(C["water-2"], 0.8);
+    for (const lw of [26, 14]) {
+      ctx.lineWidth = lw;
+      ctx.stroke(MP.north); ctx.stroke(MP.south); ctx.stroke(MP.isl); ctx.stroke(MP.lomse);
+    }
+    // flowing water lines
+    ctx.strokeStyle = eng ? rgba(C.ink, 0.55) : rgba(C["water-hi"], 0.35);
+    ctx.lineWidth = eng ? 0.9 : 1.4;
+    ctx.setLineDash(eng ? [26, 7] : [10, 22]);
+    ctx.lineDashOffset = -(time * (eng ? 9 : 14));
+    for (let y = 182; y < 430; y += eng ? 6 : 13) {
+      ctx.beginPath();
+      for (let x = 40; x <= 1040; x += 20) {
+        const yy = y + 2 * Math.sin(x / 60 + y);
+        if (x === 40) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+    // shores
+    ctx.strokeStyle = eng ? C.ink : rgba(C["land-2"], 1);
+    ctx.lineWidth = eng ? 1.6 : 2.4;
+    ctx.stroke(MP.north); ctx.stroke(MP.south); ctx.stroke(MP.isl); ctx.stroke(MP.lomse);
+    if (!eng) {
+      ctx.strokeStyle = rgba(C.stone, 0.35); ctx.lineWidth = 1;
+      ctx.stroke(MP.north); ctx.stroke(MP.south); ctx.stroke(MP.isl); ctx.stroke(MP.lomse);
+    }
+    // houses and trees
+    for (const t of DECO.trees) {
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU);
+      if (eng) { ctx.strokeStyle = rgba(C.ink, 0.55); ctx.lineWidth = 0.9; ctx.stroke(); }
+      else { ctx.fillStyle = C.tree; ctx.fill(); }
+    }
+    for (const h of DECO.houses) {
+      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.a);
+      if (eng) {
+        ctx.fillStyle = rgba(C.ink, 0.12); ctx.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
+        ctx.strokeStyle = rgba(C.ink, 0.7); ctx.lineWidth = 0.8; ctx.strokeRect(-h.w / 2, -h.h / 2, h.w, h.h);
+        ctx.beginPath(); ctx.moveTo(-h.w / 2, 0); ctx.lineTo(h.w / 2, 0); ctx.stroke();
+      } else {
+        ctx.fillStyle = C["roof-2"]; ctx.fillRect(-h.w / 2, -h.h / 2 + 1.5, h.w, h.h);
+        ctx.fillStyle = C.roof; ctx.fillRect(-h.w / 2, -h.h / 2, h.w, h.h - 1.5);
+        ctx.fillStyle = rgba(C.night, 0.25); ctx.fillRect(-h.w / 2, 0, h.w, h.h / 2 - 1.5);
+      }
+      ctx.restore();
+    }
+    // the cathedral on the Kneiphof
+    ctx.save(); ctx.translate(470, 286);
+    if (eng) { ctx.fillStyle = rgba(C.ink, 0.25); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; }
+    else { ctx.fillStyle = C.roof; ctx.strokeStyle = C["roof-2"]; ctx.lineWidth = 1.5; }
+    ctx.fillRect(-22, -6, 44, 12); ctx.strokeRect(-22, -6, 44, 12);
+    ctx.fillRect(-30, -8, 10, 16); ctx.strokeRect(-30, -8, 10, 16);
+    ctx.restore();
+    ctx.restore();
+    // frame
+    ctx.strokeStyle = eng ? C.ink : C.rule; ctx.lineWidth = eng ? 2.2 : 1.5;
+    ctx.strokeRect(BOUNDS.x0, BOUNDS.y0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0);
+    if (eng) {
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(BOUNDS.x0 - 6, BOUNDS.y0 - 6, BOUNDS.x1 - BOUNDS.x0 + 12, BOUNDS.y1 - BOUNDS.y0 + 12);
+    }
+    void s;
+  }
+  /* bridge body in map units. state: "plain" | "open" | "used" | "engraved" */
+  function drawBridge(ctx, b, state, pulse) {
+    const w = 22, nx = -b.uy, ny = b.ux;
+    const A = { x: b.pu.x + nx * w / 2, y: b.pu.y + ny * w / 2 }, B = { x: b.pv.x + nx * w / 2, y: b.pv.y + ny * w / 2 };
+    const D = { x: b.pu.x - nx * w / 2, y: b.pu.y - ny * w / 2 }, E = { x: b.pv.x - nx * w / 2, y: b.pv.y - ny * w / 2 };
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(E.x, E.y); ctx.lineTo(D.x, D.y); ctx.closePath();
+    if (state === "engraved") {
+      ctx.fillStyle = C.paper; ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.moveTo(D.x, D.y); ctx.lineTo(E.x, E.y); ctx.stroke();
+      ctx.lineWidth = 0.7;
+      for (let k = 1; k < 6; k++) { const t = k / 6; const p = lerpP(A, B, t), q = lerpP(D, E, t); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+      return;
+    }
+    if (state === "open") {
+      ctx.save(); ctx.shadowColor = rgba(C.brass, 0.9); ctx.shadowBlur = 10 + 8 * pulse;
+      ctx.fillStyle = C.stone; ctx.fill(); ctx.restore();
+    } else {
+      ctx.fillStyle = state === "used" ? C.used : C.stone; ctx.fill();
+    }
+    // planks
+    ctx.strokeStyle = state === "used" ? rgba(C.text, 0.12) : rgba(C["stone-2"], 0.8); ctx.lineWidth = 1;
+    for (let k = 1; k < 8; k++) { const t = k / 8; const p = lerpP(A, B, t), q = lerpP(D, E, t); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+    // parapets
+    ctx.strokeStyle = state === "open" ? C.brass : state === "used" ? rgba(C.muted, 0.5) : C["stone-2"];
+    ctx.lineWidth = state === "open" ? 3 : 2.4;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.moveTo(D.x, D.y); ctx.lineTo(E.x, E.y); ctx.stroke();
+  }
+
+  /* ================= Chapter 0: Origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const ROUTES = [
+      { start: 0, br: [0, 5, 4, 2, 6] },
+      { start: 1, br: [0, 2, 3, 1, 5, 6] },
+      { start: 3, br: [4, 0, 1, 2, 6, 5] }
+    ].map(r => Object.assign(r, { w: buildWalk(r.start, r.br) }));
+    let time = 0, ri = 0, rt = 0;
+    const SPEED = 170, HOLD = 2.6, FADE = 0.9;
+    return {
+      step(dt) {
+        time += dt;
+        if (reduceMotion) { ri = 1; rt = ROUTES[1].w.len / SPEED + 1; return; }
+        rt += dt;
+        const r = ROUTES[ri];
+        if (rt > r.w.len / SPEED + HOLD + FADE) { rt = 0; ri = (ri + 1) % ROUTES.length; }
+      },
+      draw() {
+        const { ctx, w, h, dpr } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        const xf = viewXf(w, h, BOUNDS, w < 500 ? 14 : 30);
+        // paper sheet shadow
+        ctx.save(); xf.apply(ctx, dpr);
+        ctx.fillStyle = rgba(C.night, 0.6); ctx.fillRect(BOUNDS.x0 - 4, BOUNDS.y0 + 4, BOUNDS.x1 - BOUNDS.x0 + 14, BOUNDS.y1 - BOUNDS.y0 + 8);
+        ctx.restore();
+        ctx.save();
+        drawMap(ctx, xf, dpr, "engraved", reduceMotion ? 0 : time);
+        BR.forEach(b => drawBridge(ctx, b, "engraved"));
+        const r = ROUTES[ri], drawn = Math.min(r.w.len, rt * SPEED);
+        const fade = clamp(1 - (rt - r.w.len / SPEED - HOLD) / FADE, 0, 1);
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = C.roof; ctx.lineWidth = 2.6; ctx.setLineDash([2, 5]); ctx.lineCap = "round";
+        strokeWalk(ctx, r.w, drawn);
+        ctx.setLineDash([]); ctx.lineCap = "butt";
+        const head = pointAt(r.w, drawn);
+        ctx.fillStyle = C.roof; ctx.beginPath(); ctx.arc(head.x, head.y, 5, 0, TAU); ctx.fill();
+        const st = ANCHOR[r.start];
+        ctx.strokeStyle = C.roof; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(st.x, st.y, 8, 0, TAU); ctx.stroke();
+        const finished = drawn >= r.w.len;
+        if (finished) {
+          const k = 0.5 + 0.5 * Math.sin(time * 5);
+          BR.forEach((b, i) => {
+            if (r.br.includes(i)) return;
+            ctx.strokeStyle = rgba(C.roof, 0.5 + 0.5 * k); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(b.mid.x, b.mid.y, 24 + 3 * k, 0, TAU); ctx.stroke();
+          });
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const fs = clamp(xf.s * 30, 16, 32), bs = clamp(xf.s * 20, 13, 22);
+        LANDS.forEach((L, i) => {
+          const p = xf.to(LABEL_AT[i]);
+          const lab = i === 0 ? "A" : L.key;
+          text(ctx, lab, p.x, p.y, `400 ${fs}px ${DISPLAY}`, C.ink, "center", "middle");
+        });
+        BR.forEach(b => {
+          const off = { x: b.mid.x + (b.uy ? 20 : 0), y: b.mid.y + (b.uy ? 0 : -18) };
+          const p = xf.to(b.i === 4 ? { x: b.mid.x, y: b.mid.y - 20 } : off);
+          text(ctx, b.key, p.x, p.y, `italic 400 ${bs}px ${DISPLAY}`, C.ink, "center", "middle");
+        });
+        // cartouche and river name
+        const cartP = xf.to({ x: 240, y: 140 });
+        ctx.font = `400 ${clamp(xf.s * 26, 14, 28)}px ${DISPLAY}`;
+        const tw = ctx.measureText("Königsberg").width;
+        ctx.fillStyle = C.paper; ctx.fillRect(cartP.x - tw / 2 - 10, cartP.y - 16, tw + 20, 30);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(cartP.x - tw / 2 - 10, cartP.y - 16, tw + 20, 30);
+        ctx.strokeRect(cartP.x - tw / 2 - 7, cartP.y - 13, tw + 14, 24);
+        text(ctx, "Königsberg", cartP.x, cartP.y, ctx.font, C.ink, "center", "middle");
+        const rv = xf.to({ x: 205, y: 300 });
+        text(ctx, "Pregel", rv.x, rv.y, `italic 400 ${clamp(xf.s * 18, 12, 20)}px ${DISPLAY}`, C.ink, "center", "middle");
+        // compass
+        const cp = xf.to({ x: 900, y: 140 }), cr = clamp(xf.s * 18, 12, 20);
+        ctx.save(); ctx.translate(cp.x, cp.y); if (xf.rot) ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(0, -cr); ctx.lineTo(cr * 0.25, 0); ctx.lineTo(0, cr); ctx.lineTo(-cr * 0.25, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = C.paper; ctx.beginPath(); ctx.moveTo(0, cr); ctx.lineTo(cr * 0.25, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        const nP = xf.to({ x: 900, y: 140 - cr / xf.s - 9 / xf.s });
+        text(ctx, "N", nP.x + (xf.rot ? 6 : 0), nP.y, `400 12px ${DISPLAY}`, C.ink, "center", "middle");
+        // caption
+        if (finished && fade > 0) {
+          const left = BR.length - r.br.length;
+          ctx.globalAlpha = fade;
+          const cap = `${r.br.length} bridges crossed, ${left} left over`;
+          chip(ctx, cap, w / 2, h - 18, `500 13px ${MONO}`, C.text, C.night, C.rule);
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: take a walk ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1"), hits = $("#hits1");
+    const st = { start: null, at: null, used: [], walk: null, shown: 0, attempts: 0, best: 0, ended: false, msg: "", msgT: 0 };
+    let time = 0, xf = null;
+    const btns = BR.map((b, i) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.setAttribute("aria-label", `Bridge ${b.key}, between ${LANDS[b.u].name} and ${LANDS[b.v].name}`);
+      el.addEventListener("click", () => tapBridge(i));
+      hits.appendChild(el);
+      return el;
+    });
+    const statusEl = $("#walkStatus"), routeEl = $("#walkRoute");
+    function avail() { return st.at === null ? [] : BR.filter(b => !st.used.includes(b.i) && (b.u === st.at || b.v === st.at)).map(b => b.i); }
+    function routeString() {
+      if (st.start === null) return "";
+      let s = LANDS[st.start].key, at = st.start;
+      for (const i of st.used) { const b = BR[i]; at = b.u === at ? b.v : b.u; s += ` ${b.key} ${LANDS[at].key}`; }
+      return s;
+    }
+    function render() {
+      $("#startRow").hidden = st.start !== null && !st.ended;
+      $("#walkUndo").disabled = !st.used.length || st.ended;
+      $("#walkAttempts").textContent = st.attempts;
+      $("#walkBest").textContent = `${st.best} of 7`;
+      routeEl.textContent = routeString();
+      statusEl.className = "status";
+      if (st.start === null) statusEl.textContent = "Pick a starting place: tap any land on the map.";
+      else if (st.ended) {
+        const left = 7 - st.used.length;
+        statusEl.className = "status bad";
+        statusEl.textContent = `Stuck on ${LANDS[st.at].name}. Every bridge from here is used, and ${left} bridge${left === 1 ? " is" : "s are"} left over. Tap any land to try again.`;
+      } else {
+        statusEl.textContent = st.msg || `You are on ${LANDS[st.at].name}. ${st.used.length} of 7 crossed. Tap a glowing bridge.`;
+      }
+      if (st.attempts >= 3) $("#walkHint").textContent = "Nobody in Königsberg found a route either. The best anyone can do is six. The next chapter shows why seven can never work.";
+    }
+    function begin(L) {
+      st.start = L; st.at = L; st.used = []; st.ended = false; st.msg = ""; st.attempts++;
+      st.walk = buildWalk(L, []); st.shown = 0;
+      render();
+    }
+    function tapLand(L) {
+      if (st.start === null || st.ended) { begin(L); return; }
+      st.msg = L === st.at ? `You are already on ${LANDS[L].name}. Tap a glowing bridge.` : `You are on ${LANDS[st.at].name}. Cross a bridge to get there.`;
+      render();
+    }
+    function tapBridge(i) {
+      const b = BR[i];
+      if (st.start === null || st.ended) { st.msg = ""; statusEl.textContent = st.ended ? "This walk is over. Tap any land to start a new one." : "First pick a starting place: tap any land."; return; }
+      if (st.used.includes(i)) { st.msg = `Bridge ${b.key} is already crossed.`; render(); return; }
+      if (b.u !== st.at && b.v !== st.at) { st.msg = `Bridge ${b.key} does not touch ${LANDS[st.at].name}.`; render(); return; }
+      st.used.push(i); st.at = b.u === st.at ? b.v : b.u; st.msg = "";
+      st.walk = buildWalk(st.start, st.used);
+      st.best = Math.max(st.best, st.used.length);
+      if (!avail().length) st.ended = true;
+      if (st.used.length === 7) { st.ended = true; }
+      render();
+    }
+    $$("[data-start]").forEach(el => el.addEventListener("click", () => begin(+el.dataset.start)));
+    $("#walkUndo").addEventListener("click", () => {
+      if (!st.used.length || st.ended) return;
+      const i = st.used.pop(), b = BR[i];
+      st.at = b.u === st.at ? b.v : b.u;
+      st.walk = buildWalk(st.start, st.used); st.shown = Math.min(st.shown, st.walk.len); st.msg = "";
+      render();
+    });
+    $("#walkNew").addEventListener("click", () => { st.start = null; st.at = null; st.used = []; st.ended = false; st.walk = null; st.msg = ""; render(); });
+    cv.addEventListener("click", e => {
+      if (!xf) return;
+      const p = xf.from(localPoint(cv, e));
+      for (const b of BR) if (distSeg(p, b.pu, b.pv) < Math.max(16, 22 / xf.s)) { tapBridge(b.i); return; }
+      const L = landAt(p.x, p.y);
+      if (L >= 0) tapLand(L);
+    });
+    render();
+    return {
+      step(dt) {
+        time += dt;
+        if (st.walk) st.shown = reduceMotion ? st.walk.len : approach(st.shown, st.walk.len, dt * 240);
+      },
+      draw() {
+        const { ctx, w, h, dpr } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        xf = viewXf(w, h, BOUNDS, w < 500 ? 10 : 24);
+        ctx.save();
+        drawMap(ctx, xf, dpr, "illustrated", reduceMotion ? 0 : time);
+        const open = avail(), pulse = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(time * 4);
+        BR.forEach(b => drawBridge(ctx, b, st.used.includes(b.i) ? "used" : open.includes(b.i) ? "open" : "plain", pulse));
+        if (st.walk) {
+          ctx.strokeStyle = rgba(C.night, 0.5); ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+          strokeWalk(ctx, st.walk, st.shown);
+          ctx.strokeStyle = C.trail; ctx.lineWidth = 3.2; ctx.setLineDash([7, 6]);
+          strokeWalk(ctx, st.walk, st.shown);
+          ctx.setLineDash([]); ctx.lineCap = "butt";
+          const s0 = ANCHOR[st.start];
+          ctx.strokeStyle = C.trail; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s0.x, s0.y, 10, 0, TAU); ctx.stroke();
+          const p = pointAt(st.walk, st.shown);
+          ctx.fillStyle = C.night; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill();
+          ctx.fillStyle = C.trail; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const lf = `700 ${w < 500 ? 12 : 14}px ${BODY}`;
+        LANDS.forEach((L, i) => {
+          const at = st.at === i && !st.ended;
+          const p = xf.to(LABEL_AT[i]);
+          chip(ctx, `${L.key}  ${L.name}`, p.x, p.y, lf, at ? C.night : C.text, at ? C.trail : rgba(C.night, 0.82), at ? null : C.rule);
+        });
+        BR.forEach((b, k) => {
+          const p = xf.to(b.mid);
+          btns[k].style.left = p.x + "px"; btns[k].style.top = p.y + "px";
+          const n = st.used.indexOf(b.i);
+          if (n >= 0) {
+            ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, TAU); ctx.fill();
+            text(ctx, String(n + 1), p.x, p.y + 1, `500 13px ${MONO}`, C.night, "center", "middle");
+          } else {
+            ctx.fillStyle = rgba(C.night, 0.75); ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill();
+            text(ctx, b.key, p.x, p.y, `italic 400 16px ${DISPLAY}`, C.text, "center", "middle");
+          }
+        });
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: dots and lines ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const GPOS = [{ x: 380, y: 300 }, { x: 580, y: 160 }, { x: 580, y: 440 }, { x: 790, y: 300 }];
+    const GMID = (() => {
+      const out = [];
+      KB_EDGES.forEach(([u, v], i) => {
+        const a = GPOS[u], b = GPOS[v], m = lerpP(a, b, 0.5);
+        const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+        const off = i === 0 || i === 2 ? -48 : i === 1 || i === 3 ? 48 : 0;
+        out.push({ x: m.x + nx * off, y: m.y + ny * off });
+      });
+      return out;
+    })();
+    let t = 1, target = 1, time = 0, sel = -1, xf = null, pairT = 0;
+    const btn = $("#morphBtn");
+    function setTarget(v) { target = v; btn.textContent = v ? "Show the map" : "Shrink to dots and lines"; btn.setAttribute("aria-pressed", String(!v)); }
+    btn.addEventListener("click", () => setTarget(target ? 0 : 1));
+    const pairEl = $("#pairText");
+    function select(i) {
+      sel = sel === i ? -1 : i; pairT = 0;
+      $$("[data-pair]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.pair === sel)));
+      if (sel < 0) { pairEl.textContent = ""; return; }
+      const d = degrees(4, KB_EDGES)[sel];
+      pairEl.textContent = sel === 0
+        ? "Kneiphof has 5 lines: in, out, in, out, and one left over. A walk must start or end here."
+        : `${LANDS[sel].name} has 3 lines: in, out, and one left over. A walk must start or end here too.`;
+      void d;
+      if (target === 0) setTarget(1);
+    }
+    $$("[data-pair]").forEach(b => b.addEventListener("click", () => select(+b.dataset.pair)));
+    cv.addEventListener("click", e => {
+      if (!xf || t < 0.7) return;
+      const q = localPoint(cv, e);
+      GPOS.forEach((p, i) => { const s = xf.to(p); if (Math.hypot(s.x - q.x, s.y - q.y) < 34) select(i); });
+    });
+    function edgeShape(i, k) {
+      const [u, v] = KB_EDGES[i];
+      const kk = ease(clamp((k - 0.3) / 0.7, 0, 1));
+      const a = lerpP(ANCHOR[u], GPOS[u], kk), b = lerpP(ANCHOR[v], GPOS[v], kk);
+      const m = lerpP(BR[i].mid, GMID[i], kk);
+      const c = { x: 2 * m.x - (a.x + b.x) / 2, y: 2 * m.y - (a.y + b.y) / 2 };
+      return { a, b, c, m };
+    }
+    function quadAt(g, s) { const r = 1 - s; return { x: r * r * g.a.x + 2 * r * s * g.c.x + s * s * g.b.x, y: r * r * g.a.y + 2 * r * s * g.c.y + s * s * g.b.y }; }
+    return {
+      enter() { if (!reduceMotion) { t = 0; setTarget(1); } },
+      step(dt) {
+        time += dt;
+        t = reduceMotion ? target : approach(t, target, dt / 2.2);
+        pairT += dt;
+      },
+      draw() {
+        const { ctx, w, h, dpr } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        xf = viewXf(w, h, BOUNDS, w < 500 ? 10 : 24);
+        const mapA = 1 - clamp(t / 0.55, 0, 1);
+        if (mapA > 0) {
+          ctx.save(); ctx.globalAlpha = mapA;
+          drawMap(ctx, xf, dpr, "illustrated", reduceMotion ? 0 : time);
+          BR.forEach(b => drawBridge(ctx, b, "plain", 0));
+          ctx.restore();
+        }
+        ctx.save(); xf.apply(ctx, dpr);
+        const eA = clamp((t - 0.1) / 0.3, 0, 1);
+        const shapes = KB_EDGES.map((_, i) => edgeShape(i, t));
+        shapes.forEach((g, i) => {
+          const [u, v] = KB_EDGES[i];
+          const hi = sel >= 0 && (u === sel || v === sel);
+          ctx.globalAlpha = eA * (sel >= 0 && !hi ? 0.3 : 1);
+          ctx.strokeStyle = hi ? C.trail : C.stone; ctx.lineWidth = (hi ? 5 : 4) / Math.max(1, xf.s) * 1.4;
+          ctx.beginPath(); ctx.moveTo(g.a.x, g.a.y); ctx.quadraticCurveTo(g.c.x, g.c.y, g.b.x, g.b.y); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const nr = clamp(xf.s * 24, 16, 28) * ease(clamp(t / 0.45, 0, 1));
+        const deg = degrees(4, KB_EDGES);
+        // bridge letters along edges
+        if (t > 0.6) {
+          ctx.globalAlpha = clamp((t - 0.6) / 0.3, 0, 1);
+          shapes.forEach((g, i) => {
+            const p = xf.to(g.m);
+            ctx.fillStyle = C["night-2"]; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill();
+            text(ctx, BRIDGE_KEYS[i], p.x, p.y, `italic 400 16px ${DISPLAY}`, C.muted, "center", "middle");
+          });
+          ctx.globalAlpha = 1;
+        }
+        // in / out marks on the selected node
+        if (sel >= 0 && t > 0.9) {
+          const list = KB_EDGES.map((e, i) => i).filter(i => KB_EDGES[i][0] === sel || KB_EDGES[i][1] === sel);
+          const labels = list.map((_, k) => k === list.length - 1 ? "start or end" : k % 2 === 0 ? "in" : "out");
+          list.forEach((i, k) => {
+            const g = shapes[i];
+            const from = KB_EDGES[i][0] === sel ? 0.28 : 0.72;
+            const p = xf.to(quadAt(g, from));
+            const show = reduceMotion ? 1 : clamp(pairT * 2 - k * 0.5, 0, 1);
+            ctx.globalAlpha = show;
+            const odd = k === list.length - 1;
+            chip(ctx, (odd ? "" : `${Math.floor(k / 2) + 1} `) + labels[k], p.x, p.y, `500 12px ${MONO}`, odd ? C.night : C.text, odd ? C.odd : C.night, odd ? null : C.trail);
+            ctx.globalAlpha = 1;
+          });
+        }
+        GPOS.forEach((_, i) => {
+          const kk = ease(clamp((t - 0.3) / 0.7, 0, 1));
+          const p = xf.to(lerpP(ANCHOR[i], GPOS[i], kk));
+          if (nr < 1) return;
+          ctx.fillStyle = C.night; ctx.beginPath(); ctx.arc(p.x, p.y, nr + 4, 0, TAU); ctx.fill();
+          ctx.fillStyle = t > 0.75 ? C.odd : C.node; ctx.beginPath(); ctx.arc(p.x, p.y, nr, 0, TAU); ctx.fill();
+          if (sel === i) { ctx.strokeStyle = C.trail; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, nr + 7, 0, TAU); ctx.stroke(); }
+          if (t > 0.75) {
+            text(ctx, String(deg[i]), p.x, p.y + 1, `500 ${Math.round(nr * 0.95)}px ${MONO}`, C.night, "center", "middle");
+            const lp = { x: p.x, y: p.y + nr + 16 };
+            if (!xf.rot && i === 1) lp.y = p.y - nr - 14;
+            text(ctx, `${LANDS[i].key} ${LANDS[i].name}`, lp.x, lp.y, `700 13px ${BODY}`, C.text, "center", "middle");
+          }
+        });
+        if (t > 0.95) {
+          text(ctx, "4 odd dots. A walk has only 2 ends.", 16, h - 18, `700 ${w < 500 ? 13 : 15}px ${BODY}`, C.odd, "left", "middle");
+        }
+      }
+    };
+  })();
+
+  /* ---- shared graph drawing helpers for the editor and gallery ---- */
+  function edgeGeom(pos, edges, sp) {
+    const groups = new Map();
+    edges.forEach(([u, v], i) => { const k = u < v ? u + "," + v : v + "," + u; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); });
+    const out = new Array(edges.length);
+    for (const list of groups.values()) {
+      list.forEach((i, j) => {
+        const [u, v] = edges[i];
+        const a = pos[Math.min(u, v)], b = pos[Math.max(u, v)];
+        const off = (j - (list.length - 1) / 2) * sp;
+        const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        const m = { x: (a.x + b.x) / 2 + nx * off, y: (a.y + b.y) / 2 + ny * off };
+        out[i] = { a: pos[u], b: pos[v], c: { x: 2 * m.x - (a.x + b.x) / 2, y: 2 * m.y - (a.y + b.y) / 2 }, m };
+      });
+    }
+    return out;
+  }
+  function qAt(g, s) { const r = 1 - s; return { x: r * r * g.a.x + 2 * r * s * g.c.x + s * s * g.b.x, y: r * r * g.a.y + 2 * r * s * g.c.y + s * s * g.b.y }; }
+  function strokeQ(ctx, g, s0, s1) {
+    ctx.beginPath();
+    const N = 20;
+    for (let k = 0; k <= N; k++) { const p = qAt(g, lerp(s0, s1, k / N)); if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+    ctx.stroke();
+  }
+  function drawNode(ctx, p, r, deg, ring) {
+    ctx.fillStyle = C["night-2"]; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = deg === 0 ? C["night-3"] : deg % 2 ? C.odd : C.even;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+    if (deg === 0) { ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, TAU); ctx.stroke(); }
+    text(ctx, String(deg), p.x, p.y + 1, `500 ${Math.round(r * 0.95)}px ${MONO}`, deg === 0 ? C.muted : C.night, "center", "middle");
+  }
+
+  /* ================= Chapter 3: build your own ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const KBN = [[0.24, 0.5], [0.55, 0.16], [0.55, 0.84], [0.84, 0.5]];
+    const g = { nodes: [], edges: [] };
+    let tool = "draw", sel = -1, drag = null, trace = null, anim = null, puzzle = null, layout = null, time = 0, flash = 0;
+    const verdictEl = $("#edVerdict"), statusEl = $("#edStatus");
+    function load(nodes, edges) { g.nodes = nodes.map(([x, y]) => ({ x, y })); g.edges = edges.map(e => e.slice()); sel = -1; trace = null; anim = null; }
+    function changed() { trace = tool === "trace" ? { path: [], used: [] } : null; anim = null; update(); }
+    function setTool(t) {
+      tool = t; sel = -1; trace = t === "trace" ? { path: [], used: [] } : null; anim = null;
+      $$("[data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === t)));
+      update();
+    }
+    function update() {
+      const n = g.nodes.length, info = eulerInfo(n, g.edges), k = info.odd.length;
+      verdictEl.className = "verdict " + info.kind;
+      verdictEl.textContent = {
+        empty: "Add dots and lines to get a verdict.",
+        disconnected: "The lines fall into separate pieces. No single walk can reach them all.",
+        circuit: "0 odd dots: an Euler circuit. Start anywhere; you finish where you began.",
+        path: "2 odd dots: an Euler path. Start at one odd dot and finish at the other.",
+        none: `${k} odd dots: impossible. A walk has only 2 ends.`
+      }[info.kind];
+      $("#edWalk").disabled = !(info.kind === "circuit" || info.kind === "path");
+      let msg = "";
+      if (puzzle === "bridge") {
+        const keep = g.nodes.length === 4 && KB_EDGES.every((e, i) => g.edges[i] && g.edges[i][0] === e[0] && g.edges[i][1] === e[1]);
+        if (!keep) msg = "The original seven bridges have changed. Press the puzzle button again to restart.";
+        else if (g.edges.length === 7) msg = "Puzzle: add one line between any two dots so a walk becomes possible.";
+        else if (g.edges.length === 8 && info.kind === "path") msg = `Solved. Any new bridge works: it makes two odd dots even, leaving two. Start at ${LANDS[info.odd[0]].name} or ${LANDS[info.odd[1]].name}. Now add a ninth bridge for a round trip.`;
+        else if (g.edges.length === 9 && info.kind === "circuit") msg = "Round trip solved: the ninth bridge joins the last two odd dots. Every dot is now even.";
+        else if (g.edges.length === 9) msg = "Nine bridges, but not a round trip yet. The ninth must join the two dots that are still odd.";
+        else msg = "Too many bridges for this puzzle. Erase back to eight or nine.";
+      } else if (puzzle === "house") {
+        msg = "Puzzle: trace the envelope without lifting your pen. Tap a dot to start, then tap neighbouring dots.";
+      }
+      if (tool === "trace" && trace) {
+        if (!trace.path.length) msg = msg || "Trace by hand: tap a dot to start, then tap a neighbour to walk a line.";
+        else {
+          const at = trace.path[trace.path.length - 1];
+          const left = g.edges.length - trace.used.length;
+          const can = g.edges.some((e, i) => !trace.used.includes(i) && (e[0] === at || e[1] === at));
+          if (!left) msg = puzzle === "house" ? "Done in one stroke. Notice where you started and finished: the two odd corners." : "Every line walked exactly once.";
+          else if (!can) msg = `Stuck with ${left} line${left === 1 ? "" : "s"} left. Tap the start dot again to restart. ${info.kind === "path" ? "Hint: start on an odd dot." : ""}`;
+          else msg = `${trace.used.length} of ${g.edges.length} lines walked.`;
+        }
+      }
+      statusEl.textContent = msg;
+      statusEl.className = "status" + (/^(Solved|Round trip solved|Done|Every)/.test(msg) ? " ok" : /^Stuck/.test(msg) ? " bad" : "");
+    }
+    function toBoard(p) { return { x: clamp((p.x - layout.x0) / layout.w, 0, 1), y: clamp((p.y - layout.y0) / layout.h, 0, 1) }; }
+    function toScreen(n) { return { x: layout.x0 + n.x * layout.w, y: layout.y0 + n.y * layout.h }; }
+    function nodeAt(p) {
+      let best = -1, bd = 26;
+      g.nodes.forEach((n, i) => { const s = toScreen(n), d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    function edgeAt(p) {
+      const geo = edgeGeom(g.nodes.map(toScreen), g.edges, 26);
+      let best = -1, bd = 16;
+      geo.forEach((ge, i) => { for (let k = 0; k <= 16; k++) { const q = qAt(ge, k / 16), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = i; } } });
+      return best;
+    }
+    function tap(p) {
+      const ni = nodeAt(p);
+      if (tool === "draw") {
+        if (ni < 0) {
+          if (g.nodes.length >= 16) { statusEl.textContent = "That's plenty of dots. Erase some to add more."; return; }
+          g.nodes.push(toBoard(p)); sel = -1; changed(); return;
+        }
+        if (sel < 0) { sel = ni; update(); return; }
+        if (sel === ni) { sel = -1; update(); return; }
+        if (g.edges.length >= 36) { statusEl.textContent = "That's plenty of lines."; return; }
+        g.edges.push([sel, ni]); sel = ni; changed(); return;
+      }
+      if (tool === "erase") {
+        if (ni >= 0) {
+          g.edges = g.edges.filter(e => e[0] !== ni && e[1] !== ni).map(e => e.map(v => v > ni ? v - 1 : v));
+          g.nodes.splice(ni, 1); changed(); return;
+        }
+        const ei = edgeAt(p);
+        if (ei >= 0) { g.edges.splice(ei, 1); changed(); }
+        return;
+      }
+      if (tool === "trace") {
+        if (ni < 0) return;
+        if (!trace.path.length || (ni === trace.path[0] && trace.used.length && trace.used.length < g.edges.length &&
+            !g.edges.some((e, i) => !trace.used.includes(i) && (e[0] === trace.path[trace.path.length - 1] || e[1] === trace.path[trace.path.length - 1])))) {
+          trace = { path: [ni], used: [] }; update(); return;
+        }
+        const at = trace.path[trace.path.length - 1];
+        const ei = g.edges.findIndex((e, i) => !trace.used.includes(i) && ((e[0] === at && e[1] === ni) || (e[1] === at && e[0] === ni)));
+        if (ei < 0) { flash = 1; statusEl.textContent = "No unwalked line joins those dots. Tap a neighbour."; return; }
+        trace.used.push(ei); trace.path.push(ni); update();
+      }
+    }
+    cv.addEventListener("pointerdown", e => {
+      if (!layout) return;
+      const p = localPoint(cv, e);
+      cv.setPointerCapture(e.pointerId);
+      drag = { p, ni: tool === "draw" ? nodeAt(p) : -1, moved: false };
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const p = localPoint(cv, e);
+      if (!drag.moved && Math.hypot(p.x - drag.p.x, p.y - drag.p.y) > 6) drag.moved = true;
+      if (drag.moved && drag.ni >= 0) { const b = toBoard(p); g.nodes[drag.ni].x = b.x; g.nodes[drag.ni].y = b.y; }
+    });
+    cv.addEventListener("pointerup", e => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moved) tap(localPoint(cv, e));
+    });
+    cv.addEventListener("pointercancel", () => { drag = null; });
+    $$("[data-tool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.tool)));
+    $("#edKb").addEventListener("click", () => { puzzle = null; load(KBN, KB_EDGES); setTool(tool === "erase" ? "draw" : tool); });
+    $("#edHouse").addEventListener("click", () => { puzzle = null; load(HOUSE.nodes, HOUSE.edges); setTool(tool === "erase" ? "draw" : tool); });
+    $("#edClear").addEventListener("click", () => { puzzle = null; load([], []); setTool("draw"); });
+    $("#pzHouse").addEventListener("click", () => { puzzle = "house"; load(HOUSE.nodes, HOUSE.edges); setTool("trace"); });
+    $("#pzBridge").addEventListener("click", () => { puzzle = "bridge"; load(KBN, KB_EDGES); setTool("draw"); });
+    $("#edWalk").addEventListener("click", () => {
+      const w = eulerWalk(g.nodes.length, g.edges);
+      if (!w) return;
+      trace = null; if (tool === "trace") setTool("draw");
+      anim = { w, prog: reduceMotion ? w.edges.length : 0 };
+      statusEl.className = "status ok";
+      statusEl.textContent = `Walking ${w.edges.length} lines from the ${eulerInfo(g.nodes.length, g.edges).kind === "path" ? "odd" : "first"} dot.`;
+    });
+    load(KBN, KB_EDGES); update();
+    return {
+      step(dt) { time += dt; flash = Math.max(0, flash - dt * 2); if (anim && anim.prog < anim.w.edges.length) anim.prog = Math.min(anim.w.edges.length, anim.prog + dt * 1.6); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        // faint grid paper
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let x = 0.5; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0.5; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        const padX = w < 500 ? 30 : 50;
+        layout = { x0: padX, y0: 64, w: w - 2 * padX, h: h - 64 - 40 };
+        const pos = g.nodes.map(toScreen);
+        const geo = edgeGeom(pos, g.edges, 26);
+        const info = eulerInfo(g.nodes.length, g.edges);
+        const deg = info.deg;
+        // edges
+        const walked = new Map();
+        if (anim) anim.w.edges.forEach((e, k) => { if (k < anim.prog) walked.set(e, k); });
+        if (trace) trace.used.forEach((e, k) => walked.set(e, k));
+        geo.forEach((ge, i) => {
+          ctx.strokeStyle = walked.has(i) ? rgba(C.stone, 0.25) : C.stone; ctx.lineWidth = 4; ctx.lineCap = "round";
+          strokeQ(ctx, ge, 0, 1);
+        });
+        const path = anim ? anim.w : trace ? { nodes: trace.path, edges: trace.used } : null;
+        if (path) {
+          const upto = anim ? anim.prog : trace.used.length;
+          path.edges.forEach((e, k) => {
+            if (k >= upto) return;
+            const ge = geo[e], fwd = path.nodes[k] === g.edges[e][0];
+            const frac = Math.min(1, upto - k);
+            ctx.strokeStyle = C.trail; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+            if (fwd) strokeQ(ctx, ge, 0, frac); else strokeQ(ctx, ge, 1, 1 - frac);
+          });
+          path.edges.forEach((e, k) => {
+            if (k >= upto - 0.5) return;
+            const p = qAt(geo[e], 0.5);
+            ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill();
+            text(ctx, String(k + 1), p.x, p.y + 1, `500 11px ${MONO}`, C.night, "center", "middle");
+          });
+        }
+        ctx.lineCap = "butt";
+        // pen line preview
+        const r = w < 500 ? 15 : 18;
+        const start = path && path.nodes.length ? path.nodes[0] : -1;
+        pos.forEach((p, i) => drawNode(ctx, p, r, deg[i], i === sel ? C.brass : i === start ? C.trail : null));
+        if (anim && anim.prog < anim.w.edges.length) {
+          const k = Math.floor(anim.prog), e = anim.w.edges[k], fwd = anim.w.nodes[k] === g.edges[e][0];
+          const p = qAt(geo[e], fwd ? anim.prog - k : 1 - (anim.prog - k));
+          ctx.fillStyle = C.trail; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.fill();
+        }
+        // header strip
+        const odd = info.odd.length;
+        const col = info.kind === "circuit" || info.kind === "path" ? C.even : info.kind === "empty" ? C.muted : C.odd;
+        const verdict = { empty: "Empty board", disconnected: "In pieces", circuit: "Euler circuit possible", path: "Euler path possible", none: "Impossible" }[info.kind];
+        text(ctx, verdict, 16, 30, `400 ${w < 500 ? 22 : 26}px ${DISPLAY}`, col, "left", "middle");
+        text(ctx, `${g.nodes.length} dots · ${g.edges.length} lines · ${odd} odd`, 16, 52, `500 12px ${MONO}`, C.muted, "left", "middle");
+        const hint = tool === "draw" ? (sel >= 0 ? "Tap another dot to draw a line" : "Tap space: dot · tap two dots: line") : tool === "erase" ? "Tap a dot or line to erase it" : "Tap dots to walk";
+        text(ctx, hint, w - 16, h - 16, `500 12px ${MONO}`, flash > 0 ? C.odd : C.muted, "right", "middle");
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: graphs everywhere ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    let vig = "sweep", time = 0, layout = null;
+    /* -- sweeper -- */
+    const sw = { closed: new Set(), plan: null, prog: 0, running: false };
+    function swActive() { const idx = SWEEP.edges.map((_, i) => i).filter(i => !sw.closed.has(i)); return idx; }
+    function swPlan() {
+      const idx = swActive();
+      const edges = idx.map(i => SWEEP.edges[i]), lens = idx.map(i => SWEEP.lens[i]);
+      const cp = chinesePostman(12, edges, lens, SWEEP.depot);
+      sw.plan = cp ? { cp, idx } : null; sw.prog = 0; sw.running = false;
+      const el = $("#swText");
+      if (!cp) { el.className = "status bad"; el.textContent = "Those closures cut the depot off from some streets. Open one again."; return; }
+      el.className = "status";
+      el.textContent = `${cp.odd.length} odd corners. Streets: ${cp.base.toLocaleString("en")} m. Repeats: ${cp.added.toLocaleString("en")} m. Shortest round: ${cp.total.toLocaleString("en")} m.`;
+    }
+    $("#swGo").addEventListener("click", () => { if (!sw.plan) swPlan(); if (sw.plan) { sw.prog = reduceMotion ? sw.plan.cp.route.edges.length : 0; sw.running = true; } });
+    $("#swReset").addEventListener("click", () => { sw.closed.clear(); swPlan(); });
+    swPlan();
+    /* -- molecules -- */
+    const MOLS = [
+      { name: "Water", atoms: [["O", .5, .42], ["H", .28, .66], ["H", .72, .66]], bonds: [[0, 1, 1], [0, 2, 1]] },
+      { name: "Methane", atoms: [["C", .5, .5], ["H", .5, .14], ["H", .5, .86], ["H", .2, .5], ["H", .8, .5]], bonds: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]] },
+      { name: "Ethylene", atoms: [["C", .38, .5], ["C", .62, .5], ["H", .18, .22], ["H", .18, .78], ["H", .82, .22], ["H", .82, .78]], bonds: [[0, 1, 2], [0, 2, 1], [0, 3, 1], [1, 4, 1], [1, 5, 1]] },
+      { name: "Carbon dioxide", atoms: [["O", .18, .5], ["C", .5, .5], ["O", .82, .5]], bonds: [[0, 1, 2], [1, 2, 2]] },
+      { name: "Hydrogen cyanide", atoms: [["H", .16, .5], ["C", .46, .5], ["N", .8, .5]], bonds: [[0, 1, 1], [1, 2, 3]] }
+    ];
+    const ATOM_COL = { C: "stone", H: "node", O: "odd", N: "water-hi" };
+    let mol = 0, molSel = -1;
+    const molRow = $("#molRow");
+    MOLS.forEach((m, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn small"; b.textContent = m.name; b.dataset.mol = i;
+      b.setAttribute("aria-pressed", String(i === 0));
+      b.addEventListener("click", () => { mol = i; molSel = -1; $$("[data-mol]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.mol === i))); molInfo(); });
+      molRow.appendChild(b);
+    });
+    function molEdges(m) { const out = []; m.bonds.forEach(([u, v, o]) => { for (let k = 0; k < o; k++) out.push([u, v]); }); return out; }
+    function molInfo() {
+      const m = MOLS[mol], e = molEdges(m), d = degrees(m.atoms.length, e);
+      const sum = d.reduce((s, x) => s + x, 0);
+      $("#molText").textContent = `${m.name}: degrees ${d.join(" + ")} = ${sum}, twice its ${e.length} lines.` + (molSel >= 0 ? ` This ${m.atoms[molSel][0]} has ${d[molSel]}.` : "");
+    }
+    molInfo();
+    /* -- network -- */
+    const NET = {
+      pos: [[.06, .5], [.2, .22], [.2, .78], [.34, .48], [.38, .1], [.4, .88], [.52, .3], [.54, .66], [.66, .1], [.68, .46], [.7, .88], [.82, .26], [.84, .66], [.95, .48]],
+      edges: [[0, 1], [0, 2], [0, 3], [1, 3], [1, 4], [2, 3], [2, 5], [3, 6], [3, 7], [4, 6], [4, 8], [5, 7], [5, 10], [6, 9], [6, 8], [7, 9], [7, 10], [8, 11], [9, 11], [9, 12], [10, 12], [11, 13], [12, 13], [6, 7]]
+    };
+    const net = { a: 0, b: 13, pick: 0, cut: new Set() };
+    function netInfo() {
+      const p = net.b >= 0 ? bfsPath(14, NET.edges, net.a, net.b, net.cut) : null;
+      const el = $("#netText");
+      el.className = "status";
+      if (net.b < 0) el.textContent = "Now tap the other end of the trip.";
+      else if (!p) { el.className = "status bad"; el.textContent = "No route left: the network has split in two."; }
+      else el.textContent = `Route: ${p.length - 1} hops. ${net.cut.size} line${net.cut.size === 1 ? "" : "s"} cut.`;
+      return p;
+    }
+    $("#netReset").addEventListener("click", () => { net.cut.clear(); netInfo(); });
+    netInfo();
+    /* -- Hamilton -- */
+    const DODE = dodecahedron();
+    const hpos = (() => {
+      const out = [];
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; out[i] = [Math.cos(a), Math.sin(a)]; }
+      for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * TAU / 10; out[5 + j] = [0.66 * Math.cos(a), 0.66 * Math.sin(a)]; }
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (2 * i + 1) * TAU / 10; out[15 + i] = [0.33 * Math.cos(a), 0.33 * Math.sin(a)]; }
+      return out;
+    })();
+    const ham = { path: [], auto: null, steps: 0 };
+    const hadj = adjacency(20, DODE.edges).map(l => l.map(x => x[0]));
+    function hamInfo() {
+      const el = $("#hamText"); el.className = "status";
+      const p = ham.auto ? ham.auto.slice(0, Math.floor(ham.autoProg)) : ham.path;
+      if (ham.auto) { el.textContent = `The computer tried ${ham.steps} moves before finding a path through all 20.`; return; }
+      if (!p.length) { el.textContent = "Tap any dot to start, then tap a neighbour each time."; return; }
+      const at = p[p.length - 1];
+      if (p.length === 20) { el.className = "status ok"; el.textContent = "All 20 dots, each visited once. A Hamiltonian path."; return; }
+      if (!hadj[at].some(v => !p.includes(v))) { el.className = "status bad"; el.textContent = `Stuck after ${p.length} dots. Undo and try another turn.`; return; }
+      el.textContent = `${p.length} of 20 dots visited.`;
+    }
+    $("#hamUndo").addEventListener("click", () => { ham.auto = null; ham.path.pop(); hamInfo(); });
+    $("#hamClear").addEventListener("click", () => { ham.auto = null; ham.path = []; hamInfo(); });
+    $("#hamAuto").addEventListener("click", () => {
+      const r = hamiltonSearch(20, DODE.edges, 0, 1e6);
+      if (r.path) { ham.auto = r.path; ham.autoProg = reduceMotion ? 20 : 1; ham.steps = r.steps; ham.path = []; }
+      hamInfo();
+    });
+    hamInfo();
+
+    function setVig(v) {
+      vig = v;
+      $$("[data-vig]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vig === v)));
+      $$("[data-vigtext]").forEach(el => { el.hidden = el.dataset.vigtext !== v; });
+      const lab = { sweep: "A grid of streets with a depot at the top left. Odd corners are coral; streets driven twice are drawn in coral.",
+        mol: "A molecule drawn as a graph: atoms are dots and bonds are lines.",
+        net: "A network of 14 routers. The fewest-hop route between two chosen routers is highlighted.",
+        ham: "A flattened dodecahedron with 20 dots. Tap dots to visit each one exactly once." }[v];
+      cv.setAttribute("aria-label", lab);
+    }
+    $$("[data-vig]").forEach(b => b.addEventListener("click", () => setVig(b.dataset.vig)));
+
+    /* layout helpers: fit a unit box into the canvas */
+    function box(w, h, aspect, pad) {
+      const top = 40;
+      let bw = w - 2 * pad, bh = h - top - pad;
+      if (bw / bh > aspect) bw = bh * aspect; else bh = bw / aspect;
+      return { x0: (w - bw) / 2, y0: top + (h - top - pad - bh) / 2, w: bw, h: bh };
+    }
+    const at = (b, x, y) => ({ x: b.x0 + x * b.w, y: b.y0 + y * b.h });
+    function swPos(b) { return SWEEP.nodes.map(([x, y]) => at(b, x / 400, y / 250)); }
+
+    cv.addEventListener("pointerup", e => {
+      if (!layout) return;
+      const p = localPoint(cv, e);
+      if (vig === "sweep") {
+        const pos = swPos(layout);
+        let best = -1, bd = 22;
+        SWEEP.edges.forEach(([u, v], i) => { const d = distSeg(p, pos[u], pos[v]); if (d < bd) { bd = d; best = i; } });
+        if (best >= 0) { if (sw.closed.has(best)) sw.closed.delete(best); else sw.closed.add(best); swPlan(); }
+      } else if (vig === "mol") {
+        const m = MOLS[mol];
+        m.atoms.forEach((a, i) => { const q = at(layout, a[1], a[2]); if (Math.hypot(q.x - p.x, q.y - p.y) < 30) molSel = molSel === i ? -1 : i; });
+        molInfo();
+      } else if (vig === "net") {
+        const pos = NET.pos.map(([x, y]) => at(layout, x, y));
+        let ni = -1;
+        pos.forEach((q, i) => { if (Math.hypot(q.x - p.x, q.y - p.y) < 22) ni = i; });
+        if (ni >= 0) {
+          if (net.b < 0) { if (ni !== net.a) net.b = ni; }
+          else { net.a = ni; net.b = -1; }
+          netInfo(); return;
+        }
+        let best = -1, bd = 14;
+        NET.edges.forEach(([u, v], i) => { const d = distSeg(p, pos[u], pos[v]); if (d < bd) { bd = d; best = i; } });
+        if (best >= 0) { if (net.cut.has(best)) net.cut.delete(best); else net.cut.add(best); netInfo(); }
+      } else if (vig === "ham") {
+        const pos = hpos.map(([x, y]) => at(layout, 0.5 + x * 0.47, 0.5 + y * 0.47));
+        let ni = -1;
+        pos.forEach((q, i) => { if (Math.hypot(q.x - p.x, q.y - p.y) < 22) ni = i; });
+        if (ni < 0) return;
+        ham.auto = null;
+        const P = ham.path;
+        if (!P.length) P.push(ni);
+        else if (ni === P[P.length - 1]) P.pop();
+        else if (!P.includes(ni) && hadj[P[P.length - 1]].includes(ni)) P.push(ni);
+        hamInfo();
+      }
+    });
+
+    function drawSweep(ctx, w, h) {
+      const b = layout = box(w, h, 400 / 250, w < 500 ? 34 : 60);
+      const pos = swPos(b), plan = sw.plan;
+      const odd = plan ? plan.cp.odd.map(i => i) : [];
+      // blocks
+      ctx.fillStyle = C["night-3"];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+        const p = pos[r * 4 + c], q = pos[(r + 1) * 4 + c + 1];
+        ctx.fillRect(p.x + 9, p.y + 9, q.x - p.x - 18, q.y - p.y - 18);
+      }
+      SWEEP.edges.forEach(([u, v], i) => {
+        const closed = sw.closed.has(i);
+        ctx.strokeStyle = closed ? C.rule : C.stone; ctx.lineWidth = closed ? 2 : 7;
+        if (closed) ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.moveTo(pos[u].x, pos[u].y); ctx.lineTo(pos[v].x, pos[v].y); ctx.stroke();
+        ctx.setLineDash([]);
+        if (!closed) { const m = lerpP(pos[u], pos[v], 0.5); text(ctx, SWEEP.lens[i] + " m", m.x + (u + 1 === v ? 0 : 8), m.y + (u + 1 === v ? -10 : 0), `500 10px ${MONO}`, C.muted, u + 1 === v ? "center" : "left", "middle"); }
+      });
+      if (plan) {
+        // repeated streets
+        plan.cp.extra.forEach(k => {
+          const [u, v] = SWEEP.edges[plan.idx[k]];
+          const a = pos[u], c = pos[v], dx = c.x - a.x, dy = c.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L * 6, ny = dx / L * 6;
+          ctx.strokeStyle = C.odd; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(a.x + nx, a.y + ny); ctx.lineTo(c.x + nx, c.y + ny); ctx.stroke();
+        });
+        // sweeper progress
+        const route = plan.cp.route, aug = plan.cp.aug;
+        if (sw.running && route) {
+          const upto = sw.prog;
+          ctx.strokeStyle = C.trail; ctx.lineWidth = 3; ctx.lineCap = "round";
+          for (let k = 0; k < route.edges.length && k < upto; k++) {
+            const a = pos[route.nodes[k]], c = pos[route.nodes[k + 1]];
+            const f = Math.min(1, upto - k), q = lerpP(a, c, f);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+          }
+          ctx.lineCap = "butt";
+          const k = Math.min(route.edges.length - 1, Math.floor(upto)), f = Math.min(1, upto - k);
+          const q = lerpP(pos[route.nodes[k]], pos[route.nodes[k + 1]], f);
+          ctx.fillStyle = C.brass; ctx.fillRect(q.x - 8, q.y - 6, 16, 12);
+          ctx.strokeStyle = C.night; ctx.lineWidth = 1.5; ctx.strokeRect(q.x - 8, q.y - 6, 16, 12);
+          void aug;
+        }
+      }
+      pos.forEach((p, i) => {
+        const d = plan ? degrees(12, plan.idx.map(j => SWEEP.edges[j]))[i] : 0;
+        ctx.fillStyle = odd.includes(i) ? C.odd : C.even;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.fill();
+        void d;
+      });
+      const dp = pos[SWEEP.depot];
+      chip(ctx, "Depot", dp.x + 4, dp.y - 22, `700 12px ${BODY}`, C.night, C.brass);
+      text(ctx, "Street sweeper", 16, 26, `400 22px ${DISPLAY}`, C.text, "left", "middle");
+    }
+    function drawMol(ctx, w, h) {
+      const b = layout = box(w, h, 1.5, w < 500 ? 24 : 60);
+      const m = MOLS[mol], d = degrees(m.atoms.length, molEdges(m));
+      const P = m.atoms.map(a => at(b, a[1], a[2]));
+      m.bonds.forEach(([u, v, o]) => {
+        const a = P[u], c = P[v], dx = c.x - a.x, dy = c.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+        const hi = molSel === u || molSel === v;
+        for (let k = 0; k < o; k++) {
+          const off = (k - (o - 1) / 2) * 10;
+          ctx.strokeStyle = hi ? C.trail : C.stone; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(a.x + nx * off, a.y + ny * off); ctx.lineTo(c.x + nx * off, c.y + ny * off); ctx.stroke();
+        }
+      });
+      const r = clamp(b.w * 0.05, 20, 32);
+      m.atoms.forEach((a, i) => {
+        const p = P[i];
+        ctx.fillStyle = C["night-2"]; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3, 0, TAU); ctx.fill();
+        ctx.fillStyle = C[ATOM_COL[a[0]]]; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+        if (molSel === i) { ctx.strokeStyle = C.trail; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, r + 7, 0, TAU); ctx.stroke(); }
+        text(ctx, a[0], p.x, p.y + 1, `700 ${Math.round(r * 0.9)}px ${BODY}`, C.night, "center", "middle");
+        chip(ctx, String(d[i]), p.x + r * 0.9, p.y - r * 0.9, `500 11px ${MONO}`, C.text, C.night, C.rule);
+      });
+      text(ctx, m.name, 16, 26, `400 22px ${DISPLAY}`, C.text, "left", "middle");
+    }
+    function drawNet(ctx, w, h) {
+      const b = layout = box(w, h, w > h ? 1.7 : 0.95, w < 500 ? 22 : 44);
+      const pos = NET.pos.map(([x, y]) => at(b, x, y));
+      const path = net.b >= 0 ? bfsPath(14, NET.edges, net.a, net.b, net.cut) : null;
+      const onPath = new Set();
+      if (path) for (let k = 0; k + 1 < path.length; k++) onPath.add(Math.min(path[k], path[k + 1]) + "," + Math.max(path[k], path[k + 1]));
+      NET.edges.forEach(([u, v], i) => {
+        const cut = net.cut.has(i), on = onPath.has(Math.min(u, v) + "," + Math.max(u, v));
+        ctx.strokeStyle = cut ? C.odd : on ? C.trail : C.rule; ctx.lineWidth = on ? 4 : 2;
+        if (cut) ctx.setLineDash([3, 5]);
+        ctx.beginPath(); ctx.moveTo(pos[u].x, pos[u].y); ctx.lineTo(pos[v].x, pos[v].y); ctx.stroke();
+        ctx.setLineDash([]);
+        if (cut) { const m = lerpP(pos[u], pos[v], 0.5); text(ctx, "×", m.x, m.y, `700 16px ${BODY}`, C.odd, "center", "middle"); }
+      });
+      // packets
+      if (path && path.length > 1 && !reduceMotion) {
+        const L = path.length - 1, s = (time * 2.2) % (L + 1.5);
+        if (s <= L) {
+          const k = Math.floor(s), q = k >= L ? pos[path[L]] : lerpP(pos[path[k]], pos[path[k + 1]], s - k);
+          ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, TAU); ctx.fill();
+        }
+      }
+      pos.forEach((p, i) => {
+        const end = i === net.a || i === net.b;
+        ctx.fillStyle = C["night-2"]; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, TAU); ctx.fill();
+        ctx.fillStyle = end ? C.brass : path && path.includes(i) ? C.trail : C.stone;
+        ctx.fillRect(p.x - 9, p.y - 7, 18, 14);
+        ctx.fillStyle = C.night; ctx.fillRect(p.x - 5, p.y - 1, 10, 2);
+      });
+      text(ctx, "The internet, in miniature", 16, 26, `400 22px ${DISPLAY}`, C.text, "left", "middle");
+    }
+    function drawHam(ctx, w, h) {
+      const b = layout = box(w, h, 1, w < 500 ? 22 : 40);
+      const pos = hpos.map(([x, y]) => at(b, 0.5 + x * 0.47, 0.5 + y * 0.47));
+      const P = ham.auto ? ham.auto.slice(0, Math.floor(ham.autoProg)) : ham.path;
+      const onP = new Set();
+      for (let k = 0; k + 1 < P.length; k++) onP.add(Math.min(P[k], P[k + 1]) + "," + Math.max(P[k], P[k + 1]));
+      DODE.edges.forEach(([u, v]) => {
+        const on = onP.has(Math.min(u, v) + "," + Math.max(u, v));
+        ctx.strokeStyle = on ? C.trail : C.rule; ctx.lineWidth = on ? 5 : 2.5;
+        ctx.beginPath(); ctx.moveTo(pos[u].x, pos[u].y); ctx.lineTo(pos[v].x, pos[v].y); ctx.stroke();
+      });
+      const last = P.length ? P[P.length - 1] : -1;
+      pos.forEach((p, i) => {
+        const k = P.indexOf(i);
+        const next = last >= 0 && !ham.auto && k < 0 && hadj[last].includes(i);
+        ctx.fillStyle = C["night-2"]; ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, TAU); ctx.fill();
+        ctx.fillStyle = k >= 0 ? C.trail : C.odd;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, TAU); ctx.fill();
+        if (next) { ctx.strokeStyle = C.brass; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, TAU); ctx.stroke(); }
+        text(ctx, k >= 0 ? String(k + 1) : "3", p.x, p.y + 1, `500 11px ${MONO}`, C.night, "center", "middle");
+      });
+      text(ctx, "Every dot once", 16, 26, `400 22px ${DISPLAY}`, C.text, "left", "middle");
+    }
+    setVig("sweep");
+    return {
+      step(dt) {
+        time += dt;
+        if (sw.running && sw.plan && sw.plan.cp.route) sw.prog = Math.min(sw.plan.cp.route.edges.length, sw.prog + dt * 2.4);
+        if (ham.auto && ham.autoProg < 20) { ham.autoProg = Math.min(20, ham.autoProg + dt * 6); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        if (vig === "sweep") drawSweep(ctx, w, h);
+        else if (vig === "mol") drawMol(ctx, w, h);
+        else if (vig === "net") drawNet(ctx, w, h);
+        else drawHam(ctx, w, h);
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: what it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    let seed = 1741, graphs = [];
+    function make() {
+      const rnd = mulberry32(seed);
+      graphs = [];
+      // always include Königsberg and the envelope, then four random ones
+      graphs.push({ title: "Königsberg", n: 4, edges: KB_EDGES, pos: [[.18, .5], [.55, .12], [.55, .88], [.86, .5]] });
+      graphs.push({ title: "Envelope", n: 5, edges: HOUSE.edges, pos: HOUSE.nodes });
+      for (let k = 0; k < 4; k++) {
+        const g = randomGraph(rnd);
+        const pos = [];
+        for (let i = 0; i < g.n; i++) { const a = -Math.PI / 2 + i * TAU / g.n + rnd() * 0.3; pos.push([0.5 + 0.4 * Math.cos(a), 0.5 + 0.4 * Math.sin(a)]); }
+        graphs.push({ title: "Random", n: g.n, edges: g.edges, pos });
+      }
+    }
+    $("#galShuffle").addEventListener("click", () => { seed++; make(); });
+    make();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C["night-2"]; ctx.fillRect(0, 0, w, h);
+        const cols = w < 640 ? 2 : 3, rows = Math.ceil(graphs.length / cols);
+        const cw = w / cols, chh = h / rows;
+        graphs.forEach((g, k) => {
+          const cx = (k % cols) * cw, cy = Math.floor(k / cols) * chh;
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(cx + 6.5, cy + 6.5, cw - 13, chh - 13);
+          const info = eulerInfo(g.n, g.edges);
+          const pad = 26, bw = cw - 2 * pad, bh = chh - 2 * pad - 30;
+          const sz = Math.min(bw, bh);
+          const ox = cx + (cw - sz) / 2, oy = cy + pad;
+          const pos = g.pos.map(([x, y]) => ({ x: ox + x * sz, y: oy + y * sz }));
+          const geo = edgeGeom(pos, g.edges, Math.max(10, sz * 0.09));
+          ctx.strokeStyle = C.stone; ctx.lineWidth = 2.5;
+          geo.forEach(ge => strokeQ(ctx, ge, 0, 1));
+          const r = clamp(sz * 0.07, 9, 14);
+          pos.forEach((p, i) => drawNode(ctx, p, r, info.deg[i], null));
+          const col = info.kind === "none" ? C.odd : C.even;
+          const label = { circuit: "0 odd: round trip", path: "2 odd: a path", none: `${info.odd.length} odd: impossible`, disconnected: "in pieces", empty: "empty" }[info.kind];
+          text(ctx, g.title, cx + 16, cy + 24, `400 16px ${DISPLAY}`, C.muted, "left", "middle");
+          text(ctx, label, cx + cw / 2, cy + chh - 24, `700 ${w < 500 ? 13 : 14}px ${BODY}`, col, "center", "middle");
+        });
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
