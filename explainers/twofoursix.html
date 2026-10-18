@@ -1,0 +1,1268 @@
+<title>The 2-4-6 Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: a 1960s psychology lab. Institutional green desk, white index cards with a red
+   header rule and blue lines, typed headings. Encoding used everywhere:
+   blue dot = fits the rule, red cross = doesn't fit; amber dashed region = your guess,
+   green solid region = the hidden rule; "yes-test" = your guess expected a fit,
+   "no-test" = your guess expected no fit. */
+:root {
+  --desk: #d6ddd4;
+  --desk-2: #c9d2c7;
+  --head: #22302b;
+  --head-ink: #eef2ec;
+  --head-muted: #b5c3bb;
+  --paper: #ffffff;
+  --paper-2: #f2f5f1;
+  --line-blue: #c9d8ec;
+  --card-red: #cf4339;
+  --ink: #1a2230;
+  --ink-2: #39434f;
+  --muted: #5b6570;
+  --rule: #b3bdb3;
+  --rule-2: #dde3dc;
+  --fits: #1f4fa3;
+  --fits-wash: rgba(31, 79, 163, 0.10);
+  --nofit: #b3261e;
+  --nofit-wash: rgba(179, 38, 30, 0.08);
+  --guess: #a3620a;
+  --guess-ink: #855005;
+  --guess-wash: rgba(196, 128, 20, 0.13);
+  --truth: #1d6b57;
+  --truth-wash: rgba(29, 107, 87, 0.12);
+  --scene-desk: #2d4339;
+  --scene-desk-2: #34503f;
+  --manila: #d8bd84;
+  --manila-2: #c3a466;
+  --pencil: #e2b33c;
+  --focus: #1f4fa3;
+  --on-ink: #ffffff;
+  --font-display: "Special Elite", "Courier Prime", "American Typewriter", "Courier New", monospace;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--desk); color: var(--ink); margin: 0; }
+body { font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { text-wrap: balance; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header.top { background: var(--head); color: var(--head-ink); }
+header.top .wrap { padding-top: 20px; padding-bottom: 16px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 24px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--head-muted); }
+h1 { margin: 0; font: 400 clamp(32px, 5.4vw, 54px)/1 var(--font-display); letter-spacing: 0.01em; }
+.tagline { margin: 8px 0 0; color: var(--head-muted); max-width: 56ch; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--head-muted); }
+.key li { display: flex; align-items: center; gap: 6px; }
+.k-dot { width: 11px; height: 11px; border-radius: 50%; background: #7fa6e8; display: inline-block; }
+.k-x { font: 700 14px/1 var(--font-mono); color: #f08a80; }
+.k-g { width: 18px; height: 11px; border: 2px dashed #e1a64a; display: inline-block; }
+.k-t { width: 18px; height: 11px; border: 2px solid #6cc3a8; display: inline-block; }
+
+nav.chapters { background: var(--paper-2); border-bottom: 1px solid var(--rule); }
+nav.chapters ol { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+nav.chapters button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border: 0; border-left: 1px solid var(--rule-2); border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted); text-align: left; font-size: 14px; line-height: 1.2;
+}
+nav.chapters li:first-child button { border-left: 0; }
+nav.chapters .n { font: 500 13px var(--font-mono); }
+nav.chapters button[aria-current="step"] { color: var(--ink); background: var(--paper); border-bottom-color: var(--card-red); font-weight: 700; }
+nav.chapters button:hover { color: var(--ink); }
+
+main { padding-top: 18px; padding-bottom: 40px; }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; }
+.stage { min-width: 0; background: var(--paper); border: 1px solid var(--rule); padding: 14px 16px 16px; }
+.stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.stage-head h3 { margin: 0; font: 400 19px/1.2 var(--font-display); }
+.stage-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.cv { width: 100%; min-width: 0; }
+.cv canvas { display: block; }
+.cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-2); }
+.legend li { display: flex; gap: 6px; align-items: baseline; }
+.legend b { font-weight: 700; }
+.legend .lg { color: var(--guess-ink); }
+.legend .lt { color: var(--truth); }
+
+/* the panel is an index card: red header rule, faint blue lines */
+.panel {
+  min-width: 0; background-color: var(--paper); border: 1px solid var(--rule);
+  background-image: repeating-linear-gradient(transparent 0 25px, var(--line-blue) 25px 26px);
+  background-position: 0 70px; background-repeat: repeat-y;
+  padding: 16px 18px 20px;
+}
+.panel h2 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--card-red); font: 400 27px/1.1 var(--font-display); background: var(--paper); }
+.panel h2 .n { display: block; margin-bottom: 4px; font: 500 13px var(--font-mono); letter-spacing: 0.08em; color: var(--muted); }
+.panel h3 { margin: 18px 0 6px; font: 400 18px/1.2 var(--font-display); }
+.panel p, .panel li { background: var(--paper); }
+.panel p { margin: 0 0 10px; }
+.lede { font-size: 17px; }
+.note { font-size: 14px; color: var(--muted); }
+.illus { display: inline-block; font: 500 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border: 1px solid var(--rule); padding: 3px 6px; margin-bottom: 10px; background: var(--paper); }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { min-height: 44px; padding: 9px 15px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; font-weight: 700; font-size: 15px; }
+.btn.primary { background: var(--ink); color: var(--on-ink); }
+.btn:hover { background: var(--paper-2); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.small { min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 400; }
+.next { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--rule); background: var(--paper); }
+
+/* timeline */
+.timeline { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.timeline li { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule-2); display: grid; grid-template-columns: 54px 1fr; gap: 8px; font-size: 14px; line-height: 1.4; }
+.timeline .yr { font: 500 14px var(--font-mono); color: var(--card-red); }
+
+/* game */
+.game label.lbl, .game .lbl { display: block; font-weight: 700; margin: 4px 0 4px; background: var(--paper); }
+.game select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ink-2); background: var(--paper); border-radius: 0; }
+.builder { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border: 1px dashed var(--guess); background: var(--paper); }
+.builder label { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 14px; }
+.gnote { margin: 6px 0 0; font-size: 14px; min-height: 1.4em; }
+.gnote.bad { color: var(--nofit); }
+fieldset.entry { margin: 14px 0 0; padding: 10px 10px 12px; border: 1px solid var(--rule); background: var(--paper); min-width: 0; }
+fieldset.entry legend { font-weight: 700; padding: 0 4px; }
+.trip { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.num { display: grid; grid-template-rows: 40px 46px 40px; width: 74px; border: 1px solid var(--ink-2); }
+.num button { border: 0; background: var(--paper-2); font: 700 18px/1 var(--font-mono); }
+.num button:hover { background: var(--rule-2); }
+.num input { width: 100%; min-width: 0; border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-align: center; font: 500 21px var(--font-mono); background: var(--paper); -moz-appearance: textfield; appearance: textfield; }
+.num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.trip .go { flex: 1 1 90px; min-height: 44px; }
+.feedback { margin: 10px 0 0; font-size: 15px; min-height: 1.5em; }
+.feedback .stamp { font: 400 15px var(--font-display); padding: 1px 6px; border: 2px solid currentColor; margin-right: 6px; display: inline-block; transform: rotate(-2deg); }
+.fitc { color: var(--fits); }
+.nofitc { color: var(--nofit); }
+.coach { margin: 12px 0 0; padding: 10px 12px; border-left: 4px solid var(--truth); background: var(--paper-2); font-size: 15px; }
+.coach p { margin: 0 0 6px; background: transparent; }
+.coach .tally { font: 500 13px var(--font-mono); color: var(--muted); }
+.verdict { margin-top: 12px; min-height: 0; }
+.verdict p { margin: 0 0 6px; }
+.verdict .big { font: 400 22px/1.2 var(--font-display); }
+.verdict.ok .big { color: var(--truth); }
+.verdict.no .big { color: var(--nofit); }
+
+/* test log */
+.log { list-style: none; margin: 12px 0 0; padding: 0; border-top: 2px solid var(--card-red); counter-reset: none; }
+.log li { display: grid; grid-template-columns: 30px minmax(92px, auto) auto auto 1fr; gap: 6px 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line-blue); font-size: 14px; }
+.log li.empty { display: block; color: var(--muted); }
+.log .i { font: 500 12px var(--font-mono); color: var(--muted); }
+.log .tri { font: 500 17px var(--font-mono); white-space: nowrap; }
+.tag { font: 500 12px/1 var(--font-mono); padding: 5px 6px; border: 1.5px solid var(--guess); color: var(--guess-ink); white-space: nowrap; }
+.tag.yes { background: var(--guess-wash); }
+.tag.no { border-style: dashed; background: var(--paper); }
+.res { font: 400 14px/1 var(--font-display); white-space: nowrap; }
+.res.fit { color: var(--fits); }
+.res.nofit { color: var(--nofit); }
+.log .why { color: var(--ink-2); font-size: 13px; }
+.log li.surprise { background: var(--nofit-wash); }
+.log li.surprise .why { color: var(--nofit); font-weight: 700; }
+.tally-line { margin: 8px 0 0; font: 500 13px var(--font-mono); color: var(--muted); }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ink); margin: 6px 0 10px; background: var(--paper); }
+.seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 10px; border: 0; background: transparent; font-weight: 700; font-size: 14px; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.seg button:disabled { opacity: 0.4; cursor: default; }
+
+.facts { margin: 10px 0; padding: 0; border-top: 1px solid var(--rule); background: var(--paper); }
+.facts div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule-2); align-items: baseline; }
+.facts dt { color: var(--ink-2); font-size: 14.5px; }
+.facts dd { margin: 0; font: 500 15px var(--font-mono); }
+
+.regions { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
+.regions li { padding: 8px 10px; border: 1px solid var(--rule); font-size: 14px; }
+.regions li b { font-family: var(--font-mono); font-weight: 500; margin-right: 4px; }
+.regions li.hot { border-color: var(--nofit); border-width: 2px; }
+
+.bars { margin: 12px 0 0; display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 1fr 58px; gap: 4px 10px; align-items: center; font-size: 14px; }
+.bar-row .track { grid-column: 1 / -1; height: 14px; background: var(--paper-2); border: 1px solid var(--rule); position: relative; }
+.bar-row .fill { position: absolute; inset: 0 auto 0 0; background: var(--guess); }
+.bar-row.neg .fill { background: repeating-linear-gradient(45deg, var(--guess) 0 4px, var(--guess-wash) 4px 8px); }
+.bar-row output { font: 500 15px var(--font-mono); text-align: right; }
+
+.swans { display: block; width: 100%; height: auto; margin: 2px 0 6px; }
+.sum-list { margin: 0 0 10px; padding-left: 20px; }
+.sum-list li { margin-bottom: 6px; }
+.sources { margin: 0; padding-left: 20px; font-size: 14px; }
+.sources li { margin-bottom: 6px; }
+
+@media (max-width: 1020px) {
+  .chapter { grid-template-columns: minmax(0, 1fr); }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  nav.chapters ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  nav.chapters button { border-bottom-width: 3px; border-top: 1px solid var(--rule-2); font-size: 13px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); }
+  .stage { padding: 10px 10px 12px; }
+  .panel { padding: 14px 14px 18px; }
+  .log li { grid-template-columns: 24px auto auto 1fr; }
+  .log li .why { grid-column: 2 / -1; }
+  .num { width: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="atlas">Part of the Atlas</p>
+      <h1>The 2-4-6 Game</h1>
+      <p class="tagline">A rule hides behind three numbers. Find it, and notice how you go looking.</p>
+    </div>
+    <ul class="key" aria-label="How tests are drawn">
+      <li><span class="k-dot"></span>fits the rule</li>
+      <li><span class="k-x">×</span>doesn't fit</li>
+      <li><span class="k-g"></span>your guess</li>
+      <li><span class="k-t"></span>the hidden rule</li>
+    </ul>
+  </div>
+</header>
+
+<nav class="chapters" aria-label="Chapters">
+  <ol class="wrap" id="nav">
+    <li><button type="button" data-go="0"><span class="n">0</span><span class="t">Origins</span></button></li>
+    <li><button type="button" data-go="1"><span class="n">1</span><span class="t">Play</span></button></li>
+    <li><button type="button" data-go="2"><span class="n">2</span><span class="t">What happened</span></button></li>
+    <li><button type="button" data-go="3"><span class="n">3</span><span class="t">Popper's move</span></button></li>
+    <li><button type="button" data-go="4"><span class="n">4</span><span class="t">When confirming is fine</span></button></li>
+    <li><button type="button" data-go="5"><span class="n">5</span><span class="t">What it means</span></button></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- 0 -->
+<section class="chapter" data-ch="0" aria-labelledby="h0">
+  <div class="stage">
+    <div class="stage-head"><h3>A card and a sealed envelope</h3><p>Illustration of the task's set-up.</p></div>
+    <div class="cv"><canvas id="c0-scene" role="img" aria-label="A desk seen from above. An index card reads 2 4 6. A sealed envelope holds the rule. On a notepad, a pencil writes test triples, 8 10 12, 20 22 24, 1 3 5, each ticked as fitting, then a guess: up by 2."></canvas></div>
+    <ol class="timeline" aria-label="Timeline">
+      <li><span class="yr">1934</span><span>Karl Popper publishes <i>Logik der Forschung</i> in Vienna: theories are tested by trying to refute them.</span></li>
+      <li><span class="yr">1959</span><span>Popper's English edition, <i>The Logic of Scientific Discovery</i>.</span></li>
+      <li><span class="yr">1960</span><span>Peter Wason reports the 2-4-6 task in the <i>Quarterly Journal of Experimental Psychology</i>.</span></li>
+      <li><span class="yr">1966</span><span>Wason's card-turning "selection task" (the Atlas game <i>Four Cards</i>).</span></li>
+      <li><span class="yr">1987</span><span>Klayman and Ha argue that testing cases you expect to fit is often a sound strategy.</span></li>
+      <li><span class="yr">1998</span><span>Raymond Nickerson reviews confirmation bias across many fields.</span></li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h2 id="h0"><span class="n">PART 0</span>Origins</h2>
+    <p class="lede">In 1960 Peter Wason, a psychologist at University College London, published a small puzzle with a large point.</p>
+    <p>He told each participant that the numbers 2 4 6 fit a simple rule. They could find the rule by proposing triples of their own, and he would say whether each one fit. When they felt sure, they announced it.</p>
+    <p>Most people quickly formed a guess, such as "numbers going up by two", and then tried triples like 8 10 12 or 20 22 24. Every one fit. Many announced their guess with confidence, and it was wrong. The rule was simply any three numbers in increasing order.</p>
+    <h3>The idea behind it</h3>
+    <p>In 1934 the philosopher Karl Popper had argued that no number of agreeing cases can prove a general claim, while one clear counterexample can refute it. Science, he said, moves forward by trying to break its own theories. Wason asked whether people reason that way when left alone. Mostly they looked for cases that agreed.</p>
+    <p>Later work, notably by Joshua Klayman and Young-Won Ha in 1987, showed when that habit does little harm. You will see both sides.</p>
+    <div class="next"><button type="button" class="btn primary" data-go="1">Begin</button></div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="chapter" data-ch="1" aria-labelledby="h1" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Every possible triple</h3><p id="g1-note">Your guess is the amber region. The rule stays sealed.</p></div>
+    <div class="cv"><canvas id="g1-space" role="img" aria-label=""></canvas></div>
+    <ul class="legend" id="g1-legend"></ul>
+    <h3 class="stage-sub" style="font:400 18px var(--font-display);margin:16px 0 0">Your tests</h3>
+    <ol class="log" id="g1-log" aria-live="polite"></ol>
+    <p class="tally-line" id="g1-tally"></p>
+  </div>
+  <div class="panel">
+    <h2 id="h1"><span class="n">PART 1</span>Play</h2>
+    <p class="lede">The numbers <b class="mono">2 4 6</b> fit a rule sealed in the envelope. Find the rule.</p>
+    <p>Pick a guess, test any three numbers you like, and announce the rule when you are sure. There is no limit on tests.</p>
+    <p class="note" id="g1-spoiler">You already know Wason's rule from Origins. Play it anyway to feel how it goes, or press <b>New hidden rule</b> for a fresh one.</p>
+    <div id="g1-mount"></div>
+    <div class="next"><button type="button" class="btn" data-go="2">Next: what happened</button></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" data-ch="2" aria-labelledby="h2" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c2-title">Your record, with the envelope open</h3><p>Region sizes are not to scale.</p></div>
+    <div class="cv"><canvas id="c2-space" role="img" aria-label=""></canvas></div>
+    <ul class="legend" id="c2-legend"></ul>
+    <ol class="log" id="c2-log"></ol>
+  </div>
+  <div class="panel">
+    <h2 id="h2"><span class="n">PART 2</span>What happened</h2>
+    <div class="seg" role="group" aria-label="Which record to show">
+      <button type="button" id="c2-mine" aria-pressed="true">Your game</button>
+      <button type="button" id="c2-typical" aria-pressed="false">A typical record</button>
+    </div>
+    <p class="illus" id="c2-illus" hidden>Made-up record in the style Wason described</p>
+    <dl class="facts" id="c2-facts"></dl>
+    <p class="lede" id="c2-relation"></p>
+    <h3>Four places a test can land</h3>
+    <ul class="regions" id="c2-regions">
+      <li data-r="both"><b>In both.</b> Your guess says yes, and it fits. Pleasant, but it cannot tell your guess from the rule.</li>
+      <li data-r="aOnly"><b>Guess only.</b> Your guess says yes, and it doesn't fit. Your guess is too broad here.</li>
+      <li data-r="bOnly"><b>Rule only.</b> Your guess says no, and it fits. Your guess is too narrow here.</li>
+      <li data-r="neither"><b>Neither.</b> Your guess says no, and it doesn't fit. Expected.</li>
+    </ul>
+    <p>Only the two middle kinds surprise you, and only surprises can show a guess is wrong. When your guess sits inside the rule, the "guess only" part is empty. A yes-test then always fits. Only a no-test, landing in the rule-only band, can show you are too narrow.</p>
+    <div class="next"><button type="button" class="btn" data-go="3">Next: Popper's move</button></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" data-ch="3" aria-labelledby="h3" hidden>
+  <div class="stage">
+    <svg class="swans" id="c3-swans" viewBox="0 0 640 74" role="img" aria-label="A row of 27 white swans and one black swan."></svg>
+    <div class="stage-head"><h3>Replay with a coach</h3><p id="g3-note">The coach suggests tests your guess says no to.</p></div>
+    <div class="cv"><canvas id="g3-space" role="img" aria-label=""></canvas></div>
+    <ul class="legend" id="g3-legend"></ul>
+    <ol class="log" id="g3-log" aria-live="polite"></ol>
+    <p class="tally-line" id="g3-tally"></p>
+  </div>
+  <div class="panel">
+    <h2 id="h3"><span class="n">PART 3</span>Popper's move</h2>
+    <p class="lede">A thousand agreeing cases cannot prove "all swans are white". One black swan can disprove it.</p>
+    <p>For centuries Europeans had only seen white swans. In 1697 Willem de Vlamingh's Dutch expedition recorded black swans in Western Australia. No count of white swans could have shown the claim was safe; one sighting settled it.</p>
+    <p>Popper turned this asymmetry into a method: state your idea so it could be wrong, then aim your tests where it would break. A rule that survives hard attempts to break it earns trust. One that only collects agreement has not been tested yet.</p>
+    <h3>Try to break your own guess</h3>
+    <p>Here is a new sealed rule. Each time, the coach points to a triple your guess says should <i>not</i> fit. If it fits anyway, you have learned something.</p>
+    <div id="g3-mount"></div>
+    <div class="next"><button type="button" class="btn" data-go="4">Next: when confirming is fine</button></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" data-ch="4" aria-labelledby="h4" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="g4-title">Replay 1</h3><p id="g4-note">Region sizes are not to scale.</p></div>
+    <div class="cv"><canvas id="g4-space" role="img" aria-label=""></canvas></div>
+    <ul class="legend" id="g4-legend"></ul>
+    <div id="g4-rates" hidden>
+      <div class="bars">
+        <div class="bar-row"><span>One random yes-test exposes the guess</span><output id="g4-pos"></output><span class="track"><span class="fill" id="g4-posbar"></span></span></div>
+        <div class="bar-row neg"><span>One random no-test exposes the guess</span><output id="g4-neg"></output><span class="track"><span class="fill" id="g4-negbar"></span></span></div>
+      </div>
+      <p class="cap">Chances over whole-number triples from 0 to 20, estimated from 24,000 seeded random draws.</p>
+    </div>
+    <ol class="log" id="g4-log" aria-live="polite"></ol>
+    <p class="tally-line" id="g4-tally"></p>
+  </div>
+  <div class="panel">
+    <h2 id="h4"><span class="n">PART 4</span>When confirming is fine</h2>
+    <p class="lede">Testing cases you expect to fit is not foolish in general. It failed in Wason's task for a particular reason.</p>
+    <p>In 1987 Joshua Klayman and Young-Won Ha called it the positive test strategy. A yes-test can expose a guess that is <i>too broad</i>. A no-test can expose a guess that is <i>too narrow</i>. Wason's rule made every natural guess too narrow, so yes-tests could never fail.</p>
+    <p>When your guess is broader than the truth, or a similar size, yes-tests often find the mistake fast. And when the truth is rare, a no-test usually just comes back "doesn't fit" and teaches little.</p>
+    <h3>Four replays</h3>
+    <div class="seg" role="group" aria-label="Choose a replay" id="g4-tabs">
+      <button type="button" data-s="0" aria-pressed="true">1</button>
+      <button type="button" data-s="1" aria-pressed="false">2</button>
+      <button type="button" data-s="2" aria-pressed="false">3</button>
+      <button type="button" data-s="3" aria-pressed="false">4</button>
+    </div>
+    <p id="g4-brief"></p>
+    <div class="btns" style="margin-top:0">
+      <button type="button" class="btn small" id="g4-drawpos">Random yes-test</button>
+      <button type="button" class="btn small" id="g4-drawneg">Random no-test</button>
+    </div>
+    <div id="g4-mount"></div>
+    <p id="g4-after" hidden></p>
+    <div class="next"><button type="button" class="btn" data-go="5">Next: what it means</button></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" data-ch="5" aria-labelledby="h5" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>What each test can show</h3><p>Schematic. Sizes are not to scale.</p></div>
+    <div class="cv"><canvas id="c5-map" role="img" aria-label="Two overlapping regions, your guess and the rule. Region 1, in both: a fit you expected. Region 2, guess only: a yes-test that fails, guess too broad. Region 3, rule only: a no-test that fits, guess too narrow. Region 4, outside both: a miss you expected."></canvas></div>
+    <ul class="regions">
+      <li><b>1</b> Yes-test, fits. Agreement. It cannot separate your guess from the rule.</li>
+      <li class="hot"><b>2</b> Yes-test, doesn't fit. Your guess is too broad. Only yes-tests can land here.</li>
+      <li class="hot"><b>3</b> No-test, fits. Your guess is too narrow. Only no-tests can land here.</li>
+      <li><b>4</b> No-test, doesn't fit. Expected. It also cannot separate them.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2 id="h5"><span class="n">PART 5</span>What it means</h2>
+    <ul class="sum-list">
+      <li>Agreeing cases can never prove a general rule. One clear counterexample can sink it.</li>
+      <li>A test teaches you something only when it could surprise you. Ask where your guess might be wrong, and test there.</li>
+      <li>Yes-tests find guesses that are too broad. No-tests find guesses that are too narrow. You usually do not know which mistake you are making, so use both.</li>
+      <li>Wason's task punishes yes-tests because the rule was much broader than any natural guess. Many real problems are not built that way.</li>
+    </ul>
+    <h3>Small print</h3>
+    <p class="note">This game simplifies Wason's study. His participants wrote down a reason with each triple and could state any rule in their own words; here you choose from a list or a small builder. Rules here are checked by comparing them on many triples, including some with halves and negatives, which is a check, not a proof. Region sizes and chances count whole numbers 0 to 20 only, estimated from seeded random draws, and the diagrams are not to scale. Real hypothesis testing has noisy evidence and costs; this game has neither.</p>
+    <h3>Sources</h3>
+    <ul class="sources">
+      <li>Wason, P. C. (1960). On the failure to eliminate hypotheses in a conceptual task. <i>Quarterly Journal of Experimental Psychology</i>, 12, 129–140.</li>
+      <li>Popper, K. (1934). <i>Logik der Forschung</i>. Vienna: Springer. English edition: <i>The Logic of Scientific Discovery</i> (1959). London: Hutchinson.</li>
+      <li>Klayman, J., &amp; Ha, Y.-W. (1987). Confirmation, disconfirmation, and information in hypothesis testing. <i>Psychological Review</i>, 94, 211–228.</li>
+      <li>Nickerson, R. S. (1998). Confirmation bias: A ubiquitous phenomenon in many guises. <i>Review of General Psychology</i>, 2, 175–220.</li>
+      <li>Wason, P. C. (1966). Reasoning. In B. M. Foss (Ed.), <i>New Horizons in Psychology</i>. Harmondsworth: Penguin.</li>
+    </ul>
+    <div class="next"><button type="button" class="btn primary" data-go="1">Play again</button></div>
+  </div>
+</section>
+
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic: rules, rule builder, test classifier, seeded sampler. No DOM. */
+const TT = (() => {
+  const EPS = 1e-9;
+  const near = (x, y) => Math.abs(x - y) < EPS;
+  const isInt = x => Number.isInteger(x);
+  const isEven = x => isInt(x) && x % 2 === 0;
+  const isOdd = x => isInt(x) && Math.abs(x % 2) === 1;
+
+  const RULES = {
+    inc2:      { text: "Each number is 2 more than the one before", fn: (a, b, c) => near(b - a, 2) && near(c - b, 2) },
+    evenInc2:  { text: "Even numbers, each 2 more than the one before", fn: (a, b, c) => isEven(a) && near(b - a, 2) && near(c - b, 2) },
+    arithUp:   { text: "Numbers going up in equal steps", fn: (a, b, c) => b > a && near(b - a, c - b) },
+    arith:     { text: "Equal steps, up, down or flat", fn: (a, b, c) => near(b - a, c - b) },
+    inc:       { text: "Any three numbers going up", fn: (a, b, c) => a < b && b < c },
+    even:      { text: "Three even numbers", fn: (a, b, c) => isEven(a) && isEven(b) && isEven(c) },
+    distinct:  { text: "Any three different numbers", fn: (a, b, c) => a !== b && b !== c && a !== c },
+    lastBig:   { text: "The last number is the biggest", fn: (a, b, c) => c > a && c > b },
+    sum:       { text: "The third is the first two added together", fn: (a, b, c) => near(a + b, c) },
+    multiples: { text: "A number, then double it, then triple it", fn: (a, b, c) => a !== 0 && near(b, 2 * a) && near(c, 3 * a) },
+    sum12:     { text: "The three add up to 12", fn: (a, b, c) => near(a + b + c, 12) },
+    any:       { text: "Any three numbers at all", fn: () => true }
+  };
+  const CANDIDATES = ["inc2", "evenInc2", "arithUp", "arith", "inc", "even", "distinct", "lastBig", "sum", "multiples", "sum12", "any"];
+  const HIDDEN_POOL = ["inc", "even", "lastBig", "arithUp", "distinct", "sum", "inc2", "multiples", "sum12"];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function hiddenRuleForSeed(seed) {
+    if (seed === 0) return "inc";
+    const r = mulberry32(hashStr("rule:" + seed))();
+    return HIDDEN_POOL[Math.floor(r * HIDDEN_POOL.length)];
+  }
+
+  function parseTriple(input) {
+    const parts = Array.isArray(input) ? input.map(s => String(s).trim()) : String(input).trim().split(/[\s,;]+/);
+    if (parts.length !== 3 || parts.some(p => p === "")) return { ok: false, error: "Enter three numbers." };
+    const nums = parts.map(Number);
+    if (nums.some(n => !Number.isFinite(n))) return { ok: false, error: "Use plain numbers, like 8 or -2.5." };
+    if (nums.some(n => Math.abs(n) > 1e6)) return { ok: false, error: "Keep each number between -1,000,000 and 1,000,000." };
+    return { ok: true, triple: nums.map(n => (Object.is(n, -0) ? 0 : n)) };
+  }
+
+  /* A test is "positive" (a yes-test) when it fits the player's stated hypothesis. */
+  function classifyTest(triple, hyp) { return hyp(triple[0], triple[1], triple[2]) ? "positive" : "negative"; }
+  function recordTest(triple, hyp, rule) {
+    const kind = classifyTest(triple, hyp);
+    const expected = kind === "positive";
+    const fits = !!rule(triple[0], triple[1], triple[2]);
+    return { t: triple.slice(), kind, expected, fits, surprise: expected !== fits };
+  }
+  function conflicts(hyp, tests) { return tests.filter(r => !!hyp(r.t[0], r.t[1], r.t[2]) !== r.fits); }
+
+  /* Compare two rules on a fixed grid: whole numbers -6..14 plus seeded halves and large values. */
+  const GRID = (() => {
+    const out = [];
+    for (let a = -6; a <= 14; a++) for (let b = -6; b <= 14; b++) for (let c = -6; c <= 14; c++) out.push([a, b, c]);
+    const r = mulberry32(99);
+    for (let i = 0; i < 800; i++) out.push([0, 1, 2].map(() => Math.round((r() * 44 - 12) * 2) / 2));
+    out.push([100, 200, 300], [1000, 2, 3], [-50, -40, -30], [10, 20, 31], [3, 6, 9], [0.5, 1, 1.5], [-2, -4, -6]);
+    return out;
+  })();
+  function sameRule(f, g) {
+    for (const t of GRID) if (!!f(t[0], t[1], t[2]) !== !!g(t[0], t[1], t[2])) return { same: false, witness: t };
+    return { same: true, witness: null };
+  }
+
+  /* Seeded Monte Carlo estimate of how two rules overlap over whole-number triples lo..hi. */
+  function sampleOverlap(fA, fB, opts) {
+    const o = Object.assign({ n: 24000, seed: 7, lo: 0, hi: 20 }, opts || {});
+    const rnd = mulberry32(o.seed), span = o.hi - o.lo + 1;
+    let both = 0, aOnly = 0, bOnly = 0, neither = 0;
+    for (let i = 0; i < o.n; i++) {
+      const a = o.lo + Math.floor(rnd() * span), b = o.lo + Math.floor(rnd() * span), c = o.lo + Math.floor(rnd() * span);
+      const x = !!fA(a, b, c), y = !!fB(a, b, c);
+      if (x && y) both++; else if (x) aOnly++; else if (y) bOnly++; else neither++;
+    }
+    const n = o.n;
+    return { n, both, aOnly, bOnly, neither, pA: (both + aOnly) / n, pB: (both + bOnly) / n, pBoth: both / n };
+  }
+  function exactOverlap(fA, fB, lo, hi) {
+    lo = lo == null ? 0 : lo; hi = hi == null ? 20 : hi;
+    let both = 0, aOnly = 0, bOnly = 0, neither = 0, n = 0;
+    for (let a = lo; a <= hi; a++) for (let b = lo; b <= hi; b++) for (let c = lo; c <= hi; c++) {
+      const x = !!fA(a, b, c), y = !!fB(a, b, c); n++;
+      if (x && y) both++; else if (x) aOnly++; else if (y) bOnly++; else neither++;
+    }
+    return { n, both, aOnly, bOnly, neither, pA: (both + aOnly) / n, pB: (both + bOnly) / n, pBoth: both / n };
+  }
+  /* H = guess, T = truth. posReveal: P(a random yes-test fails). negReveal: P(a random no-test fits). */
+  function errorRates(H, T, opts) {
+    const s = sampleOverlap(H, T, opts);
+    return {
+      posReveal: s.aOnly + s.both ? s.aOnly / (s.aOnly + s.both) : 0,
+      negReveal: s.bOnly + s.neither ? s.bOnly / (s.bOnly + s.neither) : 0,
+      stats: s
+    };
+  }
+  function relation(flags) {
+    if (!flags.aOnly && !flags.bOnly) return "equal";
+    if (!flags.aOnly) return "inside";
+    if (!flags.bOnly) return "contains";
+    if (!flags.both) return "disjoint";
+    return "overlap";
+  }
+  /* Deterministic random test: the k-th whole-number triple (0..20) that the guess says yes (or no) to. */
+  function drawTest(hyp, kind, seed, k) {
+    const r = mulberry32(hashStr("draw:" + seed + ":" + k + ":" + kind));
+    const want = kind === "positive";
+    for (let i = 0; i < 40000; i++) {
+      const t = [0, 1, 2].map(() => Math.floor(r() * 21));
+      if (!!hyp(t[0], t[1], t[2]) === want) return t;
+    }
+    return null;
+  }
+
+  /* Rule builder: a spec "order|step|kind" parsed into a predicate. */
+  const B_ORDER = [["up", "going up"], ["down", "going down"], ["differ", "all different"], ["any", "in any order"]];
+  const B_STEP = [["any", "any gaps"], ["equal", "in equal steps"]].concat(Array.from({ length: 10 }, (_, i) => ["k" + (i + 1), "each " + (i + 1) + " more than the last"]));
+  const B_KIND = [["any", "any numbers"], ["whole", "whole numbers"], ["even", "even numbers"], ["odd", "odd numbers"], ["positive", "positive numbers"]];
+  function builderSpec(o) { return [o.order, o.step, o.kind].join("|"); }
+  function parseBuilder(spec) {
+    const [order, step, kind] = String(spec).split("|");
+    const ord = { up: (a, b, c) => a < b && b < c, down: (a, b, c) => a > b && b > c, differ: (a, b, c) => a !== b && b !== c && a !== c, any: () => true }[order];
+    let stp;
+    if (step === "any") stp = () => true;
+    else if (step === "equal") stp = (a, b, c) => near(b - a, c - b);
+    else { const m = /^k(\d+)$/.exec(step || ""); if (!m) return null; const k = +m[1]; stp = (a, b, c) => near(b - a, k) && near(c - b, k); }
+    const kd = { any: () => true, whole: (a, b, c) => isInt(a) && isInt(b) && isInt(c), even: (a, b, c) => isEven(a) && isEven(b) && isEven(c), odd: (a, b, c) => isOdd(a) && isOdd(b) && isOdd(c), positive: (a, b, c) => a > 0 && b > 0 && c > 0 }[kind];
+    if (!ord || !kd) return null;
+    return (a, b, c) => ord(a, b, c) && stp(a, b, c) && kd(a, b, c);
+  }
+  function builderText(spec) {
+    const [order, step, kind] = String(spec).split("|");
+    const kw = { any: "", whole: "whole ", even: "even ", odd: "odd ", positive: "positive " }[kind] || "";
+    const parts = [];
+    if (order !== "any") parts.push(B_ORDER.find(o => o[0] === order)[1]);
+    if (step !== "any") parts.push(B_STEP.find(o => o[0] === step)[1]);
+    return "Three " + kw + "numbers" + (parts.length ? ", " + parts.join(", ") : ", any order, any gaps");
+  }
+
+  /* Coach: suggest an untried probe the guess says no to; else one it says yes to. */
+  const PROBES = [[6, 4, 2], [1, 2, 3], [2, 4, 7], [1, 5, 20], [5, 5, 5], [3, 2, 1], [-4, 0, 9], [10, 20, 30], [2.5, 4, 6], [2, 6, 4], [1, 3, 5], [7, 1, 9], [100, 50, 1], [3, 6, 9], [2, 4, 8], [0, 0, 12], [4, 2, 6], [1, 10, 100], [9, 11, 13], [6, 2, 4], [4, 4, 4], [2, 3, 7], [12, 0, 0]];
+  function coachSuggest(hyp, tests) {
+    const tried = new Set(tests.map(r => r.t.join(",")));
+    const fresh = PROBES.filter(p => !tried.has(p.join(",")));
+    const neg = fresh.find(p => !hyp(p[0], p[1], p[2]));
+    if (neg) return { triple: neg, kind: "negative" };
+    const pos = fresh.find(p => hyp(p[0], p[1], p[2]));
+    return pos ? { triple: pos, kind: "positive" } : null;
+  }
+
+  function fmtTriple(t) { return t.map(x => String(x).replace("-", "−")).join("  "); }
+
+  return { RULES, CANDIDATES, HIDDEN_POOL, mulberry32, hashStr, hiddenRuleForSeed, parseTriple, classifyTest, recordTest,
+    conflicts, sameRule, sampleOverlap, exactOverlap, errorRates, relation, drawTest, B_ORDER, B_STEP, B_KIND,
+    builderSpec, parseBuilder, builderText, PROBES, coachSuggest, fmtTriple, isEven, isOdd };
+})();
+</script>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let C = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue("--" + n).trim();
+  C = { paper: g("paper"), paper2: g("paper-2"), ink: g("ink"), ink2: g("ink-2"), muted: g("muted"), rule: g("rule"), rule2: g("rule-2"),
+    lineBlue: g("line-blue"), red: g("card-red"), fits: g("fits"), nofit: g("nofit"), guess: g("guess"), guessInk: g("guess-ink"),
+    guessWash: g("guess-wash"), truth: g("truth"), truthWash: g("truth-wash"), sDesk: g("scene-desk"), sDesk2: g("scene-desk-2"),
+    manila: g("manila"), manila2: g("manila-2"), pencil: g("pencil"),
+    display: g("font-display"), body: g("font-body"), mono: g("font-mono") };
+}
+readTokens();
+
+function setup(canvas, w, h) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + "px"; canvas.style.height = h + "px";
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+const widthOf = canvas => Math.max(260, Math.floor(canvas.parentElement.clientWidth));
+
+/* ---------- guesses ---------- */
+function guessFromId(id) {
+  if (!id) return null;
+  if (TT.RULES[id]) return { key: id, fn: TT.RULES[id].fn, text: TT.RULES[id].text };
+  const fn = TT.parseBuilder(id); if (!fn) return null;
+  return { key: id, fn, text: TT.builderText(id) };
+}
+
+/* ---------- region diagram ---------- */
+const statCache = new Map();
+function statsFor(gKey, gFn, rKey, rFn) {
+  const k = gKey + "~" + rKey;
+  if (!statCache.has(k)) statCache.set(k, TT.sampleOverlap(gFn, rFn, { n: 24000, seed: 7 }));
+  return statCache.get(k);
+}
+function radiusFor(p, rMin, rMax) { return rMin + (rMax - rMin) * Math.log(1 + Math.max(0, p) * 400) / Math.log(401); }
+
+function layout(box, view) {
+  const { stats, flags, sealed } = view;
+  const rMax = Math.min(box.h / 2 - 6, box.w / 3.1);
+  const rMin = Math.max(22, rMax * 0.26);
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const shapeFor = (p, x, r) => p >= 0.999 ? { type: "rect", x: box.x, y: box.y, w: box.w, h: box.h } : { type: "circle", x, y: cy, r };
+  const rA = radiusFor(stats.pA, rMin, rMax), rB = radiusFor(stats.pB, rMin, rMax);
+  if (sealed) return { A: shapeFor(stats.pA, cx, rA), B: null };
+  const rel = TT.relation(flags);
+  if (rel === "equal") { const s = shapeFor(stats.pA, cx, Math.max(rA, rB)); return { A: s, B: s, rel }; }
+  if (rel === "inside" || rel === "contains") {
+    const outerP = rel === "inside" ? stats.pB : stats.pA;
+    let rO = Math.max(rel === "inside" ? rB : rA, rMin * 2.2);
+    let rI = Math.min(rel === "inside" ? rA : rB, rO * 0.55);
+    const outer = shapeFor(outerP, cx, rO);
+    let inner;
+    if (outer.type === "rect") inner = { type: "circle", x: box.x + box.w * 0.38, y: cy, r: Math.min(rI, rMax * 0.75) };
+    else { rO = outer.r; inner = { type: "circle", x: cx - (rO - rI) * 0.45, y: cy + (rO - rI) * 0.12, r: rI }; }
+    return rel === "inside" ? { A: inner, B: outer, rel } : { A: outer, B: inner, rel };
+  }
+  // overlap (or disjoint, which cannot happen here: 2 4 6 fits both)
+  let a = rA, b = rB;
+  if (stats.pA >= 0.999 || stats.pB >= 0.999) {
+    // one side is everything but the other region pokes out: cannot happen; fall back to circles
+    a = Math.min(a, rMax); b = Math.min(b, rMax);
+  }
+  const frac = Math.min(1, stats.both / Math.max(1, Math.min(stats.both + stats.aOnly, stats.both + stats.bOnly)));
+  const lo = Math.abs(a - b) + 0.18 * Math.min(a, b), hi = a + b - 0.18 * Math.min(a, b);
+  let d = rel === "disjoint" ? a + b + 18 : hi - (hi - lo) * Math.min(0.85, Math.max(0.15, frac));
+  let span = a + d + b;
+  if (span > box.w - 16) { const k = (box.w - 16) / span; a *= k; b *= k; d *= k; span = box.w - 16; }
+  const x0 = cx - span / 2;
+  return { A: { type: "circle", x: x0 + a, y: cy, r: a }, B: { type: "circle", x: x0 + a + d, y: cy, r: b }, rel };
+}
+function inShape(s, x, y) {
+  if (!s) return false;
+  if (s.type === "rect") return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
+  return (x - s.x) ** 2 + (y - s.y) ** 2 <= s.r * s.r;
+}
+function pathShape(ctx, s) {
+  ctx.beginPath();
+  if (s.type === "rect") ctx.rect(s.x + 3, s.y + 3, s.w - 6, s.h - 6); else ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+}
+function placeDot(box, A, B, inA, inB, key) {
+  const r = TT.mulberry32(TT.hashStr(key));
+  const m = 12;
+  for (let i = 0; i < 600; i++) {
+    const x = box.x + m + r() * (box.w - 2 * m), y = box.y + m + r() * (box.h - 2 * m);
+    const a = inShape(A, x, y), b = B ? inShape(B, x, y) : null;
+    if (a !== inA) continue;
+    if (B && b !== inB) continue;
+    // keep a margin from region edges so dots read clearly
+    const edge = s => s && s.type === "circle" ? Math.abs(Math.hypot(x - s.x, y - s.y) - s.r) > 8 : true;
+    if (i < 400 && (!edge(A) || !edge(B))) continue;
+    return { x, y };
+  }
+  return { x: box.x + box.w - 20, y: box.y + box.h - 20 };
+}
+
+/* view: { guess:{key,fn,text}|null, rule:{key,fn,text}, sealed, tests, labels } */
+function drawSpace(canvas, view) {
+  const W = widthOf(canvas);
+  const H = Math.round(W < 560 ? W * 0.82 : Math.min(W * 0.5, 400));
+  const ctx = setup(canvas, W, H);
+  const box = { x: 1, y: 1, w: W - 2, h: H - 2 };
+  ctx.fillStyle = C.paper2; ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = C.lineBlue; ctx.lineWidth = 1;
+  for (let y = box.y + 22; y < box.y + box.h; y += 22) { ctx.beginPath(); ctx.moveTo(box.x, y + 0.5); ctx.lineTo(box.x + box.w, y + 0.5); ctx.stroke(); }
+  ctx.strokeStyle = C.rule; ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  ctx.font = `500 11px ${C.mono}`; ctx.fillStyle = C.muted; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.fillText("EVERY POSSIBLE TRIPLE", box.x + 8, box.y + box.h - 8);
+
+  if (!view.guess) {
+    ctx.font = `400 ${W < 500 ? 16 : 19}px ${C.display}`; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
+    ctx.fillText("Pick a guess to see its region", W / 2, H / 2);
+    canvas.setAttribute("aria-label", "No guess chosen yet.");
+    return;
+  }
+  const g = view.guess, rule = view.rule, tests = view.tests || [];
+  const stats = statsFor(g.key, g.fn, rule.key, rule.fn);
+  const inG = t => !!g.fn(t[0], t[1], t[2]);
+  const flags = {
+    both: true,
+    aOnly: stats.aOnly > 0 || tests.some(r => inG(r.t) && !r.fits),
+    bOnly: stats.bOnly > 0 || tests.some(r => !inG(r.t) && r.fits)
+  };
+  if (!view.sealed && TT.sameRule(g.fn, rule.fn).same) { flags.aOnly = false; flags.bOnly = false; }
+  const L = layout(box, { stats, flags, sealed: view.sealed });
+  const A = L.A, B = L.B;
+
+  if (B) {
+    ctx.fillStyle = C.truthWash; pathShape(ctx, B); ctx.fill();
+    ctx.strokeStyle = C.truth; ctx.lineWidth = 2.5; ctx.setLineDash([]); pathShape(ctx, B); ctx.stroke();
+  }
+  ctx.fillStyle = C.guessWash; pathShape(ctx, A); ctx.fill();
+  ctx.strokeStyle = C.guess; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); pathShape(ctx, A); ctx.stroke(); ctx.setLineDash([]);
+
+  // labels
+  const lab = (text, s, color, where) => {
+    ctx.font = `500 11.5px ${C.mono}`; ctx.fillStyle = color; ctx.textAlign = "center";
+    if (s.type === "rect") { ctx.textAlign = "left"; ctx.fillText(text, s.x + 10, s.y + 18); return; }
+    const y = where === "bottom" ? s.y + s.r - 10 : s.y - s.r + 18;
+    ctx.fillText(text, s.x, y);
+  };
+  if (B && A === B) lab("GUESS = RULE", A, C.truth, "top");
+  else {
+    if (B) lab("THE RULE", B, C.truth, L.rel === "contains" ? "bottom" : "top");
+    lab("YOUR GUESS", A, C.guessInk, L.rel === "inside" ? "bottom" : "top");
+  }
+  if (view.sealed) {
+    // a small sealed envelope in the corner
+    const ew = 46, eh = 30, ex = box.x + box.w - ew - 10, ey = box.y + 10;
+    ctx.fillStyle = C.manila; ctx.fillRect(ex, ey, ew, eh);
+    ctx.strokeStyle = C.manila2; ctx.lineWidth = 1.2; ctx.strokeRect(ex + 0.5, ey + 0.5, ew - 1, eh - 1);
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + ew / 2, ey + eh * 0.58); ctx.lineTo(ex + ew, ey); ctx.stroke();
+    ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(ex + ew / 2, ey + eh * 0.58, 5, 0, 7); ctx.fill();
+    ctx.font = `500 10.5px ${C.mono}`; ctx.fillStyle = C.muted; ctx.textAlign = "right";
+    ctx.fillText("RULE SEALED", ex - 6, ey + 19);
+  }
+
+  // test dots
+  const showLabels = tests.length <= 14;
+  tests.forEach((r, i) => {
+    const a = inG(r.t), b = r.fits;
+    const p = placeDot(box, A, view.sealed ? null : B, a, b, r.t.join(",") + "#" + i);
+    if (r.fits) {
+      ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, 7); ctx.fill();
+      ctx.fillStyle = C.fits; ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, 7); ctx.fill();
+    } else {
+      ctx.strokeStyle = C.paper; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p.x - 5, p.y - 5); ctx.lineTo(p.x + 5, p.y + 5); ctx.moveTo(p.x + 5, p.y - 5); ctx.lineTo(p.x - 5, p.y + 5); ctx.stroke();
+      ctx.strokeStyle = C.nofit; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(p.x - 5, p.y - 5); ctx.lineTo(p.x + 5, p.y + 5); ctx.moveTo(p.x + 5, p.y - 5); ctx.lineTo(p.x - 5, p.y + 5); ctx.stroke();
+      ctx.lineCap = "butt";
+    }
+    if (r.surprise) { ctx.strokeStyle = C.nofit; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, 7); ctx.stroke(); }
+    if (showLabels || i === tests.length - 1) {
+      ctx.font = `500 10.5px ${C.mono}`; ctx.textAlign = p.x > box.x + box.w - 80 ? "right" : "left";
+      const tx = ctx.textAlign === "right" ? p.x - 10 : p.x + 10;
+      ctx.lineWidth = 3; ctx.strokeStyle = C.paper2; ctx.strokeText(r.t.join(" "), tx, p.y + 4);
+      ctx.fillStyle = C.ink; ctx.fillText(r.t.join(" "), tx, p.y + 4);
+    }
+  });
+
+  const fitsN = tests.filter(r => r.fits).length;
+  canvas.setAttribute("aria-label",
+    `Diagram of all triples. Your guess, "${g.text}", is the dashed region.` +
+    (view.sealed ? " The rule is sealed." : ` The rule, "${rule.text}", is the solid region.`) +
+    ` ${tests.length} tests: ${fitsN} fit, ${tests.length - fitsN} did not.`);
+  return { stats, flags, rel: L.rel };
+}
+
+function pct(p) { if (p === 0) return "0%"; if (p < 0.001) return "under 0.1%"; if (p < 0.01) return (p * 100).toFixed(1) + "%"; return Math.round(p * 100) + "%"; }
+
+function fillLegend(ul, view) {
+  ul.innerHTML = "";
+  if (!view.guess) return;
+  const s = statsFor(view.guess.key, view.guess.fn, view.rule.key, view.rule.fn);
+  const li1 = document.createElement("li");
+  li1.innerHTML = `<b class="lg">Your guess:</b><span></span>`;
+  li1.querySelector("span").textContent = `${view.guess.text} (about ${pct(s.pA)} of triples)`;
+  ul.appendChild(li1);
+  const li2 = document.createElement("li");
+  li2.innerHTML = `<b class="lt">The rule:</b><span></span>`;
+  li2.querySelector("span").textContent = view.sealed ? "sealed" : `${view.rule.text} (about ${pct(s.pB)} of triples)`;
+  ul.appendChild(li2);
+}
+
+function fillLog(ol, tests, opts) {
+  ol.innerHTML = "";
+  if (!tests.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = (opts && opts.empty) || "No tests yet. Your record appears here."; ol.appendChild(li); return; }
+  tests.forEach((r, i) => {
+    const li = document.createElement("li"); if (r.surprise) li.className = "surprise";
+    const mk = (cls, txt) => { const s = document.createElement("span"); s.className = cls; s.textContent = txt; li.appendChild(s); return s; };
+    mk("i", String(i + 1));
+    mk("tri", TT.fmtTriple(r.t));
+    mk("tag " + (r.expected ? "yes" : "no"), r.expected ? "yes-test" : "no-test");
+    mk("res " + (r.fits ? "fit" : "nofit"), r.fits ? "Fits" : "Doesn't fit");
+    let why;
+    if (r.surprise) why = r.expected ? "Surprise: guess too broad here" : "Surprise: guess too narrow here";
+    else why = r.expected ? "As your guess said" : "As your guess said";
+    const w = mk("why", why);
+    w.title = "Guess at the time: " + r.guessText;
+    ol.appendChild(li);
+  });
+}
+function tallyText(tests) {
+  if (!tests.length) return "";
+  const y = tests.filter(r => r.expected).length, s = tests.filter(r => r.surprise).length;
+  return `${tests.length} tests · ${y} yes-tests · ${tests.length - y} no-tests · ${s} surprise${s === 1 ? "" : "s"}`;
+}
+
+/* ---------- game component ---------- */
+let gameCount = 0;
+function makeGame(cfg) {
+  const id = "gm" + (++gameCount);
+  const st = { seed: cfg.seed || 0, ruleId: cfg.ruleId || TT.hiddenRuleForSeed(cfg.seed || 0), guess: null, tests: [], announcements: 0, revealed: false, solved: false, drawK: 0 };
+  const mount = cfg.mount;
+  const opts = TT.CANDIDATES.map(k => `<option value="${k}">${TT.RULES[k].text}</option>`).join("");
+  const sel = (arr, name) => `<select id="${id}-${name}">${arr.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
+  mount.innerHTML = `
+  <div class="game">
+    <label class="lbl" for="${id}-guess">Your guess so far</label>
+    <select id="${id}-guess"><option value="">Choose a guess…</option>${opts}<option value="build">Build my own…</option></select>
+    <div class="builder" id="${id}-builder" hidden>
+      <label>Order ${sel(TT.B_ORDER, "bo")}</label>
+      <label>Steps ${sel(TT.B_STEP, "bs")}</label>
+      <label>Kind ${sel(TT.B_KIND, "bk")}</label>
+    </div>
+    <p class="gnote" id="${id}-gnote" aria-live="polite"></p>
+    <form class="entry-form" id="${id}-form" novalidate>
+      <fieldset class="entry"><legend>Test a triple</legend>
+        <div class="trip">
+          ${[0, 1, 2].map(i => `<div class="num"><button type="button" data-d="1" data-i="${i}" aria-label="Number ${i + 1} up">+</button><input type="number" step="any" inputmode="decimal" id="${id}-n${i}" aria-label="Number ${i + 1}" value="${[8, 10, 12][i]}"><button type="button" data-d="-1" data-i="${i}" aria-label="Number ${i + 1} down">−</button></div>`).join("")}
+          <button type="submit" class="btn primary go" id="${id}-test">Test it</button>
+        </div>
+        <p class="feedback" id="${id}-fb" aria-live="polite"></p>
+      </fieldset>
+    </form>
+    <div class="coach" id="${id}-coach" hidden><p id="${id}-ctext"></p><button type="button" class="btn small" id="${id}-cuse">Use these numbers</button></div>
+    <div class="btns">
+      <button type="button" class="btn" id="${id}-ann">Announce my guess</button>
+      <button type="button" class="btn small" id="${id}-rev">Open the envelope</button>
+      <button type="button" class="btn small" id="${id}-new"${cfg.fixed ? " hidden" : ""}>New hidden rule</button>
+      <button type="button" class="btn small" id="${id}-wason"${cfg.fixed ? " hidden" : ""}>Wason's rule</button>
+    </div>
+    <div class="verdict" id="${id}-verdict" aria-live="polite"></div>
+  </div>`;
+  const q = s => $(id + "-" + s);
+  const inputs = [0, 1, 2].map(i => q("n" + i));
+  let coachTriple = null;
+
+  function rule() { return { key: st.ruleId, fn: TT.RULES[st.ruleId].fn, text: TT.RULES[st.ruleId].text }; }
+  function view() { return { guess: st.guess, rule: rule(), sealed: !st.revealed, tests: st.tests }; }
+
+  function setGuessFromUI() {
+    const v = q("guess").value;
+    q("builder").hidden = v !== "build";
+    let gid = v;
+    if (v === "build") gid = TT.builderSpec({ order: q("bo").value, step: q("bs").value, kind: q("bk").value });
+    const g = guessFromId(gid);
+    const note = q("gnote"); note.className = "gnote";
+    if (!g) { st.guess = null; note.textContent = "Choose the rule you currently believe."; }
+    else if (!g.fn(2, 4, 6)) { st.guess = null; note.className = "gnote bad"; note.textContent = `"${g.text}" does not fit 2 4 6, so it cannot be the rule. Adjust it.`; }
+    else {
+      st.guess = g;
+      const bad = TT.conflicts(g.fn, st.tests);
+      if (!st.tests.length) note.textContent = v === "build" ? `Your guess: ${g.text}.` : "Now test triples. Each will be marked as a yes-test or a no-test for this guess.";
+      else if (bad.length) { note.className = "gnote bad"; note.textContent = `This guess clashes with ${bad.length} of your results, e.g. ${bad[0].t.join(" ")} ${bad[0].fits ? "fit" : "did not fit"}.`; }
+      else note.textContent = `This guess agrees with all ${st.tests.length} results so far.`;
+    }
+    update();
+  }
+  function setGuessId(gid) {
+    if (!gid) { q("guess").value = ""; }
+    else if (TT.RULES[gid]) q("guess").value = gid;
+    else { q("guess").value = "build"; const [o, s, k] = gid.split("|"); q("bo").value = o; q("bs").value = s; q("bk").value = k; }
+    setGuessFromUI();
+  }
+  function runTest(triple) {
+    const fb = q("fb");
+    if (!st.guess) { fb.innerHTML = ""; fb.textContent = "Pick a guess first, so the game knows whether you expect a fit."; q("guess").focus(); return; }
+    const r = TT.recordTest(triple, st.guess.fn, rule().fn);
+    r.guessText = st.guess.text;
+    st.tests.push(r);
+    fb.innerHTML = `<span class="stamp ${r.fits ? "fitc" : "nofitc"}">${r.fits ? "FITS" : "DOESN'T FIT"}</span>`;
+    const tail = document.createElement("span");
+    tail.textContent = `${TT.fmtTriple(r.t)}. ` + (r.surprise
+      ? (r.expected ? "Your guess said it would fit. Your guess is wrong: too broad here." : "Your guess said it would not. Your guess is wrong: too narrow here.")
+      : (r.expected ? "As your guess predicted." : "As your guess predicted."));
+    fb.appendChild(tail);
+    if (r.surprise) { const n = q("gnote"); n.className = "gnote bad"; n.textContent = "This guess no longer fits your results. Choose a new one."; }
+    update();
+  }
+  function announce() {
+    const v = q("verdict");
+    if (!st.guess) { v.className = "verdict"; v.innerHTML = "<p>Choose a guess first.</p>"; return; }
+    st.announcements++;
+    const same = TT.sameRule(st.guess.fn, rule().fn).same;
+    if (same) { st.solved = true; st.revealed = true; v.className = "verdict ok"; v.innerHTML = `<p class="big">Right.</p><p></p>`; v.lastChild.textContent = `The rule is: ${rule().text}. Found after ${st.tests.length} test${st.tests.length === 1 ? "" : "s"} and ${st.announcements} announcement${st.announcements === 1 ? "" : "s"}.`; }
+    else { v.className = "verdict no"; v.innerHTML = `<p class="big">That is not the rule.</p><p></p>`; v.lastChild.textContent = `Announcement ${st.announcements}. Keep testing, or open the envelope.`; }
+    update();
+  }
+  function reveal() {
+    st.revealed = true;
+    const v = q("verdict"); v.className = "verdict"; v.innerHTML = `<p class="big"></p>`;
+    v.firstChild.textContent = `The rule: ${rule().text}.`;
+    update();
+  }
+  function newRule(seed) {
+    st.seed = seed; st.ruleId = TT.hiddenRuleForSeed(seed); reset();
+  }
+  function reset() {
+    st.tests = []; st.announcements = 0; st.revealed = false; st.solved = false; st.drawK = 0;
+    q("verdict").innerHTML = ""; q("verdict").className = "verdict"; q("fb").textContent = "";
+    setGuessFromUI();
+  }
+  function update() {
+    if (cfg.coach) {
+      const box = q("coach");
+      if (!st.guess) { box.hidden = false; q("ctext").textContent = "Choose a guess, and the coach will suggest where it might break."; q("cuse").hidden = true; coachTriple = null; }
+      else if (st.solved || st.revealed) { box.hidden = false; q("cuse").hidden = true; q("ctext").textContent = "Envelope open. Look at which tests could have shown you the edge of the rule."; }
+      else {
+        const s = TT.coachSuggest(st.guess.fn, st.tests);
+        const lastYes = st.tests.slice(-3);
+        const streak = lastYes.length === 3 && lastYes.every(r => r.expected && !r.surprise);
+        coachTriple = s ? s.triple : null;
+        box.hidden = false; q("cuse").hidden = !s;
+        let txt = streak ? "Three agreeing tests in a row. They cannot break your guess. " : "";
+        if (!s) txt += "No more suggestions. Try numbers of your own.";
+        else if (s.kind === "negative") txt += `Try ${TT.fmtTriple(s.triple)}. Your guess says it should not fit. If it fits, your guess is too narrow.`;
+        else txt += `Try ${TT.fmtTriple(s.triple)}. Your guess says it should fit. If it doesn't, your guess is too broad.`;
+        q("ctext").textContent = txt;
+      }
+    }
+    q("ann").disabled = st.solved;
+    q("rev").disabled = st.revealed;
+    if (cfg.onUpdate) cfg.onUpdate(api);
+  }
+
+  q("guess").addEventListener("change", setGuessFromUI);
+  ["bo", "bs", "bk"].forEach(s => q(s).addEventListener("change", setGuessFromUI));
+  q("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const p = TT.parseTriple(inputs.map(i => i.value));
+    if (!p.ok) { q("fb").textContent = p.error; return; }
+    runTest(p.triple);
+  });
+  mount.querySelectorAll(".num button").forEach(b => b.addEventListener("click", () => {
+    const inp = inputs[+b.dataset.i]; const v = Number(inp.value) || 0; inp.value = String(Math.round((v + Number(b.dataset.d)) * 1000) / 1000);
+  }));
+  q("cuse").addEventListener("click", () => { if (coachTriple) { coachTriple.forEach((x, i) => { inputs[i].value = String(x); }); q("test").focus(); } });
+  q("ann").addEventListener("click", announce);
+  q("rev").addEventListener("click", reveal);
+  q("new").addEventListener("click", () => { let s = st.seed + 1; while (TT.hiddenRuleForSeed(s) === st.ruleId) s++; newRule(s); q("verdict").innerHTML = "<p>A new rule is sealed in the envelope. 2 4 6 fits it.</p>"; });
+  q("wason").addEventListener("click", () => { newRule(0); q("verdict").innerHTML = "<p>Wason's original rule is back in the envelope.</p>"; });
+
+  const api = {
+    state: st, view, rule, setGuessId, reset,
+    setScenario(ruleId, guessId) { st.ruleId = ruleId; st.tests = []; st.announcements = 0; st.revealed = false; st.solved = false; st.drawK = 0; q("verdict").innerHTML = ""; q("fb").textContent = ""; setGuessId(guessId); },
+    draw(kind) {
+      if (!st.guess) { setGuessFromUI(); return; }
+      const t = TT.drawTest(st.guess.fn, kind, st.ruleId + "/" + st.guess.key, st.drawK++);
+      if (!t) { q("fb").textContent = kind === "positive" ? "No whole-number triple from 0 to 20 fits your guess." : "Every whole-number triple from 0 to 20 fits your guess."; return; }
+      inputs.forEach((inp, i) => { inp.value = String(t[i]); });
+      runTest(t);
+    }
+  };
+  setGuessFromUI();
+  return api;
+}
+
+/* ---------- chapter 0: the desk ---------- */
+const ch0 = (() => {
+  const canvas = $("c0-scene");
+  const lines = [["8 10 12", true], ["20 22 24", true], ["1 3 5", true], ["up by 2?", null]];
+  let raf = 0, t0 = performance.now();
+  function rr(ctx, x, y, w, h, rot, fn) { ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2); fn(ctx, w, h); ctx.restore(); }
+  function paint(now) {
+    const W = widthOf(canvas), H = Math.round(Math.min(Math.max(W * 0.6, 250), 470));
+    const ctx = setup(canvas, W, H);
+    const T = reduceMotion.matches ? 9.5 : ((now - t0) / 1000) % 13;
+    // desk
+    ctx.fillStyle = C.sDesk; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.sDesk2; ctx.lineWidth = 1;
+    const r = TT.mulberry32(5);
+    for (let i = 0; i < 70; i++) { const y = r() * H; ctx.globalAlpha = 0.35 + r() * 0.4; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 14, W * 0.7, y + (r() - 0.5) * 14, W, y + (r() - 0.5) * 10); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const u = Math.min(W, H / 0.6);
+    // index card
+    const cw = u * 0.46, chh = cw * 0.6, cx = W * 0.05, cy = H * 0.07;
+    rr(ctx, cx, cy, cw, chh, -0.035, (c, w, h) => {
+      c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(4, 6, w, h);
+      c.fillStyle = C.paper; c.fillRect(0, 0, w, h);
+      c.strokeStyle = C.red; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, h * 0.22); c.lineTo(w, h * 0.22); c.stroke();
+      c.strokeStyle = C.lineBlue; c.lineWidth = 1;
+      for (let y = h * 0.22 + h * 0.13; y < h; y += h * 0.13) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+      const text = "2  4  6"; const n = Math.max(0, Math.min(text.length, Math.floor(T / 0.16)));
+      c.font = `400 ${Math.round(h * 0.34)}px ${C.display}`; c.fillStyle = C.ink; c.textAlign = "left"; c.textBaseline = "alphabetic";
+      const full = c.measureText(text).width;
+      c.fillText(text.slice(0, n), (w - full) / 2, h * 0.7);
+      c.font = `400 ${Math.max(10, Math.round(h * 0.09))}px ${C.display}`; c.fillStyle = C.muted;
+      c.fillText("THESE FIT THE RULE", w * 0.06, h * 0.16);
+    });
+    // envelope
+    const ew = u * 0.38, eh = ew * 0.56, ex = W * 0.08, ey = H * 0.6;
+    rr(ctx, ex, ey, ew, eh, 0.05, (c, w, h) => {
+      c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(4, 6, w, h);
+      c.fillStyle = C.manila; c.fillRect(0, 0, w, h);
+      c.strokeStyle = C.manila2; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(w / 2, h * 0.55); c.lineTo(w, 0); c.stroke();
+      c.beginPath(); c.moveTo(0, h); c.lineTo(w * 0.4, h * 0.45); c.moveTo(w, h); c.lineTo(w * 0.6, h * 0.45); c.stroke();
+      const pulse = reduceMotion.matches ? 0 : Math.sin(T * 2) * 0.6;
+      c.fillStyle = C.red; c.beginPath(); c.arc(w / 2, h * 0.55, h * 0.13 + pulse, 0, 7); c.fill();
+      c.font = `400 ${Math.max(11, Math.round(h * 0.16))}px ${C.display}`; c.fillStyle = C.ink; c.textAlign = "left";
+      c.fillText("THE RULE", w * 0.07, h * 0.9);
+    });
+    // notepad
+    const px = W * 0.56, py = H * 0.08, pw = Math.min(W * 0.4, u * 0.42), ph = H * 0.84;
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(px + 4, py + 6, pw, ph);
+    ctx.fillStyle = C.paper; ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = C.ink2; ctx.fillRect(px, py, pw, Math.max(8, ph * 0.04));
+    ctx.strokeStyle = C.lineBlue; ctx.lineWidth = 1;
+    const lh = ph * 0.15;
+    for (let y = py + ph * 0.14; y < py + ph; y += lh / 1.5) { ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px + pw, y); ctx.stroke(); }
+    ctx.strokeStyle = C.red; ctx.beginPath(); ctx.moveTo(px + pw * 0.12, py + ph * 0.04); ctx.lineTo(px + pw * 0.12, py + ph); ctx.stroke();
+    const fs = Math.max(12, Math.round(Math.min(pw * 0.1, lh * 0.42)));
+    let pen = null;
+    lines.forEach((ln, i) => {
+      const start = 1.6 + i * 1.9, dur = 1.4;
+      const k = Math.max(0, Math.min(1, (T - start) / dur));
+      if (k <= 0) return;
+      const y = py + ph * 0.14 + (i + 1) * lh * 0.98 - 6;
+      ctx.font = `italic 400 ${fs}px ${C.body}`; ctx.fillStyle = ln[1] === null ? C.guessInk : C.fits; ctx.textAlign = "left";
+      const s = ln[0], n = Math.ceil(s.length * k), x = px + pw * 0.18;
+      ctx.fillText(s.slice(0, n), x, y);
+      const wTxt = ctx.measureText(s.slice(0, n)).width;
+      if (k < 1) pen = { x: x + wTxt, y };
+      if (k >= 1 && ln[1]) {
+        const tx = px + pw * 0.82, ty = y - fs * 0.35;
+        ctx.strokeStyle = C.fits; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(tx - 6, ty); ctx.lineTo(tx - 1, ty + 5); ctx.lineTo(tx + 8, ty - 7); ctx.stroke();
+      }
+      if (k >= 1 && ln[1] === null && T > 10) {
+        // the announced guess is crossed out in red
+        const kk = Math.min(1, (T - 10) / 0.6);
+        ctx.strokeStyle = C.red; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 4, y - fs * 0.3); ctx.lineTo(x - 4 + (wTxt + 8) * kk, y - fs * 0.38); ctx.stroke();
+      }
+    });
+    // pencil
+    const pp = pen || { x: px + pw * 0.86, y: py + ph * 0.85 };
+    ctx.save(); ctx.translate(pp.x, pp.y); ctx.rotate(-0.75);
+    const L = Math.max(70, pw * 0.65), Wd = Math.max(7, L * 0.08);
+    ctx.fillStyle = "#e9d1a8"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.12, -Wd / 2); ctx.lineTo(L * 0.12, Wd / 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.04, -Wd * 0.17); ctx.lineTo(L * 0.04, Wd * 0.17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.pencil; ctx.fillRect(L * 0.12, -Wd / 2, L * 0.76, Wd);
+    ctx.fillStyle = "#9aa3a8"; ctx.fillRect(L * 0.88, -Wd / 2, L * 0.05, Wd);
+    ctx.fillStyle = "#d98a8a"; ctx.fillRect(L * 0.93, -Wd / 2, L * 0.07, Wd);
+    ctx.restore();
+  }
+  function loop(now) { paint(now); if (!reduceMotion.matches && !document.querySelector('[data-ch="0"]').hidden) raf = requestAnimationFrame(loop); else raf = 0; }
+  function redraw() { if (raf) cancelAnimationFrame(raf); raf = 0; if (reduceMotion.matches) paint(performance.now()); else raf = requestAnimationFrame(loop); }
+  new ResizeObserver(() => { if (!document.querySelector('[data-ch="0"]').hidden && reduceMotion.matches) paint(performance.now()); }).observe(canvas.parentElement);
+  return { redraw };
+})();
+
+/* ---------- chapter 1: play ---------- */
+let ch2Refresh = () => {};
+const g1 = makeGame({ mount: $("g1-mount"), seed: 0, onUpdate: g => { paintGame(g, "g1"); $("g1-spoiler").hidden = g.state.seed !== 0; ch2Refresh(); } });
+function paintGame(g, p) {
+  const v = g.view();
+  drawSpace($(p + "-space"), v);
+  fillLegend($(p + "-legend"), v);
+  fillLog($(p + "-log"), g.state.tests);
+  $(p + "-tally").textContent = tallyText(g.state.tests);
+  const note = $(p + "-note");
+  if (note && p !== "g4") note.textContent = v.sealed ? "Your guess is the amber region. The rule stays sealed." : "Envelope open: the green region is the rule.";
+}
+const ch1 = { redraw: () => paintGame(g1, "g1") };
+
+/* ---------- chapter 2: what happened ---------- */
+const ch2 = (() => {
+  const TYPICAL = { guess: "inc2", rule: "inc", tests: [[8, 10, 12], [14, 16, 18], [20, 22, 24], [1, 3, 5], [100, 102, 104]] };
+  let mode = "mine";
+  function record() {
+    if (mode === "mine" && g1.state.tests.length && g1.state.guess) {
+      return { guess: g1.state.guess, rule: g1.rule(), tests: g1.state.tests, mine: true };
+    }
+    const guess = guessFromId(TYPICAL.guess), rule = { key: TYPICAL.rule, fn: TT.RULES[TYPICAL.rule].fn, text: TT.RULES[TYPICAL.rule].text };
+    const tests = TYPICAL.tests.map(t => Object.assign(TT.recordTest(t, guess.fn, rule.fn), { guessText: guess.text }));
+    return { guess, rule, tests, mine: false };
+  }
+  function paint() {
+    const hasMine = g1.state.tests.length > 0 && !!g1.state.guess;
+    $("c2-mine").disabled = !hasMine;
+    if (!hasMine) mode = "typical";
+    $("c2-mine").setAttribute("aria-pressed", String(mode === "mine"));
+    $("c2-typical").setAttribute("aria-pressed", String(mode === "typical"));
+    const R = record();
+    $("c2-illus").hidden = R.mine;
+    $("c2-title").textContent = R.mine ? "Your record, with the envelope open" : "A typical record, with the envelope open";
+    const v = { guess: R.guess, rule: R.rule, sealed: false, tests: R.tests };
+    const info = drawSpace($("c2-space"), v);
+    fillLegend($("c2-legend"), v);
+    fillLog($("c2-log"), R.tests);
+    const y = R.tests.filter(r => r.expected).length, s = R.tests.filter(r => r.surprise).length;
+    const dl = $("c2-facts"); dl.innerHTML = "";
+    [["Tests", R.tests.length], ["Yes-tests (guess expected a fit)", y], ["No-tests (guess expected no fit)", R.tests.length - y], ["Surprises", s]].forEach(([k, val]) => {
+      const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd>"; d.firstChild.textContent = k; d.lastChild.textContent = String(val); dl.appendChild(d);
+    });
+    const rel = info ? info.rel : "overlap";
+    const msg = {
+      equal: "Your guess and the rule allow exactly the same triples. You found it, perhaps in other words.",
+      inside: "Your guess sits inside the rule. Every triple your guess allows also fits the rule, so every yes-test was bound to fit. Only a no-test could show you were too narrow.",
+      contains: "Your guess is broader than the rule. A yes-test can land outside the rule and come back \"doesn't fit\". That is how a broad guess gets caught.",
+      overlap: "Your guess and the rule overlap. Yes-tests can catch the part of your guess outside the rule. No-tests can catch the part of the rule outside your guess."
+    }[rel] || "";
+    $("c2-relation").textContent = (R.mine ? "" : "In this made-up record the person guessed \"up by 2\" and only tried triples that fit it. ") + msg;
+    const live = new Set();
+    R.tests.forEach(r => live.add(r.expected ? (r.fits ? "both" : "aOnly") : (r.fits ? "bOnly" : "neither")));
+    document.querySelectorAll("#c2-regions li").forEach(li => { li.classList.toggle("hot", live.has(li.dataset.r) && (li.dataset.r === "aOnly" || li.dataset.r === "bOnly")); });
+  }
+  $("c2-mine").addEventListener("click", () => { mode = "mine"; paint(); });
+  $("c2-typical").addEventListener("click", () => { mode = "typical"; paint(); });
+  ch2Refresh = () => { if (!document.querySelector('[data-ch="2"]').hidden) paint(); };
+  return { redraw: () => { if (g1.state.tests.length && g1.state.guess) { /* default to the player's own record when present */ } paint(); } };
+})();
+
+/* ---------- chapter 3: Popper and the coach ---------- */
+(function swans() {
+  const svg = $("c3-swans"); const ns = "http://www.w3.org/2000/svg";
+  const swan = (x, black) => {
+    const g = document.createElementNS(ns, "g"); g.setAttribute("transform", `translate(${x},40)`);
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M-9,6 C-9,-2 3,-3 8,2 C9,-6 6,-14 1,-15 C-2,-16 -4,-13 -6,-12 C-3,-13 -1,-12 0,-10 C3,-6 3,0 -2,0 C-6,0 -9,2 -9,6 Z");
+    p.setAttribute("fill", black ? "var(--ink)" : "var(--paper)");
+    p.setAttribute("stroke", black ? "var(--ink)" : "var(--ink-2)"); p.setAttribute("stroke-width", "1.2");
+    g.appendChild(p); svg.appendChild(g);
+  };
+  for (let i = 0; i < 27; i++) swan(16 + i * 21, false);
+  swan(16 + 28 * 21 + 8, true);
+  const t = document.createElementNS(ns, "text"); t.setAttribute("x", "8"); t.setAttribute("y", "70");
+  t.setAttribute("style", "font:500 11px var(--font-mono);fill:var(--muted)"); t.textContent = "WHITE, WHITE, WHITE … AND ONE BLACK";
+  svg.appendChild(t);
+})();
+const g3 = makeGame({ mount: $("g3-mount"), seed: 1, coach: true, onUpdate: g => paintGame(g, "g3") });
+const ch3 = { redraw: () => paintGame(g3, "g3") };
+
+/* ---------- chapter 4: Klayman and Ha ---------- */
+const ch4 = (() => {
+  const SC = [
+    { rule: "inc", guess: "inc2", brief: "Starting guess: each number is 2 more than the one before. This is Wason's set-up.",
+      after: "Your guess sat inside the rule, so no yes-test could ever fail. Here yes-testing is blind; only no-tests help." },
+    { rule: "inc2", guess: "inc", brief: "Starting guess: any three numbers going up. Try a few random yes-tests.",
+      after: "Your guess was broader than the rule. Almost any yes-test fails, so the positive strategy finds the mistake at once, while a no-test can never fit." },
+    { rule: "even", guess: "inc", brief: "Starting guess: any three numbers going up. Try yes-tests first, then no-tests.",
+      after: "Guess and rule were about the same size and only partly overlapped. Yes-tests caught the error far more often than no-tests." },
+    { rule: "multiples", guess: "arithUp", brief: "Starting guess: numbers going up in equal steps. Try yes-tests.",
+      after: "The true rule was a small, rare region inside your guess. Yes-tests failed quickly. A no-test almost always comes back \"doesn't fit\" and teaches little." }
+  ];
+  let k = 0;
+  let g4 = null;
+  g4 = makeGame({ mount: $("g4-mount"), fixed: true, ruleId: SC[0].rule, onUpdate: () => { if (g4) paint(); } });
+  function paint() {
+    paintGame(g4, "g4");
+    const st = g4.state, open = st.revealed;
+    $("g4-rates").hidden = !open; $("g4-after").hidden = !open;
+    $("g4-title").textContent = `Replay ${k + 1}` + (open ? ": envelope open" : ": rule sealed");
+    if (open && st.guess) {
+      const rr = TT.errorRates(st.guess.fn, TT.RULES[st.ruleId].fn, { n: 24000, seed: 7 });
+      $("g4-pos").textContent = pct(rr.posReveal); $("g4-neg").textContent = pct(rr.negReveal);
+      $("g4-posbar").style.width = (rr.posReveal * 100).toFixed(1) + "%"; $("g4-negbar").style.width = (rr.negReveal * 100).toFixed(1) + "%";
+      const startGuess = guessFromId(SC[k].guess);
+      $("g4-after").textContent = (st.guess.key === startGuess.key ? SC[k].after : "You changed the guess, so the chances above are for your current guess.") ;
+    }
+  }
+  function select(i) {
+    k = i;
+    document.querySelectorAll("#g4-tabs button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === i)));
+    $("g4-brief").textContent = SC[i].brief;
+    g4.setScenario(SC[i].rule, SC[i].guess);
+  }
+  document.querySelectorAll("#g4-tabs button").forEach(b => b.addEventListener("click", () => select(+b.dataset.s)));
+  $("g4-drawpos").addEventListener("click", () => g4.draw("positive"));
+  $("g4-drawneg").addEventListener("click", () => g4.draw("negative"));
+  select(0);
+  return { redraw: paint, select, game: g4 };
+})();
+
+/* ---------- chapter 5: the four regions ---------- */
+const ch5 = (() => {
+  const canvas = $("c5-map");
+  function paint() {
+    const W = widthOf(canvas), H = Math.round(W < 560 ? W * 0.7 : Math.min(W * 0.45, 360));
+    const ctx = setup(canvas, W, H);
+    ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = C.rule; ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    const r = Math.min(H * 0.36, W * 0.24), cy = H * 0.5, ax = W * 0.5 - r * 0.62, bx = W * 0.5 + r * 0.62;
+    ctx.fillStyle = C.truthWash; ctx.beginPath(); ctx.arc(bx, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.truth; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(bx, cy, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = C.guessWash; ctx.beginPath(); ctx.arc(ax, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.guess; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.arc(ax, cy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `500 11.5px ${C.mono}`; ctx.textAlign = "center";
+    ctx.fillStyle = C.guessInk; ctx.fillText("YOUR GUESS", ax - r * 0.25, cy - r - 8);
+    ctx.fillStyle = C.truth; ctx.fillText("THE RULE", bx + r * 0.25, cy - r - 8);
+    const num = (n, x, y, hot) => {
+      ctx.fillStyle = C.paper; ctx.strokeStyle = hot ? C.nofit : C.ink2; ctx.lineWidth = hot ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hot ? C.nofit : C.ink; ctx.font = `500 15px ${C.mono}`; ctx.textBaseline = "middle"; ctx.fillText(String(n), x, y + 1); ctx.textBaseline = "alphabetic";
+    };
+    num(1, W * 0.5, cy, false); num(2, ax - r * 0.5, cy, true); num(3, bx + r * 0.5, cy, true); num(4, W - 26, H - 24, false);
+  }
+  new ResizeObserver(() => { if (!document.querySelector('[data-ch="5"]').hidden) paint(); }).observe(canvas.parentElement);
+  return { redraw: paint };
+})();
+
+/* ---------- repaint visible game canvases on resize ---------- */
+[["1", ch1], ["2", ch2], ["3", ch3], ["4", ch4]].forEach(([n, ch]) => {
+  const sec = document.querySelector(`[data-ch="${n}"]`);
+  let lastW = 0;
+  new ResizeObserver(() => { const w = sec.querySelector(".cv").clientWidth; if (!sec.hidden && w !== lastW) { lastW = w; ch.redraw(); } }).observe(sec.querySelector(".cv"));
+});
+
+/* ---------- navigation ---------- */
+const chapters = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+let current = "0";
+function go(n, scroll) {
+  n = String(n); current = n;
+  document.querySelectorAll(".chapter").forEach(sec => { sec.hidden = sec.dataset.ch !== n; });
+  document.querySelectorAll("#nav button").forEach(b => { if (b.dataset.go === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  chapters[n].redraw();
+  if (scroll) { const nav = document.querySelector("nav.chapters"); window.scrollTo({ top: nav.offsetTop, behavior: reduceMotion.matches ? "auto" : "smooth" }); }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go, b.closest(".next") !== null)));
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  e.preventDefault();
+  const n = (+current + (e.key === "ArrowRight" ? 1 : 5)) % 6;
+  go(n, false);
+  const b = document.querySelector(`#nav button[data-go="${n}"]`); if (b && document.activeElement && document.activeElement.closest && document.activeElement.closest("#nav")) b.focus();
+});
+/* Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter. */
+const fromHash = () => { const m = /^#(?:chapter-?|part-?|ch-?)?([0-5])$/i.exec(location.hash); return m ? m[1] : null; };
+go(fromHash() || "0", false);
+window.addEventListener("hashchange", () => { const h = fromHash(); if (h) go(h, false); });
+reduceMotion.addEventListener("change", () => { if (current === "0") ch0.redraw(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTokens(); chapters[current].redraw(); });
+})();
+</script>

@@ -1,0 +1,1368 @@
+<title>Simpson's Reversal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Look: a bookkeeper's ledger. Green-ruled paper, red margin rules, and the two inks
+   a ledger keeps: blue-black for one column (A, men) and red for the other (B, women).
+   A yellow highlighter marks whichever side wins a comparison. One light look. */
+:root {
+  --bg: #dfe5d5;
+  --paper: #f3f6ea;
+  --sheet: #fbfcf5;
+  --sheet-2: #eef2e2;
+  --ruling: rgba(58, 118, 82, 0.16);
+  --ink: #1b2620;
+  --ink-2: #34433a;
+  --muted: #5a685e;
+  --line: #b5c3af;
+  --line-2: #d4ddcc;
+  --margin: #cf7d74;
+  --a: #1f4a96;
+  --a-soft: rgba(31, 74, 150, 0.45);
+  --a-wash: rgba(31, 74, 150, 0.09);
+  --b: #ad2f27;
+  --b-soft: rgba(173, 47, 39, 0.45);
+  --b-wash: rgba(173, 47, 39, 0.08);
+  --mark: rgba(240, 206, 60, 0.55);
+  --mark-solid: #e7c22c;
+  --focus: #1f4a96;
+  --on-ink: #fbfcf5;
+  --font-display: "Libre Caslon Display", "Libre Caslon Text", "Big Caslon", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); margin: 0; }
+body { font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.num, output, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ka { color: var(--a); font-weight: 700; }
+.kb { color: var(--b); font-weight: 700; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header.top { background: var(--sheet); border-bottom: 3px double var(--margin); }
+header.top .wrap { padding-top: 22px; padding-bottom: 16px; }
+.atlas { margin: 0 0 4px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 400 clamp(34px, 5.4vw, 56px)/1 var(--font-display); letter-spacing: -0.005em; }
+.tagline { margin: 8px 0 0; color: var(--ink-2); max-width: 60ch; }
+
+/* chapter nav */
+nav.chapters { background: var(--sheet-2); border-bottom: 1px solid var(--line); }
+nav.chapters ol { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+nav.chapters button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 0; border-left: 1px solid var(--line-2); background: transparent; color: var(--muted); text-align: left;
+  border-bottom: 3px solid transparent; font-size: 14px; line-height: 1.2;
+}
+nav.chapters li:first-child button { border-left: 0; }
+nav.chapters .n { font: 500 13px var(--font-mono); }
+nav.chapters button[aria-current="step"] { color: var(--ink); border-bottom-color: var(--a); background: var(--sheet); font-weight: 700; }
+nav.chapters button:hover { color: var(--ink); }
+
+/* chapters */
+main { padding-top: 18px; padding-bottom: 40px; }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; }
+.stage {
+  min-width: 0; background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 22px, var(--margin) 22px, var(--margin) 23px, transparent 23px, transparent 26px, var(--margin) 26px, var(--margin) 27px, transparent 27px),
+    linear-gradient(var(--ruling) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 26px;
+  border: 1px solid var(--line); padding: 14px 16px 16px 40px;
+}
+.stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.stage-head h3 { margin: 0; font: 400 21px/1.2 var(--font-display); }
+.stage-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.cv { display: block; width: 100%; min-width: 0; }
+.cv canvas { display: block; }
+.sub-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.key li { display: flex; align-items: center; gap: 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.dot.fa { background: var(--a); } .dot.ra { border: 2px solid var(--a-soft); }
+.dot.fb { background: var(--b); } .dot.rb { border: 2px solid var(--b-soft); }
+.sw { width: 14px; height: 10px; display: inline-block; }
+.sw.a { background: var(--a); } .sw.b { background: var(--b); } .sw.m { background: var(--mark); }
+
+.panel { background: var(--sheet); border: 1px solid var(--line); padding: 18px 18px 20px; min-width: 0; }
+.panel h2 { margin: 0 0 10px; font: 400 30px/1.08 var(--font-display); }
+.panel h2 .n { font: 500 13px var(--font-mono); color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 0.08em; }
+.panel h3 { margin: 18px 0 6px; font: 400 20px/1.2 var(--font-display); }
+.panel p { margin: 0 0 10px; }
+.panel .lede { font-size: 17px; }
+.note { font-size: 14px; color: var(--ink-2); }
+.illus { display: inline-block; font: 500 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border: 1px solid var(--line); padding: 3px 6px; margin-bottom: 10px; }
+
+/* ledger tables */
+table.ledger { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 14px; }
+.ledger th, .ledger td { padding: 6px 6px; border-bottom: 1px solid var(--line-2); text-align: right; vertical-align: baseline; }
+.ledger thead th { font: 400 17px var(--font-display); border-bottom: 1px solid var(--line); }
+.ledger thead th.ta { color: var(--a); } .ledger thead th.tb { color: var(--b); }
+.ledger tbody th { text-align: left; font-weight: 400; color: var(--ink-2); }
+.ledger td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledger td b { font-weight: 600; margin-left: 4px; }
+.ledger td small { color: var(--muted); font-size: 12px; }
+.ledger tr.tot th, .ledger tr.tot td { border-top: 3px double var(--margin); font-weight: 700; }
+.ledger td.win { background: var(--mark); }
+.ledger tr.dim th, .ledger tr.dim td { opacity: 0.38; }
+.ledger tr.dim td.win { background: transparent; }
+
+.ctl { margin: 8px 0 2px; }
+.ctl label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--ink-2); }
+.ctl output { font-size: 14px; color: var(--ink); font-weight: 500; text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; background: transparent; }
+input.ra { accent-color: var(--a); } input.rb { accent-color: var(--b); }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn {
+  min-height: 44px; padding: 9px 16px; border: 1px solid var(--ink); background: transparent; color: var(--ink);
+  border-radius: 0; font-weight: 700; font-size: 15px;
+}
+.btn.primary { background: var(--ink); color: var(--on-ink); }
+.btn:hover { background: var(--sheet-2); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn.small { min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 400; }
+.btn[aria-pressed="true"] { background: var(--mark); }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ink); margin: 6px 0 4px; width: fit-content; max-width: 100%; }
+.seg button { min-height: 44px; padding: 8px 14px; border: 0; background: transparent; font-weight: 700; font-size: 15px; flex: 1 1 auto; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+
+.verdict { border-top: 2px solid var(--ink); margin-top: 14px; padding-top: 10px; }
+.big { font: 400 26px/1.15 var(--font-display); margin: 0 0 6px; }
+.flag { display: inline-block; font: 600 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 7px; border: 1px solid var(--ink); margin-bottom: 8px; }
+.flag.on { background: var(--mark); }
+.eq { font: 400 13.5px/1.6 var(--font-mono); color: var(--ink-2); margin: 6px 0; overflow-wrap: anywhere; }
+.next { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+
+/* chapter 0 */
+.timeline { list-style: none; margin: 16px 0 0; padding: 0; border-top: 3px double var(--margin); }
+.timeline li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-2); align-items: baseline; font-size: 14.5px; color: var(--ink-2); }
+.timeline .yr { font: 600 14px var(--font-mono); color: var(--ink); }
+
+/* chapter 2 canvas: drag the bins */
+#c2-cv { touch-action: none; }
+
+/* chapter 4 diagram */
+.c4-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+#c4-svg { width: 100%; height: auto; display: block; max-width: 460px; }
+#c4-svg .node rect { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.4; }
+#c4-svg .node text { font: 700 15px var(--font-body); fill: var(--ink); text-anchor: middle; }
+#c4-svg .node .sub { font: 400 12px var(--font-body); fill: var(--muted); }
+#c4-svg .edge { stroke: var(--ink); stroke-width: 2; fill: none; }
+#c4-svg .edge.back { stroke: var(--b); stroke-dasharray: 7 5; stroke-width: 2.6; }
+#c4-svg .edge.route { stroke: var(--a); stroke-width: 3; }
+#c4-svg .flip-hit { stroke: transparent; stroke-width: 34; fill: none; cursor: pointer; }
+#c4-svg .flip:focus { outline: none; }
+#c4-svg .flip:focus-visible .flip-ring, #c4-svg .flip:hover .flip-ring { stroke: var(--focus); stroke-width: 2; }
+#c4-svg .flip-ring { fill: var(--mark); stroke: var(--ink); stroke-width: 1; }
+#c4-svg .flip-txt { font: 600 11px var(--font-mono); fill: var(--ink); text-anchor: middle; }
+#c4-svg .cap { font: 400 12.5px var(--font-body); fill: var(--ink-2); }
+#c4-svg marker path.mk-ink { fill: var(--ink); }
+#c4-svg marker path.mk-b { fill: var(--b); }
+#c4-svg marker path.mk-a { fill: var(--a); }
+.pathnote { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
+
+/* chapter 5 sandbox */
+table.sand { width: 100%; border-collapse: collapse; margin: 4px 0 10px; }
+.sand th, .sand td { padding: 6px 4px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: middle; }
+.sand thead th { font: 400 18px var(--font-display); }
+.sand thead th.ta { color: var(--a); } .sand thead th.tb { color: var(--b); }
+.sand tbody th { font-weight: 400; color: var(--ink-2); font-size: 14px; }
+.sand td { font: 400 14px var(--font-mono); white-space: nowrap; }
+.sand input { width: 4.4em; min-height: 40px; padding: 4px 6px; border: 1px solid var(--line); background: var(--sheet); font: 500 15px var(--font-mono); }
+.sand .rt { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.sand td.win .rt { background: var(--mark); color: var(--ink); display: inline-block; padding: 0 4px; }
+.sand tr.tot th, .sand tr.tot td { border-top: 3px double var(--margin); font-weight: 700; }
+ul.sum, ul.print { margin: 0 0 10px; padding-left: 20px; }
+ul.sum li, ul.print li { margin-bottom: 6px; }
+ul.print li { font-size: 14px; color: var(--ink-2); }
+ol.src { margin: 0; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); }
+ol.src li { margin-bottom: 6px; }
+
+footer { color: var(--muted); font-size: 13px; padding-bottom: 28px; }
+
+@media (max-width: 1080px) {
+  .chapter { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  nav.chapters ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  nav.chapters li:nth-child(4) button { border-left: 0; }
+  nav.chapters button { font-size: 13px; padding: 6px 8px; gap: 6px; }
+  .c4-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage { padding: 12px 12px 14px 34px;
+    background-image:
+      linear-gradient(90deg, transparent 16px, var(--margin) 16px, var(--margin) 17px, transparent 17px, transparent 20px, var(--margin) 20px, var(--margin) 21px, transparent 21px),
+      linear-gradient(var(--ruling) 1px, transparent 1px); }
+  .panel h2 { font-size: 27px; }
+  .seg button { padding: 8px 10px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <h1>Simpson's Reversal</h1>
+    <p class="tagline">A trend that holds inside every group and flips when you add the groups together.</p>
+  </div>
+</header>
+
+<nav class="chapters" aria-label="Chapters">
+  <ol class="wrap" id="nav">
+    <li><button type="button" data-go="0"><span class="n">0</span><span class="t">Origins</span></button></li>
+    <li><button type="button" data-go="1"><span class="n">1</span><span class="t">Two treatments</span></button></li>
+    <li><button type="button" data-go="2"><span class="n">2</span><span class="t">Why it flips</span></button></li>
+    <li><button type="button" data-go="3"><span class="n">3</span><span class="t">Berkeley</span></button></li>
+    <li><button type="button" data-go="4"><span class="n">4</span><span class="t">Which table?</span></button></li>
+    <li><button type="button" data-go="5"><span class="n">5</span><span class="t">What it means</span></button></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- 0 -->
+<section class="chapter" data-ch="0" aria-labelledby="h0c">
+  <div class="stage">
+    <div class="stage-head"><h3>A page of tallies</h3><p>Illustrative counts. Each row favours Remedy I; the total favours Remedy II.</p></div>
+    <div class="cv"><canvas id="c0-cv" role="img" aria-label="A ledger page with two columns of tally marks. Mild cases: Remedy I, 4 of 5 recovered (80%); Remedy II, 14 of 20 (70%). Severe cases: Remedy I, 6 of 20 (30%); Remedy II, 1 of 5 (20%). Remedy I wins both rows. Totals: Remedy I, 10 of 25 (40%); Remedy II, 15 of 25 (60%). Remedy II wins the total."></canvas></div>
+    <ol class="timeline" aria-label="Timeline">
+      <li><span class="yr">1899</span><span>Karl Pearson and colleagues warn that mixing distinct groups can create a correlation that no single group shows.</span></li>
+      <li><span class="yr">1903</span><span>George Udny Yule, in <i>Biometrika</i>, shows associations in tables of counts appearing or vanishing when groups are pooled.</span></li>
+      <li><span class="yr">1951</span><span>Edward H. Simpson's paper on three-way tables appears in the <i>Journal of the Royal Statistical Society</i>, Series B.</span></li>
+      <li><span class="yr">1972</span><span>Colin Blyth, in the <i>Journal of the American Statistical Association</i>, calls it "Simpson's paradox".</span></li>
+      <li><span class="yr">1975</span><span>Bickel, Hammel and O'Connell use it to read UC Berkeley's graduate admissions in <i>Science</i>.</span></li>
+      <li><span class="yr">2000</span><span>Judea Pearl's book <i>Causality</i> ties the choice of table to the causal story behind the data.</span></li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h2 id="h0c"><span class="n">PART 0</span>Origins</h2>
+    <p class="lede">Around 1900, statisticians were learning to measure association from tables of counts.</p>
+    <p>In 1899 Karl Pearson and colleagues warned that mixing separate groups could produce a correlation that none of the groups showed alone. In 1903 George Udny Yule found the same trap in tables of yes-or-no counts: an association could appear in a pooled table and vanish inside each part, or the reverse.</p>
+    <p>The common belief, then and now, is simple. If something is true in every part, it is true of the whole. For rates, it need not be.</p>
+    <p>In 1951 Edward H. Simpson wrote a four-page paper on reading three-way tables. He gave two examples with the same counts and argued that the sensible reading differed between them. The arithmetic could not choose for you.</p>
+    <p>In 1972 Colin Blyth called the effect "Simpson's paradox", and the name stuck. Nothing in it breaks arithmetic. It is a warning about what totals hide, and about which table answers your question.</p>
+    <div class="next"><button type="button" class="btn primary" data-go="1">Begin</button></div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="chapter" data-ch="1" aria-labelledby="h1c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c1-title">700 patients, 350 per treatment</h3><p>One dot per patient.</p></div>
+    <ul class="key" aria-label="Key">
+      <li><span class="dot fa"></span>A, recovered</li><li><span class="dot ra"></span>A, did not</li>
+      <li><span class="dot fb"></span>B, recovered</li><li><span class="dot rb"></span>B, did not</li>
+      <li><span class="sw m"></span>higher rate</li>
+    </ul>
+    <div class="cv"><canvas id="c1-cv" role="img" aria-label=""></canvas></div>
+    <p class="sub-cap" id="c1-cap" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <h2 id="h1c"><span class="n">PART 1</span>Two treatments</h2>
+    <p class="lede">You have a kidney stone. A hospital's records compare two treatments, A and B, given to 350 patients each.</p>
+    <table class="ledger" id="c1-table" aria-label="Recoveries by treatment"></table>
+    <p id="c1-ask">Going by these totals, which would you choose?</p>
+    <div class="btns" role="group" aria-label="Your choice">
+      <button type="button" class="btn small" id="c1-pickA" aria-pressed="false">Treatment A</button>
+      <button type="button" class="btn small" id="c1-pickB" aria-pressed="false">Treatment B</button>
+    </div>
+    <p style="margin:14px 0 0">Now look inside the totals.</p>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="c1-pooled" aria-pressed="true">All patients</button>
+      <button type="button" id="c1-split" aria-pressed="false">Split by stone size</button>
+    </div>
+    <div id="c1-after" hidden>
+      <div class="verdict" aria-live="polite">
+        <p class="big">A wins for small stones. A wins for large stones. B wins overall.</p>
+        <p id="c1-you"></p>
+      </div>
+      <p>Look at who got which treatment. A went mostly to large stones (263 of its 350), the hard cases. B went mostly to small stones (270 of 350), the easy ones. B's total looks good because it was given easier patients.</p>
+      <p class="note">Numbers: the widely reproduced summary of an observational study by Charig and colleagues (<i>BMJ</i>, 1986). There, A was open surgery and B a keyhole procedure (percutaneous nephrolithotomy).</p>
+      <div class="next"><button type="button" class="btn" data-go="2">Next: why it flips</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" data-ch="2" aria-labelledby="h2c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Each treatment's total is a balance point</h3><p>Drag a bin up or down to change how many patients it holds.</p></div>
+    <ul class="key" aria-label="Key">
+      <li><span class="dot fa"></span><span class="dot fb"></span>about 10 who recovered</li>
+      <li><span class="dot ra"></span><span class="dot rb"></span>about 10 who did not</li>
+      <li>▲ overall rate: where the beam balances</li>
+    </ul>
+    <div class="cv"><canvas id="c2-cv" role="img" aria-label=""></canvas></div>
+    <p class="sub-cap">Bins sit at their group's recovery rate on the scale below. A bin's weight is its number of patients. The beam balances at the overall rate.</p>
+  </div>
+  <div class="panel">
+    <h2 id="h2c"><span class="n">PART 2</span>Why it flips</h2>
+    <p>A treatment's overall rate is an average of its two groups' rates, weighted by how many patients are in each group.</p>
+    <div class="verdict" aria-live="polite">
+      <span class="flag" id="c2-flag"></span>
+      <p id="c2-status"></p>
+      <p class="eq" id="c2-eqA"></p>
+      <p class="eq" id="c2-eqB"></p>
+    </div>
+    <p>Each group keeps its recovery rate. Only the group sizes change.</p>
+    <div class="ctl"><label for="c2-A-small">A, small stones <output id="c2-A-small-out"></output></label><input class="ra" type="range" id="c2-A-small" min="0" max="400" step="1"></div>
+    <div class="ctl"><label for="c2-A-large">A, large stones <output id="c2-A-large-out"></output></label><input class="ra" type="range" id="c2-A-large" min="0" max="400" step="1"></div>
+    <div class="ctl"><label for="c2-B-small">B, small stones <output id="c2-B-small-out"></output></label><input class="rb" type="range" id="c2-B-small" min="0" max="400" step="1"></div>
+    <div class="ctl"><label for="c2-B-large">B, large stones <output id="c2-B-large-out"></output></label><input class="rb" type="range" id="c2-B-large" min="0" max="400" step="1"></div>
+    <div class="btns">
+      <button type="button" class="btn small" data-preset="study">The study's mix</button>
+      <button type="button" class="btn small" data-preset="same">Same mix for both</button>
+      <button type="button" class="btn small" data-preset="swap">Swap the mixes</button>
+    </div>
+    <p class="note" style="margin-top:12px">When both treatments see the same mix of easy and hard cases, A must come out ahead, because it wins each group. A reversal needs the mixes to differ.</p>
+    <div class="next"><button type="button" class="btn" data-go="3">Next: Berkeley</button></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" data-ch="3" aria-labelledby="h3c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Six departments, fall 1973</h3><p>The six largest departments, labelled A to F as in the 1975 paper.</p></div>
+    <ul class="key" aria-label="Key">
+      <li><span class="sw a"></span>men</li><li><span class="sw b"></span>women</li>
+      <li>up: share admitted · down: share of that sex's applications</li>
+    </ul>
+    <div class="cv"><canvas id="c3-cv" role="img" aria-label=""></canvas></div>
+    <p class="sub-cap" id="c3-cap" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <h2 id="h3c"><span class="n">PART 3</span>Berkeley</h2>
+    <p class="lede">In fall 1973, about 44% of men who applied to graduate study at UC Berkeley were admitted, against about 35% of women.</p>
+    <p>Peter Bickel, Eugene Hammel and J. William O'Connell looked department by department. In the six largest, men were admitted at 45% and women at 30% in total. Yet women had the higher rate in four of the six.</p>
+    <p>The lurking variable is <b>department choice</b>. Most men applied to A and B, which admitted most applicants. Most women applied to C to F, which turned most applicants away, men and women alike.</p>
+    <p style="margin:12px 0 0">What if both sexes had applied with the same mix?</p>
+    <div class="seg" role="group" aria-label="Application mix">
+      <button type="button" data-mix="actual" aria-pressed="true">As it was</button>
+      <button type="button" data-mix="women" aria-pressed="false">Women, men's mix</button>
+      <button type="button" data-mix="men" aria-pressed="false">Men, women's mix</button>
+    </div>
+    <div class="verdict" aria-live="polite"><p id="c3-read"></p></div>
+    <table class="ledger" id="c3-table" aria-label="Applicants and admission rates in the six largest departments"></table>
+    <p class="note">The paper is a classic, and it answers a narrow question: within a department, were women admitted at lower rates? It cannot say why women applied where they did, or whether the departments they chose had fewer places for reasons worth their own scrutiny. The authors themselves suggested that earlier schooling and expectations steered women toward more crowded fields.</p>
+    <div class="next"><button type="button" class="btn" data-go="4">Next: which table do you trust?</button></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" data-ch="4" aria-labelledby="h4c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c4-title">Same numbers, two stories</h3><p>Tap the arrow between the middle variable and Treatment to flip it.</p></div>
+    <div class="c4-grid">
+      <div>
+        <svg id="c4-svg" viewBox="0 0 420 300" role="img" aria-labelledby="c4-desc">
+          <desc id="c4-desc"></desc>
+          <defs>
+            <marker id="mk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-ink" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="mk-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-b" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="mk-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-a" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <line id="e-ZR" class="edge" x1="0" y1="0" x2="0" y2="0"/>
+          <line id="e-TR" class="edge" x1="0" y1="0" x2="0" y2="0"/>
+          <g class="flip" id="c4-flip" tabindex="0" role="button" aria-label="Flip the arrow between the middle variable and Treatment">
+            <line id="e-ZT" class="edge" x1="0" y1="0" x2="0" y2="0"/>
+            <line id="e-ZT-hit" class="flip-hit" x1="0" y1="0" x2="0" y2="0"/>
+            <circle class="flip-ring" id="c4-ring" cx="0" cy="0" r="15"/>
+            <text class="flip-txt" id="c4-ring-t" x="0" y="0">flip</text>
+          </g>
+          <g class="node" id="n-Z"><rect x="120" y="22" width="180" height="52"/><text x="210" y="45" id="n-Z-t">Stone size</text><text class="sub" x="210" y="63" id="n-Z-s">known before treatment</text></g>
+          <g class="node" id="n-T"><rect x="14" y="214" width="130" height="44"/><text x="79" y="241">Treatment</text></g>
+          <g class="node" id="n-R"><rect x="276" y="214" width="130" height="44"/><text x="341" y="241">Recovery</text></g>
+          <text class="cap" x="210" y="292" text-anchor="middle" id="c4-cap"></text>
+        </svg>
+        <p class="pathnote" id="c4-path"></p>
+      </div>
+      <div>
+        <table class="ledger" id="c4-table" aria-label="The same counts under the current story"></table>
+        <div class="verdict" aria-live="polite"><p class="big" id="c4-big"></p><p id="c4-why"></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 id="h4c"><span class="n">PART 4</span>Which table do you trust?</h2>
+    <p>The split table says A. The totals say B. Judea Pearl's answer: the numbers alone cannot decide. You need to know how the data came about.</p>
+    <div class="seg" role="group" aria-label="Story">
+      <button type="button" data-story="size" aria-pressed="true">Stone size</button>
+      <button type="button" data-story="bp" aria-pressed="false">Blood pressure</button>
+    </div>
+    <div id="c4-size-text">
+      <p><b>Story 1: stone size.</b> Doctors see the stone before choosing. Large stones push them toward A, and large stones are also harder to clear. Size causes both the choice and the outcome.</p>
+      <p>To compare treatments fairly, compare like with like. Use the split table: <span class="ka">A is better</span>.</p>
+    </div>
+    <div id="c4-bp-text" hidden>
+      <p><b>Story 2: blood pressure after treatment.</b> Same counts, but the split is by blood pressure measured afterwards. The treatment changes blood pressure, and blood pressure affects recovery.</p>
+      <p>That is one of the routes by which the treatment acts. Splitting on it hides part of the treatment's own effect. Use the totals: <span class="kb">B is better</span>.</p>
+    </div>
+    <p class="note">Pearl calls a path like Treatment ← Stone size → Recovery a back-door path. Splitting on stone size blocks it. Story 2 also assumes treatments were handed out without regard to anything that affects recovery, for example at random.</p>
+    <div class="next"><button type="button" class="btn" data-go="5">Next: what it means</button></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" data-ch="5" aria-labelledby="h5c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Your own ledger</h3><p>Type counts, or deal random tables until one flips.</p></div>
+    <table class="sand" id="c5-table" aria-label="Editable two-by-two-by-two table">
+      <thead><tr><th></th><th class="ta">A</th><th class="tb">B</th></tr></thead>
+      <tbody>
+        <tr data-k="small"><th>Group 1</th>
+          <td data-arm="A"><input type="number" inputmode="numeric" min="0" aria-label="A, group 1, successes"> of <input type="number" inputmode="numeric" min="0" aria-label="A, group 1, total"><span class="rt"></span></td>
+          <td data-arm="B"><input type="number" inputmode="numeric" min="0" aria-label="B, group 1, successes"> of <input type="number" inputmode="numeric" min="0" aria-label="B, group 1, total"><span class="rt"></span></td></tr>
+        <tr data-k="large"><th>Group 2</th>
+          <td data-arm="A"><input type="number" inputmode="numeric" min="0" aria-label="A, group 2, successes"> of <input type="number" inputmode="numeric" min="0" aria-label="A, group 2, total"><span class="rt"></span></td>
+          <td data-arm="B"><input type="number" inputmode="numeric" min="0" aria-label="B, group 2, successes"> of <input type="number" inputmode="numeric" min="0" aria-label="B, group 2, total"><span class="rt"></span></td></tr>
+        <tr class="tot"><th>Total</th><td id="c5-totA"><span class="rt"></span></td><td id="c5-totB"><span class="rt"></span></td></tr>
+      </tbody>
+    </table>
+    <div class="cv"><canvas id="c5-cv" role="img" aria-label=""></canvas></div>
+    <div aria-live="polite"><span class="flag" id="c5-flag"></span> <span id="c5-msg"></span></div>
+    <div class="btns">
+      <button type="button" class="btn small" id="c5-deal">Deal a random table</button>
+      <button type="button" class="btn small primary" id="c5-hunt">Deal until one flips</button>
+      <button type="button" class="btn small" id="c5-kidney">Kidney numbers</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 id="h5c"><span class="n">PART 5</span>What it means</h2>
+    <ul class="sum">
+      <li>A total rate is a weighted average of the rates of its parts. The weights are the group sizes.</li>
+      <li>When two sides are spread across the groups in different proportions, their totals can rank them opposite to every group.</li>
+      <li>Which comparison to trust depends on how the data came about. Split on things that shaped who got what. Leave unsplit the things the treatment itself changes.</li>
+    </ul>
+    <h3>Small print</h3>
+    <ul class="print">
+      <li>The kidney table is the widely reproduced summary of an observational study. Doctors chose treatments, and stone size is only one thing that may have shaped their choices.</li>
+      <li>Part 2 keeps each group's recovery rate fixed and rounds recoveries to whole patients, so rates wobble slightly as you drag. Each ball stands for about ten patients.</li>
+      <li>Berkeley figures cover only the six largest departments. A full analysis also asks whether differences are larger than chance.</li>
+      <li>The ledger above counts a reversal only when every group strictly favours one side and the total strictly favours the other. Ties count as no reversal.</li>
+      <li>How often random tables flip depends on how they are drawn. Here each group size is 1 to 100 and each success count is uniform from 0 to that size, from a fixed seed.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ol class="src">
+      <li>G. U. Yule, "Notes on the theory of association of attributes in statistics", <i>Biometrika</i> 2 (1903).</li>
+      <li>E. H. Simpson, "The interpretation of interaction in contingency tables", <i>Journal of the Royal Statistical Society, Series B</i> 13 (1951).</li>
+      <li>C. R. Blyth, "On Simpson's paradox and the sure-thing principle", <i>Journal of the American Statistical Association</i> 67 (1972).</li>
+      <li>P. J. Bickel, E. A. Hammel and J. W. O'Connell, "Sex bias in graduate admissions: data from Berkeley", <i>Science</i> 187 (1975).</li>
+      <li>C. R. Charig and colleagues, "Comparison of treatment of renal calculi by open surgery, percutaneous nephrolithotomy, and extracorporeal shockwave lithotripsy", <i>BMJ</i> 292 (1986).</li>
+      <li>S. A. Julious and M. A. Mullee, "Confounding and Simpson's paradox", <i>BMJ</i> 309 (1994), which popularised the kidney table.</li>
+      <li>J. Pearl, <i>Causality: Models, Reasoning, and Inference</i>, Cambridge University Press (2000; 2nd edition 2009).</li>
+      <li>J. Pearl, "Comment: Understanding Simpson's paradox", <i>The American Statistician</i> 68 (2014).</li>
+    </ol>
+    <div class="next"><button type="button" class="btn" data-go="0">Back to the start</button></div>
+  </div>
+</section>
+
+</main>
+<footer class="wrap"><p>Simpson's Reversal · Part of the Atlas. Medical figures are historical study data, shown to teach reasoning. None of this is medical advice.</p></footer>
+
+<script id="logic">
+/* Pure logic: no DOM, no randomness except the seeded generator. */
+const S = (() => {
+  "use strict";
+  const STRATA = ["small", "large"];
+  const ARMS = ["A", "B"];
+  // Charig et al. (BMJ 1986), as popularised by Julious & Mullee (BMJ 1994). s = recovered, n = treated.
+  const KIDNEY = Object.freeze({
+    A: Object.freeze({ small: Object.freeze({ s: 81, n: 87 }), large: Object.freeze({ s: 192, n: 263 }) }),
+    B: Object.freeze({ small: Object.freeze({ s: 234, n: 270 }), large: Object.freeze({ s: 55, n: 80 }) })
+  });
+  const MAXN = 400;          // largest group size in Part 2
+  const SAND_MAX = 9999;     // largest count in Part 5
+
+  const clone = t => ({ A: { small: { ...t.A.small }, large: { ...t.A.large } }, B: { small: { ...t.B.small }, large: { ...t.B.large } } });
+
+  // exact rationals as [p, q] with q > 0
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const r = a % b; a = b; b = r; } return a || 1; }
+  function frac(p, q) { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q); return [p / g, q / g]; }
+  const fadd = (x, y) => frac(x[0] * y[1] + y[0] * x[1], x[1] * y[1]);
+  const fmul = (x, y) => frac(x[0] * y[0], x[1] * y[1]);
+  const feq = (x, y) => x[0] * y[1] === y[0] * x[1];
+
+  function total(arm, keys = STRATA) { let s = 0, n = 0; for (const k of keys) { s += arm[k].s; n += arm[k].n; } return { s, n }; }
+  const rate = c => (c.n > 0 ? c.s / c.n : NaN);
+  // compare x.s/x.n with y.s/y.n exactly: 1, -1, 0, or NaN when a rate is undefined
+  function cmp(x, y) {
+    if (!(x.n > 0 && y.n > 0)) return NaN;
+    const l = x.s * y.n, r = y.s * x.n;
+    return l > r ? 1 : l < r ? -1 : 0;
+  }
+  // A reversal: every group strictly favours one arm and the totals strictly favour the other.
+  function analyse(t, keys = STRATA) {
+    const per = keys.map(k => cmp(t.A[k], t.B[k]));
+    const TA = total(t.A, keys), TB = total(t.B, keys);
+    const tot = cmp(TA, TB);
+    const splitA = per.every(c => c === 1), splitB = per.every(c => c === -1);
+    return {
+      per, tot, TA, TB,
+      split: splitA ? "A" : splitB ? "B" : null,
+      overall: tot === 1 ? "A" : tot === -1 ? "B" : tot === 0 ? "tie" : null,
+      reversed: (splitA && tot === -1) || (splitB && tot === 1)
+    };
+  }
+  // overall rate = sum over groups of (group size / total) x (group rate), exactly
+  function weightedAverage(arm, keys = STRATA) {
+    const T = total(arm, keys);
+    if (T.n <= 0) return null;
+    let sum = [0, 1];
+    const terms = [];
+    for (const k of keys) {
+      const c = arm[k];
+      if (c.n === 0) { terms.push({ key: k, weight: [0, 1], rate: null }); continue; }
+      const w = frac(c.n, T.n), r = frac(c.s, c.n);
+      terms.push({ key: k, weight: w, rate: r });
+      sum = fadd(sum, fmul(w, r));
+    }
+    return { terms, sum, direct: frac(T.s, T.n) };
+  }
+
+  function clampInt(v, lo, hi) {
+    v = Number(v);
+    if (!Number.isFinite(v)) v = lo;
+    v = Math.round(v);
+    return Math.min(hi, Math.max(lo, v));
+  }
+  // Part 2: change one group's size. Successes scale to keep that group's reference rate.
+  // Keeps every count a whole number, 0 <= s <= n <= MAXN, and each arm with at least one patient.
+  function setSize(t, arm, key, n, ref = KIDNEY) {
+    const out = clone(t);
+    n = clampInt(n, 0, MAXN);
+    let others = 0;
+    for (const k of STRATA) if (k !== key) others += out[arm][k].n;
+    if (n + others < 1) n = 1;
+    const r = ref[arm][key];
+    out[arm][key] = { n, s: clampInt(n * r.s / r.n, 0, n) };
+    return out;
+  }
+  // drag: pixels moved upward -> new size
+  function sizeFromDrag(n0, dyUp, pxPerPatient) { return clampInt(n0 + dyUp / pxPerPatient, 0, MAXN); }
+  function sizes(t, sz) { // sz: {A:{small,large},B:{small,large}}
+    let out = clone(t);
+    for (const a of ARMS) for (const k of STRATA) out = setSize(out, a, k, sz[a][k]);
+    return out;
+  }
+  const PRESETS = {
+    study: { A: { small: 87, large: 263 }, B: { small: 270, large: 80 } },
+    same: { A: { small: 175, large: 175 }, B: { small: 175, large: 175 } },
+    swap: { A: { small: 270, large: 80 }, B: { small: 87, large: 263 } }
+  };
+
+  // Part 5 cells
+  function sanitizeCell(c, maxN = SAND_MAX) { const n = clampInt(c.n, 0, maxN); return { n, s: clampInt(c.s, 0, n) }; }
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randomTable(rng, maxN = 100) {
+    const t = { A: {}, B: {} };
+    for (const a of ARMS) for (const k of STRATA) {
+      const n = 1 + Math.floor(rng() * maxN);
+      t[a][k] = { n, s: Math.floor(rng() * (n + 1)) };
+    }
+    return t;
+  }
+  const deal = (seed, maxN = 100) => randomTable(mulberry32(seed), maxN);
+  function findReversal(startSeed, maxN = 100, limit = 200000) {
+    for (let i = 0; i < limit; i++) {
+      const t = deal(startSeed + i, maxN);
+      if (analyse(t).reversed) return { table: t, seed: startSeed + i, tries: i + 1 };
+    }
+    return null;
+  }
+
+  // Bickel, Hammel & O'Connell (1975): six largest departments, fall 1973. s = admitted, n = applied.
+  const BERKELEY = Object.freeze([
+    { d: "A", men: { s: 512, n: 825 }, women: { s: 89, n: 108 } },
+    { d: "B", men: { s: 353, n: 560 }, women: { s: 17, n: 25 } },
+    { d: "C", men: { s: 120, n: 325 }, women: { s: 202, n: 593 } },
+    { d: "D", men: { s: 138, n: 417 }, women: { s: 131, n: 375 } },
+    { d: "E", men: { s: 53, n: 191 }, women: { s: 94, n: 393 } },
+    { d: "F", men: { s: 22, n: 373 }, women: { s: 24, n: 341 } }
+  ]);
+  function berkeleyTotal(sex) { let s = 0, n = 0; for (const r of BERKELEY) { s += r[sex].s; n += r[sex].n; } return { s, n }; }
+  function berkeleyShares(sex) { const T = berkeleyTotal(sex); return BERKELEY.map(r => r[sex].n / T.n); }
+  // overall rate if `sex` kept its department rates but applied with `mixSex`'s spread
+  function berkeleyStandardised(sex, mixSex) {
+    const w = berkeleyShares(mixSex);
+    return BERKELEY.reduce((acc, r, i) => acc + w[i] * rate(r[sex]), 0);
+  }
+  const womenHigher = () => BERKELEY.filter(r => cmp(r.women, r.men) === 1).map(r => r.d);
+
+  function pct(x, dp = 0) { return Number.isFinite(x) ? (x * 100).toFixed(dp) + "%" : "n/a"; }
+
+  return {
+    STRATA, ARMS, KIDNEY, MAXN, SAND_MAX, PRESETS, clone, frac, fadd, fmul, feq, total, rate, cmp, analyse,
+    weightedAverage, clampInt, setSize, sizeFromDrag, sizes, sanitizeCell, mulberry32, randomTable, deal,
+    findReversal, BERKELEY, berkeleyTotal, berkeleyShares, berkeleyStandardised, womenHigher, pct
+  };
+})();
+</script>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let C = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  C = {
+    paper: g("--paper"), sheet: g("--sheet"), sheet2: g("--sheet-2"), ink: g("--ink"), ink2: g("--ink-2"), muted: g("--muted"),
+    line: g("--line"), line2: g("--line-2"), ruling: g("--ruling"), margin: g("--margin"),
+    a: g("--a"), aSoft: g("--a-soft"), aWash: g("--a-wash"), b: g("--b"), bSoft: g("--b-soft"), bWash: g("--b-wash"),
+    mark: g("--mark"), markSolid: g("--mark-solid"),
+    display: g("--font-display"), body: g("--font-body"), mono: g("--font-mono")
+  };
+}
+readTokens();
+function sizeCanvas(c, w, h) {
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(w * d), H = Math.round(h * d);
+  if (c.width !== W) c.width = W;
+  if (c.height !== H) c.height = H;
+  c.style.width = w + "px"; c.style.height = h + "px";
+  const ctx = c.getContext("2d");
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
+}
+const widthOf = c => Math.max(240, Math.floor(c.parentElement.clientWidth));
+const isShown = n => !document.querySelector(`[data-ch="${n}"]`).hidden;
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const pct = S.pct;
+const armCol = a => (a === "A" ? C.a : C.b);
+function markRect(ctx, x, y, w, h) { ctx.fillStyle = C.mark; ctx.fillRect(x, y, w, h); }
+function onResize(n, el, fn) { new ResizeObserver(() => { if (isShown(n)) fn(); }).observe(el); }
+
+/* ========== Chapter 0: the ledger page ========== */
+const ch0 = (() => {
+  const cv = $("c0-cv");
+  const ROWS = [
+    { label: "Mild cases", L: [4, 5], R: [14, 20] },
+    { label: "Severe cases", L: [6, 20], R: [1, 5] },
+    { label: "All cases", L: [10, 25], R: [15, 25], total: true }
+  ];
+  const MARK_T = 0.075;
+  // timeline: cells in writing order
+  const order = [];
+  let t = 0.5;
+  ROWS.forEach((r, i) => ["L", "R"].forEach(side => {
+    if (r.total && side === "L") t += 0.6;
+    order.push({ row: i, side, start: t, n: r[side][0] });
+    t += r[side][0] * MARK_T + 0.35;
+  }));
+  const MARKS_END = t;
+  const VERDICT = [MARKS_END + 0.3, MARKS_END + 0.9, MARKS_END + 1.8];
+  const END = MARKS_END + 2.8, PERIOD = END + 7;
+  let raf = 0, t0 = 0, running = false;
+
+  function tallies(ctx, x, y, h, count, prog, g, col) {
+    // prog: how many marks drawn (may be fractional); returns pen tip
+    let tip = null;
+    for (let i = 0; i < count; i++) {
+      const p = Math.max(0, Math.min(1, prog - i));
+      if (p <= 0) break;
+      const grp = Math.floor(i / 5), j = i % 5, gx = x + grp * g * 6.2;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.7; ctx.lineCap = "round";
+      ctx.beginPath();
+      if (j < 4) {
+        const mx = gx + j * g + (j % 2 ? 0.6 : -0.3);
+        const x1 = mx + 1.2, y1 = y, x2 = mx - 0.6, y2 = y + h;
+        ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+        tip = [x1 + (x2 - x1) * p, y1 + (y2 - y1) * p];
+      } else {
+        const x1 = gx - g * 0.7, y1 = y + h * 0.82, x2 = gx + g * 3.7, y2 = y + h * 0.18;
+        ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+        tip = [x1 + (x2 - x1) * p, y1 + (y2 - y1) * p];
+      }
+      ctx.stroke();
+      if (p < 1) return tip;
+    }
+    return prog < count ? tip : null;
+  }
+
+  function nib(ctx, x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6);
+    ctx.fillStyle = C.ink;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, -12); ctx.lineTo(-4, -34); ctx.lineTo(4, -34); ctx.lineTo(4, -12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.paper; ctx.fillRect(-0.5, -12, 1, 9);
+    ctx.restore();
+  }
+
+  function paint(time) {
+    const W = widthOf(cv), small = W < 520;
+    const P = Math.min(W, 660), x0 = Math.round((W - P) / 2);
+    const headH = small ? 40 : 46, rh = small ? 62 : 70;
+    const H = headH + rh * 3 + 18;
+    const ctx = sizeCanvas(cv, W, H);
+    const labW = small ? 74 : 150, vW = small ? 38 : 70;
+    const colW = (P - labW - vW) / 2;
+    const cx = [x0 + labW, x0 + labW + colW], vx = x0 + labW + 2 * colW;
+    // paper
+    ctx.fillStyle = C.sheet; ctx.fillRect(x0, 0, P, H);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, 0.5, P - 1, H - 1);
+    // column rules (red doubles)
+    ctx.strokeStyle = C.margin; ctx.lineWidth = 1;
+    for (const x of [cx[0], cx[1], vx]) for (const d of [-2, 2]) { ctx.beginPath(); ctx.moveTo(x + d + 0.5, 6); ctx.lineTo(x + d + 0.5, H - 6); ctx.stroke(); }
+    // header
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
+    ctx.font = `400 ${small ? 17 : 22}px ${C.display}`;
+    ctx.fillStyle = C.a; ctx.fillText(small ? "Remedy I" : "Remedy I", cx[0] + colW / 2, headH - 14);
+    ctx.fillStyle = C.b; ctx.fillText("Remedy II", cx[1] + colW / 2, headH - 14);
+    ctx.font = `400 ${small ? 11 : 13}px ${C.body}`; ctx.fillStyle = C.muted;
+    ctx.fillText(small ? "wins" : "better", vx + vW / 2, headH - 14);
+    ctx.strokeStyle = C.ink2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 6, headH + 0.5); ctx.lineTo(x0 + P - 6, headH + 0.5); ctx.stroke();
+    // rows
+    const g = small ? 4.4 : 6, mh = small ? 18 : 22;
+    let tip = null;
+    ROWS.forEach((r, i) => {
+      const y = headH + i * rh;
+      if (r.total) {
+        ctx.strokeStyle = C.margin; ctx.lineWidth = 1;
+        for (const d of [0, 3]) { ctx.beginPath(); ctx.moveTo(x0 + 6, y + d + 0.5); ctx.lineTo(x0 + P - 6, y + d + 0.5); ctx.stroke(); }
+      } else {
+        ctx.strokeStyle = C.line2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 6, y + rh + 0.5); ctx.lineTo(x0 + P - 6, y + rh + 0.5); ctx.stroke();
+      }
+      ctx.textAlign = "left"; ctx.fillStyle = C.ink2;
+      ctx.font = `${r.total ? 700 : 400} ${small ? 12.5 : 15}px ${C.body}`;
+      const words = small ? r.label.split(" ") : [r.label];
+      words.forEach((w, k) => ctx.fillText(w, x0 + 8, y + 26 + k * 15));
+      const winSide = r.L[0] * r.R[1] > r.R[0] * r.L[1] ? 0 : 1;
+      ["L", "R"].forEach((side, si) => {
+        const cell = order.find(o => o.row === i && o.side === side);
+        const prog = (time - cell.start) / MARK_T;
+        const tx = cx[si] + (small ? 8 : 14), ty = y + 12;
+        const tp = tallies(ctx, tx, ty, mh, r[side][0], prog, g, si ? C.b : C.a);
+        if (tp) tip = tp;
+        const done = prog >= r[side][0];
+        if (done) {
+          const vd = VERDICT[i];
+          const pctTxt = Math.round(100 * r[side][0] / r[side][1]) + "%";
+          const txt = `of ${r[side][1]}` + (time >= vd ? ` · ${pctTxt}` : "");
+          ctx.font = `500 ${small ? 11 : 13}px ${C.mono}`;
+          const tw = ctx.measureText(txt).width;
+          if (time >= vd && si === winSide) {
+            const k = ease((time - vd) / 0.45);
+            markRect(ctx, tx - 3, ty + mh + 6, (tw + 6) * k, small ? 16 : 18);
+          }
+          ctx.fillStyle = C.ink; ctx.textAlign = "left";
+          ctx.fillText(txt, tx, ty + mh + (small ? 18 : 20));
+        }
+      });
+      // verdict mark
+      const vd = VERDICT[i];
+      if (time >= vd) {
+        const k = ease((time - vd) / 0.5);
+        ctx.globalAlpha = k;
+        ctx.font = `400 ${small ? 18 : 24}px ${C.display}`; ctx.textAlign = "center";
+        ctx.fillStyle = winSide ? C.b : C.a;
+        const mx = vx + vW / 2, my = y + rh / 2 + 7;
+        ctx.fillText(winSide ? "II" : "I", mx, my);
+        if (r.total) {
+          ctx.strokeStyle = C.b; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.ellipse(mx, my - 7, small ? 14 : 20, small ? 13 : 17, -0.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    });
+    if (tip && time < MARKS_END) nib(ctx, tip[0], tip[1]);
+  }
+
+  function frame(now) {
+    if (!running) return;
+    const tt = ((now - t0) / 1000) % PERIOD;
+    const fade = tt > PERIOD - 0.8 ? (PERIOD - tt) / 0.8 : 1;
+    cv.style.opacity = String(Math.max(0.15, fade));
+    paint(tt > END ? END + 1 : tt);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    cancelAnimationFrame(raf);
+    cv.style.opacity = "1";
+    if (reduceMotion.matches) { running = false; paint(END + 1); return; }
+    running = true; t0 = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+  onResize(0, cv.parentElement, () => { if (!running) paint(END + 1); });
+  return { show: start, hide: stop, redraw: () => { if (!running) paint(END + 1); } };
+})();
+
+/* ========== Chapter 1: the kidney dots ========== */
+const ch1 = (() => {
+  const cv = $("c1-cv"), K = S.KIDNEY;
+  let target = 0, prog = 0, raf = 0, last = 0, seenSplit = false, pick = null;
+  // patients per arm, with pooled and split slot indices
+  const people = {};
+  for (const a of S.ARMS) {
+    const list = [];
+    const groups = [["small", true, K[a].small.s], ["small", false, K[a].small.n - K[a].small.s], ["large", true, K[a].large.s], ["large", false, K[a].large.n - K[a].large.s]];
+    for (const [k, ok, cnt] of groups) for (let i = 0; i < cnt; i++) list.push({ k, ok });
+    // pooled: recoveries first; split: within block, recoveries first (list order already does this)
+    let pi = 0;
+    list.filter(p => p.ok).forEach(p => { p.pooled = pi++; });
+    list.filter(p => !p.ok).forEach(p => { p.pooled = pi++; });
+    const bi = { small: 0, large: 0 };
+    list.forEach(p => { p.split = bi[p.k]++; });
+    people[a] = list;
+  }
+  const an = S.analyse(K);
+
+  function geom() {
+    const W = widthOf(cv), stacked = W < 600;
+    const cols = stacked ? 35 : 25, gutter = stacked ? 0 : 40;
+    const aw = stacked ? W : (W - gutter) / 2;
+    const cell = Math.min(15, aw / cols), gridW = cell * cols;
+    const titleH = 28, labH = 22, gapH = 14;
+    const pooledRows = Math.ceil(350 / cols);
+    const rows = {}; let splitMax = 0;
+    for (const a of S.ARMS) {
+      const rs = Math.ceil(K[a].small.n / cols), rl = Math.ceil(K[a].large.n / cols);
+      rows[a] = { rs, rl };
+      splitMax = Math.max(splitMax, labH + rs * cell + gapH + labH + rl * cell);
+    }
+    const armH = titleH + Math.max(splitMax, labH + pooledRows * cell);
+    const H = stacked ? armH * 2 + 18 : armH + 4;
+    const org = a => {
+      const i = a === "A" ? 0 : 1;
+      const ox = stacked ? 0 : i * (aw + gutter), oy = stacked ? i * (armH + 18) : 0;
+      return { ox, oy, gx: ox + (aw - gridW) / 2 };
+    };
+    return { W, H, stacked, cols, cell, gridW, titleH, labH, gapH, rows, org, aw };
+  }
+
+  function paint() {
+    const G = geom(), ctx = sizeCanvas(cv, G.W, G.H), p = ease(prog);
+    const r = G.cell * 0.36;
+    for (const a of S.ARMS) {
+      const o = G.org(a), col = armCol(a), soft = a === "A" ? C.aSoft : C.bSoft;
+      const top = o.oy + G.titleH + G.labH;
+      const smallTop = top, largeTop = top + G.rows[a].rs * G.cell + G.gapH + G.labH;
+      // title
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.font = `400 21px ${C.display}`; ctx.fillStyle = col;
+      ctx.fillText("Treatment " + a, o.gx, o.oy + 20);
+      // labels
+      const lab = (txt, y, alpha, win) => {
+        if (alpha <= 0.01) return;
+        ctx.globalAlpha = alpha;
+        ctx.font = `500 ${G.stacked ? 12 : 13}px ${C.mono}`;
+        const w = ctx.measureText(txt).width;
+        if (win) markRect(ctx, o.gx - 3, y - 13, w + 6, 18);
+        ctx.fillStyle = C.ink; ctx.fillText(txt, o.gx, y);
+        ctx.globalAlpha = 1;
+      };
+      const T = S.total(K[a]);
+      lab(`All stones · ${T.s} of ${T.n} · ${pct(T.s / T.n)}`, top - 7, 1 - p, an.overall === a);
+      const cs = K[a].small, cl = K[a].large;
+      lab(`Small stones · ${cs.s} of ${cs.n} · ${pct(cs.s / cs.n)}`, smallTop - 7, p, (an.per[0] === 1) === (a === "A"));
+      lab(`Large stones · ${cl.s} of ${cl.n} · ${pct(cl.s / cl.n)}`, largeTop - 7, p, (an.per[1] === 1) === (a === "A"));
+      // dots
+      for (const q of people[a]) {
+        const pc = q.pooled % G.cols, pr = Math.floor(q.pooled / G.cols);
+        const px = o.gx + (pc + 0.5) * G.cell, py = top + (pr + 0.5) * G.cell;
+        const bt = q.k === "small" ? smallTop : largeTop;
+        const sc = q.split % G.cols, sr = Math.floor(q.split / G.cols);
+        const sx = o.gx + (sc + 0.5) * G.cell, sy = bt + (sr + 0.5) * G.cell;
+        const x = px + (sx - px) * p, y = py + (sy - py) * p;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        if (q.ok) { ctx.fillStyle = col; ctx.fill(); }
+        else { ctx.strokeStyle = soft; ctx.lineWidth = Math.max(1, r * 0.45); ctx.stroke(); }
+      }
+    }
+    const desc = target
+      ? "Split by stone size. Small stones: A 81 of 87 recovered, 93%; B 234 of 270, 87%. Large stones: A 192 of 263, 73%; B 55 of 80, 69%. A is higher in both groups."
+      : "All patients. Treatment A: 273 of 350 recovered, 78%. Treatment B: 289 of 350, 83%. B is higher.";
+    cv.setAttribute("aria-label", desc);
+    $("c1-cap").textContent = target
+      ? "Same 700 dots, regrouped. A wins inside each group."
+      : "Totals: B recovers more of its patients.";
+  }
+
+  function animate(now) {
+    const dt = last ? now - last : 16; last = now;
+    const step = dt / 750;
+    prog = target > prog ? Math.min(target, prog + step) : Math.max(target, prog - step);
+    paint();
+    if (prog !== target) raf = requestAnimationFrame(animate); else { raf = 0; last = 0; }
+  }
+  function setView(split) {
+    target = split ? 1 : 0;
+    $("c1-pooled").setAttribute("aria-pressed", String(!split));
+    $("c1-split").setAttribute("aria-pressed", String(split));
+    $("c1-title").textContent = split ? "The same 700 patients, by stone size" : "700 patients, 350 per treatment";
+    if (split && !seenSplit) { seenSplit = true; $("c1-after").hidden = false; }
+    table();
+    youText();
+    if (reduceMotion.matches) { prog = target; paint(); return; }
+    if (!raf) { last = 0; raf = requestAnimationFrame(animate); }
+  }
+  function table() {
+    const row = (lab, a, b, cmp, cls, hide) => {
+      const cell = (c, win) => `<td class="${win ? "win" : ""}">${c.s}<small>/${c.n}</small><b>${pct(c.s / c.n)}</b></td>`;
+      return `<tr class="${cls}"${hide ? " hidden" : ""}><th scope="row">${lab}</th>${cell(a, cmp === 1)}${cell(b, cmp === -1)}</tr>`;
+    };
+    const sp = target === 1;
+    $("c1-table").innerHTML = `<thead><tr><th></th><th class="ta" scope="col">A</th><th class="tb" scope="col">B</th></tr></thead><tbody>` +
+      row("Small stones", K.A.small, K.B.small, an.per[0], "", !sp) +
+      row("Large stones", K.A.large, K.B.large, an.per[1], "", !sp) +
+      row("All patients", an.TA, an.TB, an.tot, "tot", false) + `</tbody>`;
+  }
+  function youText() {
+    const el = $("c1-you");
+    if (!pick) { el.textContent = "Within each stone size, A does better. Combined, B does better."; return; }
+    el.textContent = pick === "B"
+      ? "You picked B, as the totals suggest. Yet whatever size your stone is, A did better for patients like you."
+      : "You picked A, against the totals. Within each stone size, A did do better.";
+  }
+  for (const a of ["A", "B"]) $("c1-pick" + a).addEventListener("click", () => {
+    pick = a;
+    $("c1-pickA").setAttribute("aria-pressed", String(a === "A"));
+    $("c1-pickB").setAttribute("aria-pressed", String(a === "B"));
+    youText();
+  });
+  $("c1-pooled").addEventListener("click", () => setView(false));
+  $("c1-split").addEventListener("click", () => setView(true));
+  table();
+  onResize(1, cv.parentElement, paint);
+  return { redraw: paint };
+})();
+
+/* ========== Chapter 2: the balance beams ========== */
+const ch2 = (() => {
+  const cv = $("c2-cv");
+  let t = S.sizes(S.KIDNEY, S.PRESETS.study);
+  let G = null, drag = null, hover = null;
+  const LO = 0.5, HI = 1;
+  const X = p => G.L + (p - LO) / (HI - LO) * (G.R - G.L);
+  function geom() {
+    const W = widthOf(cv), small = W < 560;
+    const bw = small ? 36 : 44, binH = bw * 2.5;
+    const titleH = 50, below = 58, rowH = titleH + binH + below;
+    return { W, small, bw, binH, titleH, rowH, H: rowH * 2 + 34, L: 10 + bw / 2 + (small ? 4 : 10), R: W - 10 - bw / 2 };
+  }
+  const refRate = (a, k) => S.KIDNEY[a][k].s / S.KIDNEY[a][k].n;
+  function bins() {
+    const out = [];
+    S.ARMS.forEach((a, i) => {
+      const beamY = i * G.rowH + G.titleH + G.binH;
+      for (const k of S.STRATA) {
+        const c = t[a][k], x = X(refRate(a, k)), h = c.n / S.MAXN * G.binH;
+        out.push({ a, k, x, beamY, top: beamY - h, c });
+      }
+    });
+    return out;
+  }
+  function paint() {
+    G = geom();
+    const ctx = sizeCanvas(cv, G.W, G.H), an = S.analyse(t);
+    const d = G.bw / 4, br = d * 0.4;
+    const B = bins();
+    S.ARMS.forEach((a, i) => {
+      const y0 = i * G.rowH, col = armCol(a), soft = a === "A" ? C.aSoft : C.bSoft;
+      const beamY = y0 + G.titleH + G.binH;
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.font = `400 21px ${C.display}`; ctx.fillStyle = col; ctx.fillText("Treatment " + a, 2, y0 + 20);
+      const T = S.total(t[a]), ov = T.s / T.n;
+      // beam
+      const xs = S.STRATA.map(k => X(refRate(a, k)));
+      const bl = Math.min(...xs) - G.bw / 2 - 8, brx = Math.max(...xs) + G.bw / 2 + 8;
+      ctx.fillStyle = C.ink; ctx.fillRect(bl, beamY, brx - bl, 4);
+      // fulcrum
+      const fx = X(ov);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(fx, beamY + 5); ctx.lineTo(fx - 10, beamY + 22); ctx.lineTo(fx + 10, beamY + 22); ctx.closePath(); ctx.fill();
+      ctx.font = `600 13px ${C.mono}`; ctx.textAlign = "center";
+      const lt = `overall ${pct(ov, 1)}`, lw = ctx.measureText(lt).width;
+      let lx = Math.min(G.W - lw / 2 - 2, Math.max(lw / 2 + 2, fx));
+      if (an.overall === a) markRect(ctx, lx - lw / 2 - 3, beamY + 27, lw + 6, 18);
+      ctx.fillStyle = C.ink; ctx.fillText(lt, lx, beamY + 41);
+      // bins
+      for (const b of B.filter(b => b.a === a)) {
+        const x = b.x, h = beamY - b.top, left = x - G.bw / 2;
+        // balls (each ~10 patients), recoveries at the bottom
+        const nb = Math.round(b.c.n / 10), nf = Math.min(nb, Math.round(b.c.s / 10));
+        for (let j = 0; j < nb; j++) {
+          const cx = left + (j % 4 + 0.5) * d, cy = beamY - (Math.floor(j / 4) + 0.5) * d;
+          ctx.beginPath(); ctx.arc(cx, cy, br, 0, Math.PI * 2);
+          if (j < nf) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = soft; ctx.lineWidth = 1.4; ctx.stroke(); }
+        }
+        // bin walls
+        const act = (drag && drag.a === a && drag.k === b.k) || (hover && hover.a === a && hover.k === b.k);
+        ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(left - 1.5, b.top); ctx.lineTo(left - 1.5, beamY); ctx.moveTo(left + G.bw + 1.5, beamY); ctx.lineTo(left + G.bw + 1.5, b.top); ctx.stroke();
+        // handle
+        ctx.fillStyle = act ? C.markSolid : C.ink;
+        ctx.fillRect(left - 4, b.top - 5, G.bw + 8, act ? 6 : 4);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x - 4, b.top - 9); ctx.lineTo(x, b.top - 13); ctx.lineTo(x + 4, b.top - 9); ctx.stroke();
+        // labels: group and size above, rate below beam
+        ctx.font = `500 ${G.small ? 11 : 12}px ${C.mono}`; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
+        ctx.fillText(`${b.k} · ${b.c.n}`, x, b.top - 16);
+        ctx.fillStyle = C.muted;
+        ctx.fillText(pct(refRate(a, b.k)), x, beamY + 16);
+      }
+    });
+    // shared axis + guides
+    const ay = G.rowH * 2 + 6;
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(G.L, ay + 0.5); ctx.lineTo(G.R, ay + 0.5); ctx.stroke();
+    ctx.font = `400 11px ${C.mono}`; ctx.fillStyle = C.muted; ctx.textAlign = "center";
+    for (let p = 0.5; p <= 1.0001; p += 0.1) {
+      const x = X(p); ctx.beginPath(); ctx.moveTo(x + 0.5, ay); ctx.lineTo(x + 0.5, ay + 5); ctx.stroke();
+      ctx.fillText(Math.round(p * 100) + "%", x, ay + 18);
+    }
+    ctx.textAlign = "left"; ctx.fillText(G.small ? "recovery rate" : "recovery rate →", G.L + 2, ay + 30);
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    S.ARMS.forEach(a => {
+      const T = S.total(t[a]); const x = X(T.s / T.n);
+      ctx.strokeStyle = a === "A" ? C.aSoft : C.bSoft;
+      ctx.beginPath(); ctx.moveTo(x + 0.5, G.titleH - 4); ctx.lineTo(x + 0.5, ay); ctx.stroke();
+    });
+    ctx.restore();
+    readout(an);
+  }
+  function readout(an) {
+    const flag = $("c2-flag");
+    flag.textContent = an.reversed ? "Reversal" : "No reversal";
+    flag.classList.toggle("on", an.reversed);
+    const TA = an.TA, TB = an.TB;
+    let s;
+    const groupsTxt = an.split ? `Both groups favour ${an.split}.` : "The groups disagree.";
+    if (an.reversed) s = `${groupsTxt} The totals favour ${an.overall}: ${pct(TA.s / TA.n, 1)} for A against ${pct(TB.s / TB.n, 1)} for B.`;
+    else if (an.overall === "tie") s = `${groupsTxt} The totals tie.`;
+    else s = `${groupsTxt} The totals agree: ${an.overall} ${pct((an.overall === "A" ? TA.s / TA.n : TB.s / TB.n), 1)} against ${pct((an.overall === "A" ? TB.s / TB.n : TA.s / TA.n), 1)}.`;
+    $("c2-status").textContent = s;
+    for (const a of S.ARMS) {
+      const w = S.weightedAverage(t[a]), T = S.total(t[a]);
+      const parts = w.terms.filter(x => x.rate).map(x => `${t[a][x.key].n}/${T.n} × ${pct(x.rate[0] / x.rate[1], 1)}`);
+      $("c2-eq" + a).textContent = `${a}: ${parts.join(" + ")} = ${pct(w.sum[0] / w.sum[1], 1)}`;
+    }
+    for (const a of S.ARMS) for (const k of S.STRATA) {
+      const el = $(`c2-${a}-${k}`); el.value = t[a][k].n;
+      $(`c2-${a}-${k}-out`).textContent = `${t[a][k].s} of ${t[a][k].n}`;
+    }
+    const desc = S.ARMS.map(a => { const T = S.total(t[a]); return `Treatment ${a}: small stones ${t[a].small.n} patients at ${pct(refRate(a, "small"))}, large stones ${t[a].large.n} at ${pct(refRate(a, "large"))}, overall ${pct(T.s / T.n, 1)}.`; }).join(" ");
+    cv.setAttribute("aria-label", "Two balance beams. " + desc + (an.reversed ? " Reversal." : " No reversal."));
+  }
+  const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function hit(x, y) {
+    if (!G) return null;
+    for (const b of bins()) if (Math.abs(x - b.x) <= G.bw / 2 + 8 && y >= b.top - 22 && y <= b.beamY + 4) return b;
+    return null;
+  }
+  cv.addEventListener("pointerdown", e => {
+    const [x, y] = local(e), b = hit(x, y);
+    if (!b) return;
+    e.preventDefault();
+    drag = { a: b.a, k: b.k, y0: y, n0: t[b.a][b.k].n };
+    cv.setPointerCapture(e.pointerId); paint();
+  });
+  cv.addEventListener("pointermove", e => {
+    const [x, y] = local(e);
+    if (drag) {
+      const n = S.sizeFromDrag(drag.n0, drag.y0 - y, G.binH / S.MAXN);
+      t = S.setSize(t, drag.a, drag.k, n); paint(); return;
+    }
+    const h = hit(x, y);
+    if ((h && (!hover || h.a !== hover.a || h.k !== hover.k)) || (!h && hover)) { hover = h; cv.style.cursor = h ? "ns-resize" : "default"; paint(); }
+  });
+  const end = () => { if (drag) { drag = null; paint(); } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  cv.addEventListener("pointerleave", () => { if (hover && !drag) { hover = null; paint(); } });
+  for (const a of S.ARMS) for (const k of S.STRATA) $(`c2-${a}-${k}`).addEventListener("input", e => { t = S.setSize(t, a, k, e.target.value); paint(); });
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => { t = S.sizes(t, S.PRESETS[b.dataset.preset]); paint(); }));
+  onResize(2, cv.parentElement, paint);
+  return { redraw: paint };
+})();
+
+/* ========== Chapter 3: Berkeley ========== */
+const ch3 = (() => {
+  const cv = $("c3-cv"), D = S.BERKELEY;
+  const rate = S.rate;
+  const TM = S.berkeleyTotal("men"), TW = S.berkeleyTotal("women");
+  const shM = S.berkeleyShares("men"), shW = S.berkeleyShares("women");
+  const actual = { men: shM, women: shW, oMen: TM.s / TM.n, oWomen: TW.s / TW.n };
+  const goal = mix => mix === "women" ? { men: shM, women: shM, oMen: actual.oMen, oWomen: S.berkeleyStandardised("women", "men") }
+    : mix === "men" ? { men: shW, women: shW, oMen: S.berkeleyStandardised("men", "women"), oWomen: actual.oWomen } : actual;
+  let mix = "actual", cur = goal("actual"), from = cur, k = 1, raf = 0, t0 = 0;
+  const lerpState = (a, b, p) => ({
+    men: a.men.map((v, i) => v + (b.men[i] - v) * p), women: a.women.map((v, i) => v + (b.women[i] - v) * p),
+    oMen: a.oMen + (b.oMen - a.oMen) * p, oWomen: a.oWomen + (b.oWomen - a.oWomen) * p
+  });
+  function paint() {
+    const W = widthOf(cv), small = W < 560;
+    const upH = small ? 150 : 190, downH = small ? 92 : 120, top = 26, band = 26;
+    const base = top + upH, dtop = base + band, H = dtop + downH + 22;
+    const ctx = sizeCanvas(cv, W, H);
+    const st = lerpState(from, goal(mix), ease(k));
+    cur = st;
+    const left = small ? 30 : 38;
+    const unit = (W - left - 4) / 7.5;
+    const cxOf = i => left + unit * (i + 0.5) + (i === 6 ? unit * 0.5 : 0);
+    const bw = Math.min(26, unit * 0.34);
+    const yUp = r => base - r * upH, DMAX = 0.4, yDn = s => dtop + Math.min(1, s / DMAX) * downH;
+    // grid
+    ctx.font = `400 11px ${C.mono}`; ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = C.line2; ctx.lineWidth = 1;
+    for (const r of [0.25, 0.5, 0.75, 1]) { const y = Math.round(yUp(r)) + 0.5; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(W - 2, y); ctx.stroke(); ctx.fillText(Math.round(r * 100) + "%", left - 4, y); }
+    for (const s of [0.2, 0.4]) { const y = Math.round(yDn(s)) + 0.5; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(W - 2, y); ctx.stroke(); ctx.fillText(Math.round(s * 100) + "%", left - 4, y); }
+    ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(left, base + 0.5); ctx.lineTo(W - 2, base + 0.5); ctx.moveTo(left, dtop + 0.5); ctx.lineTo(W - 2, dtop + 0.5); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = C.ink2; ctx.font = `700 12px ${C.body}`;
+    ctx.fillText("Admitted", left, 14);
+    ctx.fillText(small ? "Share of applications" : "Share of each sex's applications", left, H - 6);
+    // divider before "All six"
+    const dx = left + unit * 6 + unit * 0.25;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = C.margin; ctx.beginPath(); ctx.moveTo(dx, top - 6); ctx.lineTo(dx, dtop + downH); ctx.stroke(); ctx.restore();
+    const bar = (x, y0, y1, col) => { ctx.fillStyle = col; ctx.fillRect(x, Math.min(y0, y1), bw, Math.abs(y1 - y0)); };
+    const label = (txt, x, y, win) => {
+      ctx.font = `500 ${small ? 10 : 11.5}px ${C.mono}`; ctx.textAlign = "center";
+      if (win) { const w = ctx.measureText(txt).width; markRect(ctx, x - w / 2 - 2, y - 10, w + 4, 13); }
+      ctx.fillStyle = C.ink; ctx.fillText(txt, x, y);
+    };
+    D.forEach((r, i) => {
+      const cx = cxOf(i), xm = cx - bw - 1, xw = cx + 1;
+      const rm = rate(r.men), rw = rate(r.women);
+      bar(xm, base, yUp(rm), C.a); bar(xw, base, yUp(rw), C.b);
+      bar(xm, dtop, yDn(st.men[i]), C.a); bar(xw, dtop, yDn(st.women[i]), C.b);
+      if (!small) { label(pct(rm), xm + bw / 2, yUp(rm) - 5, rm > rw); label(pct(rw), xw + bw / 2, yUp(rw) - 5, rw > rm); }
+      else { if (rw > rm) markRect(ctx, xw, yUp(rw) - 5, bw, 3); else markRect(ctx, xm, yUp(rm) - 5, bw, 3); }
+      ctx.font = `400 ${small ? 15 : 18}px ${C.display}`; ctx.fillStyle = C.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(r.d, cx, base + band / 2 + 1); ctx.textBaseline = "alphabetic";
+    });
+    // All six
+    const cx = cxOf(6), xm = cx - bw - 1, xw = cx + 1;
+    if (mix === "women") { ctx.strokeStyle = C.b; ctx.setLineDash([3, 3]); ctx.strokeRect(xw + 0.5, yUp(actual.oWomen) + 0.5, bw - 1, base - yUp(actual.oWomen)); ctx.setLineDash([]); }
+    if (mix === "men") { ctx.strokeStyle = C.a; ctx.setLineDash([3, 3]); ctx.strokeRect(xm + 0.5, yUp(actual.oMen) + 0.5, bw - 1, base - yUp(actual.oMen)); ctx.setLineDash([]); }
+    bar(xm, base, yUp(st.oMen), C.a); bar(xw, base, yUp(st.oWomen), C.b);
+    label(pct(st.oMen), xm + bw / 2 - (small ? 3 : 0), yUp(st.oMen) - 5, st.oMen > st.oWomen);
+    label(pct(st.oWomen), xw + bw / 2 + (small ? 3 : 0), yUp(st.oWomen) - 5, st.oWomen > st.oMen);
+    ctx.font = `700 ${small ? 11 : 12.5}px ${C.body}`; ctx.fillStyle = C.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("All six", cx, base + band / 2 + 1); ctx.textBaseline = "alphabetic";
+    ctx.font = `400 ${small ? 10.5 : 12}px ${C.body}`; ctx.fillStyle = C.muted; ctx.textAlign = "center";
+    const notes = mix === "actual" ? ["as", "applied"] : mix === "women" ? ["women,", "men's mix", "dashed:", "actual"] : ["men,", "women's", "mix", "dashed:", "actual"];
+    notes.forEach((s, i) => ctx.fillText(s, cx, dtop + 16 + i * (small ? 13 : 15)));
+  }
+  function describe() {
+    const g = goal(mix);
+    const txt = mix === "actual"
+      ? `As it was: men ${pct(g.oMen, 1)} admitted, women ${pct(g.oWomen, 1)}. Women had the higher rate in departments ${S.womenHigher().join(", ")}.`
+      : mix === "women"
+        ? `Keep women's admission rate in each department, but spread their applications like men's. Women's overall rate would be ${pct(g.oWomen, 1)}, above men's ${pct(g.oMen, 1)}.`
+        : `Keep men's admission rate in each department, but spread their applications like women's. Men's overall rate would be ${pct(g.oMen, 1)}, about level with women's ${pct(g.oWomen, 1)}.`;
+    $("c3-read").textContent = txt;
+    $("c3-cap").textContent = mix === "actual" ? "Look down: women's applications pile up in C to F, where few were admitted." : "The bottom bars now show the borrowed mix. The department rates above are unchanged.";
+    cv.setAttribute("aria-label", "Paired bars for departments A to F. " + D.map(r => `${r.d}: men ${pct(rate(r.men))} of ${r.men.n}, women ${pct(rate(r.women))} of ${r.women.n}.`).join(" ") + " " + txt);
+  }
+  function step(now) {
+    k = Math.min(1, (now - t0) / 650); paint();
+    if (k < 1) raf = requestAnimationFrame(step); else raf = 0;
+  }
+  function setMix(m) {
+    from = cur; mix = m; k = 0;
+    document.querySelectorAll("[data-mix]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mix === m)));
+    describe();
+    if (reduceMotion.matches) { k = 1; paint(); return; }
+    cancelAnimationFrame(raf); t0 = performance.now(); raf = requestAnimationFrame(step);
+  }
+  document.querySelectorAll("[data-mix]").forEach(b => b.addEventListener("click", () => setMix(b.dataset.mix)));
+  // table
+  const cell = (c, win) => `<td class="${win ? "win" : ""}">${c.n}<b>${pct(rate(c))}</b></td>`;
+  $("c3-table").innerHTML = `<thead><tr><th scope="col">Dept</th><th class="ta" scope="col">Men <small>applied, admitted</small></th><th class="tb" scope="col">Women</th></tr></thead><tbody>` +
+    D.map(r => { const c = S.cmp(r.men, r.women); return `<tr><th scope="row">${r.d}</th>${cell(r.men, c === 1)}${cell(r.women, c === -1)}</tr>`; }).join("") +
+    `<tr class="tot"><th scope="row">All six</th>${cell(TM, true)}${cell(TW, false)}</tr></tbody>`;
+  describe();
+  onResize(3, cv.parentElement, paint);
+  return { redraw: paint };
+})();
+
+/* ========== Chapter 4: causal diagrams ========== */
+const ch4 = (() => {
+  let story = "size";
+  const P = { Z: [210, 74], Zl: [150, 74], T: [79, 214], R: [341, 214], Zr: [270, 74] };
+  const K = S.KIDNEY, an = S.analyse(K);
+  function setLine(id, a, b, cls, marker) {
+    const el = $(id);
+    el.setAttribute("x1", a[0]); el.setAttribute("y1", a[1]); el.setAttribute("x2", b[0]); el.setAttribute("y2", b[1]);
+    if (cls !== undefined) el.setAttribute("class", cls);
+    if (marker !== undefined) { if (marker) el.setAttribute("marker-end", `url(#${marker})`); else el.removeAttribute("marker-end"); }
+  }
+  function paint() {
+    const size = story === "size";
+    // Z -- T edge: Z (left-bottom of box) to T (top), direction depends on story
+    const zp = [160, 76], tp = [92, 212];
+    if (size) setLine("e-ZT", zp, tp, "edge back", "mk-b"); else setLine("e-ZT", tp, zp, "edge route", "mk-a");
+    setLine("e-ZT-hit", zp, tp);
+    setLine("e-ZR", [262, 76], [328, 212], size ? "edge back" : "edge route", size ? "mk-b" : "mk-a");
+    setLine("e-TR", [146, 236], [274, 236], "edge", "mk-ink");
+    const mx = (zp[0] + tp[0]) / 2, my = (zp[1] + tp[1]) / 2;
+    $("c4-ring").setAttribute("cx", mx - 2); $("c4-ring").setAttribute("cy", my);
+    $("c4-ring-t").setAttribute("x", mx - 2); $("c4-ring-t").setAttribute("y", my + 4);
+    $("n-Z-t").textContent = size ? "Stone size" : "Blood pressure";
+    $("n-Z-s").textContent = size ? "known before treatment" : "measured after treatment";
+    $("c4-cap").textContent = size ? "Red dashed: a back-door path. Split on stone size to block it." : "Blue: a route the treatment works through. Leave it whole.";
+    $("c4-path").textContent = size
+      ? "Stone size pushes the choice of treatment and also affects recovery. Part of the gap in the totals comes from that, and has nothing to do with the treatment."
+      : "Treatment changes blood pressure, which changes recovery. That route is part of what the treatment does to you.";
+    document.querySelectorAll("[data-story]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.story === story)));
+    $("c4-size-text").hidden = !size; $("c4-bp-text").hidden = size;
+    // table
+    const labs = size ? ["Small stones", "Large stones"] : ["Low blood pressure", "High blood pressure"];
+    const cell = (c, win) => `<td class="${win ? "win" : ""}">${c.s}<small>/${c.n}</small><b>${pct(c.s / c.n)}</b></td>`;
+    const row = (lab, a, b, cmp, cls) => `<tr class="${cls}"><th scope="row">${lab}</th>${cell(a, cmp === 1)}${cell(b, cmp === -1)}</tr>`;
+    $("c4-table").innerHTML = `<thead><tr><th></th><th class="ta" scope="col">A</th><th class="tb" scope="col">B</th></tr></thead><tbody>` +
+      row(labs[0], K.A.small, K.B.small, an.per[0], size ? "" : "dim") +
+      row(labs[1], K.A.large, K.B.large, an.per[1], size ? "" : "dim") +
+      row("All patients", an.TA, an.TB, an.tot, "tot" + (size ? " dim" : "")) + `</tbody>`;
+    $("c4-big").innerHTML = size ? 'Trust the split rows: <span class="ka">A</span>' : 'Trust the totals: <span class="kb">B</span>';
+    $("c4-why").textContent = size ? "Each row compares patients with the same stone size." : "Splitting by blood pressure would compare patients after the treatment had already acted on them.";
+    $("c4-desc").textContent = size
+      ? "Causal diagram. Stone size points to Treatment and to Recovery. Treatment points to Recovery. The path from Treatment back through Stone size to Recovery is a back-door path."
+      : "Causal diagram. Treatment points to Blood pressure, which points to Recovery. Treatment also points directly to Recovery.";
+  }
+  const flip = () => { story = story === "size" ? "bp" : "size"; paint(); };
+  $("c4-flip").addEventListener("click", flip);
+  $("c4-flip").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+  document.querySelectorAll("[data-story]").forEach(b => b.addEventListener("click", () => { story = b.dataset.story; paint(); }));
+  paint();
+  return { redraw: () => {} };
+})();
+
+/* ========== Chapter 5: sandbox ========== */
+const ch5 = (() => {
+  const cv = $("c5-cv");
+  let t = S.clone(S.KIDNEY), seed = 1;
+  const inputs = [];
+  document.querySelectorAll("#c5-table tbody tr[data-k]").forEach(tr => {
+    tr.querySelectorAll("td[data-arm]").forEach(td => {
+      const [si, ni] = td.querySelectorAll("input");
+      const a = td.dataset.arm, k = tr.dataset.k;
+      inputs.push({ a, k, si, ni, td });
+      const onIn = () => {
+        t[a][k] = S.sanitizeCell({ s: si.value === "" ? 0 : si.value, n: ni.value === "" ? 0 : ni.value });
+        update(false);
+      };
+      si.addEventListener("input", onIn); ni.addEventListener("input", onIn);
+      const fix = () => { si.value = t[a][k].s; ni.value = t[a][k].n; };
+      si.addEventListener("change", fix); ni.addEventListener("change", fix);
+    });
+  });
+  function fill() { for (const x of inputs) { x.si.value = t[x.a][x.k].s; x.ni.value = t[x.a][x.k].n; } }
+  function update(refill, msg) {
+    if (refill) fill();
+    const an = S.analyse(t);
+    inputs.forEach(x => {
+      const c = t[x.a][x.k], i = S.STRATA.indexOf(x.k), cmp = an.per[i];
+      x.td.querySelector(".rt").textContent = c.n > 0 ? pct(c.s / c.n, 1) : "no rate";
+      x.td.classList.toggle("win", (x.a === "A" && cmp === 1) || (x.a === "B" && cmp === -1));
+    });
+    for (const a of S.ARMS) {
+      const T = an["T" + a], td = $("c5-tot" + a);
+      td.querySelector(".rt").textContent = `${T.s} of ${T.n} · ${T.n > 0 ? pct(T.s / T.n, 1) : "no rate"}`;
+      td.classList.toggle("win", (a === "A" && an.tot === 1) || (a === "B" && an.tot === -1));
+    }
+    const flag = $("c5-flag");
+    flag.textContent = an.reversed ? "Reversal" : "No reversal";
+    flag.classList.toggle("on", an.reversed);
+    let m = an.reversed ? `Both groups favour ${an.split}; the total favours ${an.overall}.`
+      : an.split ? `Both groups favour ${an.split}, and so does the total.` : an.per.some(Number.isNaN) ? "Every group needs at least one case." : "The groups disagree, so there is nothing to reverse.";
+    if (msg) m = msg + " " + m;
+    $("c5-msg").textContent = m;
+    paint(an);
+  }
+  function paint(an) {
+    an = an || S.analyse(t);
+    const W = widthOf(cv), small = W < 480;
+    const labW = small ? 62 : 90, rowH = 30, H = rowH * 3 + 28;
+    const ctx = sizeCanvas(cv, W, H);
+    const L = labW + 8, R = W - 12, X = p => L + p * (R - L);
+    ctx.font = `400 11px ${C.mono}`; ctx.textAlign = "center"; ctx.fillStyle = C.muted;
+    ctx.strokeStyle = C.line2; ctx.lineWidth = 1;
+    for (let p = 0; p <= 1.0001; p += 0.25) { const x = Math.round(X(p)) + 0.5; ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, rowH * 3 + 4); ctx.stroke(); ctx.fillText(Math.round(p * 100) + "%", X(p), H - 8); }
+    const rows = [["Group 1", t.A.small, t.B.small, an.per[0]], ["Group 2", t.A.large, t.B.large, an.per[1]], ["Total", an.TA, an.TB, an.tot]];
+    rows.forEach(([lab, a, b, c], i) => {
+      const y = 4 + rowH * i + rowH / 2;
+      if (i === 2) { ctx.strokeStyle = C.margin; for (const d of [0, 3]) { ctx.beginPath(); ctx.moveTo(4, 4 + rowH * 2 + d + 0.5); ctx.lineTo(R, 4 + rowH * 2 + d + 0.5); ctx.stroke(); } }
+      ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = `${i === 2 ? 700 : 400} 13px ${C.body}`; ctx.fillStyle = C.ink2;
+      ctx.fillText(lab, 4, y);
+      const ra = S.rate(a), rb = S.rate(b);
+      if (Number.isFinite(ra) && Number.isFinite(rb)) {
+        if (an.reversed && i === 2) markRect(ctx, Math.min(X(ra), X(rb)) - 8, y - 9, Math.abs(X(ra) - X(rb)) + 16, 18);
+        ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(ra), y); ctx.lineTo(X(rb), y); ctx.stroke();
+      }
+      for (const [r, col] of [[ra, C.a], [rb, C.b]]) if (Number.isFinite(r)) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(r), y, 6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.textBaseline = "alphabetic";
+    });
+    cv.setAttribute("aria-label", "Dot plot of rates. " + rows.map(([lab, a, b]) => `${lab}: A ${pct(S.rate(a), 1)}, B ${pct(S.rate(b), 1)}.`).join(" "));
+  }
+  $("c5-deal").addEventListener("click", () => { t = S.deal(seed++); update(true, `Table ${seed - 1}.`); });
+  $("c5-hunt").addEventListener("click", () => {
+    const f = S.findReversal(seed);
+    if (!f) { $("c5-msg").textContent = "No reversal found."; return; }
+    t = f.table; seed = f.seed + 1;
+    update(true, `Found one after ${f.tries} deal${f.tries === 1 ? "" : "s"}.`);
+  });
+  $("c5-kidney").addEventListener("click", () => { t = S.clone(S.KIDNEY); update(true); });
+  update(true);
+  onResize(5, cv.parentElement, () => paint());
+  return { redraw: () => paint() };
+})();
+
+/* ---------- navigation ---------- */
+const chapters = [ch0, ch1, ch2, ch3, ch4, ch5];
+let current = -1;
+function go(n, scroll) {
+  n = Number(n);
+  if (!(n >= 0 && n < chapters.length)) return;
+  if (current >= 0 && chapters[current].hide) chapters[current].hide();
+  current = n;
+  document.querySelectorAll(".chapter").forEach(sec => { sec.hidden = Number(sec.dataset.ch) !== n; });
+  document.querySelectorAll("#nav button").forEach(b => {
+    if (Number(b.dataset.go) === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  if (chapters[n].show) chapters[n].show(); else chapters[n].redraw();
+  if (scroll) {
+    const nav = document.querySelector("nav.chapters");
+    window.scrollTo({ top: nav.offsetTop, behavior: reduceMotion.matches ? "auto" : "smooth" });
+  }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go, b.closest(".next") !== null)));
+const fromHash = () => { const m = /^#(?:chapter-?|part-?)?([0-5])$/i.exec(location.hash); return m ? Number(m[1]) : null; };
+go(fromHash() ?? 0, false);
+window.addEventListener("hashchange", () => { const h = fromHash(); if (h !== null) go(h, false); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const el = e.target;
+  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+  e.preventDefault();
+  go((current + (e.key === "ArrowRight" ? 1 : chapters.length - 1)) % chapters.length, false);
+});
+reduceMotion.addEventListener("change", () => go(current, false));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTokens(); go(current, false); });
+})();
+</script>
