@@ -879,7 +879,7 @@ function drawMap(ctx, G, col, tf, o) {
   ctx.save(); ctx.translate(tf.ox, tf.oy); ctx.scale(tf.s, tf.s);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   // engraved water lines round the coast
-  for (let k = 7; k >= 1; k--) {
+  for (let k = o.rings || 7; k >= 1; k--) {
     ctx.strokeStyle = C.sea; ctx.globalAlpha = 0.16 + 0.5 * (1 - k / 8); ctx.lineWidth = k * 11 * px * Math.min(1.6, tf.s * 2.2);
     ctx.stroke(G.coast);
     ctx.strokeStyle = o.bg || C.paper; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(0, k * 11 * px * Math.min(1.6, tf.s * 2.2) - 2.2 * px);
@@ -1077,8 +1077,8 @@ function drawDesk(now) {
   const phone = W < 620;
   // the letter
   ctx.save();
-  const lw = phone ? W * 0.42 : Math.min(250, W * 0.24), lh = lw * 1.25;
-  const lx = phone ? W * 0.05 : W * 0.04, ly = phone ? H * 0.6 : H * 0.48;
+  const lw = phone ? W * 0.34 : Math.min(250, W * 0.24), lh = lw * 1.25;
+  const lx = phone ? W * 0.62 : W * 0.04, ly = phone ? H * 0.6 : H * 0.48;
   ctx.translate(lx + lw / 2, ly + lh / 2); ctx.rotate(-0.12);
   ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(-lw / 2 + 5, -lh / 2 + 6, lw, lh);
   ctx.fillStyle = "#e8e2cf"; ctx.fillRect(-lw / 2, -lh / 2, lw, lh);
@@ -1096,8 +1096,8 @@ function drawDesk(now) {
   }
   ctx.restore();
   // the map sheet
-  const pw = phone ? W * 0.84 : Math.min(W * 0.58, (H - 40) * 1.05), ph = pw * 0.92;
-  const px0 = phone ? W * 0.08 : W * 0.33, py0 = phone ? H * 0.04 : (H - ph) / 2;
+  const pw = phone ? Math.min(W * 0.74, (H - 30) / 1.0) : Math.min(W * 0.58, (H - 40) * 1.05), ph = pw * (phone ? 1.0 : 0.92);
+  const px0 = phone ? W * 0.04 : W * 0.33, py0 = (H - ph) / 2;
   ctx.save();
   ctx.translate(px0 + pw / 2, py0 + ph / 2); ctx.rotate(0.018); ctx.translate(-pw / 2, -ph / 2);
   ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(6, 8, pw, ph);
@@ -1116,8 +1116,11 @@ function drawDesk(now) {
   let fadeAll = 1;
   if (t > n * T_REGION + T_HOLD) fadeAll = 1 - (t - n * T_REGION - T_HOLD) / T_FADE;
   for (let i = 0; i < n; i++) amount[i] *= fadeAll;
-  const tf = fit(deskMap.bb, pw, ph, Math.max(26, pw * 0.07));
-  drawMap(ctx, deskMap, deskCol, tf, { amount, wipe: deskWipe, now });
+  const band = Math.max(30, pw * 0.09);
+  const tf = fit(deskMap.bb, pw, ph - band, Math.max(22, pw * 0.06)); tf.oy += band * 0.8;
+  ctx.save(); ctx.beginPath(); ctx.rect(15, 15, pw - 30, ph - 30); ctx.clip();
+  drawMap(ctx, deskMap, deskCol, tf, { amount, wipe: deskWipe, now, rings: 4 });
+  ctx.restore();
   // cartouche and compass
   ctx.fillStyle = C.ink; ctx.textAlign = "left";
   ctx.font = `${Math.max(11, pw * 0.032)}px ${FONT_DISP}`; ctx.fillText("THE COUNTIES", 22, 22 + pw * 0.035);
@@ -1135,8 +1138,8 @@ function drawDesk(now) {
   }
   ctx.restore();
   // pencils
-  const plen = phone ? W * 0.5 : Math.min(300, W * 0.26);
-  const restX = phone ? W * 0.47 : W * 0.06, restY = phone ? H * 0.66 : H * 0.12;
+  const plen = phone ? Math.min(H * 0.48, 190) : Math.min(300, W * 0.26);
+  const restX = phone ? W * 0.82 : W * 0.06, restY = phone ? H * 0.06 : H * 0.12;
   for (let k = 0; k < 4; k++) {
     const working = tip && deskCol[active] === k;
     if (working) {
@@ -1145,7 +1148,8 @@ function drawDesk(now) {
       const X = px0 + pw / 2 + sx * Math.cos(a) - sy * Math.sin(a), Y = py0 + ph / 2 + sx * Math.sin(a) + sy * Math.cos(a);
       drawPencil(ctx, X, Y, -0.75 + (phone ? 0 : 0), plen, TINT[k], 10);
     } else {
-      drawPencil(ctx, restX + k * 4, restY + k * plen * 0.11, 0.02 * k - 0.03, plen, TINT[k], 3);
+      if (phone) drawPencil(ctx, restX + k * plen * 0.1, restY, Math.PI / 2 + 0.02 * k - 0.03, plen, TINT[k], 3);
+      else drawPencil(ctx, restX + k * 4, restY + k * plen * 0.11, 0.02 * k - 0.03, plen, TINT[k], 3);
     }
   }
 }
@@ -1476,6 +1480,7 @@ function drawKempe(ctx, now) {
     ctx.restore();
   }
   const R = Math.max(15, sc * 0.17);
+  chain.forEach(i => { ctx.save(); ctx.globalAlpha = 0.35 * pulse; ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(P[i][0], P[i][1], R + 9, 0, 7); ctx.fill(); ctx.restore(); });
   K.pos.forEach((_, i) => {
     const [x, y] = P[i];
     const c = shown[i];
@@ -1546,7 +1551,7 @@ function status4() {
     if (k <= n) { const d = st4.peel.degAt[k - 1], mx = Math.max(...st4.peel.degAt.slice(0, k)); el.textContent = `Peeled ${k} of ${n}. That one had ${d} neighbour${d === 1 ? "" : "s"} left. Most so far: ${mx}, never more than 5.`; return; }
     const back = k - n, used = new Set(st4.peel.order.slice(n - back).map(v => st4.col[v])).size;
     el.classList.toggle("good", back === n);
-    el.textContent = back < n ? `Put back ${back} of ${n}, each with the first colour its neighbours lack. Colours so far: ${used}.` : `All back: ${used} colours used. The method promises at most 6. Reaching 4 needs the real proof.`;
+    el.textContent = back < n ? `Put back ${back} of ${n}, each with the first colour its neighbours lack. Colours so far: ${used}.` : `All back: ${used} colours used. This method only promises at most 6. Guaranteeing 4 needs the real proof.`;
     return;
   }
   if (st4.view === "list") { el.textContent = `Unavoidable: every map has one of these. Reducible: each can always be coloured back.`; return; }
@@ -1557,8 +1562,9 @@ function drawPeel(ctx, now) {
   const W = c4.w, H = c4.h, T = st4.T, n = T.pts.length, k = st4.k;
   if (st4.play && !reduced && now - st4.last > 420) { st4.last = now; peelStep(); }
   if (st4.play && reduced) { st4.k = 2 * n; st4.play = false; syncPlay(); updateStatus(); }
-  const pad = 34, s = Math.min((W - 2 * pad) / 6, (H - 2 * pad - 30) / 4), ox = (W - 6 * s) / 2, oy = (H - 4 * s) / 2 + 10;
-  const P = T.pts.map(p => [ox + p[0] * s, oy + p[1] * s]);
+  const tall = H > W * 1.1, gw = tall ? 4 : 6, gh = tall ? 6 : 4;
+  const pad = 34, s = Math.min((W - 2 * pad) / gw, (H - 2 * pad - 30) / gh), ox = (W - gw * s) / 2, oy = (H - gh * s) / 2 + 10;
+  const P = T.pts.map(p => tall ? [ox + p[1] * s, oy + p[0] * s] : [ox + p[0] * s, oy + p[1] * s]);
   const present = new Array(n).fill(true);
   const peeled = Math.min(k, n);
   for (let i = 0; i < peeled; i++) present[st4.peel.order[i]] = false;
@@ -1605,15 +1611,11 @@ function drawStar(ctx, x, y, r, k, colr, mark, now) {
 const miniShapes = (function () { // illustrative little clusters, deterministic
   const out = [], r = rng(77);
   for (let s = 0; s < 120; s++) {
-    const n = 5 + Math.floor(r() * 5), pts = [];
-    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = 0.25 + r() * 0.75; pts.push([Math.cos(a) * d, Math.sin(a) * d]); }
-    pts.push([0, 0]);
-    const e = [];
-    for (let i = 0; i < pts.length; i++) {
-      const ds = pts.map((q, j) => [Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), j]).sort((a, b) => a[0] - b[0]);
-      for (let t = 1; t <= 2; t++) e.push([i, ds[t][1]]);
-    }
-    out.push({ pts, e, hue: Math.floor(r() * 4) });
+    const R = 3, Cc = 3 + Math.floor(r() * 2), T = triangulation(300 + s, R, Cc, 12);
+    const keep = T.pts.map(() => r() > 0.18);
+    const pts = T.pts.map(p => [(p[0] - (Cc - 1) / 2) / ((Cc - 1) / 2) * 0.9, (p[1] - 1) * 0.75]);
+    const e = edgesOf(T.adj).filter(([a, b]) => keep[a] && keep[b]);
+    out.push({ pts, e, keep, hue: Math.floor(r() * 4) });
   }
   return out;
 })();
@@ -1650,7 +1652,7 @@ function drawList(ctx, now) {
     ctx.globalAlpha = done ? 1 : 0.22;
     ctx.strokeStyle = C.ink2; ctx.lineWidth = 1;
     sh.e.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(cx + sh.pts[a][0] * sc, cy + sh.pts[a][1] * sc); ctx.lineTo(cx + sh.pts[b][0] * sc, cy + sh.pts[b][1] * sc); ctx.stroke(); });
-    sh.pts.forEach((p, j) => { ctx.beginPath(); ctx.arc(cx + p[0] * sc, cy + p[1] * sc, Math.max(1.6, cell * 0.04), 0, 7); ctx.fillStyle = done ? TINT[(j + sh.hue) % 4] : C.paper3; ctx.fill(); });
+    sh.pts.forEach((p, j) => { if (!sh.keep[j]) return; ctx.beginPath(); ctx.arc(cx + p[0] * sc, cy + p[1] * sc, Math.max(1.6, cell * 0.04), 0, 7); ctx.fillStyle = done ? TINT[(j + sh.hue) % 4] : C.paper3; ctx.fill(); });
   }
   ctx.globalAlpha = 1;
   const count = Math.round(T * 1936);
@@ -1662,10 +1664,10 @@ function drawList(ctx, now) {
 function drawTorus(ctx, now) {
   const W = c4.w, H = c4.h, R = Math.max(20, Math.min(W, H) / 13);
   const cx = W / 2, cy = H / 2;
-  const hx = (q, r) => [cx + R * Math.sqrt(3) * (q + r / 2), cy + R * 1.5 * r];
-  // the region the user picked: centre a hexagon of that colour
   let q0 = 0, r0 = 0;
   outer: for (let r = -1; r <= 1; r++) for (let q = -3; q <= 3; q++) if (torusColour(q, r) === st4.pick) { q0 = q; r0 = r; break outer; }
+  st4.origin = [q0, r0];
+  const hx = (q, r) => [cx + R * Math.sqrt(3) * ((q - q0) + (r - r0) / 2), cy + R * 1.5 * (r - r0)];
   const flower = new Set([q0 + "," + r0].concat(HEX_DIRS.map(([a, b]) => (q0 + a) + "," + (r0 + b))));
   const hexPath = (x, y) => { const p = new Path2D(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; const X = x + R * Math.cos(a), Y = y + R * Math.sin(a); k ? p.lineTo(X, Y) : p.moveTo(X, Y); } p.closePath(); return p; };
   const rmax = Math.ceil(H / (1.5 * R)) + 2, qmax = Math.ceil(W / (Math.sqrt(3) * R)) + rmax + 2;
@@ -1707,7 +1709,8 @@ c4.cv.addEventListener("pointerdown", e => {
   let a = Math.round(rx), b = Math.round(ry), c = Math.round(rz);
   const da = Math.abs(a - rx), db = Math.abs(b - ry), dc = Math.abs(c - rz);
   if (da > db && da > dc) a = -b - c; else if (db <= dc) c = -a - b;
-  st4.pick = torusColour(a, c); syncTorus(); updateStatus();
+  const og = st4.origin || [0, 0];
+  st4.pick = torusColour(a + og[0], c + og[1]); syncTorus(); updateStatus();
 });
 function drawCh4(now) {
   const ctx = size(c4);
