@@ -1,0 +1,1272 @@
+<title>Pascal's Bets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A gaming table in a Paris salon around 1654, after the candles are lit:
+   claret cloth, walnut, oak-gall ink, sealing wax and gilt.
+   Player A / "wins" is gilt; player B is ink blue (lighter and cooler); losses are wax red. */
+:root {
+  --cloth: #160e11;
+  --cloth-2: #1f1418;
+  --cloth-3: #2a1c21;
+  --rule: #4a333a;
+  --grid: #33242a;
+  --text: #f0e6d0;
+  --muted: #b9a89a;
+  --gilt: #e2b452;
+  --gilt-2: #a8823a;
+  --ink: #8fb4e0;
+  --ink-2: #4f6f97;
+  --wax: #dc6a55;
+  --wax-2: #8e3a2e;
+  --vellum: #e9dcbc;
+  --vellum-2: #c9b88f;
+  --walnut: #5a3b26;
+  --walnut-2: #3d2819;
+  --walnut-3: #2a1b11;
+  --flame: #ffd27a;
+  --font-display: "IM Fell English SC", "IM Fell English", "Garamond", "Iowan Old Style", "Palatino Linotype", serif;
+  --font-fell: "IM Fell English", "Garamond", "Iowan Old Style", "Palatino Linotype", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--cloth); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--gilt); border-color: var(--gilt-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 1px double var(--rule); border-bottom-width: 3px; }
+h1 { margin: 0; font: 400 clamp(40px, 6.4vw, 70px)/1 var(--font-display); color: var(--gilt); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font: italic 400 19px/1.35 var(--font-fell); }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--gilt-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--gilt-2); border-bottom-color: var(--cloth-2); background: var(--cloth-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--gilt); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--cloth-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: 1 1 auto; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(380px, 56vh, 540px); flex: none; }
+.s1 .cv { height: clamp(430px, 62vh, 600px); flex: none; }
+.s2 .cv { height: clamp(460px, 64vh, 620px); flex: none; }
+.s3 .cv { height: clamp(460px, 64vh, 620px); flex: none; }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 470px; }
+  .s2 .cv { height: 500px; }
+  .s3 .cv { height: 560px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--cloth-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--gilt); color: var(--gilt); }
+.btn[aria-pressed="true"] { border-color: var(--gilt); background: var(--cloth); color: var(--gilt); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 2.2ch; text-align: center; font: 500 18px var(--font-mono); }
+.a-col { color: var(--gilt); } .b-col { color: var(--ink); } .neg { color: var(--wax); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--gilt); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--gilt-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--gilt); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--cloth-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--gilt); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 34px/1.05 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 22px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--gilt); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--cloth); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--gilt); background: var(--cloth); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gilt); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--gilt); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--cloth); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 26px/1.1 var(--font-display); color: var(--gilt); }
+
+/* chapter 2 outcome table */
+table.outs { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); }
+table.outs th, table.outs td { padding: 5px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.outs th:first-child, table.outs td:first-child { text-align: left; }
+table.outs th { color: var(--muted); font-weight: 500; }
+table.outs tr.sum td { border-bottom: 0; color: var(--gilt); font-size: 15px; }
+
+/* chapter 4 */
+.wager { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: clamp(420px, 56vh, 560px); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.matrix { display: grid; gap: 2px; background: var(--rule); border: 1px solid var(--rule); }
+.matrix > div { background: var(--cloth); padding: 10px 10px; min-width: 0; font-size: 14px; line-height: 1.35; }
+.matrix .hd { background: var(--cloth-3); font: 500 12px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.matrix .val { font: 400 26px/1 var(--font-display); color: var(--text); display: block; margin-bottom: 4px; }
+.matrix .val.inf { color: var(--gilt); }
+.matrix .ev { background: var(--cloth-3); }
+.matrix .ev .val { font-size: 24px; }
+.matrix .hot { box-shadow: inset 0 0 0 2px var(--gilt-2); }
+.wnote { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
+.wcard { border: 1px solid var(--grid); padding: 12px 14px; background: var(--cloth); }
+.wcard p { margin: 0 0 8px; }
+.wcard p:last-child { margin-bottom: 0; }
+.wbig { font: 400 30px/1.1 var(--font-display); color: var(--gilt); }
+.choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .choice-row { grid-template-columns: minmax(0, 1fr); } }
+.choice-row .wcard b { display: block; font: 500 12px var(--font-mono); color: var(--gilt); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 40px/1.05 var(--font-display); color: var(--gilt); margin: 6px 0 4px; }
+.ledger .entry .fig.neg { color: var(--wax); }
+.ledger .entry .fig.ink { color: var(--ink); }
+.ledger .entry p { margin: 0; color: var(--text); font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Pascal's Bets</h1>
+      <p class="tagline">How to price a chance: split a pot, weigh a bet, and meet a game worth infinity that nobody will pay for.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Splitting the pot</button>
+      <button data-go="2"><span class="n">2</span>Expected value</button>
+      <button data-go="3"><span class="n">3</span>St Petersburg</button>
+      <button data-go="4"><span class="n">4</span>Pascal's Wager</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A seventeenth-century table at night: a candle, two folded letters sealed with wax and marked Paris and Toulouse, a quill in an inkwell, and two dice that roll across the wood."></canvas></div>
+      <ol class="timeline">
+        <li><b>1654</b>Pascal and Fermat exchange letters on the problem of points.</li>
+        <li><b>1657</b>Huygens publishes <i>De ratiociniis in ludo aleae</i>, on the value of a chance.</li>
+        <li><b>1670</b>Pascal's <i>Pensées</i> appear after his death, with the Wager.</li>
+        <li><b>1713</b>Nicolas Bernoulli poses the St Petersburg problem.</li>
+        <li><b>1738</b>Daniel Bernoulli proposes that money's worth shrinks as wealth grows.</li>
+        <li><b>1979</b>Kahneman and Tversky publish prospect theory.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="The game tree of every way the interrupted game could end, and a strip showing the pot split by the chance of each ending."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Target">
+          <span class="lbl">First to</span>
+          <button class="btn small" data-target="3" aria-pressed="true">3</button>
+          <button class="btn small" data-target="4" aria-pressed="false">4</button>
+        </div>
+        <div class="grp" role="group" aria-label="Score of player A">
+          <span class="lbl a-col">A has</span>
+          <span class="stepper"><button class="btn small" id="aMinus" aria-label="A one point fewer">&minus;</button><output id="aScore">2</output><button class="btn small" id="aPlus" aria-label="A one point more">+</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Score of player B">
+          <span class="lbl b-col">B has</span>
+          <span class="stepper"><button class="btn small" id="bMinus" aria-label="B one point fewer">&minus;</button><output id="bScore">1</output><button class="btn small" id="bPlus" aria-label="B one point more">+</button></span>
+        </div>
+        <div class="slider">
+          <label for="propose">Your split of 64 coins <b id="proposeOut">A 43 : B 21</b></label>
+          <input type="range" id="propose" min="0" max="64" step="1" value="43">
+        </div>
+        <button class="btn primary" id="reveal">Show the fair split</button>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A balance beam with each outcome of the bet as a weight; the pivot sits at the expected value. Below, the running average of many simulated rounds."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Choose a bet" id="betPick"></div>
+        <div class="grp" id="customCtl" hidden>
+          <div class="slider"><label for="cP">Chance to win <b id="cPo">40%</b></label><input type="range" id="cP" min="1" max="99" value="40"></div>
+          <div class="slider"><label for="cW">You win <b id="cWo">$10</b></label><input type="range" id="cW" min="1" max="100" value="10"></div>
+          <div class="slider"><label for="cL">Otherwise you lose <b id="cLo">$5</b></label><input type="range" id="cL" min="0" max="100" value="5"></div>
+        </div>
+        <div class="grp" role="group" aria-label="Play rounds">
+          <span class="lbl">Play</span>
+          <button class="btn small" data-play2="1">1</button>
+          <button class="btn small" data-play2="100">100</button>
+          <button class="btn small" data-play2="10000">10,000</button>
+          <button class="btn small" id="reset2">Reset</button>
+          <button class="btn small" id="seed2">New seed</button>
+          <span class="seed" id="seed2o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: the running average prize over many St Petersburg games against a curve for log base 2 of the number of games. Right: the ladder of prizes, each adding one dollar to the expected value."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Play games">
+          <span class="lbl">Play</span>
+          <button class="btn small" data-play3="1">1</button>
+          <button class="btn small" data-play3="1000">1,000</button>
+          <button class="btn small" data-play3="100000">100,000</button>
+          <button class="btn small" id="reset3">Reset</button>
+          <button class="btn small" id="seed3">New seed</button>
+          <span class="seed" id="seed3o">seed 1</span>
+        </div>
+        <div class="slider"><label for="wealth">Your wealth <b id="wealthO">$0</b></label><input type="range" id="wealth" min="0" max="60" value="0"></div>
+        <div class="slider"><label for="bank">The house can pay at most <b id="bankO">no limit</b></label><input type="range" id="bank" min="2" max="41" value="41"></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="wager">
+        <div class="tabs" role="group" aria-label="View" id="wtabs">
+          <button class="btn small" data-w="pascal" aria-pressed="true">As Pascal framed it</button>
+          <button class="btn small" data-w="gods" aria-pressed="false">Many gods</button>
+          <button class="btn small" data-w="choose" aria-pressed="false">Choosing belief</button>
+          <button class="btn small" data-w="infinite" aria-pressed="false">Infinite values</button>
+          <button class="btn small" data-w="mugging" aria-pressed="false">Pascal's mugging</button>
+        </div>
+        <div id="wbody"></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Folio 1 · Splitting the pot</span><div class="fig">48 : 16</div><p>Pascal's split for a first-to-3 game stopped at 2&ndash;1. Count the futures, ignore the past.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Folio 2 · Expected value</span><div class="fig neg">&minus;1/37</div><p>What a $1 bet on one roulette number returns on average, per round. Every round, for ever.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Folio 3 · St Petersburg</span><div class="fig">&infin; vs $4</div><p>The game's expected value against Bernoulli's log-utility value for someone starting with nothing.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Folio 4 · The Wager</span><div class="fig ink">p &times; &infin;</div><p>Any chance above zero times an infinite stake swamps everything else. That is the argument's engine and its puzzle.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A gambler's question, 1654</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two friends were playing for a pile of coins and had to stop before anyone won. How do you share the coins fairly? Two French thinkers solved it by counting all the ways the game could still have ended, and that trick became the maths of chance.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1654 the Chevalier de Méré, a writer who liked to gamble, brought Blaise Pascal some questions about dice. One was an old puzzle, the problem of points. Two players stake money on a game of several rounds and must stop early. How should they split the pot?</p>
+        <p>Earlier attempts split it by the points already won. Pascal wrote to Pierre de Fermat, a lawyer in Toulouse, and over that summer their letters took a new route: forget the past, list every way the game could still end, and weigh each by its chance. That habit is often called the birth of probability theory.</p>
+        <p>Christiaan Huygens learned of the problem on a visit to Paris, and in 1657 published a short book that made the value of a chance a working tool. Today we call it expected value. Pascal turned the same reasoning to faith in notes published after his death as the <i>Pensées</i> (1670).</p>
+        <p>In 1713 Nicolas Bernoulli posed a game whose expected value is infinite. Gabriel Cramer (1728) and Daniel Bernoulli (1738) answered that money is worth less to you the more you have. In 1979 Daniel Kahneman and Amos Tversky measured how people really choose under risk.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The problem of points</p>
+      <h2>Splitting the pot</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The game stopped early, so nobody won. Instead of looking at the score, draw every way the rest of the game could go and see who wins in each. Each player gets the share of the coins that matches their chance of winning.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Two players each put 32 coins in. Each round is a fair coin toss and the first to win the target number of rounds takes all 64. The game stops at a score. Set the score with the steppers, slide your proposed split, then press <b>Show the fair split</b>.</p>
+        <p>The tree shows every way the game could have finished from here. Each branch is one round, gilt if A wins it, blue if B wins. An ending reached after <i>d</i> more rounds has chance <span class="math">1/2^d</span>. A's fair share is the total chance of the gilt endings.</p>
+        <p>Pascal's own case was first to 3, stopped at 2&ndash;1: A wins at once with chance 1/2, or B levels and then A wins the decider, 1/4 more. That gives 3/4, so 48 coins to 16. Splitting by points so far (2 to 1) would give about 43 to 21.</p>
+        <p>Fermat counted differently. Imagine all the remaining rounds are played even after someone has won: with A needing <i>r</i> and B needing <i>s</i>, that is <i>n</i> = <i>r</i>+<i>s</i>&minus;1 rounds and 2<sup><i>n</i></sup> equally likely sequences. A's share is</p>
+        <p><span class="math">Σ<sub>k=r..n</sub> C(n,k) / 2<sup>n</sup></span></p>
+        <p>The tree and the formula always agree. Pascal also worked backwards from the end, averaging the two possible next states, which is how probability is still computed in many games.</p>
+        <p class="note">Simplification: every round is a fair 50/50 coin. Pascal and Fermat also handled more than two players.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: expected value</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The value of a chance</p>
+      <h2>Expected value</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put each possible result of a bet on a see-saw, with heavier weights for likelier results. The point where it balances is the bet's expected value. Play many times and your average win ends up near that point.</p></div>
+      <div class="readout" id="evReadout"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A bet is a list of outcomes, each an amount <i>x</i> you gain or lose with a chance <i>p</i>. Its expected value is <span class="math">EV = Σ p·x</span>, the chance-weighted average. On the beam each outcome is a weight of size <i>p</i> at position <i>x</i>, and EV is where the beam balances.</p>
+        <p>EV is not what happens in one round: the die bet never pays $0. It is the long-run average per round. The <b>law of large numbers</b> says that as you play more independent rounds, your average gets closer to EV. The shaded band on the chart shows how far the average typically strays: it narrows like 1/&radic;n.</p>
+        <p><b>Roulette:</b> a single-zero wheel has 37 pockets. A $1 bet on one number pays $35 if it hits. EV = 35/37 &minus; 36/37 = <b>&minus;1/37</b>, about &minus;2.7 cents per dollar per spin.</p>
+        <p class="note">Casino games have negative expected value: built-in house edges like this one mean players as a whole lose money over time. This page simulates bets only to show the maths.</p>
+        <p class="note">Simplifications: rounds are independent and the simulation uses a fixed pseudo-random seed, so the same seed always plays out the same way.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: St Petersburg</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · A paradox</p>
+      <h2>The St Petersburg game</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Flip a coin until it lands heads. The prize starts at $2 and doubles every time you get tails. Maths says this game is worth endless money, yet almost nobody would pay even $20 to play, and when you try it the average win stays small.</p></div>
+      <div class="readout" id="spReadout"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>If the first heads comes on toss <i>k</i>, you win <span class="math">$2^k</span>. That happens with chance <span class="math">1/2^k</span>. Each rung of the ladder adds 2<sup>k</sup> &times; 1/2<sup>k</sup> = $1 to the expected value, and there are infinitely many rungs, so EV = 1 + 1 + 1 + &hellip; is infinite.</p>
+        <p>Yet a sensible person would pay only a few dollars. Play many games: the average does not settle. It creeps up roughly like log<sub>2</sub> of the number of games, so it typically sits somewhere around $10 to $15 after a thousand games and $20 to $30 after a million, and it jumps whenever a rare long run of tails lands.</p>
+        <h3>Bernoulli's answer</h3>
+        <p>Daniel Bernoulli argued that an extra dollar means less the richer you are. He measured satisfaction by the logarithm of wealth. Here we use the <b>certainty equivalent</b>: the sure sum <i>c</i> that leaves you as satisfied as holding the ticket, <span class="math">log(W+c) = Σ 2<sup>&minus;k</sup> log(W+2<sup>k</sup>)</span>. Starting from nothing it is exactly $4. It grows slowly as your wealth <i>W</i> grows: about $11 at $1,000 and about $21 at $1,000,000.</p>
+        <h3>The house runs out</h3>
+        <p>Any real banker has a limit. If prizes are capped at <i>B</i>, only about log<sub>2</sub> <i>B</i> rungs pay in full and the EV is finite: about $31 if the house holds a billion dollars.</p>
+        <p class="note">Bernoulli's own paper asked a closely related question (the price a person with wealth W should pay). Kahneman and Tversky later found that people judge gains and losses from a reference point and weigh small chances in ways log utility does not capture.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: Pascal's Wager</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Philosophy</p>
+      <h2>Pascal's Wager</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pascal used the same "weigh each outcome by its chance" idea on a big question: whether to live as a believer in God. He argued that if the possible reward is endless, even a small chance makes it the wiser bet. Many people have questioned this, and thinkers still disagree.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In a fragment of the <i>Pensées</i>, Pascal writes to someone who finds that reason cannot settle whether God exists. You must still live one way or the other, he says, so you are already wagering. If you wager for God and God exists, you gain an infinitely happy life; if God does not exist, you lose something finite. With an infinite gain on one side, any real chance makes wagering for God the better bet.</p>
+        <p>Philosophers often set this out as a decision table, as on the stage. It is read as an argument about rational choice, and it claims to show what is prudent, not what is true. Pascal himself framed it within his Christian faith.</p>
+        <h3>Standard objections</h3>
+        <ul>
+          <li><b>Many gods.</b> Many traditions describe different gods and different paths. The table has more than one column with an infinite reward, and expected value alone cannot pick between them.</li>
+          <li><b>Can belief be chosen?</b> You can choose to act, but belief seems to follow evidence. Pascal's reply was that one can begin by living as believers do, and belief may follow.</li>
+          <li><b>Infinite values.</b> Anything times infinity is infinity, so even a strategy with a tiny chance of leading to belief scores as well as sincere belief. Many think expected-value reasoning breaks down with infinite stakes.</li>
+          <li><b>Pascal's mugging.</b> A modern thought experiment: someone promises an astronomically large reward if you hand over your wallet. If expected value is all that counts, a vast enough promise always wins, which looks wrong.</li>
+        </ul>
+        <p class="note">This page gives no verdict. People who believe and people who do not have each found the argument helpful or unconvincing for many reasons. For a careful survey see Alan Hájek's entry in the Stanford Encyclopedia of Philosophy.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>To judge a chancy choice, look at every way it can turn out and weigh each by how likely it is. That works well for everyday bets, and it shows that casino games lose you money over time. When the stakes get huge or endless, people also care about risk, and the simple rule needs help.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Pascal and Fermat priced an unfinished game by its possible futures. That idea became probability.</li>
+          <li>Expected value is the long-run average per play. The law of large numbers is why it shows up in practice.</li>
+          <li>The St Petersburg game shows that EV alone can recommend absurd choices. Diminishing value of money, limited bankrolls and attitudes to risk all matter.</li>
+          <li>Pascal's Wager applies EV to the deepest of questions and exposes how strange infinite stakes are. Its objections remain debated.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">This page is maths, not gambling advice. Real gambles offered by casinos and lotteries have negative expected value for the player. All coins are fair and every round independent here. The simulations use a seeded pseudo-random generator, so a given seed always gives the same results. Log utility is one model among several. The Wager section summarises a long debate in a few lines and takes no side.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Pascal and Fermat, correspondence on the problem of points, 1654.</li>
+          <li>C. Huygens, <i>De ratiociniis in ludo aleae</i>, 1657.</li>
+          <li>B. Pascal, <i>Pensées</i>, 1670 (posthumous).</li>
+          <li>D. Bernoulli, "Specimen theoriae novae de mensura sortis", <i>Commentarii Academiae Scientiarum Imperialis Petropolitanae</i>, 1738. English translation: "Exposition of a New Theory on the Measurement of Risk", <i>Econometrica</i> 22 (1954).</li>
+          <li>D. Kahneman and A. Tversky, "Prospect Theory: An Analysis of Decision under Risk", <i>Econometrica</i> 47 (1979).</li>
+          <li>A. Hájek, "Pascal's Wager", <i>Stanford Encyclopedia of Philosophy</i>.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function binom(n, k) {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return Math.round(r);
+}
+
+/* ---- Problem of points: A needs r more rounds, B needs s, fair rounds ---- */
+function pointsShare(r, s) {
+  if (r <= 0) return 1;
+  if (s <= 0) return 0;
+  const n = r + s - 1;
+  let num = 0;
+  for (let k = r; k <= n; k++) num += binom(n, k);
+  return num / Math.pow(2, n);
+}
+function pointsTree(r, s) {
+  const leaves = [];
+  function build(a, b, depth, path) {
+    const node = { a, b, depth, path, children: null, winner: null, prob: Math.pow(2, -depth) };
+    if (a === 0) { node.winner = "A"; leaves.push(node); return node; }
+    if (b === 0) { node.winner = "B"; leaves.push(node); return node; }
+    node.children = [build(a - 1, b, depth + 1, path + "A"), build(a, b - 1, depth + 1, path + "B")];
+    return node;
+  }
+  const root = build(r, s, 0, "");
+  return { root, leaves };
+}
+function pointsShareByTree(r, s) {
+  return pointsTree(r, s).leaves.reduce((t, l) => t + (l.winner === "A" ? l.prob : 0), 0);
+}
+function pointsShareRecursive(r, s) { // Pascal's backward averaging
+  if (r <= 0) return 1;
+  if (s <= 0) return 0;
+  return 0.5 * pointsShareRecursive(r - 1, s) + 0.5 * pointsShareRecursive(r, s - 1);
+}
+function proportionalShare(a, b) { return a + b === 0 ? 0.5 : a / (a + b); }
+function fairCoins(pot, target, a, b) { return pot * pointsShare(target - a, target - b); }
+
+/* ---- Expected value ---- */
+function expectedValue(outs) { return outs.reduce((t, o) => t + o.p * o.x, 0); }
+function variance(outs) { const m = expectedValue(outs); return outs.reduce((t, o) => t + o.p * (o.x - m) * (o.x - m), 0); }
+function sampleOutcome(outs, u) {
+  let c = 0;
+  for (const o of outs) { c += o.p; if (u < c) return o.x; }
+  return outs[outs.length - 1].x;
+}
+const BETS = {
+  coin:     { name: "Coin", desc: "Heads: win $10. Tails: lose $5.", outs: [{ label: "heads", p: 1 / 2, x: 10 }, { label: "tails", p: 1 / 2, x: -5 }] },
+  die:      { name: "Die", desc: "Pay $5, roll a die, a six pays $30.", outs: [{ label: "six", p: 1 / 6, x: 25 }, { label: "1 to 5", p: 5 / 6, x: -5 }] },
+  raffle:   { name: "Raffle", desc: "A $1 ticket, 1 in 1,000 wins $500.", outs: [{ label: "win", p: 1 / 1000, x: 499 }, { label: "lose", p: 999 / 1000, x: -1 }] },
+  roulette: { name: "Roulette", desc: "$1 on one number of a single-zero wheel. A hit pays 35 to 1.", outs: [{ label: "hit", p: 1 / 37, x: 35 }, { label: "miss", p: 36 / 37, x: -1 }] }
+};
+function customBet(pWin, win, lose) {
+  return { name: "Yours", desc: "Your own bet.", outs: [{ label: "win", p: pWin, x: win }, { label: "lose", p: 1 - pWin, x: -lose }] };
+}
+/* A running simulation with log-spaced checkpoints of the running average. */
+function makeRunner(sample, seed) {
+  const rng = mulberry32(seed);
+  const R = { n: 0, sum: 0, pts: [], last: null, nextMark: 1 };
+  R.play = function (k) {
+    for (let i = 0; i < k; i++) {
+      const x = sample(rng);
+      R.n++; R.sum += x; R.last = x;
+      if (R.n >= R.nextMark || i === k - 1) {
+        R.pts.push([R.n, R.sum / R.n]);
+        if (R.n >= R.nextMark) R.nextMark = R.n < 100 ? R.n + 1 : Math.ceil(R.n * 1.02);
+      }
+    }
+    return R;
+  };
+  R.avg = () => (R.n ? R.sum / R.n : 0);
+  return R;
+}
+function simulateAverage(outs, n, seed) {
+  return makeRunner(rng => sampleOutcome(outs, rng()), seed).play(n).avg();
+}
+
+/* ---- St Petersburg: first heads on toss k pays 2^k (prize starts at $2) ---- */
+function stPeteToss(rng) {
+  let k = 1;
+  while (rng() < 0.5 && k < 200) k++; // below 0.5 = tails, keep tossing
+  return k;
+}
+function stPetePrize(k) { return Math.pow(2, k); }
+function stPeteAverage(n, seed) {
+  return makeRunner(rng => stPetePrize(stPeteToss(rng)), seed).play(n).avg();
+}
+/* Expected value when the house can pay at most B. */
+function bankrollEV(B) {
+  let L = 0;
+  while (Math.pow(2, L + 1) <= B) L++;
+  return L + B * Math.pow(2, -L);
+}
+function bankrollEVDirect(B, kMax) {
+  let s = 0;
+  for (let k = 1; k <= (kMax || 1000); k++) s += Math.pow(2, -k) * Math.min(Math.pow(2, k), B);
+  return s;
+}
+/* Bernoulli log utility: certainty equivalent c for wealth W,
+   log(W + c) = sum_k 2^-k log(W + 2^k). */
+function logCE(W) {
+  if (W === 0) {
+    let S = 0;
+    for (let k = 1; k <= 300; k++) S += Math.pow(2, -k) * k * Math.LN2;
+    return Math.exp(S);
+  }
+  let S = 0;
+  for (let k = 1; k <= 300; k++) S += Math.pow(2, -k) * Math.log1p(Math.pow(2, k) / W);
+  return W * Math.expm1(S);
+}
+/* Expected log-utility of each rung, as a share of the total, for the ladder. */
+function logRungs(W, K) {
+  const out = [];
+  for (let k = 1; k <= K; k++) {
+    out.push(W === 0 ? Math.pow(2, -k) * k * Math.LN2 : Math.pow(2, -k) * Math.log1p(Math.pow(2, k) / W));
+  }
+  return out;
+}
+
+/* ---- Wager: expected value of a row given credence p in the first column ---- */
+function rowEV(p, yes, no) {
+  if (p === 0) return no;
+  if (p === 1) return yes;
+  return p * yes + (1 - p) * no;
+}
+/* Smallest credence at which wagering for (V if exists, fn if not) beats against (ay, an). */
+function wagerThreshold(V, fn, ay, an) {
+  const d = (V - fn) - (ay - an);
+  if (d <= 0) return Infinity;
+  return Math.max(0, Math.min(1, (an - fn) / d));
+}
+function muggingEV(q, reward, cost) { return q * reward - cost; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["cloth", "cloth-2", "cloth-3", "rule", "grid", "text", "muted", "gilt", "gilt-2", "ink", "ink-2", "wax", "wax-2", "vellum", "vellum-2", "walnut", "walnut-2", "walnut-3", "flame"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const FELL = '"IM Fell English", Garamond, serif';
+  const FELLSC = '"IM Fell English SC", Garamond, serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  const sizes = new Map();
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    sizes.set(cv, { w, h, dpr });
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  let dirty = true;
+  function fitFont(ctx, text, maxW, size, fam, weight) {
+    let s = size;
+    ctx.font = `${weight || 400} ${s}px ${fam}`;
+    while (s > 8 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = `${weight || 400} ${s}px ${fam}`; }
+    return ctx.font;
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const money = v => {
+    const sgn = v < 0 ? "−" : "";
+    const a = Math.abs(v);
+    if (a >= 1e9) return sgn + "$" + (a / 1e9).toFixed(a >= 1e10 ? 0 : 1) + "bn";
+    if (a >= 1e6) return sgn + "$" + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m";
+    if (a >= 1000) return sgn + "$" + Math.round(a).toLocaleString("en-US");
+    if (a >= 100) return sgn + "$" + a.toFixed(0);
+    return sgn + "$" + a.toFixed(2);
+  };
+  const frac = (num, den) => { // reduce
+    const g = (a, b) => b ? g(b, a % b) : a; const d = g(num, den) || 1; return (num / d) + "/" + (den / d);
+  };
+
+  /* ================= Chapter 0: the table ================= */
+  const ch0 = (() => {
+    let t = 0;
+    function die(ctx, x, y, s, rot, face) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = C.vellum; ctx.strokeStyle = C.vellum2; ctx.lineWidth = 1;
+      const r = s * 0.18;
+      ctx.beginPath(); ctx.moveTo(-s / 2 + r, -s / 2); ctx.arcTo(s / 2, -s / 2, s / 2, s / 2, r); ctx.arcTo(s / 2, s / 2, -s / 2, s / 2, r); ctx.arcTo(-s / 2, s / 2, -s / 2, -s / 2, r); ctx.arcTo(-s / 2, -s / 2, s / 2, -s / 2, r); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+      ctx.fillStyle = C.cloth;
+      for (const [px, py] of P[face]) { ctx.beginPath(); ctx.arc(px * s * 0.26, py * s * 0.26, s * 0.085, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    function letter(ctx, x, y, w, h, rot, place, open) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-w / 2 + 5, -h / 2 + 7, w, h);
+      const g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, C.vellum); g.addColorStop(1, C.vellum2);
+      ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = "rgba(60,40,20,0.35)"; ctx.lineWidth = 1;
+      if (open) {
+        // lines of handwriting and a small tree of chances
+        ctx.strokeStyle = "rgba(40,30,30,0.55)";
+        for (let i = 0; i < 7; i++) {
+          const yy = -h / 2 + 16 + i * (h - 30) / 7;
+          ctx.beginPath(); let xx = -w / 2 + 12; ctx.moveTo(xx, yy);
+          while (xx < w / 2 - 14 - (i % 3) * 18) { xx += 6; ctx.lineTo(xx, yy + Math.sin(xx * 1.7 + i) * 1.3); }
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(30,25,40,0.8)"; ctx.lineWidth = 1.2;
+        const tx = w * 0.18, ty = h * 0.05, d = h * 0.13;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - d, ty + d); ctx.moveTo(tx, ty); ctx.lineTo(tx + d, ty + d); ctx.moveTo(tx + d, ty + d); ctx.lineTo(tx + d * 0.4, ty + 2 * d); ctx.moveTo(tx + d, ty + d); ctx.lineTo(tx + d * 1.6, ty + 2 * d); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(0, h * 0.05); ctx.lineTo(w / 2, -h / 2); ctx.stroke();
+        ctx.fillStyle = C.wax2; ctx.beginPath(); ctx.arc(0, h * 0.05, Math.min(w, h) * 0.11, 0, 7); ctx.fill();
+        ctx.fillStyle = C.wax; ctx.beginPath(); ctx.arc(0, h * 0.05, Math.min(w, h) * 0.08, 0, 7); ctx.fill();
+        ctx.font = fitFont(ctx, place, w * 0.8, Math.max(11, Math.round(h * 0.13)), FELL, 400);
+        ctx.fillStyle = "rgba(40,28,24,0.85)"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(place, 0, h * 0.34);
+      }
+      ctx.restore();
+    }
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const tableY = h * 0.42;
+        // wall
+        const wg = ctx.createRadialGradient(w * 0.2, tableY * 0.6, 10, w * 0.2, tableY * 0.6, w * 0.9);
+        wg.addColorStop(0, "#3a2620"); wg.addColorStop(1, C.cloth);
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, w, tableY);
+        // wall panelling
+        ctx.strokeStyle = "rgba(226,180,82,0.08)"; ctx.lineWidth = 1;
+        for (let x = w * 0.06; x < w; x += w * 0.22) ctx.strokeRect(x, tableY * 0.14, w * 0.18, tableY * 0.7);
+        // table
+        const tg = ctx.createLinearGradient(0, tableY, 0, h);
+        tg.addColorStop(0, C.walnut); tg.addColorStop(1, C.walnut3);
+        ctx.fillStyle = tg; ctx.fillRect(0, tableY, w, h - tableY);
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        for (let i = 0; i < 9; i++) { const y = tableY + (h - tableY) * (i / 9) ** 1.4; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(w * 0.3, y + 4, w * 0.6, y - 3, w, y + 2); ctx.stroke(); }
+        ctx.fillStyle = C.walnut2; ctx.fillRect(0, tableY - 3, w, 5);
+        // candle light pool
+        const cx = w * 0.12, flick = reduceMotion ? 1 : 1 + 0.05 * Math.sin(t * 9) + 0.03 * Math.sin(t * 23);
+        const lg = ctx.createRadialGradient(cx, tableY, 4, cx, tableY + 20, w * 0.6 * flick);
+        lg.addColorStop(0, "rgba(255,210,122,0.28)"); lg.addColorStop(1, "rgba(255,210,122,0)");
+        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+        // candle
+        const ch = Math.min(h * 0.26, 120), cw = Math.max(12, ch * 0.16);
+        ctx.fillStyle = C.gilt2; ctx.beginPath(); ctx.ellipse(cx, tableY + 10, cw * 1.6, cw * 0.45, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = C.vellum; ctx.fillRect(cx - cw / 2, tableY + 8 - ch, cw, ch);
+        ctx.fillStyle = C.flame; ctx.beginPath();
+        const fy = tableY + 8 - ch, fh = cw * 1.6 * flick;
+        ctx.moveTo(cx, fy - fh); ctx.quadraticCurveTo(cx + cw * 0.5, fy - fh * 0.3, cx, fy); ctx.quadraticCurveTo(cx - cw * 0.5, fy - fh * 0.3, cx, fy - fh); ctx.fill();
+        // letters
+        const narrow = w < 560;
+        const lw = Math.min(w * (narrow ? 0.34 : 0.22), 220), lh = lw * 0.66;
+        letter(ctx, w * (narrow ? 0.42 : 0.36), tableY + (h - tableY) * 0.42, lw, lh, -0.08, "Paris", false);
+        letter(ctx, w * (narrow ? 0.74 : 0.6), tableY + (h - tableY) * 0.6, lw * 1.1, lh * 1.3, 0.06, "Toulouse", true);
+        txt(ctx, "Toulouse", w * (narrow ? 0.74 : 0.6), tableY + (h - tableY) * 0.6 + lh * 0.65 + 18, `italic 400 ${narrow ? 12 : 14}px ${FELL}`, C.vellum2, "center");
+        // inkwell + quill
+        const ix = w * (narrow ? 0.86 : 0.84), iy = tableY + (h - tableY) * 0.22;
+        ctx.fillStyle = "#15121a"; ctx.beginPath(); ctx.ellipse(ix, iy + 12, 26, 8, 0, 0, 7); ctx.fill();
+        ctx.fillRect(ix - 20, iy - 14, 40, 26); ctx.fillStyle = "#2a2433"; ctx.beginPath(); ctx.ellipse(ix, iy - 14, 20, 6, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = C.vellum; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix + 2, iy - 14); ctx.lineTo(ix - 40, iy - 120); ctx.stroke();
+        ctx.fillStyle = "rgba(233,220,188,0.85)"; ctx.beginPath();
+        ctx.moveTo(ix - 10, iy - 45); ctx.quadraticCurveTo(ix - 2, iy - 95, ix - 40, iy - 122); ctx.quadraticCurveTo(ix - 46, iy - 80, ix - 10, iy - 45); ctx.fill();
+        // dice: roll in, rest, repeat (deterministic by time)
+        const period = 6, ph = reduceMotion ? 4 : t % period;
+        const cyc = reduceMotion ? 1 : Math.floor(t / period);
+        const faces = [[2, 1], [5, 3], [6, 4], [3, 6], [1, 5]][cyc % 5];
+        const s = Math.max(22, Math.min(40, w * 0.045));
+        for (let i = 0; i < 2; i++) {
+          const endX = w * (narrow ? 0.24 : 0.22) + i * s * 1.5, endY = tableY + (h - tableY) * (0.68 + i * 0.12);
+          const k = Math.min(1, ph / 1.4), e = 1 - Math.pow(1 - k, 3);
+          const x = endX - (1 - e) * w * 0.25, y = endY - Math.abs(Math.sin(e * Math.PI * 3)) * (1 - e) * 30;
+          const face = k < 1 ? 1 + Math.floor((ph * 12 + i * 3)) % 6 : faces[i];
+          ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(x + 4, endY + s * 0.45, s * 0.55, s * 0.18, 0, 0, 7); ctx.fill();
+          die(ctx, x, y, s, (1 - e) * 6 + i * 0.4 - 0.2, face);
+        }
+        // caption
+        txt(ctx, "Paris and Toulouse, summer 1654", 16, 28, `italic 400 ${narrow ? 15 : 19}px ${FELL}`, C.vellum2);
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: problem of points ================= */
+  const ch1 = (() => {
+    const st = { N: 3, a: 2, b: 1, prop: 43, revealed: false, t0: 0, t: 0 };
+    const POT = 64;
+    function sync() {
+      $("#aScore").textContent = st.a; $("#bScore").textContent = st.b;
+      $("#aMinus").disabled = st.a <= 0; $("#bMinus").disabled = st.b <= 0;
+      $("#aPlus").disabled = st.a >= st.N - 1; $("#bPlus").disabled = st.b >= st.N - 1;
+      $$("[data-target]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.target === st.N)));
+      $("#proposeOut").textContent = `A ${st.prop} : B ${POT - st.prop}`;
+      $("#reveal").textContent = st.revealed ? "Hide the fair split" : "Show the fair split";
+    }
+    function changed() { st.revealed = false; sync(); }
+    $$("[data-target]").forEach(b => b.addEventListener("click", () => { st.N = +b.dataset.target; st.a = Math.min(st.a, st.N - 1); st.b = Math.min(st.b, st.N - 1); changed(); }));
+    $("#aMinus").addEventListener("click", () => { st.a--; changed(); });
+    $("#aPlus").addEventListener("click", () => { st.a++; changed(); });
+    $("#bMinus").addEventListener("click", () => { st.b--; changed(); });
+    $("#bPlus").addEventListener("click", () => { st.b++; changed(); });
+    $("#propose").addEventListener("input", e => { st.prop = +e.target.value; sync(); });
+    $("#reveal").addEventListener("click", () => { st.revealed = !st.revealed; st.t0 = st.t; sync(); });
+    sync();
+
+    function layoutTree(root) {
+      let i = 0;
+      (function walk(n) { if (!n.children) { n.ix = i++; return; } n.children.forEach(walk); n.ix = (n.children[0].ix + n.children[1].ix) / 2; })(root);
+      return i;
+    }
+    return {
+      step(dt) { st.t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.cloth2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        const r = st.N - st.a, s = st.N - st.b;
+        const { root, leaves } = pointsTree(r, s);
+        const nLeaves = layoutTree(root);
+        const depth = r + s - 1;
+        const pA = pointsShare(r, s);
+        const prog = st.revealed ? (reduceMotion ? 99 : (st.t - st.t0) * 3.2) : -1;
+
+        // scoreboard
+        txt(ctx, `First to ${st.N}  ·  stopped at`, 16, 26, `500 ${narrow ? 11 : 12}px ${MONO}`, C.muted);
+        ctx.font = `400 ${narrow ? 28 : 34}px ${FELLSC}`;
+        ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+        let x = 16; const y = narrow ? 58 : 64;
+        ctx.fillStyle = C.gilt; ctx.fillText(`A ${st.a}`, x, y); x += ctx.measureText(`A ${st.a}`).width;
+        ctx.fillStyle = C.muted; ctx.fillText(" – ", x, y); x += ctx.measureText(" – ").width;
+        ctx.fillStyle = C.ink; ctx.fillText(`${st.b} B`, x, y);
+        const need = `A needs ${r}, B needs ${s}`;
+        txt(ctx, need, w - 16, 26, `500 ${narrow ? 11 : 12}px ${MONO}`, C.muted, "right");
+        txt(ctx, `${nLeaves} possible endings`, w - 16, narrow ? 46 : 50, `500 ${narrow ? 11 : 12}px ${MONO}`, C.muted, "right");
+
+        // tree
+        const top = narrow ? 86 : 96, stripH = narrow ? 40 : 46, bottomBlock = narrow ? 172 : 168;
+        const treeH = h - top - bottomBlock - 12;
+        const maxLeaves = Math.floor((w - 32) / (narrow ? 16 : 26));
+        const drawFull = nLeaves <= maxLeaves;
+        const lx = ix => 16 + (nLeaves === 1 ? (w - 32) / 2 : (ix + 0.5) * (w - 32) / nLeaves);
+        const ly = d => top + 12 + (depth === 0 ? 0 : d * (treeH - 34) / depth);
+        const rad = drawFull ? Math.max(5, Math.min(13, (w - 32) / nLeaves * 0.34)) : 3;
+        (function edges(n) {
+          if (!n.children) return;
+          n.children.forEach((c, j) => {
+            const vis = c.depth <= prog;
+            ctx.strokeStyle = vis ? (j === 0 ? C.gilt : C.ink) : C.rule;
+            ctx.globalAlpha = vis ? 0.85 : 0.6;
+            ctx.lineWidth = vis ? 2 : 1;
+            ctx.beginPath(); ctx.moveTo(lx(n.ix), ly(n.depth)); ctx.lineTo(lx(c.ix), ly(c.depth)); ctx.stroke();
+            edges(c);
+          });
+        })(root);
+        ctx.globalAlpha = 1;
+        // nodes
+        (function nodes(n) {
+          const X = lx(n.ix), Y = ly(n.depth);
+          if (n.children) {
+            ctx.fillStyle = C.cloth3; ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(X, Y, n.depth === 0 ? 7 : 3.5, 0, 7); ctx.fill(); ctx.stroke();
+            n.children.forEach(nodes);
+          } else {
+            const vis = n.depth <= prog;
+            ctx.fillStyle = vis ? (n.winner === "A" ? C.gilt : C.ink) : C.cloth3;
+            ctx.strokeStyle = vis ? C.cloth : C.muted;
+            ctx.beginPath(); ctx.arc(X, Y, rad, 0, 7); ctx.fill(); ctx.stroke();
+            if (drawFull && rad >= 9) {
+              txt(ctx, vis ? n.winner : "?", X, Y + 1, `700 ${Math.round(rad * 1.1)}px ${BODY}`, vis ? C.cloth : C.muted, "center", "middle");
+            }
+            if (drawFull && vis && (w - 32) / nLeaves >= 30) {
+              txt(ctx, "1/" + Math.pow(2, n.depth), X, Y + rad + 14, `500 11px ${MONO}`, C.muted, "center");
+            }
+          }
+        })(root);
+        if (!drawFull) {
+          const note = `${nLeaves} endings: too many to label here. The strip below lists them all.`;
+          ctx.font = fitFont(ctx, note, w - 32, 12, MONO, 500);
+          ctx.fillStyle = C.muted; ctx.textAlign = "center"; ctx.fillText(note, w / 2, top + treeH);
+        }
+        { const lg = "each step down = one more round   gilt: A wins it   blue: B wins it"; ctx.font = fitFont(ctx, lg, w - 32, 11, MONO, 500); ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.fillText(lg, 16, h - bottomBlock + 4); }
+
+        // probability strip, A endings first then B endings
+        const sy = h - bottomBlock + 42, sw = w - 32;
+        txt(ctx, "THE POT, SHARED BY CHANCE OF EACH ENDING", 16, sy - 14, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const ordered = leaves.slice().sort((p, q) => (p.winner === q.winner ? p.ix - q.ix : p.winner === "A" ? -1 : 1));
+        let sx = 16;
+        for (const l of ordered) {
+          const ww = l.prob * sw;
+          const vis = l.depth <= prog;
+          ctx.fillStyle = vis ? (l.winner === "A" ? C.gilt : C.ink) : C.cloth3;
+          ctx.fillRect(sx, sy, Math.max(1, ww - 1.5), stripH);
+          if (vis && ww > 34) txt(ctx, "1/" + Math.pow(2, l.depth), sx + ww / 2, sy + stripH / 2 + 1, `500 ${ww > 50 ? 12 : 10}px ${MONO}`, C.cloth, "center", "middle");
+          sx += ww;
+        }
+        // proposal marker
+        const px = 16 + sw * st.prop / POT;
+        ctx.strokeStyle = C.text; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px, sy - 4); ctx.lineTo(px, sy + stripH + 6); ctx.stroke(); ctx.setLineDash([]);
+        const yourLbl = `your split ${st.prop}:${POT - st.prop}`;
+        txt(ctx, yourLbl, Math.max(16, Math.min(w - 16, px)), sy + stripH + 20, `500 ${narrow ? 11 : 12}px ${MONO}`, C.text, px < w * 0.25 ? "left" : px > w * 0.75 ? "right" : "center");
+        if (st.revealed && prog >= depth) {
+          const fx = 16 + sw * pA;
+          ctx.fillStyle = C.text; ctx.beginPath(); ctx.moveTo(fx, sy - 2); ctx.lineTo(fx - 6, sy - 12); ctx.lineTo(fx + 6, sy - 12); ctx.fill();
+          const coins = POT * pA, diff = st.prop - coins;
+          const res = `Fair: A ${frac(Math.round(pA * Math.pow(2, depth)), Math.pow(2, depth))} = ${+coins.toFixed(2)} coins, B ${+(POT - coins).toFixed(2)}.  ` +
+            (Math.abs(diff) < 0.5 ? "Your split is right." : `You were ${Math.abs(diff).toFixed(diff % 1 ? 1 : 0)} coins ${diff > 0 ? "generous to A" : "generous to B"}.`);
+          ctx.font = fitFont(ctx, res, w - 32, narrow ? 13 : 15, MONO, 500);
+          ctx.fillStyle = C.gilt; ctx.textAlign = "left"; ctx.fillText(res, 16, sy + stripH + 46);
+          const prop = proportionalShare(st.a, st.b) * POT;
+          const old = `Split by points so far: ${+prop.toFixed(1)} : ${+(POT - prop).toFixed(1)}`;
+          ctx.font = fitFont(ctx, old, w - 32, narrow ? 11 : 12, MONO, 400);
+          ctx.fillStyle = C.muted; ctx.fillText(old, 16, sy + stripH + 68);
+        } else {
+          const hint = "Slide your split, then show the fair one.";
+          ctx.font = fitFont(ctx, hint, w - 32, narrow ? 13 : 15, MONO, 500);
+          ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.fillText(hint, 16, sy + stripH + 44);
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: expected value ================= */
+  const ch2 = (() => {
+    const st = { key: "coin", seed: 1, runner: null, custom: { p: 0.4, w: 10, l: 5 } };
+    const bet = () => st.key === "custom" ? customBet(st.custom.p, st.custom.w, st.custom.l) : BETS[st.key];
+    function reset() {
+      const b = bet();
+      st.runner = makeRunner(rng => sampleOutcome(b.outs, rng()), st.seed);
+      $("#seed2o").textContent = "seed " + st.seed;
+      readout();
+    }
+    const pick = $("#betPick");
+    [["coin", "Coin"], ["die", "Die"], ["raffle", "Raffle"], ["roulette", "Roulette"], ["custom", "Your own"]].forEach(([k, n]) => {
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = n; b.dataset.bet = k;
+      b.setAttribute("aria-pressed", String(k === st.key));
+      b.addEventListener("click", () => {
+        st.key = k; $$("[data-bet]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.bet === k)));
+        $("#customCtl").hidden = k !== "custom"; reset();
+      });
+      pick.appendChild(b);
+    });
+    const cs = () => {
+      st.custom = { p: $("#cP").value / 100, w: +$("#cW").value, l: +$("#cL").value };
+      $("#cPo").textContent = $("#cP").value + "%"; $("#cWo").textContent = "$" + st.custom.w; $("#cLo").textContent = "$" + st.custom.l;
+      reset();
+    };
+    ["#cP", "#cW", "#cL"].forEach(s => $(s).addEventListener("input", cs));
+    $$("[data-play2]").forEach(b => b.addEventListener("click", () => { st.runner.play(+b.dataset.play2); readout(); }));
+    $("#reset2").addEventListener("click", reset);
+    $("#seed2").addEventListener("click", () => { st.seed++; reset(); });
+
+    function fmtP(p) {
+      const known = [[1 / 2, "1/2"], [1 / 6, "1/6"], [5 / 6, "5/6"], [1 / 1000, "1/1000"], [999 / 1000, "999/1000"], [1 / 37, "1/37"], [36 / 37, "36/37"]];
+      for (const [v, s] of known) if (Math.abs(v - p) < 1e-12) return s;
+      return (p * 100).toFixed(0) + "%";
+    }
+    const sMoney = v => (v >= 0 ? "+" : "") + money(v);
+    function readout() {
+      const b = bet(), ev = expectedValue(b.outs), R = st.runner;
+      const rows = b.outs.map(o => `<tr><td>${o.label}</td><td>${fmtP(o.p)}</td><td>${sMoney(o.x)}</td><td>${sMoney(o.p * o.x)}</td></tr>`).join("");
+      const evTxt = st.key === "roulette" ? "−1/37 ≈ −$0.027" : sMoney(ev);
+      $("#evReadout").innerHTML = `<div>${b.desc}</div>
+        <table class="outs"><thead><tr><th>outcome</th><th>p</th><th>x</th><th>p·x</th></tr></thead><tbody>${rows}
+        <tr class="sum"><td>EV</td><td></td><td></td><td>${evTxt}</td></tr></tbody></table>
+        <div style="margin-top:8px">Played ${R.n.toLocaleString("en-US")} rounds${R.n ? `, average ${sMoney(R.avg())} per round, total ${sMoney(R.sum)}` : ""}.</div>`;
+    }
+    reset();
+
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.cloth2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        const b = bet(), ev = expectedValue(b.outs), sd = Math.sqrt(variance(b.outs)), R = st.runner;
+        // --- beam ---
+        const bh = h * 0.42;
+        txt(ctx, "THE BALANCE: WEIGHT = CHANCE, POSITION = PAYOFF", 16, 24, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const xs = b.outs.map(o => o.x).concat([0, ev]);
+        let lo = Math.min(...xs), hi = Math.max(...xs);
+        const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+        const X = v => 30 + (v - lo) / (hi - lo) * (w - 60);
+        const beamY = bh * 0.62;
+        // axis ticks
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(X(lo), beamY + 30); ctx.lineTo(X(hi), beamY + 30); ctx.stroke();
+        ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(X(0), beamY + 24); ctx.lineTo(X(0), beamY + 36); ctx.stroke();
+        txt(ctx, "$0", X(0), beamY + 50, `500 11px ${MONO}`, C.muted, "center");
+        // beam
+        ctx.fillStyle = C.walnut; ctx.fillRect(X(lo) + 6, beamY - 4, X(hi) - X(lo) - 12, 8);
+        // fulcrum at EV
+        const fx = X(ev);
+        ctx.fillStyle = ev < 0 ? C.wax : C.gilt;
+        ctx.beginPath(); ctx.moveTo(fx, beamY + 4); ctx.lineTo(fx - 13, beamY + 28); ctx.lineTo(fx + 13, beamY + 28); ctx.closePath(); ctx.fill();
+        const evL = "EV " + (st.key === "roulette" ? "−1/37" : (ev >= 0 ? "+" : "") + money(ev));
+        txt(ctx, evL, Math.max(40, Math.min(w - 40, fx)), beamY + 66, `500 ${narrow ? 13 : 15}px ${MONO}`, ev < 0 ? C.wax : C.gilt, "center");
+        // weights (area ∝ p, with a floor so tiny chances stay visible)
+        const maxR = Math.min(bh * 0.3, 54);
+        b.outs.forEach(o => {
+          const rr = Math.max(3, maxR * Math.sqrt(o.p));
+          const ox = X(o.x);
+          ctx.fillStyle = o.x >= 0 ? C.gilt : C.wax; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.arc(ox, beamY - 4 - rr, rr, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+          const lbl = `${o.label} ${sMoney(o.x)}`;
+          const ty = beamY - 12 - 2 * rr;
+          txt(ctx, lbl, Math.max(16, Math.min(w - 16, ox)), Math.max(40, ty), `500 ${narrow ? 11 : 12}px ${MONO}`, C.text, ox < w * 0.2 ? "left" : ox > w * 0.8 ? "right" : "center");
+        });
+
+        // --- running average chart (log x) ---
+        const top = bh + 24, bot = h - 34, left = narrow ? 50 : 60, right = w - 16;
+        txt(ctx, "YOUR AVERAGE PER ROUND AS ROUNDS PILE UP", 16, top - 6, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const nMax = Math.max(100, R.n * 1.05);
+        const lx = n => left + Math.log10(n) / Math.log10(nMax) * (right - left);
+        const span = Math.max(2 * sd / Math.sqrt(4), Math.abs(ev) * 0.5 + 0.1);
+        const yLo = ev - span, yHi = ev + span;
+        const yy = v => bot - (Math.max(yLo, Math.min(yHi, v)) - yLo) / (yHi - yLo) * (bot - top - 10);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        ctx.strokeRect(left, top + 0.5, right - left, bot - top);
+        // decades
+        for (let d = 1; d <= nMax; d *= 10) {
+          const x = lx(d); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke();
+          txt(ctx, d >= 1000 ? (d / 1000) + "k" : String(d), x, bot + 16, `500 10px ${MONO}`, C.muted, "center");
+        }
+        txt(ctx, "rounds (log scale)", right, bot + 28, `500 10px ${MONO}`, C.muted, "right");
+        // LLN band: EV ± 2 sd / sqrt(n)
+        ctx.fillStyle = "rgba(226,180,82,0.10)"; ctx.beginPath();
+        const N = 80;
+        for (let i = 0; i <= N; i++) { const n = Math.pow(nMax, i / N); const y = yy(ev + 2 * sd / Math.sqrt(n)); i ? ctx.lineTo(lx(n), y) : ctx.moveTo(lx(n), y); }
+        for (let i = N; i >= 0; i--) { const n = Math.pow(nMax, i / N); ctx.lineTo(lx(n), yy(ev - 2 * sd / Math.sqrt(n))); }
+        ctx.fill();
+        // EV and zero lines
+        ctx.strokeStyle = ev < 0 ? C.wax : C.gilt; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(left, yy(ev)); ctx.lineTo(right, yy(ev)); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "EV", left - 6, yy(ev) + 4, `500 11px ${MONO}`, ev < 0 ? C.wax : C.gilt, "right");
+        if (0 > yLo && 0 < yHi) { ctx.strokeStyle = C.muted; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(left, yy(0)); ctx.lineTo(right, yy(0)); ctx.stroke(); txt(ctx, "$0", left - 6, yy(0) + 4, `500 10px ${MONO}`, C.muted, "right"); }
+        // path
+        if (R.pts.length) {
+          ctx.strokeStyle = C.text; ctx.lineWidth = 1.6; ctx.beginPath();
+          R.pts.forEach(([n, a], i) => { const x = lx(n), y = yy(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+          ctx.stroke();
+          const [n, a] = R.pts[R.pts.length - 1];
+          ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(lx(n), yy(a), 4, 0, 7); ctx.fill();
+        } else {
+          const m = "Press Play to start.";
+          txt(ctx, m, (left + right) / 2, (top + bot) / 2, `500 13px ${MONO}`, C.muted, "center");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: St Petersburg ================= */
+  const ch3 = (() => {
+    const st = { seed: 1, runner: null, lastK: 0, W: 0, B: Infinity, toss: 0, tossT: 0 };
+    const wealthAt = v => v === 0 ? 0 : Math.round(Math.pow(10, v / 10));
+    const bankAt = v => v >= 41 ? Infinity : Math.pow(2, v);
+    function reset() {
+      st.runner = makeRunner(rng => { const k = stPeteToss(rng); st.lastK = k; return stPetePrize(k); }, st.seed);
+      st.lastK = 0;
+      $("#seed3o").textContent = "seed " + st.seed;
+      readout();
+    }
+    $$("[data-play3]").forEach(b => b.addEventListener("click", () => { st.runner.play(+b.dataset.play3); st.tossT = 0; readout(); }));
+    $("#reset3").addEventListener("click", reset);
+    $("#seed3").addEventListener("click", () => { st.seed++; reset(); });
+    $("#wealth").addEventListener("input", e => { st.W = wealthAt(+e.target.value); readout(); });
+    $("#bank").addEventListener("input", e => { st.B = bankAt(+e.target.value); readout(); });
+    function readout() {
+      const R = st.runner, ce = logCE(st.W);
+      $("#wealthO").textContent = money(st.W).replace(".00", "");
+      $("#bankO").textContent = st.B === Infinity ? "no limit" : money(st.B).replace(".00", "");
+      const evB = st.B === Infinity ? "∞" : money(bankrollEV(st.B));
+      $("#spReadout").innerHTML =
+        `<div>Expected value: <span class="big">${evB}</span>${st.B === Infinity ? "" : " (capped house)"}</div>
+         <div>Log-utility value at wealth ${money(st.W).replace(".00", "")}: <span class="big">${money(ce)}</span></div>
+         <div style="margin-top:6px">Games played ${R.n.toLocaleString("en-US")}${R.n ? `, average prize ${money(R.avg())}; log₂ of games = ${Math.log2(R.n).toFixed(1)}` : ""}.</div>`;
+    }
+    reset();
+    return {
+      step(dt) { st.tossT += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.cloth2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 700;
+        const R = st.runner;
+        // layout: chart and ladder side by side on wide, stacked on narrow
+        const chart = narrow ? { x: 0, y: 0, w, h: h * 0.52 } : { x: 0, y: 0, w: w * 0.58, h };
+        const lad = narrow ? { x: 0, y: h * 0.52, w, h: h * 0.48 } : { x: w * 0.58, y: 0, w: w * 0.42, h };
+        // last game: coin row
+        const cy = chart.y + 22;
+        txt(ctx, "LAST GAME", 16, cy, `500 11px ${MONO}`, C.muted);
+        if (st.lastK) {
+          const k = st.lastK, show = reduceMotion ? k : Math.min(k, Math.floor(st.tossT * 8) + 1);
+          const r = 9, maxC = Math.floor((chart.w - 130) / (2 * r + 4));
+          for (let i = 1; i <= Math.min(show, maxC); i++) {
+            const x = 16 + r + (i - 1) * (2 * r + 4), y = cy + 18;
+            const heads = i === k;
+            ctx.fillStyle = heads ? C.gilt : C.cloth3; ctx.strokeStyle = heads ? C.gilt : C.muted;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+            txt(ctx, heads ? "H" : "T", x, y + 1, `700 10px ${BODY}`, heads ? C.cloth : C.muted, "center", "middle");
+          }
+          if (k > maxC) txt(ctx, "…", 16 + maxC * (2 * r + 4) + 4, cy + 22, `500 13px ${MONO}`, C.muted);
+          if (show >= k) txt(ctx, `won ${money(stPetePrize(k))}`, chart.x + chart.w - 16, cy + 23, `500 13px ${MONO}`, C.gilt, "right");
+        } else txt(ctx, "Press Play.", 16, cy + 22, `500 13px ${MONO}`, C.muted);
+
+        // chart: average vs log2 n
+        const top = chart.y + 84, bot = chart.y + chart.h - 34, left = 44, right = chart.x + chart.w - 18;
+        txt(ctx, "AVERAGE PRIZE", 16, top - 8, `500 11px ${MONO}`, C.muted);
+        const nMax = Math.max(1024, R.n * 1.2);
+        const L2 = Math.log2(nMax);
+        const xOf = n => left + Math.log2(Math.max(1, n)) / L2 * (right - left);
+        const peak = R.pts.reduce((m, q) => Math.max(m, q[1]), 0);
+        const yMax = Math.ceil(Math.max(16, L2 * 2, Math.min(peak * 1.1, L2 * 4)) / 10) * 10;
+        const yOf = v => bot - Math.min(v, yMax) / yMax * (bot - top - 6);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(left, top, right - left, bot - top);
+        for (let v = 0; v <= yMax; v += yMax > 30 ? 10 : 5) { ctx.beginPath(); ctx.moveTo(left, yOf(v)); ctx.lineTo(right, yOf(v)); ctx.stroke(); txt(ctx, "$" + v, left - 5, yOf(v) + 4, `500 10px ${MONO}`, C.muted, "right"); }
+        const step = L2 > 16 ? 5 : L2 > 10 ? 3 : 2;
+        for (let e = 0; e <= L2; e += step) {
+          const n = Math.pow(2, e), x = xOf(n);
+          const lab = n >= 1e6 ? (n / 1e6).toFixed(1) + "m" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+          txt(ctx, lab, x, bot + 15, `500 10px ${MONO}`, C.muted, "center");
+        }
+        txt(ctx, "games (log scale)", right, bot + 28, `500 10px ${MONO}`, C.muted, "right");
+        // reference log2 n
+        ctx.strokeStyle = C.ink; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const n = Math.pow(2, L2 * i / 60); const y = yOf(Math.log2(n)); i ? ctx.lineTo(xOf(n), y) : ctx.moveTo(xOf(n), y); }
+        ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "log₂ n", right - 4, yOf(L2) - 6, `500 11px ${MONO}`, C.ink, "right");
+        // EV = infinity marker
+        txt(ctx, "EV = ∞, always off the top", right, top - 8, `500 11px ${MONO}`, C.wax, "right");
+        if (R.pts.length) {
+          ctx.strokeStyle = C.gilt; ctx.lineWidth = 1.6; ctx.beginPath();
+          let off = null;
+          R.pts.forEach(([n, a], i) => { const x = xOf(n), y = yOf(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); if (a > yMax) off = [n, a]; });
+          ctx.stroke();
+          const [n, a] = R.pts[R.pts.length - 1];
+          ctx.fillStyle = C.gilt; ctx.beginPath(); ctx.arc(xOf(n), yOf(a), 4, 0, 7); ctx.fill();
+          if (off) txt(ctx, `peak off chart: ${money(off[1])}`, Math.min(right - 4, xOf(off[0]) + 6), top + 16, `500 10px ${MONO}`, C.gilt, xOf(off[0]) > (left + right) / 2 ? "right" : "left");
+        }
+
+        // ladder
+        const K = narrow ? 8 : 12;
+        const lx0 = lad.x + (narrow ? 16 : 18), lw = lad.w - (narrow ? 32 : 34);
+        const ly0 = lad.y + (narrow ? 20 : 30);
+        txt(ctx, "THE LADDER: EACH RUNG ADDS TO THE VALUE", lx0, ly0, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const rowH = Math.min(30, (lad.h - (narrow ? 70 : 90)) / (K + 1));
+        const rungs = logRungs(st.W, K);
+        const colK = lx0, colPr = lx0 + lw * 0.12, colEV = lx0 + lw * 0.38, barX = lx0 + lw * 0.5, barW = lw * 0.5;
+        const hy = ly0 + 20;
+        txt(ctx, "toss", colK, hy, `500 10px ${MONO}`, C.muted);
+        txt(ctx, "prize", colPr, hy, `500 10px ${MONO}`, C.muted);
+        txt(ctx, "p·prize", colEV + 2, hy, `500 10px ${MONO}`, C.muted, "right");
+        txt(ctx, "gilt: $  blue: log", barX, hy, `500 10px ${MONO}`, C.muted);
+        let evSum = 0;
+        for (let k = 1; k <= K; k++) {
+          const y = hy + 6 + (k - 1) * rowH;
+          const prize = stPetePrize(k), paid = Math.min(prize, st.B), c = paid / prize;
+          evSum += c;
+          txt(ctx, String(k), colK, y + rowH * 0.62, `500 12px ${MONO}`, C.text);
+          txt(ctx, money(paid).replace(".00", ""), colPr, y + rowH * 0.62, `500 12px ${MONO}`, paid < prize ? C.wax : C.text);
+          txt(ctx, "$" + (c === 1 ? "1" : c.toFixed(c < 0.01 ? 4 : 2)), colEV + 2, y + rowH * 0.62, `500 12px ${MONO}`, C.gilt, "right");
+          ctx.fillStyle = C.gilt; ctx.fillRect(barX, y + 3, barW * c * 0.95, rowH * 0.38);
+          ctx.fillStyle = C.ink; ctx.fillRect(barX, y + 3 + rowH * 0.42, barW * 0.95 * Math.min(1, rungs[k - 1] / rungs[0]), rowH * 0.3);
+        }
+        const fy = hy + 6 + K * rowH + 16;
+        const tail = st.B === Infinity ? "… and $1 more for every rung, for ever" : `… total ${money(bankrollEV(st.B))}`;
+        ctx.font = fitFont(ctx, tail, lw, 12, MONO, 500); ctx.fillStyle = C.gilt; ctx.textAlign = "left"; ctx.fillText(tail, lx0, fy);
+        const tail2 = `log value of all rungs → worth a sure ${money(logCE(st.W))}`;
+        ctx.font = fitFont(ctx, tail2, lw, 12, MONO, 500); ctx.fillStyle = C.ink; ctx.fillText(tail2, lx0, fy + 18);
+        if (!narrow) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(lad.x, 16); ctx.lineTo(lad.x, h - 16); ctx.stroke(); }
+        else { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(16, lad.y); ctx.lineTo(w - 16, lad.y); ctx.stroke(); }
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: the Wager ================= */
+  const ch4 = (() => {
+    const st = { view: "pascal", pExp: -3, finite: false, Vexp: 6, mq: -12, mr: 15 };
+    const body = $("#wbody");
+    const pOf = e => Math.pow(10, e);
+    const fmtP = p => p >= 0.01 ? (p * 100).toFixed(p >= 0.1 ? 0 : 1) + "%" : "1 in " + Math.round(1 / p).toLocaleString("en-US");
+    const big = v => v === Infinity ? "∞" : v >= 1e6 ? "10^" + Math.round(Math.log10(v)) : String(+v.toFixed(2));
+    // Finite placeholders, as in Hájek's reconstruction: f2, f3, f4 are ordinary finite values.
+    const F = { fn: -1, ay: 0, an: 1 };
+    function matrix(V, p, note) {
+      const evFor = rowEV(p, V, F.fn), evAg = rowEV(p, F.ay, F.an);
+      const forWins = evFor > evAg;
+      return `<div class="matrix" style="grid-template-columns: minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,0.9fr)">
+        <div class="hd">Your wager</div><div class="hd">God exists (chance ${fmtP(p)})</div><div class="hd">God does not exist</div><div class="hd">Expected value</div>
+        <div class="hd">Wager for God<br><span style="text-transform:none">live as a believer</span></div>
+        <div><span class="val ${V === Infinity ? "inf" : ""}">${big(V)}</span>${V === Infinity ? "Infinite gain: Pascal speaks of an infinitely happy life" : "A very large but finite reward"}</div>
+        <div><span class="val">f₂ = −1</span>A finite cost or gain in this life</div>
+        <div class="ev ${forWins ? "hot" : ""}"><span class="val ${evFor === Infinity ? "inf" : ""}">${big(evFor)}</span>${forWins ? "larger" : ""}</div>
+        <div class="hd">Wager against<br><span style="text-transform:none">live as a non-believer</span></div>
+        <div><span class="val">f₃ = 0</span>A finite outcome</div>
+        <div><span class="val">f₄ = +1</span>A finite outcome</div>
+        <div class="ev ${!forWins ? "hot" : ""}"><span class="val">${big(evAg)}</span>${!forWins ? "larger" : ""}</div>
+      </div>${note ? `<p class="wnote">${note}</p>` : ""}`;
+    }
+    function slider(id, label, min, max, val, out) {
+      return `<div class="slider"><label for="${id}">${label} <b id="${id}o">${out}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="0.5" value="${val}"></div>`;
+    }
+    const bar = inner => `<div class="toolbar" style="padding:0;border:0">${inner}</div>`;
+    function content() {
+      const p = pOf(st.pExp);
+      if (st.view === "pascal") {
+        return matrix(Infinity, p, "The f values stand for ordinary finite outcomes; the numbers here are only placeholders, and any finite numbers give the same result. Slide the chance as low as you like: while it is above zero, chance \u00d7 \u221e is still \u221e, so the top row's expected value stays infinite. That is the core of the argument as decision theorists reconstruct it.");
+      }
+      if (st.view === "infinite") {
+        const V = pOf(st.Vexp);
+        const thr = wagerThreshold(V, F.fn, F.ay, F.an);
+        return matrix(st.finite ? V : Infinity, p, st.finite
+          ? `With a finite reward of 10^${st.Vexp}, wagering for wins only when your chance is above about ${fmtP(thr)}. Now the answer depends on the numbers you put in.`
+          : "With \u221e, every strategy that leaves any chance of ending up in the top-left cell (even flipping a coin to decide) also scores \u221e. Expected value can no longer rank them. Switch to a finite reward to compare.");
+      }
+      if (st.view === "gods") {
+        return `<div class="matrix" style="grid-template-columns: minmax(0,1.2fr) repeat(3, minmax(0,1fr)) minmax(0,0.8fr)">
+          <div class="hd">Your wager</div><div class="hd">God of tradition A</div><div class="hd">God of tradition B</div><div class="hd">Neither</div><div class="hd">EV</div>
+          <div class="hd">Follow A</div><div class="hot"><span class="val inf">\u221e</span></div><div><span class="val">f</span>finite</div><div><span class="val">f</span>finite</div><div class="ev"><span class="val inf">\u221e</span></div>
+          <div class="hd">Follow B</div><div><span class="val">f</span>finite</div><div class="hot"><span class="val inf">\u221e</span></div><div><span class="val">f</span>finite</div><div class="ev"><span class="val inf">\u221e</span></div>
+          <div class="hd">Neither</div><div><span class="val">f</span>finite</div><div><span class="val">f</span>finite</div><div><span class="val">f</span>finite</div><div class="ev"><span class="val">f</span></div>
+        </div>
+        <p class="wnote">Once more than one tradition is a live possibility, more than one row has an infinite expected value. The rule says to avoid the last row but cannot choose between the others. Defenders reply that not all possibilities deserve equal weight, and that some traditions are more credible than others; critics answer that this needs reasons beyond the Wager itself. A and B are placeholders, not real faiths.</p>`;
+      }
+      if (st.view === "choose") {
+        return `<div class="choice-row">
+          <div class="wcard"><b>The table assumes</b><p>You can pick a row, the way you pick a bet at a table.</p></div>
+          <div class="wcard"><b>The worry</b><p>Belief seems to follow evidence. Try to believe right now that it is raining when you can see it is not.</p></div>
+          <div class="wcard"><b>Pascal's reply</b><p>Begin by living as believers do. Habit and practice may bring belief in time, and the choice to start is yours.</p></div>
+        </div>
+        <p class="wnote">Some philosophers add a moral question: whether belief adopted for its payoff is the kind of faith the argument hopes for. Others say sincere practice is a respectable path. Both views have defenders among believers and non-believers.</p>`;
+      }
+      const q = pOf(st.mq), R = pOf(st.mr), ev = muggingEV(q, R, 100);
+      return `<div class="wcard"><p>A stranger says: "Give me your $100 wallet and tomorrow I will pay you $${big(R)}." You think the chance they are honest is ${fmtP(q)}.</p>
+          <p class="wbig">EV of paying: ${ev >= 0 ? "+" : "\u2212"}$${big(Math.abs(ev))}</p>
+          <p class="note" style="color:var(--muted)">${ev >= 0 ? "The rule says hand it over. Most people feel this is a mistake, and the reason is hard to state." : "Here the rule says keep your wallet. Raise the promise far enough and it flips."}</p></div>`;
+    }
+    function controls() {
+      const p = pOf(st.pExp);
+      if (st.view === "pascal") return bar(slider("wp", "Your chance that God exists", -9, -0.5, st.pExp, fmtP(p)));
+      if (st.view === "infinite") return bar(`<button class="btn small" id="wfin" aria-pressed="${st.finite}">${st.finite ? "Reward: finite" : "Reward: infinite"}</button>
+            ${slider("wp", "Your chance that God exists", -9, -0.5, st.pExp, fmtP(p))}
+            ${st.finite ? slider("wv", "Size of the finite reward", 1, 12, st.Vexp, "10^" + st.Vexp) : ""}`);
+      if (st.view === "mugging") return bar(`${slider("mq", "Chance they are honest", -18, -2, st.mq, fmtP(pOf(st.mq)))}
+            ${slider("mr", "Size of the promise", 3, 30, st.mr, "$10^" + st.mr)}`) +
+          `<p class="wnote">This modern variant, discussed by Eliezer Yudkowsky and Nick Bostrom, has no infinities at all. It suggests that even finite but enormous stakes strain expected-value reasoning, which is why some decision theorists cap utilities or discount tiny probabilities.</p>`;
+      return "";
+    }
+    function render() {
+      body.innerHTML = `<div id="wc" aria-live="polite">${content()}</div><div style="margin-top:14px">${controls()}</div>`;
+      const labels = { wp: () => fmtP(pOf(st.pExp)), wv: () => "10^" + st.Vexp, mq: () => fmtP(pOf(st.mq)), mr: () => "$10^" + st.mr };
+      const bind = (id, key) => { const el = $("#" + id); if (el) el.addEventListener("input", e => { st[key] = +e.target.value; $("#wc").innerHTML = content(); $("#" + id + "o").textContent = labels[id](); }); };
+      bind("wp", "pExp"); bind("wv", "Vexp"); bind("mq", "mq"); bind("mr", "mr");
+      const fin = $("#wfin"); if (fin) fin.addEventListener("click", () => { st.finite = !st.finite; render(); $("#wfin").focus(); });
+    }
+    $$("[data-w]").forEach(b => b.addEventListener("click", () => {
+      st.view = b.dataset.w; $$("[data-w]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render();
+    }));
+    render();
+    return { step() {}, draw() {} };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const cv = $("#cv" + current);
+    if (cv) sc.draw();
+    dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>
