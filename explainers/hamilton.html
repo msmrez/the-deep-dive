@@ -263,7 +263,7 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 28px; }
     <ul class="paths" id="c1-paths"></ul>
     <p class="note" id="c1-genes-cap">Of 16 rare genes in you, how many will this relative carry by descent, on average?</p>
     <div class="genes" id="c1-genes" aria-hidden="true"></div>
-    <p class="readout"><span>Relatives checked <b id="c1-count">0 of 13</b></span></p>
+    <p class="readout"><span>Relatives checked <b id="c1-count">0 of 14</b></span></p>
     <div class="box"><p>"By descent" matters. You share most of your DNA with any stranger, because humans are all alike at most sites. Hamilton's r only counts copies inherited from a recent common ancestor, which is what a gene for helping would also be.</p></div>
     <div class="btns"><button type="button" class="btn primary" data-go="2">Next: the rule</button></div>
   </div>
@@ -736,48 +736,56 @@ const ch0 = (() => {
 const ch1 = (() => {
   const svg = $("#c1-tree"), ped = H.FAMILY, NS = "http://www.w3.org/2000/svg";
   const POS = {
-    gma: [470, 70], gpa: [600, 70],
-    dad: [180, 205], mum: [340, 205], step: [490, 205], aunt: [650, 205], uncle: [780, 205],
-    partner: [60, 345], you: [180, 345], twin: [295, 345], sis: [410, 345], half: [530, 345], cous: [715, 345],
-    kid: [120, 480], niece: [410, 480]
+    gma: [445, 60], gpa: [575, 60],
+    dad: [180, 215], mum: [340, 215], step: [520, 215], aunt: [680, 215], uncle: [800, 215],
+    partner: [60, 370], you: [180, 370], twin: [295, 370], sis: [410, 370], half: [545, 370], cous: [740, 370],
+    kid: [120, 525], niece: [480, 525]
   };
   const SHOW = Object.keys(POS);
   const REL = SHOW.filter(id => id !== "you");
   const seen = new Set();
   let sel = null;
-  const W = 840, Hh = 540;
+  const W = 860, Hh = 600;
+  const SHORT = { gma: "Grandma", gpa: "Grandpa", step: "Stepdad", uncle: "Uncle", twin: "Twin", half: "Half-bro", kid: "Child" };
   svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("width", "100%");
   function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
   const gLines = el("g", {}), gHi = el("g", {}), gNodes = el("g", {});
   const edges = {};
   const ekey = (a, b) => a < b ? a + "|" + b : b + "|" + a;
+  const COUPLE_DROP = { "dad|mum": 80, "mum|step": 96, "gma|gpa": 84, "aunt|uncle": 80, "partner|you": 80 };
   for (const id of SHOW) {
     const node = ped[id];
-    const parents = node.twinOf ? ped[node.twinOf].parents : node.parents;
-    for (const p of parents) {
-      if (!POS[p]) continue;
-      const [x1, y1] = POS[id], [x2, y2] = POS[p];
-      const my = (y1 + y2) / 2;
-      edges[ekey(id, p)] = `M${x1},${y1 - 30} C${x1},${my} ${x2},${my} ${x2},${y2 + 30}`;
+    const parents = (node.twinOf ? ped[node.twinOf].parents : node.parents).filter(p => POS[p]);
+    const [x1, y1] = POS[id];
+    if (parents.length === 2) {
+      const [a, b] = parents.slice().sort((u, v) => POS[u][0] - POS[v][0]);
+      const mx = (POS[a][0] + POS[b][0]) / 2, py = POS[a][1], my = py + (COUPLE_DROP[a + "|" + b] || 80);
+      for (const p of [a, b]) {
+        const side = p === a ? 34 : -34;
+        edges[ekey(id, p)] = `M${x1},${y1 - 34} L${x1},${my} L${mx},${my} L${mx},${py} L${POS[p][0] + side},${py}`;
+      }
+      el("path", { d: `M${x1},${y1 - 34} L${x1},${my} L${mx},${my} L${mx},${py}`, fill: "none", stroke: "var(--rule)", "stroke-width": 2.5 }, gLines);
+    } else if (parents.length === 1) {
+      const p = parents[0], [px, py] = POS[p], my = py + 80;
+      edges[ekey(id, p)] = `M${x1},${y1 - 34} L${x1},${my} L${px + 50},${my} L${px + 50},${py} L${px + 34},${py}`;
       el("path", { d: edges[ekey(id, p)], fill: "none", stroke: "var(--rule)", "stroke-width": 2.5 }, gLines);
     }
-    if (id === "niece") el("path", { d: "M410,450 L410,450", stroke: "none" }, gLines);
   }
-  el("path", { d: `M${POS.you[0] + 32},${POS.you[1]} L${POS.twin[0] - 32},${POS.twin[1]}`, stroke: "var(--rule)", "stroke-width": 2.5, "stroke-dasharray": "4 5" }, gLines);
-  edges[ekey("you", "twin")] = `M${POS.you[0] + 32},${POS.you[1]} L${POS.twin[0] - 32},${POS.twin[1]}`;
+  edges[ekey("you", "twin")] = `M${POS.you[0] + 34},${POS.you[1]} L${POS.twin[0] - 34},${POS.twin[1]}`;
+  el("path", { d: edges[ekey("you", "twin")], stroke: "var(--rule)", "stroke-width": 2.5, "stroke-dasharray": "4 5" }, gLines);
   // partners
   for (const [a, b] of [["dad", "mum"], ["mum", "step"], ["aunt", "uncle"], ["gma", "gpa"], ["partner", "you"]]) {
-    el("line", { x1: POS[a][0] + 32, y1: POS[a][1], x2: POS[b][0] - 32, y2: POS[b][1], stroke: "var(--rule-2)", "stroke-width": 2 }, gLines);
+    el("line", { x1: POS[a][0] + 34, y1: POS[a][1], x2: POS[b][0] - 34, y2: POS[b][1], stroke: "var(--rule)", "stroke-width": 2.5 }, gLines);
   }
   const nodeEls = {};
   for (const id of SHOW) {
     const [x, y] = POS[id];
     const g = el("g", { class: "node", tabindex: id === "you" ? -1 : 0, role: id === "you" ? "img" : "button", "aria-label": ped[id].label, style: id === "you" ? "" : "cursor:pointer" }, gNodes);
-    el("rect", { x: x - 60, y: y - 34, width: 120, height: 92, fill: "transparent" }, g);
-    const hx = el("path", { d: hexD(x, y, 30), fill: id === "you" ? "var(--honey)" : "var(--sheet-3)", stroke: id === "you" ? "var(--honey)" : "var(--rule)", "stroke-width": 2.5 }, g);
-    const lab = el("text", { x, y: y + 52, "text-anchor": "middle", fill: "var(--ink-2)", "font-size": 19, "font-family": "var(--font-body)" }, g);
-    lab.textContent = ped[id].label.replace("Uncle by marriage", "Uncle (by marriage)");
-    const rt = el("text", { x, y: y + 7, "text-anchor": "middle", fill: id === "you" ? "var(--on-honey)" : "var(--muted)", "font-size": 19, "font-family": "var(--font-mono)" }, g);
+    el("rect", { x: x - 56, y: y - 36, width: 112, height: 104, fill: "transparent" }, g);
+    const hx = el("path", { d: hexD(x, y, 33), fill: id === "you" ? "var(--honey)" : "var(--sheet-3)", stroke: id === "you" ? "var(--honey)" : "var(--rule)", "stroke-width": 2.5 }, g);
+    const lab = el("text", { x, y: y + 60, "text-anchor": "middle", fill: "var(--ink-2)", "font-size": 23, "font-family": "var(--font-body)" }, g);
+    lab.textContent = SHORT[id] || ped[id].label;
+    const rt = el("text", { x, y: y + 7, "text-anchor": "middle", fill: id === "you" ? "var(--on-honey)" : "var(--muted)", "font-size": 21, "font-family": "var(--font-mono)" }, g);
     rt.textContent = id === "you" ? "you" : "?";
     nodeEls[id] = { g, hx, rt, lab };
     if (id !== "you") {
@@ -800,7 +808,7 @@ const ch1 = (() => {
     while (gHi.firstChild) gHi.removeChild(gHi.firstChild);
     for (const p of res.paths) for (let i = 0; i + 1 < p.nodes.length; i++) {
       const d = edges[ekey(p.nodes[i], p.nodes[i + 1])];
-      if (d) el("path", { d, fill: "none", stroke: "var(--honey)", "stroke-width": 6, "stroke-linecap": "round" }, gHi);
+      if (d) el("path", { d, fill: "none", stroke: "var(--honey)", "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round" }, gHi);
     }
     for (const k of SHOW) {
       const n = nodeEls[k];
@@ -876,7 +884,7 @@ const ch2 = (() => {
   function draw() {
     const { ctx, w, h } = fit(cv, 0.58, 280, 460);
     ctx.fillStyle = T.sheet; ctx.fillRect(0, 0, w, h);
-    const cx = w / 2, py = h * 0.24, L = Math.min(w * 0.36, 300), a = st.ang;
+    const cx = w / 2, py = h * 0.24, L = Math.min(w * (w < 500 ? 0.3 : 0.36), 300), a = st.ang;
     // stand: a hive stand
     ctx.fillStyle = T.wood; ctx.beginPath(); ctx.moveTo(cx - 10, py); ctx.lineTo(cx + 10, py); ctx.lineTo(cx + 26, h - 30); ctx.lineTo(cx - 26, h - 30); ctx.closePath(); ctx.fill();
     ctx.fillRect(cx - 80, h - 30, 160, 12);
