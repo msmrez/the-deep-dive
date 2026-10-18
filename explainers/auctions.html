@@ -626,6 +626,12 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
   function txt(ctx, s, x, y, font, col, align, base) {
     ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
   }
+  /* text with a halo in the background colour, so lines and bars behind it never cut through it */
+  function htxt(ctx, s, x, y, font, col, align, base, bg) {
+    ctx.save(); ctx.font = font; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = bg || C.wall2; ctx.strokeText(s, x, y); ctx.restore();
+    txt(ctx, s, x, y, font, col, align, base);
+  }
   function rrect(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
@@ -731,8 +737,10 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
       ctx.fillStyle = C.brass2; ctx.fillRect(ex - ew / 2 - 8 * s, ey - 8 * s, ew + 16 * s, eh + 16 * s);
       miniMap(ctx, ex - ew / 2, ey, ew, eh, tt);
       // lot tag
-      ctx.fillStyle = C.paper; ctx.fillRect(ex + ew / 2 - 4 * s, ey + eh - 6 * s, 46 * s, 22 * s);
-      txt(ctx, "LOT 7", ex + ew / 2 + 19 * s, ey + eh + 5 * s, `600 ${Math.max(9, 12 * s)}px ${MONO}`, C.ink, "center", "middle");
+      const lotF = `600 ${Math.max(9, 12 * s)}px ${MONO}`;
+      ctx.font = lotF; const lotW = Math.max(46 * s, ctx.measureText("LOT 7").width + 8), lotH = Math.max(22 * s, Math.max(9, 12 * s) + 6);
+      ctx.fillStyle = C.paper; ctx.fillRect(ex + ew / 2 - 4 * s, ey + eh - 6 * s, lotW, lotH);
+      txt(ctx, "LOT 7", ex + ew / 2 - 4 * s + lotW / 2, ey + eh - 6 * s + lotH / 2, lotF, C.ink, "center", "middle");
 
       // rostrum
       const rx = w * 0.78, rw = 170 * s, rTop = h * 0.44;
@@ -784,9 +792,11 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
             const hx = cx + 6 * s, hy = row.y - lift;
             if (up > 0.02) {
               line(ctx, hx, row.y + 8 * s, hx, hy + 14 * s * row.sc, C.wood, 3 * s);
+              const pf = Math.max(8, 13 * s * row.sc), pFont = `700 ${pf}px ${MONO}`;
+              ctx.font = pFont; const prx = Math.max(17 * s * row.sc, ctx.measureText(nums[k % nums.length]).width / 2 + 3), pry = Math.max(15 * s * row.sc, pf * 0.75);
               ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
-              ctx.beginPath(); ctx.ellipse(hx, hy, 17 * s * row.sc, 15 * s * row.sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-              txt(ctx, nums[k % nums.length], hx, hy + 1, `700 ${Math.max(8, 13 * s * row.sc)}px ${MONO}`, k === 4 ? C.you : C.ink, "center", "middle");
+              ctx.beginPath(); ctx.ellipse(hx, hy, prx, pry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              txt(ctx, nums[k % nums.length], hx, hy + 1, pFont, k === 4 ? C.you : C.ink, "center", "middle");
             }
           }
           // chair back
@@ -800,12 +810,14 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
       const ty = h * 0.88;
       ctx.fillStyle = C.wood; ctx.fillRect(w * 0.5, ty, w * 0.5, h - ty);
       ctx.fillStyle = C.wood3; ctx.fillRect(w * 0.5, ty, w * 0.5, 4 * s);
-      const evx = w * 0.64, evw = 120 * s, evh = 70 * s;
+      const sbF = `500 ${Math.max(7, 9 * s)}px ${MONO}`;
+      ctx.font = sbF; const evw = Math.max(120 * s, 2 * (ctx.measureText("SEALED BID").width + 15 * s + 3)), evh = 70 * s;
+      const evx = Math.min(w * 0.64, w - evw / 2 - 6);
       ctx.save(); ctx.translate(evx, ty - evh * 0.32); ctx.rotate(-0.05);
       envelope(ctx, 0, 0, evw, evh * 0.62, C.paper, C.ink2, null);
       ctx.fillStyle = C.wax; ctx.beginPath(); ctx.arc(0, evh * 0.62 * 0.55, 9 * s, 0, Math.PI * 2); ctx.fill();
       txt(ctx, "V", 0, evh * 0.62 * 0.55 + 1, `700 ${Math.max(8, 10 * s)}px ${MONO}`, "#f3d3d6", "center", "middle");
-      txt(ctx, "SEALED BID", -evw / 2 + 6 * s, evh * 0.62 - 6 * s, `500 ${Math.max(7, 9 * s)}px ${MONO}`, C.muted, "left");
+      txt(ctx, "SEALED BID", -evw / 2 + 6 * s, evh * 0.62 - 6 * s, sbF, C.muted, "left");
       ctx.restore();
     }
     return {
@@ -878,7 +890,9 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
     const letters = ["A", "B", "C", "D", "E"];
     if (!res) {
       for (let i = 0; i < st.lot.rivals.length; i++) envelope(ctx, rx0 + 22 + i * 40, ay - 72, 34, 20, C.wall3, C.rival, C.wax);
-      txt(ctx, st.lot.rivals.length + " rival envelopes, still sealed", rx0 + 22 + st.lot.rivals.length * 40, ay - 58, `400 12px ${BODY}`, C.muted, "left", "middle");
+      const sealedLab = st.lot.rivals.length + " rival envelopes, still sealed", slx = rx0 + 22 + st.lot.rivals.length * 40;
+      ctx.font = `400 12px ${BODY}`; ctx.fillStyle = C.wall2; ctx.fillRect(slx - 3, ay - 66, ctx.measureText(sealedLab).width + 6, 16);
+      txt(ctx, sealedLab, slx, ay - 58, `400 12px ${BODY}`, C.muted, "left", "middle");
     } else {
       const order = res.rivalBids.map((b, i) => ({ b, i })).sort((a, c) => a.b - c.b);
       const lv = []; order.forEach((o, j) => { let l = 0; while (order.slice(0, j).some((p, q) => lv[q] === l && Math.abs(xOf(p.b) - xOf(o.b)) < 44)) l++; lv.push(l); o.l = l; });
@@ -1030,14 +1044,14 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
       ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath();
       ctx.moveTo(xOf(0), yOf(0)); ctx.lineTo(xOf(h), yOf(0)); ctx.lineTo(xOf(h), yOf(clamp(v - h, -R, R))); ctx.lineTo(xOf(100), yOf(clamp(v - h, -R, R))); ctx.stroke();
       line(ctx, xOf(h), c1y, xOf(h), c1y + c1h, C.rival, 1, [2, 3]);
-      txt(ctx, "rivals' top " + usd(h), clamp(xOf(h), x0 + 50, x1 - 50), c1y + 12, `500 10px ${MONO}`, C.rival, "center");
+      htxt(ctx, "rivals' top " + usd(h), clamp(xOf(h), x0 + 50, x1 - 50), c1y + 12, `500 10px ${MONO}`, C.rival, "center");
       line(ctx, xOf(v), c1y, xOf(v), c1y + c1h, C.you, 1.5, [5, 4]);
       if (xOf(v) < x1 - 80) txt(ctx, "bid = value", xOf(v) + 4, c1y + c1h - 6, `600 10px ${MONO}`, C.you, "left"); else txt(ctx, "bid = value", xOf(v) - 4, c1y + c1h - 6, `600 10px ${MONO}`, C.you, "right");
       const myP = L.payoff("second", v, b, h);
       ctx.fillStyle = myP < truth ? C.sold : C.you; ctx.beginPath(); ctx.arc(xOf(b), yOf(clamp(myP, -R, R)), 7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
       const lab = "your bid: " + signed(myP) + (myP < truth ? "  (honest: " + signed(truth) + ")" : "");
-      txt(ctx, lab, clamp(xOf(b), x0 + 90, x1 - 90), yOf(clamp(myP, -R, R)) + (myP >= 0 ? -14 : 22), `600 11px ${MONO}`, myP < truth ? C.sold : C.you, "center");
+      htxt(ctx, lab, clamp(xOf(b), x0 + 90, x1 - 90), yOf(clamp(myP, -R, R)) + (myP >= 0 ? -14 : 22), `600 11px ${MONO}`, myP < truth ? C.sold : C.you, "center");
       // legend
       const ly = c1y + c1h + 30;
       ctx.fillStyle = C.loss3; ctx.fillRect(x0, ly - 9, 14, 10);
@@ -1064,7 +1078,11 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
       for (let hh = 0; hh <= 100; hh += 20) txt(ctx, "$" + hh, xOf(hh), y2(-D) + 16, `400 10px ${MONO}`, C.muted, "center");
       line(ctx, xOf(h), y2(0) - 6, xOf(h), y2(-D), C.rival, 1, [2, 3]);
       const msg = b === v ? "Your bid is your value: the line is flat at zero." : "Never above zero: bidding " + usd(b) + " is never better than bidding " + usd(v) + ".";
-      txt(ctx, msg, x0, y2(-D) + 34, `700 13px ${BODY}`, b === v ? C.you : C.sold);
+      // keep the message inside the canvas: start further left and shrink the type if it is too wide
+      let mf = 13; ctx.font = `700 ${mf}px ${BODY}`;
+      const mx0 = ctx.measureText(msg).width > w - 14 - x0 ? 14 : x0;
+      while (mf > 9 && ctx.measureText(msg).width > w - 14 - mx0) { mf -= 0.5; ctx.font = `700 ${mf}px ${BODY}`; }
+      txt(ctx, msg, mx0, y2(-D) + 34, `700 ${mf}px ${BODY}`, b === v ? C.you : C.sold);
     }
     return { step() {}, anim: () => false, draw };
   })();
@@ -1155,9 +1173,9 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
           let s = 0; for (let i = 0; i < shown; i++) s += arr[i];
           const m = s / shown, mxp = xOf(m);
           line(ctx, mxp, y0 + 4, mxp, base, strong, 3);
-          txt(ctx, "average " + usd2(+(m * 100).toFixed(1)), mxp - 6, y0 + 14, `600 11px ${MONO}`, strong, "right");
+          htxt(ctx, "average " + usd2(+(m * 100).toFixed(1)), mxp - 6, y0 + 14, `600 11px ${MONO}`, strong, "right");
         }
-        if (k === 0) txt(ctx, "theory " + usd(pool.theory * 100), tx + 6, y0 + 30, `500 11px ${MONO}`, C.ink, "left");
+        if (k === 0) htxt(ctx, "theory " + usd(pool.theory * 100), tx + 6, y0 + 30, `500 11px ${MONO}`, C.ink, "left");
       });
       if (!shown) txt(ctx, "Press a Run button to simulate sales.", w / 2, h / 2, `400 15px ${BODY}`, C.muted, "center");
     }
@@ -1404,10 +1422,30 @@ function shadeStats(rule, seed, rounds, shade, cfg) {
       const lab = `you: ${signed1(cur.perWin)} per win, win ${(cur.wins / CURVE_N * 100).toFixed(1)}% of jars`;
       ctx.font = `600 11px ${MONO}`; const lw2 = ctx.measureText(lab).width / 2 + 4;
       const lowHalf = yOf(cur.perWin) > (py0 + py1) / 2;
-      txt(ctx, lab, clamp(xOf(shade), px0 + lw2, px1 - lw2), yOf(cur.perWin) + (lowHalf ? -14 : 22), `600 11px ${MONO}`, C.you, "center");
-      if (shade > 24) txt(ctx, "too few wins to average reliably", px1, py0 + 44, `400 11px ${BODY}`, C.muted, "right");
-      txt(ctx, (narrow ? "all bid their guess: winner " : "everyone bids their guess: winner averages ") + signed1(naive), px1, py0 + 12, `500 11px ${MONO}`, C.sold, "right");
-      txt(ctx, "pale bars: share of jars you win", px1, py0 + 28, `400 11px ${BODY}`, C.you, "right");
+      const dx = xOf(shade), dy = yOf(cur.perWin), lw = lw2 * 2 - 8;
+      // place the label where it crosses nothing: try spots around the marker, nearest first
+      const cands = [];
+      for (let d = 14; d <= 78; d += 8) for (const oy of lowHalf ? [-d, d + 2] : [d + 8, -d])
+        cands.push([clamp(dx, px0 + lw2, px1 - lw2), dy + oy], [Math.min(dx + 12 + lw / 2, w - 7 - lw / 2), dy + oy], [Math.max(dx - 12 - lw / 2, px0 + lw / 2), dy + oy]);
+      const topFree = py0 + (shade > 24 ? 50 : 32);
+      const score = (cx, by) => {
+        const l = cx - lw / 2 - 3, r = cx + lw / 2 + 3, t = by - 12, bt = by + 4;
+        if (t < topFree || bt > py1 + 6 || l < px0 - 4) return 1e9;
+        if (Math.hypot(clamp(dx, l, r) - dx, clamp(dy, t, bt) - dy) < 9) return 1e9;
+        let n = dx >= l && dx <= r ? 1 : 0;
+        for (let p = -10; p <= 10; p += 5) if (yOf(p) >= t && yOf(p) <= bt) n++;
+        for (let i = 1; i < shown.length; i++) for (let f = 0; f <= 1; f += 0.1) {
+          const x = xOf(shown[i - 1].s + f), y = yOf(shown[i - 1].p + (shown[i].p - shown[i - 1].p) * f);
+          if (x >= l && x <= r && y >= t && y <= bt) n += 3;
+        }
+        return n;
+      };
+      let lx = cands[0][0], ly = cands[0][1], bestS = Infinity;
+      cands.forEach(([cx, by]) => { const sc = score(cx, by); if (sc < bestS) { bestS = sc; lx = cx; ly = by; } });
+      htxt(ctx, lab, lx, ly, `600 11px ${MONO}`, C.you, "center");
+      if (shade > 24) htxt(ctx, "too few wins to average reliably", px1, py0 + 44, `400 11px ${BODY}`, C.muted, "right");
+      htxt(ctx, (narrow ? "all bid their guess: winner " : "everyone bids their guess: winner averages ") + signed1(naive), px1, py0 + 12, `500 11px ${MONO}`, C.sold, "right");
+      htxt(ctx, "pale bars: share of jars you win", px1, py0 + 28, `400 11px ${BODY}`, C.you, "right");
     }
     return { step() {}, anim: () => false, draw };
   })();
