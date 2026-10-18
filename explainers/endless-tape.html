@@ -164,6 +164,19 @@ main .wrap { padding-block: 26px 48px; }
 .banner { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--yes); color: var(--yes); background: rgba(147,212,161,0.08); }
 .banner[hidden] { display: none; }
 .hint { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--desk-2); color: var(--text); font-size: 14px; border: 1px dashed var(--line); }
+.eli5 { border-left: 3px solid var(--head); background: var(--desk-2); border-radius: 0 8px 8px 0; padding: 10px 14px 12px; max-width: 60ch; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--head); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--text); }
+.more-toggle { align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 14px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--head); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.brief .more { display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+.essay .more { display: flex; flex-direction: column; gap: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
+.toprow { display: flex; justify-content: flex-end; }
+.fulltoggle { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--text); }
+.fulltoggle[aria-pressed="true"] { color: var(--head); border-color: var(--head); }
 
 /* rule card */
 .card { background: var(--desk-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -245,6 +258,7 @@ main .wrap { padding-block: 26px 48px; }
 
 <header>
   <div class="wrap">
+    <div class="toprow"><button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button></div>
     <div class="masthead">
       <h1>The Endless Tape</h1>
       <p class="tagline">How a strip of paper and a card of rules can compute anything a computer can.</p>
@@ -568,6 +582,47 @@ function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<'
 function chip(s) { return `<span class="chip ${esc(s)}">${s === 'H' ? 'HALT' : esc(s)}</span>`; }
 function mini(sym) { return `<span class="mini">${sym === '1' ? '<i class="one"></i>' : sym === '0' ? '<i class="zero"></i>' : ''}</span>`; }
 
+/* ---- "Simply put" toggles ---- */
+const SIMPLY = {
+  origins: 'Long ago, a “computer” was a person who did sums by following rules. A young mathematician imagined the simplest rule-follower possible: a long paper strip read one square at a time, and a small card of rules. With it he showed that no single step-by-step method can answer every question of a certain kind about logic.',
+  endless: 'The machine looks at one square of a paper strip at a time and does what its rule card says. This one has just one rule: punch a 1 and move one square right. The strip never runs out, so it can keep going forever.',
+  erase: 'The machine reads one square, looks up what to do on its card, and does exactly that. Here its job is to wipe every mark off the strip and stop at the first empty square. One choice on the card is missing, so you fill it in.',
+  flip: 'Now the job is to swap every 0 for a 1 and every 1 for a 0, then stop. The machine doesn’t need to remember anything to do this. Fill in the two missing choices on the card.',
+  parity: 'The machine walks along a row of 0s and 1s and must say whether it saw an even or an odd number of 1s. Its only memory is which mode it is in, like a light switch it flips each time it sees a 1. At the end, the switch gives the answer.',
+  add: 'Add one to a number written in 0s and 1s, carrying the way you do when you add on paper. Walk to the end, then go back turning 1s into 0s until you find a place to put the 1. This time you write the whole card yourself.',
+  universal: 'One special machine has a card that never changes. Write another machine’s card onto the strip, and the special machine reads it and does exactly what that other machine would do. It is slow, but this one machine can stand in for any of the others.',
+  beaver: 'With only two modes, try to make the machine write as many 1s as it can on an empty strip, but it must stop in the end. The best possible is 4. For bigger machines the record is very hard to find, because you can’t always tell whether a machine will ever stop.',
+  meaning: 'As far as anyone knows, a paper strip, a reader that sees one square, and a card of rules can carry out any step-by-step recipe. One special card can even run every other card, which is the idea behind computers that run any program. Real computers don’t have endless paper, and some questions can’t be answered by any machine at all.',
+};
+let fullOpen = false;
+try { fullOpen = localStorage.getItem('atlas-full-explanations') === '1'; } catch { /* storage refused */ }
+function simplyHTML(id) {
+  return `<div class="eli5"><span class="eli5-label">Simply put</span><p>${esc(SIMPLY[id])}</p></div><button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>`;
+}
+function openMore(btn, open) {
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+  const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+}
+let moreCount = 0;
+function wireMore(root) {
+  root.querySelectorAll('.more-toggle').forEach((b) => {
+    if (b.dataset.wired) return;
+    b.dataset.wired = '1';
+    const id = 'more' + (moreCount++); b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => openMore(b, b.getAttribute('aria-expanded') !== 'true'));
+    openMore(b, fullOpen);
+  });
+}
+function setFullOpen(open, save) {
+  fullOpen = open;
+  const fb = $('fullAll');
+  fb.setAttribute('aria-pressed', String(open));
+  fb.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+  document.querySelectorAll('.more-toggle').forEach((b) => openMore(b, open));
+  if (save) { try { localStorage.setItem('atlas-full-explanations', open ? '1' : '0'); } catch { /* storage refused */ } }
+}
+
 /* ---- tape rendering ---- */
 let cellCount = 0;
 function cellsNeeded() { const w = $('tapeZone').clientWidth; const c = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell')) || 46; return { n: Math.ceil(w / c) + 6, c }; }
@@ -872,8 +927,11 @@ function renderBrief(container) {
   const brief = el('section', 'brief');
   brief.appendChild(el('div', 'label', `Level ${S.level} of ${LEVELS.length - 1}`));
   brief.appendChild(el('h2', '', esc(L.name)));
-  brief.appendChild(el('p', 'lede', esc(L.lede)));
-  if (L.note) brief.appendChild(el('p', 'note', esc(L.note)));
+  brief.insertAdjacentHTML('beforeend', simplyHTML(L.id));
+  const more = el('div', 'more'); more.hidden = true;
+  brief.appendChild(more);
+  more.appendChild(el('p', 'lede', esc(L.lede)));
+  if (L.note) more.appendChild(el('p', 'note', esc(L.note)));
 
   if (L.kind === 'puzzle') {
     const tryRow = el('div', 'row-inline');
@@ -990,7 +1048,10 @@ function renderUTM(container) {
   const brief = el('section', 'brief');
   brief.appendChild(el('div', 'label', `Level ${S.level} of ${LEVELS.length - 1}`));
   brief.appendChild(el('h2', '', esc(L.name)));
-  brief.appendChild(el('p', 'lede', esc(L.lede)));
+  brief.insertAdjacentHTML('beforeend', simplyHTML(L.id));
+  const more = el('div', 'more'); more.hidden = true;
+  brief.appendChild(more);
+  more.appendChild(el('p', 'lede', esc(L.lede)));
   const pick = el('div', 'row-inline');
   pick.innerHTML = `<span class="label">Program</span>` + Object.entries(PROGRAMS).map(([id, p]) =>
     `<button class="btn ${id === S.utmProgram ? 'primary' : ''}" type="button" data-prog="${id}">${esc(p.name)}</button>`).join('');
@@ -998,7 +1059,7 @@ function renderUTM(container) {
   const inp = el('div', 'row-inline');
   inp.innerHTML = `<label class="label" for="utmInput">Input</label><input id="utmInput" class="field" inputmode="numeric" pattern="[01]*" maxlength="8" value="${esc(S.utmInput)}"><button class="btn" id="utmLoad" type="button">Write tape</button>`;
   brief.appendChild(inp);
-  brief.appendChild(el('p', 'note', `On the tape: the program’s rules (blue-grey, five cells each: next state, move, write, reads, state), a dark divider, the green state slot, then the data. The small triangle marks the simulated head. Running ${esc(programSource(S.utmProgram))}. Try Very fast.`));
+  more.appendChild(el('p', 'note', `On the tape: the program’s rules (blue-grey, five cells each: next state, move, write, reads, state), a dark divider, the green state slot, then the data. The small triangle marks the simulated head. Running ${esc(programSource(S.utmProgram))}. Try Very fast.`));
   container.appendChild(brief);
 
   const card = el('section', 'card');
@@ -1048,6 +1109,8 @@ function renderEssay(container) {
   container.innerHTML = `<article class="essay">
     <div class="label">Level ${LEVELS.length - 1} of ${LEVELS.length - 1}</div>
     <h2>What “Turing complete” means</h2>
+    ${simplyHTML('meaning')}
+    <div class="more" hidden>
     <p>You’ve now seen the whole idea. A Turing machine is a tape, a head that sees one square, and a card of rules. Alan Turing described it in 1936 to pin down what “following a procedure” means.</p>
     <p>Then came the surprise from level ${LEVELS.findIndex((l) => l.id === 'universal')}. One fixed card, the universal machine, can read any other card off the tape and do what that card would do. You don’t need a new machine for each job, only a new tape.</p>
     <p class="def">A system is <b>Turing complete</b> if it can imitate any Turing machine, given enough memory and time. The usual way to show it is to build the universal machine inside it.</p>
@@ -1082,6 +1145,7 @@ function renderEssay(container) {
       <li>P. Rendell, “A Turing Machine in Conway’s Game of Life”, 2000; “A Universal Turing Machine in Conway’s Game of Life”, 2011.</li>
       <li>T. Radó, “On Non-Computable Functions”, 1962. The bbchallenge collaboration, proof of the fifth busy beaver value, 2024.</li>
     </ol>
+    </div>
   </article>`;
 }
 
@@ -1115,7 +1179,8 @@ function renderOrigins(container) {
   container.innerHTML = `<article class="essay">
     <div class="label">Origins</div>
     <h2>A question about following rules</h2>
-    ${originsScene()}
+    ${simplyHTML('origins')}
+    <div class="more" hidden>
     <p>In 1928 David Hilbert and Wilhelm Ackermann asked the <i>Entscheidungsproblem</i>, the “decision problem”: is there a definite procedure that can decide, for any statement of logic, whether it can be proved?</p>
     <p>Back then a “computer” was a person who calculated by following rules. In 1936 Alan Turing, a young fellow of King’s College, Cambridge, pictured the simplest possible one: a strip of paper read one square at a time, and only a few states of mind. With it he showed the answer is no.</p>
     <p>The surprise came along the way. One machine, handed another’s rules written on its tape, could imitate it exactly. In Princeton, Alonzo Church reached the same no with a completely different tool, the lambda calculus, and Turing soon went to work with him there.</p>
@@ -1128,6 +1193,8 @@ function renderOrigins(container) {
       <li><span class="yr">1948</span><p>In June, the Manchester Baby runs the first stored program.</p></li>
     </ol>
     <p>In the eight levels ahead you’ll write rule cards for Turing’s paper machine, then watch one sealed card run them all.</p>
+    </div>
+    ${originsScene()}
     <div class="row-inline"><button class="btn primary" id="beginBtn" type="button">Begin →</button></div>
   </article>`;
   $('beginBtn').addEventListener('click', () => goLevel(0));
@@ -1156,12 +1223,13 @@ function rebuild() {
   const main = $('main');
   main.innerHTML = '';
   $('stage').hidden = L.kind === 'essay' || L.kind === 'origins';
-  if (L.kind === 'essay') { renderEssay(main); return; }
-  if (L.kind === 'origins') { renderOrigins(main); return; }
+  if (L.kind === 'essay') { renderEssay(main); wireMore(main); return; }
+  if (L.kind === 'origins') { renderOrigins(main); wireMore(main); return; }
   const grid = el('div', 'grid');
   main.appendChild(grid);
   if (L.kind === 'utm') renderUTM(grid);
   else { renderBrief(grid); renderCard(grid); }
+  wireMore(main);
   setCaption(L.caption);
   bindBrief();
   renderTests();
@@ -1194,6 +1262,8 @@ function goLevel(i) {
 
 /* ---- boot ---- */
 function boot() {
+  setFullOpen(fullOpen, false);
+  $('fullAll').addEventListener('click', () => setFullOpen(!fullOpen, true));
   const sel = $('speed');
   for (const [id, sp] of Object.entries(SPEEDS)) { const o = document.createElement('option'); o.value = id; o.textContent = sp.label; sel.appendChild(o); }
   sel.value = S.speed;
