@@ -1,0 +1,1364 @@
+<title>Stable Matches</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bevan&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An admissions office noticeboard: a slate wall, a cork board, white index cards for
+   applicants, manila cards for places, coloured yarn for the matches.
+   Each applicant has a pin colour and an initial, so nothing relies on colour alone.
+   Amber is kept for one job: a blocking pair. */
+:root {
+  --wall: #1b2220;
+  --wall-2: #222b28;
+  --wall-3: #2b3632;
+  --rule: #3a4843;
+  --rule-2: #50625b;
+  --text: #ece8de;
+  --muted: #a8b1aa;
+  --cork: #b4895a;
+  --cork-2: #a27a4d;
+  --cork-3: #8e6a42;
+  --frame: #5a4330;
+  --card: #f7f5ee;
+  --card-line: #a9c2dc;
+  --card-red: #d8605a;
+  --manila: #ead39a;
+  --manila-2: #dcc180;
+  --ink: #1d2422;
+  --ink-2: #4f5a56;
+  --amber: #ffc23d;
+  --amber-ink: #6b4a00;
+  --reject: #b8322b;
+  --s0: #d4433c; /* Ana: red */
+  --s1: #2c6cb8; /* Ben: blue */
+  --s2: #2f8a55; /* Cleo: green */
+  --s3: #8150b5; /* Dev: purple */
+  --r0: #0d3b5a; /* got 1st choice */
+  --r1: #2f73a3;
+  --r2: #74a9cf;
+  --r3: #bcd6ea;
+  --font-display: "Bevan", "Rockwell", "Roboto Slab", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--wall); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; }
+h1 { margin: 0; font: 400 clamp(36px, 5.6vw, 60px)/1.05 var(--font-display); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; }
+.yarn { display: flex; gap: 6px; margin: 12px 0 0; max-width: 300px; height: 4px; }
+.yarn span { flex: 1; border-radius: 2px; }
+.yarn span:nth-child(1) { background: var(--s0); } .yarn span:nth-child(2) { background: var(--s1); }
+.yarn span:nth-child(3) { background: var(--s2); } .yarn span:nth-child(4) { background: var(--s3); }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px;
+  border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); border-color: var(--rule-2); }
+nav.chapters button[aria-current="true"] { background: var(--manila); border-color: var(--manila); color: var(--ink); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; min-width: 0; background: var(--frame); padding: 8px; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.35), 0 10px 30px rgba(0,0,0,0.35); }
+.scene { min-width: 0; }
+.cork {
+  position: relative; border-radius: 2px;
+  background-color: var(--cork);
+  background-image:
+    radial-gradient(rgba(70,45,20,0.28) 1px, transparent 1.6px),
+    radial-gradient(rgba(255,235,200,0.16) 1px, transparent 1.4px),
+    radial-gradient(rgba(70,45,20,0.18) 1.4px, transparent 2px);
+  background-size: 7px 7px, 11px 11px, 17px 17px;
+  background-position: 0 0, 3px 5px, 8px 2px;
+  box-shadow: inset 0 0 40px rgba(60,35,15,0.45);
+}
+.pad { padding: 18px; }
+@media (max-width: 480px) { .pad { padding: 12px 10px; } .stage { padding: 6px; } }
+.cv { position: relative; height: clamp(360px, 58vh, 560px); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 480px) { .cv { height: 340px; } }
+
+.timeline { list-style: none; margin: 8px 0 0; padding: 14px 16px 16px; background: var(--wall-2); border-radius: 2px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--manila); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+/* panel */
+.brief { background: var(--wall-2); border: 1px solid var(--rule); border-radius: 4px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--manila); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 12px; font: 400 28px/1.15 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.status { min-height: 3.1em; font-weight: 700; }
+.status.good { color: #9ee0a8; }
+.btn { min-height: 42px; padding: 8px 14px; border-radius: 3px; border: 1px solid var(--rule-2); background: var(--wall-3); color: var(--text); font-size: 15px; }
+.btn:hover:not(:disabled) { border-color: var(--manila-2); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--manila); color: var(--ink); border-color: var(--manila); font-weight: 700; }
+.btn[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--card); font-weight: 700; }
+.btn.small { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.mono { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.lab { margin: 0 0 8px; font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.who { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; color: #fff; font: 700 0.78em/1 var(--font-body); vertical-align: -0.25em; margin-right: 3px; background: var(--c); }
+.sch { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 2px; background: var(--manila); color: var(--ink); font: 700 0.78em/1 var(--font-body); vertical-align: -0.25em; margin-right: 3px; }
+.c0 { --c: var(--s0); } .c1 { --c: var(--s1); } .c2 { --c: var(--s2); } .c3 { --c: var(--s3); }
+.small-print li { font-size: 14px; color: var(--muted); }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+
+/* ---------- the board: cards and strings ---------- */
+.board { position: relative; display: grid; grid-template-columns: minmax(0, 220px) minmax(64px, 1fr) minmax(0, 220px); gap: 0; padding: 18px; min-height: 380px; touch-action: manipulation; }
+.board .col { display: grid; gap: 14px; align-content: center; position: relative; z-index: 2; }
+.board svg.strings { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.board .heads { position: absolute; left: 18px; right: 18px; top: 4px; display: flex; justify-content: space-between; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: rgba(29,36,34,0.75); }
+.card { position: relative; display: grid; gap: 6px; text-align: left; padding: 10px 12px 9px; min-height: 64px; border: 0; border-radius: 2px; color: var(--ink);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.12), 0 6px 14px rgba(40,25,10,0.35); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.card.app { background: var(--card);
+  background-image: linear-gradient(to bottom, transparent 23px, var(--card-red) 23px, var(--card-red) 24.5px, transparent 24.5px),
+    repeating-linear-gradient(to bottom, transparent 0 15px, var(--card-line) 15px 16px);
+  background-position: 0 0, 0 26px; background-size: 100% 100%, 100% calc(100% - 26px); background-repeat: no-repeat; transform: rotate(-0.6deg); }
+.card.app:nth-child(even) { transform: rotate(0.5deg); }
+.card.place { background: var(--manila); background-image: linear-gradient(to bottom, rgba(255,255,255,0.18), transparent 40%); transform: rotate(0.5deg); }
+.card.place:nth-child(even) { transform: rotate(-0.4deg); }
+button.card:hover { box-shadow: 0 2px 0 rgba(0,0,0,0.12), 0 10px 20px rgba(40,25,10,0.45); }
+.card.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+.card.lying::after { content: "reporting a different list"; position: absolute; right: 6px; bottom: -11px; font: 500 10px/1 var(--font-mono); background: var(--ink); color: var(--card); padding: 3px 5px; border-radius: 2px; }
+.card .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.card .nm { font: 700 16px/1.1 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.card .tag { display: inline-grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; background: var(--ink); color: var(--manila); font: 700 14px/1 var(--font-body); border-radius: 2px; }
+.card .pin { position: absolute; top: 8px; width: 14px; height: 14px; border-radius: 50%; background: var(--c, #6b6b6b);
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,0.25), 0 2px 2px rgba(0,0,0,0.4); }
+.card.app .pin { right: -5px; }
+.card.place .pin { left: -5px; background: #5d6a66; }
+.card.app .dot { display: inline-grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; font: 700 13px/1 var(--font-body); }
+.ranks { display: flex; gap: 3px; flex-wrap: nowrap; }
+.rk { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; font: 700 12px/1 var(--font-body); border-radius: 2px; border: 1.5px solid transparent; flex: 0 0 auto; }
+.card.app .rk { background: var(--manila); color: var(--ink); }
+.card.place .rk { background: var(--c); color: #fff; border-radius: 50%; }
+.rk i { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font: 500 9px/1 var(--font-mono); font-style: normal; color: var(--ink-2); }
+.rk.cur { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.card.app .rk.cur { background: var(--ink); color: var(--manila); }
+.rk.blk { border-color: var(--amber-ink); box-shadow: 0 0 0 2px var(--amber); }
+.rk.gone { opacity: 0.35; }
+.rk.gone::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; background: var(--reject); transform: rotate(-35deg); }
+.rk.next { box-shadow: 0 0 0 2px var(--ink); border-style: dashed; border-color: var(--card); }
+.ranks-lab { font: 500 9px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin-top: 4px; }
+.stamp { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%) rotate(-8deg); pointer-events: none;
+  font: 400 clamp(22px, 4vw, 40px)/1 var(--font-display); color: #1f6d3b; border: 4px solid #1f6d3b; padding: 6px 14px; border-radius: 4px;
+  background: rgba(247,245,238,0.82); letter-spacing: 0.06em; }
+@media (max-width: 560px) {
+  .board { grid-template-columns: minmax(0, 122px) minmax(40px, 1fr) minmax(0, 122px); padding: 18px 8px 12px; min-height: 340px; }
+  .board .heads { left: 8px; right: 8px; }
+  .card { padding: 8px 7px 7px; min-height: 58px; gap: 5px; }
+  .card .nm { font-size: 14px; }
+  .card .tag, .card.app .dot { width: 20px; height: 20px; font-size: 12px; }
+  .rk { width: 22px; height: 22px; font-size: 11px; }
+  .ranks { gap: 2px; }
+  .ranks-lab { display: none; }
+}
+/* strings */
+.str { fill: none; stroke-linecap: round; }
+.str.match { stroke-width: 3.2; }
+.str.shadow { stroke: rgba(40,20,5,0.35); stroke-width: 4; transform: translate(1.5px, 3px); }
+.str.block { stroke: var(--amber); stroke-width: 3.4; stroke-dasharray: 7 6; animation: dash 0.9s linear infinite, pulse 1.2s ease-in-out infinite; }
+.str.block-under { stroke: var(--amber-ink); stroke-width: 6; opacity: 0.35; animation: pulse 1.2s ease-in-out infinite; }
+.str.propose { stroke-width: 2.6; stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 0.7s ease-out forwards; }
+.str.reject { stroke: var(--reject); stroke-width: 2.4; stroke-dasharray: 4 5; opacity: 0.9; }
+.str.temp { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 3 5; }
+.knot { stroke: rgba(0,0,0,0.35); stroke-width: 1; }
+@keyframes dash { to { stroke-dashoffset: -26; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .str.block, .str.block-under { animation: none; }
+  .str.propose { animation: none; stroke-dashoffset: 0; }
+  .card { transition: none; }
+}
+
+.below { margin-top: 8px; padding: 14px 16px; background: var(--wall-2); border-radius: 2px; }
+.below p { margin: 0 0 8px; }
+.below p:last-child { margin-bottom: 0; }
+
+/* chapter 2 log */
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.log li { padding-left: 12px; border-left: 3px solid var(--rule-2); }
+.log li.now { color: var(--text); border-left-color: var(--manila); }
+.log b { color: var(--text); }
+.stepbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.stepbar .mono { margin-left: auto; color: var(--muted); }
+
+/* chapter 3 */
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+.cmp th { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.cmp td.better { color: #9ee0a8; font-weight: 700; }
+.cmp td.worse { color: var(--muted); }
+.editor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.editor .slot { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 4px 10px 4px 6px; border-radius: 3px; border: 1px solid var(--rule-2); background: var(--wall-3); color: var(--text); font-size: 14px; }
+.editor .slot .k { font: 500 11px var(--font-mono); color: var(--muted); }
+.editor .slot:first-child { cursor: default; }
+.pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pick .btn { padding: 6px 4px; font-size: 14px; }
+
+/* chapter 4 */
+.district svg { display: block; width: 100%; height: auto; }
+.district .seat { transition: transform 0.7s cubic-bezier(.3,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .district .seat { transition: none; } }
+.legend4 { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; font-size: 13px; color: var(--ink); }
+.legend4 span { display: inline-flex; align-items: center; gap: 6px; }
+.legend4 i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.stats { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stats th, .stats td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+.stats th:first-child, .stats td:first-child { text-align: left; }
+.stats thead th { font: 500 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.stats td.on { color: var(--text); font-weight: 700; }
+.kidney { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
+.kidney svg { width: 150px; height: auto; }
+@media (max-width: 480px) { .kidney { grid-template-columns: minmax(0, 1fr); } }
+
+/* chapter 5 */
+.recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 22px; }
+@media (max-width: 640px) { .recap { grid-template-columns: minmax(0, 1fr); padding: 14px 10px; } }
+.rc { position: relative; background: var(--card); color: var(--ink); padding: 18px 16px 14px; border-radius: 2px; box-shadow: 0 6px 14px rgba(40,25,10,0.35); transform: rotate(-0.5deg); }
+.rc:nth-child(even) { transform: rotate(0.6deg); background: var(--manila); }
+.rc::before { content: ""; position: absolute; top: 6px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--c, var(--s0)); box-shadow: inset -2px -2px 0 rgba(0,0,0,0.25), 0 2px 2px rgba(0,0,0,0.4); }
+.rc:nth-child(2) { --c: var(--s1); } .rc:nth-child(3) { --c: var(--s2); } .rc:nth-child(4) { --c: var(--s3); }
+.rc h3 { margin: 6px 0 6px; font: 400 19px/1.2 var(--font-display); }
+.rc p { margin: 0; font-size: 15px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Stable Matches</h1>
+      <p class="tagline">Pair applicants with places so that no applicant and place would both rather swap. Gale and Shapley showed it can always be done.</p>
+    </div>
+    <div class="yarn" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Match by hand</button>
+      <button type="button" data-go="2"><span class="n">2</span>The algorithm</button>
+      <button type="button" data-go="3"><span class="n">3</span>Who gets the better deal</button>
+      <button type="button" data-go="4"><span class="n">4</span>Real markets</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene" data-scene="0">
+      <div class="cv cork"><canvas id="cv0" role="img" aria-label="A cork noticeboard. White index cards for applicants are pinned on the left, manila cards for places on the right, and a printed page from 1962 at the top. Coloured strings reach from applicant cards to place cards; some are taken down and re-pinned elsewhere until every string stays."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1952</b><span>A central clearinghouse starts matching US medical graduates to hospital posts.</span></li>
+        <li><b>1962</b><span>Gale and Shapley, <i>College Admissions and the Stability of Marriage</i>.</span></li>
+        <li><b>1984</b><span>Roth shows the medical match had been using the same idea.</span></li>
+        <li><b>1999</b><span>Roth and Peranson publish their redesign of the medical match.</span></li>
+        <li><b>2003</b><span>New York City high schools adopt deferred acceptance. Boston follows in 2005.</span></li>
+        <li><b>2012</b><span>Roth and Shapley share the Nobel memorial prize in economics.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene" data-scene="1" hidden>
+      <div class="cork board" id="board1"></div>
+      <div class="below">
+        <p class="lab">Key</p>
+        <p class="note" style="margin:0;font-size:14px;color:var(--muted)">Small numbers above each list are ranks, 1 is best. A dark square marks the current partner. An amber ring and a flashing amber string mark a <b style="color:var(--amber)">blocking pair</b>.</p>
+      </div>
+    </div>
+
+    <div class="scene" data-scene="2" hidden>
+      <div class="cork board" id="board2"></div>
+      <div class="below">
+        <div class="stepbar">
+          <button type="button" class="btn small" id="stepBack">Back</button>
+          <button type="button" class="btn small primary" id="stepNext">Next step</button>
+          <button type="button" class="btn small" id="stepPlay" aria-pressed="false">Play</button>
+          <button type="button" class="btn small" id="stepReset">Start again</button>
+          <span class="mono" id="stepCount"></span>
+        </div>
+        <ol class="log" id="log2" aria-live="polite"></ol>
+      </div>
+    </div>
+
+    <div class="scene" data-scene="3" hidden>
+      <div class="cork board" id="board3"></div>
+      <div class="below" id="below3"></div>
+    </div>
+
+    <div class="scene" data-scene="4" hidden>
+      <div class="cork pad district">
+        <div id="district" role="img" aria-label="Ten schools drawn as columns of seats, with one dot per student placed."></div>
+        <div class="legend4" id="legend4"></div>
+      </div>
+      <div class="below">
+        <table class="stats" id="stats4"></table>
+      </div>
+      <div class="below kidney">
+        <svg viewBox="0 0 150 130" aria-hidden="true">
+          <defs><marker id="kh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ead39a"/></marker></defs>
+          <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#ece8de" text-anchor="middle">
+            <circle cx="75" cy="22" r="17" fill="none" stroke="#a8b1aa"/><text x="75" y="25">pair 1</text>
+            <circle cx="128" cy="104" r="17" fill="none" stroke="#a8b1aa"/><text x="128" y="107">pair 2</text>
+            <circle cx="22" cy="104" r="17" fill="none" stroke="#a8b1aa"/><text x="22" y="107">pair 3</text>
+          </g>
+          <g stroke="#ead39a" stroke-width="2" fill="none" marker-end="url(#kh)">
+            <path d="M88 36 L117 88"/><path d="M110 108 L41 108"/><path d="M30 88 L61 36"/>
+          </g>
+        </svg>
+        <p style="margin:0;font-size:14px;color:var(--muted)"><b style="color:var(--text)">A different matching problem.</b> In kidney exchange, a patient has a willing donor whose kidney does not suit them. Pairs swap donors in a cycle: pair 1's donor gives to pair 2's patient, and so on round. Here the task is to find cycles and chains of compatible swaps, not stable pairs. The New England Program for Kidney Exchange began in 2004.</p>
+      </div>
+    </div>
+
+    <div class="scene" data-scene="5" hidden>
+      <div class="cork recap">
+        <div class="rc"><h3>Stable means no one wants to swap</h3><p>A matching is stable when no applicant and place would both rather be together than with what they have.</p></div>
+        <div class="rc"><h3>One always exists</h3><p>Deferred acceptance finds one: ask, hold the best offer so far, turn down the rest, repeat. Places only ever trade up, so nobody left out has a case.</p></div>
+        <div class="rc"><h3>Whoever asks does best</h3><p>The asking side gets its best stable outcome, the other side its worst. Telling the truth is safe for the side that asks.</p></div>
+        <div class="rc"><h3>Rules shape behaviour</h3><p>Under the Boston rule, a sincere first choice can cost you your second. Deferred acceptance removes that trap, which is why cities switched.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>In 1962 David Gale and Lloyd Shapley published a short paper, <i>College Admissions and the Stability of Marriage</i>, in the <i>American Mathematical Monthly</i>. Colleges rank applicants and applicants rank colleges. Can you pair them so that no applicant and college would both rather be together than with what they got? They called such a pairing stable. They proved one always exists, and gave a simple way to find it: applicants apply, each college holds its best offer so far and turns the rest away, and nobody commits until the end. Marriage was their simplest example. Here the two sides are applicants and places.</p>
+      <p>The idea was already at work. In the 1940s American hospitals competed for medical graduates by making offers earlier and earlier. From 1952 a central clearinghouse, now the National Resident Matching Program, made the matches instead. In 1984 Alvin Roth showed its method was equivalent to Gale and Shapley's.</p>
+      <p>Roth went on to help redesign that match, school admissions in New York and Boston, and kidney exchange. In 2012 he and Shapley shared the Nobel memorial prize in economics. Gale had died in 2008.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Match by hand</h2>
+      <p>Four students, four schools, one seat each. Each student ranks the schools. Each school ranks the students, for example by entry criteria.</p>
+      <p>A <b>blocking pair</b> is a student and a school who both prefer each other to the partner they have now. They would happily ignore your matching. Your job: find a matching with none.</p>
+      <p>To re-pin a string, tap a student and then a school, or drag from one to the other. The two students trade places.</p>
+      <p class="status" id="status1" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="btn small" id="hint1">Show me one pair from an answer</button>
+        <button type="button" class="btn small" id="shuffle1">Shuffle the start</button>
+      </div>
+      <button type="button" class="btn primary next" data-go="2">Next: the algorithm</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Deferred acceptance</h2>
+      <p>Same students, same schools. Now a procedure does the work, in rounds:</p>
+      <ol>
+        <li>Every student without a seat asks the best school they have not asked yet.</li>
+        <li>Each school looks at the students who asked plus the one it is holding, keeps its favourite, and turns the rest away.</li>
+        <li>Repeat until nobody is left without a seat to ask for.</li>
+      </ol>
+      <p>A school's yes is only "maybe": it can drop a held student for a better one. That is the "deferred" in the name.</p>
+      <p class="status" id="status2" aria-live="polite"></p>
+      <p><b>Why the result is always stable.</b> It stops, because each round someone crosses a school off a finite list. A school only ever trades up. Now take any student, say Dev, who prefers some school to the one he ends with. He asked that school first and was turned away for someone it liked more, and it has only traded up since. So that school does not want Dev. That leaves no blocking pair.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: who gets the better deal</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Who gets the better deal</h2>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" class="btn small" data-view="who" aria-pressed="true">Who asks</button>
+        <button type="button" class="btn small" data-view="lie" aria-pressed="false">Try lying</button>
+      </div>
+      <div data-v3="who">
+        <p style="margin-top:12px">New preferences. This time there are two stable matchings, and the procedure picks one depending on which side does the asking.</p>
+        <div class="row" role="group" aria-label="Who asks">
+          <button type="button" class="btn small" data-prop="app" aria-pressed="true">Students ask</button>
+          <button type="button" class="btn small" data-prop="place" aria-pressed="false">Schools ask</button>
+        </div>
+        <p class="status" id="status3" aria-live="polite" style="margin-top:10px"></p>
+        <p class="note">Gale and Shapley proved more: when students ask, every student gets the best school they could have in any stable matching. When schools ask, each school does as well as it can. Whoever asks gets the better end.</p>
+      </div>
+      <div data-v3="lie" hidden>
+        <p style="margin-top:12px">Can anyone get a better result by handing in a false ranking? Pick a person, then reorder their reported list below the board. The board shows the outcome; they are judged by their true list.</p>
+        <p class="lab">Whose list</p>
+        <div class="pick" id="pick3" role="group" aria-label="Whose list to change"></div>
+        <p class="lab" style="margin-top:12px">Rule</p>
+        <div class="row" role="group" aria-label="Rule">
+          <button type="button" class="btn small" data-mech="da" aria-pressed="true">Deferred acceptance</button>
+          <button type="button" class="btn small" data-mech="boston" aria-pressed="false">Boston rule</button>
+        </div>
+        <p class="note" style="margin-top:10px">The <b>Boston rule</b> (immediate acceptance): in round one every student applies to their first choice and schools fill seats for good. Round two uses second choices for the seats left, and so on.</p>
+        <p class="note">Things to try: Dev under each rule. Then Northfield or Eastgate under deferred acceptance.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="4">Next: real markets</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>A school district</h2>
+      <p>200 students, 10 schools, 190 seats. Students rank their top choices. Schools give priority to students from their own neighbourhood, then use a lottery. Each dot is a student, coloured by where the school they got sits on their true list.</p>
+      <p class="lab">Rule</p>
+      <div class="row" role="group" aria-label="Rule">
+        <button type="button" class="btn small" data-m4="da" aria-pressed="true">Deferred acceptance</button>
+        <button type="button" class="btn small" data-m4="bo" aria-pressed="false">Boston rule</button>
+      </div>
+      <p class="lab" style="margin-top:12px">Choices each student may list</p>
+      <div class="row" role="group" aria-label="List length">
+        <button type="button" class="btn small" data-k="3" aria-pressed="false">3</button>
+        <button type="button" class="btn small" data-k="5" aria-pressed="true">5</button>
+        <button type="button" class="btn small" data-k="10" aria-pressed="false">all 10</button>
+      </div>
+      <p class="lab" style="margin-top:12px">Families who game the Boston rule</p>
+      <div class="row" role="group" aria-label="Share of strategic families">
+        <button type="button" class="btn small" data-sh="0" aria-pressed="false">none</button>
+        <button type="button" class="btn small" data-sh="0.3" aria-pressed="true">30%</button>
+        <button type="button" class="btn small" data-sh="0.6" aria-pressed="false">60%</button>
+      </div>
+      <div class="row"><button type="button" class="btn small" id="new4">New district</button></div>
+      <p class="status" id="status4" aria-live="polite" style="margin-top:12px"></p>
+      <p class="note">A gaming family knows how many students put each school first and where it stands in each school's priority order. It moves to the top the best school that would take it in round one. Under deferred acceptance there is nothing to gain from that, so here everyone is sincere.</p>
+      <p class="note">On paper Boston gives more first choices. It counts first choices as written, and a sincere family that aims high and misses can slide far down its list. A "fair complaint" means a student lost a seat they wanted to someone the school ranks lower, or a seat they wanted was left empty.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <p>Stability is a modest promise. It does not make everyone happy. It means nobody has both a better option and a willing partner, so the outcome holds together without side deals.</p>
+      <p>Gale and Shapley's procedure guarantees it, favours whichever side asks, and lets the asking side tell the truth safely. Those facts moved real systems: the medical match, school places in New York and Boston, and the thinking behind kidney exchange.</p>
+      <p class="lab">Small print</p>
+      <ul class="small-print">
+        <li>Preferences here are fixed, strict and known. Real people are unsure, change their minds and tie.</li>
+        <li>Real school systems break ties in priority with lotteries, and how they do it matters.</li>
+        <li>Caps on list length, like the 5 in chapter 4, mean truth-telling is no longer always the best move, even under deferred acceptance.</li>
+        <li>The medical match must place couples together. With couples a stable matching may not exist, which is part of why its redesign needed more than the 1962 procedure.</li>
+        <li>The district in chapter 4 is a toy with invented numbers. It shows the direction of the effects, not their real size.</li>
+        <li>No stable procedure can stop both sides from gaining by misreporting. Here the receiving side can.</li>
+      </ul>
+      <p class="lab">Sources</p>
+      <ol class="sources">
+        <li>D. Gale and L. S. Shapley, <i>College Admissions and the Stability of Marriage</i>, American Mathematical Monthly 69 (1962), 9–15.</li>
+        <li>L. E. Dubins and D. A. Freedman, <i>Machiavelli and the Gale–Shapley Algorithm</i>, American Mathematical Monthly 88 (1981), 485–494.</li>
+        <li>A. E. Roth, <i>The Economics of Matching: Stability and Incentives</i>, Mathematics of Operations Research 7 (1982), 617–628.</li>
+        <li>A. E. Roth, <i>The Evolution of the Labor Market for Medical Interns and Residents: A Case Study in Game Theory</i>, Journal of Political Economy 92 (1984), 991–1016.</li>
+        <li>A. E. Roth and E. Peranson, <i>The Redesign of the Matching Market for American Physicians</i>, American Economic Review 89 (1999), 748–780.</li>
+        <li>A. Abdulkadiroğlu, P. A. Pathak and A. E. Roth, <i>The New York City High School Match</i>, American Economic Review Papers and Proceedings 95 (2005), 364–367.</li>
+        <li>A. E. Roth, <i>Who Gets What, and Why</i> (2015).</li>
+        <li>The Royal Swedish Academy of Sciences, Prize in Economic Sciences in Memory of Alfred Nobel 2012, to Alvin E. Roth and Lloyd S. Shapley, "for the theory of stable allocations and the practice of market design".</li>
+      </ol>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for Stable Matches. No DOM, no Math.random: every random draw goes
+   through the seeded mulberry32 generator, so each run is reproducible.
+   An instance is { app: [[place,...],...], place: [[applicant,...],...], cap: [n,...] }.
+   app[a] is applicant a's ranked list of places, best first; a place missing from the
+   list is unacceptable to a. place[p] is p's ranked list of applicants. cap[p] is the
+   number of seats at p (1 when omitted). A matching is an array: match[a] = place or -1. */
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffled(arr, rnd) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function range(n) { return Array.from({ length: n }, (_, i) => i); }
+function caps(inst) { return inst.cap || inst.place.map(() => 1); }
+
+/* rank[i][j] = position of j in i's list, or Infinity if j is unacceptable to i. */
+function rankTable(prefs, m) {
+  return prefs.map(list => { const r = new Array(m).fill(Infinity); list.forEach((j, k) => { r[j] = k; }); return r; });
+}
+
+/* Deferred acceptance, in simultaneous rounds. Each free proposer asks the best
+   receiver it has not yet asked; each receiver keeps the best offers up to its
+   capacity (tentatively) and rejects the rest. Stops when no free proposer has
+   anyone left to ask. Returns the final match and a full trace of rounds. */
+function deferredAcceptance(propPrefs, recvPrefs, recvCap) {
+  const nP = propPrefs.length, nR = recvPrefs.length;
+  const cap = recvCap || recvPrefs.map(() => 1);
+  const rr = rankTable(recvPrefs, nP);
+  const next = new Array(nP).fill(0), match = new Array(nP).fill(-1);
+  const held = recvPrefs.map(() => []);
+  const rounds = [];
+  for (let guard = 0; guard < nP * nR + 2; guard++) {
+    const proposals = [];
+    for (let i = 0; i < nP; i++) {
+      if (match[i] !== -1 || next[i] >= propPrefs[i].length) continue;
+      proposals.push([i, propPrefs[i][next[i]]]);
+      next[i]++;
+    }
+    if (!proposals.length) break;
+    const rejected = [];
+    const touched = new Set(proposals.map(p => p[1]));
+    for (const [i, j] of proposals) {
+      if (rr[j][i] === Infinity) rejected.push([i, j]);
+      else held[j].push(i);
+    }
+    for (const j of touched) {
+      held[j].sort((x, y) => rr[j][x] - rr[j][y]);
+      while (held[j].length > cap[j]) rejected.push([held[j].pop(), j]);
+    }
+    match.fill(-1);
+    held.forEach((h, j) => h.forEach(i => { match[i] = j; }));
+    rounds.push({ proposals, rejected, held: held.map(h => h.slice()) });
+  }
+  return { match, held: held.map(h => h.slice()), rounds };
+}
+
+/* One-to-one or many-to-one: applicants propose. */
+function daApplicants(inst) { return deferredAcceptance(inst.app, inst.place, caps(inst)); }
+/* One-to-one only: places propose. The result is converted to match[applicant]. */
+function daPlaces(inst) {
+  const r = deferredAcceptance(inst.place, inst.app, inst.app.map(() => 1));
+  const match = new Array(inst.app.length).fill(-1);
+  r.match.forEach((a, p) => { if (a !== -1) match[a] = p; });
+  return { match, rounds: r.rounds };
+}
+
+/* The Boston mechanism (immediate acceptance). Round k: every unassigned applicant
+   applies to the k-th school on their list; a school with seats left accepts its
+   applicants in priority order until full, and those acceptances are final. */
+function boston(inst) {
+  const nA = inst.app.length, cap = caps(inst).slice();
+  const rp = rankTable(inst.place, nA);
+  const match = new Array(nA).fill(-1);
+  const maxLen = Math.max(0, ...inst.app.map(l => l.length));
+  for (let k = 0; k < maxLen; k++) {
+    const apps = inst.place.map(() => []);
+    for (let a = 0; a < nA; a++) if (match[a] === -1 && k < inst.app[a].length) apps[inst.app[a][k]].push(a);
+    apps.forEach((list, p) => {
+      list.filter(a => rp[p][a] !== Infinity).sort((x, y) => rp[p][x] - rp[p][y]).forEach(a => {
+        if (cap[p] > 0) { match[a] = p; cap[p]--; }
+      });
+    });
+  }
+  return { match };
+}
+
+/* Blocking pairs: applicant a and place p, acceptable to each other, where a prefers p
+   to a's current place (or is unmatched) and p has a free seat or prefers a to the
+   lowest-ranked applicant it holds. */
+function blockingPairs(inst, match) {
+  const nA = inst.app.length, nP = inst.place.length, cap = caps(inst);
+  const ra = rankTable(inst.app, nP), rp = rankTable(inst.place, nA);
+  const worst = new Array(nP).fill(-Infinity), count = new Array(nP).fill(0);
+  match.forEach((p, a) => { if (p !== -1) { count[p]++; worst[p] = Math.max(worst[p], rp[p][a]); } });
+  const out = [];
+  for (let a = 0; a < nA; a++) {
+    const cur = match[a] === -1 ? Infinity : ra[a][match[a]];
+    for (const p of inst.app[a]) {
+      if (ra[a][p] >= cur) break;
+      if (rp[p][a] === Infinity) continue;
+      if (count[p] < cap[p] || rp[p][a] < worst[p]) out.push([a, p]);
+    }
+  }
+  return out;
+}
+function isStable(inst, match) { return blockingPairs(inst, match).length === 0; }
+
+function permutations(arr) {
+  if (arr.length <= 1) return [arr.slice()];
+  const out = [];
+  arr.forEach((x, i) => { for (const rest of permutations(arr.slice(0, i).concat(arr.slice(i + 1)))) out.push([x].concat(rest)); });
+  return out;
+}
+/* Every stable one-to-one matching of an n x n instance with complete lists, by brute force. */
+function allStableMatchings(inst) {
+  return permutations(range(inst.app.length)).filter(m => isStable(inst, m));
+}
+
+/* Applicant a tries every possible ranking of the places. Returns the true rank a gets
+   by telling the truth and the best true rank a can get by any report. */
+function bestApplicantReport(inst, a, mech) {
+  const ra = rankTable(inst.app, inst.place.length)[a];
+  const val = m => (m[a] === -1 ? Infinity : ra[m[a]]);
+  const truth = val(mech(inst).match);
+  let best = truth, bestReport = inst.app[a];
+  for (const rep of permutations(inst.app[a])) {
+    const alt = { app: inst.app.map((l, i) => (i === a ? rep : l)), place: inst.place, cap: inst.cap };
+    const v = val(mech(alt).match);
+    if (v < best) { best = v; bestReport = rep; }
+  }
+  return { truth, best, report: bestReport };
+}
+/* Place p tries every possible ranking of applicants (applicants propose by default). */
+function bestPlaceReport(inst, p, mech) {
+  mech = mech || daApplicants;
+  const rp = rankTable(inst.place, inst.app.length)[p];
+  const val = m => { const a = m.indexOf(p); return a === -1 ? Infinity : rp[a]; };
+  const truth = val(mech(inst).match);
+  let best = truth, bestReport = inst.place[p];
+  for (const rep of permutations(inst.place[p])) {
+    const alt = { app: inst.app, place: inst.place.map((l, i) => (i === p ? rep : l)), cap: inst.cap };
+    const v = val(mech(alt).match);
+    if (v < best) { best = v; bestReport = rep; }
+  }
+  return { truth, best, report: bestReport };
+}
+
+/* Random one-to-one instance with complete lists. */
+function randomInstance(n, rnd) {
+  return { app: range(n).map(() => shuffled(range(n), rnd)), place: range(n).map(() => shuffled(range(n), rnd)) };
+}
+
+/* ---- the four-by-four boards ---- */
+const STUDENTS = ["Ana", "Ben", "Cleo", "Dev"];
+const SCHOOLS = ["Northfield", "Eastgate", "Southbank", "Westbrook"];
+const SCHOOL_SHORT = ["N", "E", "S", "W"];
+
+/* Chapters 1 and 2: one stable matching only, and deferred acceptance needs several rounds. */
+const PUZZLE = {
+  app: [[1, 2, 0, 3], [2, 0, 1, 3], [2, 1, 0, 3], [1, 0, 2, 3]],
+  place: [[3, 2, 1, 0], [3, 0, 1, 2], [0, 3, 1, 2], [0, 1, 3, 2]],
+};
+const PUZZLE_START = [1, 2, 0, 3];
+
+/* Chapter 3: exactly two stable matchings; the two sides each prefer a different one. */
+const TWO = {
+  app: [[0, 1, 3, 2], [1, 0, 3, 2], [3, 1, 0, 2], [0, 1, 3, 2]],
+  place: [[1, 0, 3, 2], [0, 1, 3, 2], [3, 2, 0, 1], [3, 1, 2, 0]],
+};
+
+/* ---- a school district: 200 students, 10 schools ---- */
+const DISTRICT_SCHOOLS = ["Ash", "Beech", "Cedar", "Elm", "Fir", "Hazel", "Larch", "Maple", "Oak", "Yew"];
+const DISTRICT_CAP = [26, 24, 22, 20, 20, 18, 18, 16, 14, 12];
+function gauss(rnd) { const u = 1 - rnd(), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+/* Students like some schools more than others (a shared reputation term), plus personal
+   taste, plus a bonus for the school in their own neighbourhood. Each lists their top k.
+   Schools give priority to their own neighbourhood first, then go by a single lottery. */
+function makeDistrict(seed, nS, k) {
+  const rnd = mulberry32(seed);
+  const nC = DISTRICT_SCHOOLS.length;
+  const quality = range(nC).map(j => 1.2 - (2.4 * j) / (nC - 1) + 0.35 * gauss(rnd));
+  const home = range(nS).map(() => Math.floor(rnd() * nC));
+  const lottery = shuffled(range(nS), rnd);
+  const lot = new Array(nS); lottery.forEach((s, r) => { lot[s] = r; });
+  const trueFull = range(nS).map(s => {
+    const u = range(nC).map(j => quality[j] + 0.9 * gauss(rnd) + (j === home[s] ? 0.8 : 0));
+    return range(nC).sort((x, y) => u[y] - u[x]);
+  });
+  const place = range(nC).map(j => range(nS).sort((x, y) => ((home[x] === j ? 0 : 1) - (home[y] === j ? 0 : 1)) || lot[x] - lot[y]));
+  return { k, home, trueFull, truth: { app: trueFull.map(l => l.slice(0, k)), place, cap: DISTRICT_CAP.slice() } };
+}
+
+/* A well-informed family under Boston. They know which students put each school first
+   when everyone is sincere, and where they themselves stand in each school's priority
+   order. They move to the top of their list the best school on their true ranking that
+   would take them in round one, and keep the rest of their list in order. */
+function strategicLists(d, share, seed) {
+  const nS = d.trueFull.length, cap = d.truth.cap;
+  const rp = rankTable(d.truth.place, nS);
+  const firsts = cap.map(() => []);
+  d.truth.app.forEach((l, s) => { if (l.length) firsts[l[0]].push(s); });
+  const rnd = mulberry32(seed ^ 0x9e3779b9);
+  const strategic = range(nS).map(() => rnd() < share);
+  const app = d.truth.app.map((l, s) => {
+    if (!strategic[s]) return l.slice();
+    const wins = j => firsts[j].filter(o => o !== s && rp[j][o] < rp[j][s]).length < cap[j];
+    const safe = d.trueFull[s].find(wins);
+    if (safe === undefined || safe === l[0]) return l.slice();
+    return [safe].concat(d.trueFull[s].filter(j => j !== safe)).slice(0, d.k);
+  });
+  return { strategic, inst: { app, place: d.truth.place, cap } };
+}
+
+/* Outcome statistics, always judged against true preferences and true priorities.
+   A student has a fair complaint when a school in their true top k, which they prefer to
+   what they got, left a seat empty or gave one to a student with lower priority there. */
+function districtStats(d, match, strategic) {
+  const nS = match.length, nC = d.truth.cap.length;
+  const trueRank = match.map((p, s) => (p === -1 ? -1 : d.trueFull[s].indexOf(p)));
+  const rp = rankTable(d.truth.place, nS);
+  const worst = new Array(nC).fill(-Infinity), count = new Array(nC).fill(0);
+  match.forEach((p, s) => { if (p !== -1) { count[p]++; worst[p] = Math.max(worst[p], rp[p][s]); } });
+  let complaints = 0;
+  for (let s = 0; s < nS; s++) {
+    const cur = trueRank[s] === -1 ? Infinity : trueRank[s];
+    if (d.trueFull[s].slice(0, Math.min(cur, d.k)).some(p => count[p] < d.truth.cap[p] || rp[p][s] < worst[p])) complaints++;
+  }
+  const grp = f => {
+    const idx = range(nS).filter(f);
+    return { n: idx.length, first: idx.filter(s => trueRank[s] === 0).length };
+  };
+  return {
+    n: nS,
+    first: trueRank.filter(r => r === 0).length,
+    top3: trueRank.filter(r => r >= 0 && r < 3).length,
+    unmatched: trueRank.filter(r => r === -1).length,
+    complaints,
+    trueRank,
+    sincere: grp(s => !(strategic && strategic[s])),
+    strat: grp(s => !!(strategic && strategic[s])),
+  };
+}
+function runDistrict(seed, k, share) {
+  const d = makeDistrict(seed, 200, k);
+  const da = daApplicants(d.truth).match;
+  const s = strategicLists(d, share, seed);
+  const bo = boston(s.inst).match;
+  return { d, da, bo, strategic: s.strategic, daStats: districtStats(d, da, null), boStats: districtStats(d, bo, s.strategic) };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const SCOL = [0, 1, 2, 3].map(i => tok("s" + i));
+  const RCOL = [0, 1, 2, 3].map(i => tok("r" + i));
+  const MONO = tok("font-mono"), DISPLAY = tok("font-display"), BODY = tok("font-body");
+  const ord = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+  const stu = a => `<span class="who c${a}" aria-hidden="true">${STUDENTS[a][0]}</span>${STUDENTS[a]}`;
+  const sch = p => `<span class="sch" aria-hidden="true">${SCHOOL_SHORT[p]}</span>${SCHOOLS[p]}`;
+  const pron = a => (a === 1 || a === 3 ? "his" : "her"); // Ben and Dev: his; Ana and Cleo: her
+  const pct = (x, n) => (n ? Math.round((100 * x) / n) : 0) + "%";
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  /* ================= the board: cards and strings ================= */
+  function Board(root, inst, opt) {
+    const mode = opt.mode; // "pair" | "pick" | "none"
+    const tag = mode === "none" ? "div" : "button";
+    const ty = tag === "button" ? ' type="button"' : "";
+    root.innerHTML = `<div class="heads" aria-hidden="true"><span>Students</span><span>Schools</span></div>
+      <div class="col apps">${inst.app.map((l, a) => `
+        <${tag}${ty} class="card app c${a}" data-side="a" data-i="${a}">
+          <span class="pin" aria-hidden="true"></span>
+          <span class="top"><span class="dot" aria-hidden="true">${STUDENTS[a][0]}</span><span class="nm">${STUDENTS[a]}</span></span>
+          <span class="ranks" aria-hidden="true">${l.map((p, k) => `<span class="rk" data-j="${p}"><i>${k + 1}</i>${SCHOOL_SHORT[p]}</span>`).join("")}</span>
+        </${tag}>`).join("")}</div>
+      <div aria-hidden="true"></div>
+      <div class="col places">${inst.place.map((l, p) => `
+        <${tag}${ty} class="card place" data-side="p" data-i="${p}">
+          <span class="pin" aria-hidden="true"></span>
+          <span class="top"><span class="tag" aria-hidden="true">${SCHOOL_SHORT[p]}</span><span class="nm">${SCHOOLS[p]}</span></span>
+          <span class="ranks" aria-hidden="true">${l.map((a, k) => `<span class="rk c${a}" data-j="${a}"><i>${k + 1}</i>${STUDENTS[a][0]}</span>`).join("")}</span>
+        </${tag}>`).join("")}</div>
+      <svg class="strings" aria-hidden="true"></svg>`;
+    root.querySelectorAll(".ranks").forEach(r => { r.style.marginTop = "6px"; });
+    const svg = root.querySelector("svg.strings");
+    const cards = { a: [...root.querySelectorAll(".card.app")], p: [...root.querySelectorAll(".card.place")] };
+    let last = null, temp = null;
+
+    function anchor(side, i) {
+      const r0 = root.getBoundingClientRect(), r = cards[side][i].getBoundingClientRect();
+      return side === "a" ? [r.right + 2 - r0.left, r.top + 15 - r0.top] : [r.left - 2 - r0.left, r.top + 15 - r0.top];
+    }
+    function curve(x1, y1, x2, y2, extra) {
+      const sag = 14 + 0.09 * Math.abs(x2 - x1) + (extra || 0);
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2 + sag;
+      return { d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`, mx: (x1 + 2 * cx + x2) / 4, my: (y1 + 2 * cy + y2) / 4 };
+    }
+    function draw() {
+      if (!last) return;
+      const r0 = root.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${r0.width} ${r0.height}`);
+      let out = "";
+      const order = { reject: 0, match: 1, propose: 2, block: 3 };
+      const lines = (last.lines || []).slice().sort((x, y) => order[x.kind] - order[y.kind]);
+      for (const L of lines) {
+        const [x1, y1] = anchor("a", L.a), [x2, y2] = anchor("p", L.p);
+        const c = SCOL[L.a];
+        if (L.kind === "match") {
+          const q = curve(x1, y1, x2, y2);
+          out += `<path class="str shadow" d="${q.d}"/><path class="str match" d="${q.d}" stroke="${c}"/>`;
+          out += `<circle class="knot" cx="${x1}" cy="${y1}" r="4" fill="${c}"/><circle class="knot" cx="${x2}" cy="${y2}" r="4" fill="${c}"/>`;
+        } else if (L.kind === "block") {
+          const q = curve(x1, y1, x2, y2, -10);
+          out += `<path class="str block-under" d="${q.d}"/><path class="str block" d="${q.d}"/>`;
+        } else if (L.kind === "propose") {
+          const q = curve(x1, y1, x2, y2, 8);
+          out += `<path class="str propose" pathLength="100" d="${q.d}" stroke="${c}"/>`;
+        } else if (L.kind === "reject") {
+          const q = curve(x1, y1, x2, y2, 30);
+          out += `<path class="str reject" d="${q.d}"/><g transform="translate(${q.mx.toFixed(1)},${q.my.toFixed(1)})"><circle r="9" fill="${tok("card")}" stroke="${tok("reject")}" stroke-width="2"/><path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="${tok("reject")}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+        }
+      }
+      if (temp) {
+        const [x1, y1] = anchor(temp.side, temp.i);
+        out += `<path class="str temp" d="M${x1},${y1} L${temp.x},${temp.y}"/>`;
+      }
+      svg.innerHTML = out;
+    }
+    function render(state) {
+      last = state;
+      for (const side of ["a", "p"]) {
+        cards[side].forEach((el, i) => {
+          const marks = (side === "a" ? state.aMarks : state.pMarks) || [];
+          el.querySelectorAll(".rk").forEach(rk => { rk.className = "rk" + (side === "p" ? " c" + rk.dataset.j : "") + (marks[i] && marks[i][+rk.dataset.j] ? " " + marks[i][+rk.dataset.j] : ""); });
+          el.classList.toggle("sel", !!(state.sel && state.sel.side === side && state.sel.i === i));
+          el.classList.toggle("lying", !!(state.lying && state.lying.side === side && state.lying.i === i));
+          if (state.labels) el.setAttribute("aria-label", state.labels[side][i]);
+          if (mode === "pick") el.setAttribute("aria-pressed", String(!!(state.sel && state.sel.side === side && state.sel.i === i)));
+        });
+      }
+      let st = root.querySelector(".stamp");
+      if (state.stamp) { if (!st) { st = document.createElement("div"); st.className = "stamp"; root.appendChild(st); } st.textContent = state.stamp; }
+      else if (st) st.remove();
+      draw();
+    }
+    new ResizeObserver(() => draw()).observe(root);
+
+    if (mode !== "none") {
+      let drag = null, suppress = false;
+      const cardOf = el => { const c = el && el.closest && el.closest(".card"); return c && root.contains(c) ? { side: c.dataset.side, i: +c.dataset.i } : null; };
+      root.addEventListener("click", e => {
+        const c = cardOf(e.target); if (!c) return;
+        if (suppress) { suppress = false; return; }
+        opt.onClick(c);
+      });
+      if (mode === "pair") {
+        root.addEventListener("pointerdown", e => {
+          const c = cardOf(e.target); if (!c || e.button > 0) return;
+          drag = { ...c, x0: e.clientX, y0: e.clientY, moved: false };
+        });
+        window.addEventListener("pointermove", e => {
+          if (!drag) return;
+          if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+          drag.moved = true;
+          const r0 = root.getBoundingClientRect();
+          temp = { side: drag.side, i: drag.i, x: e.clientX - r0.left, y: e.clientY - r0.top };
+          draw();
+        });
+        const end = (e, cancel) => {
+          if (!drag) return;
+          const d = drag; drag = null; temp = null;
+          if (d.moved) {
+            suppress = true; setTimeout(() => { suppress = false; }, 0);
+            const c = cancel ? null : cardOf(document.elementFromPoint(e.clientX, e.clientY));
+            if (c && c.side !== d.side) opt.onPair(d.side === "a" ? d.i : c.i, d.side === "a" ? c.i : d.i);
+            else draw();
+          }
+        };
+        window.addEventListener("pointerup", e => end(e, false));
+        window.addEventListener("pointercancel", e => end(e, true));
+      }
+    }
+    return { render, redraw: draw };
+  }
+  function blankMarks(n, m) { return Array.from({ length: n }, () => new Array(m).fill("")); }
+  function matchLabels(inst, match) {
+    const holder = inst.place.map((_, p) => match.indexOf(p));
+    return {
+      a: inst.app.map((l, a) => `${STUDENTS[a]}. Ranks ${l.map(p => SCHOOLS[p]).join(", ")}. ${match[a] === -1 ? "No school yet." : "With " + SCHOOLS[match[a]] + "."}`),
+      p: inst.place.map((l, p) => `${SCHOOLS[p]}. Ranks ${l.map(a => STUDENTS[a]).join(", ")}. ${holder[p] === -1 ? "No student yet." : "With " + STUDENTS[holder[p]] + "."}`),
+    };
+  }
+
+  /* ================= chapter 0: the noticeboard ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, t = 0, loop = 0;
+    const PCOL = SCOL.concat(["#d9822b"]);
+    const specks = (() => { const r = mulberry32(1962); return Array.from({ length: 70 }, () => [r(), r(), r()]); })();
+    let inst, rounds, phases, pi, pt;
+    function setup() {
+      inst = randomInstance(5, mulberry32(1962 + loop * 7919));
+      rounds = daApplicants(inst).rounds;
+      phases = [{ k: "rest", d: 0.8, r: -1 }];
+      rounds.forEach((_, r) => { phases.push({ k: "grow", d: 1.1, r }); phases.push({ k: "settle", d: 1.0, r }); });
+      phases.push({ k: "hold", d: 3.4, r: rounds.length - 1 }); phases.push({ k: "fade", d: 0.8, r: rounds.length - 1 });
+      pi = 0; pt = 0;
+    }
+    setup();
+    function resize() {
+      const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+      W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function geom() {
+      const cw = Math.min(140, W * 0.25), top = H * 0.36, gap = (H * 0.97 - top) / 5, ch = Math.min(46, gap - 8);
+      const ax = Math.max(14, W * 0.06), px = W - ax - cw;
+      const A = [], P = [];
+      for (let i = 0; i < 5; i++) {
+        const y = top + i * gap;
+        A.push({ x: ax, y, w: cw, h: ch, pin: [ax + cw - 6, y + 9] });
+        P.push({ x: px, y: y + gap * 0.18, w: cw, h: ch, pin: [px + 6, y + gap * 0.18 + 9] });
+      }
+      return { A, P };
+    }
+    function pin(x, y, c) {
+      ctx.fillStyle = "rgba(40,20,5,0.35)"; ctx.beginPath(); ctx.arc(x + 1.5, y + 2.5, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.arc(x - 1.6, y - 1.6, 1.8, 0, 7); ctx.fill();
+    }
+    function card(c, white, label, idx) {
+      ctx.save(); ctx.translate(c.x + c.w / 2, c.y + c.h / 2); ctx.rotate(((idx * 37) % 7 - 3) * 0.004); ctx.translate(-c.w / 2, -c.h / 2);
+      ctx.fillStyle = "rgba(40,20,5,0.3)"; ctx.fillRect(3, 4, c.w, c.h);
+      ctx.fillStyle = white ? "#f7f5ee" : "#ead39a"; ctx.fillRect(0, 0, c.w, c.h);
+      if (white) {
+        ctx.fillStyle = "#d8605a"; ctx.fillRect(0, 16, c.w, 1.2);
+        ctx.fillStyle = "#a9c2dc"; for (let y = 26; y < c.h - 2; y += 8) ctx.fillRect(0, y, c.w, 0.8);
+      } else {
+        ctx.fillStyle = "#1d2422"; ctx.fillRect(8, 6, 12, 10); ctx.beginPath(); ctx.moveTo(6, 7); ctx.lineTo(14, 1.5); ctx.lineTo(22, 7); ctx.fill();
+      }
+      ctx.fillStyle = "#1d2422"; ctx.font = `500 ${Math.max(9, Math.min(11, c.w / 11))}px ${MONO}`; ctx.textBaseline = "alphabetic";
+      ctx.fillText(label, white ? 8 : 26, 13);
+      // a ranked list, written as short strokes
+      ctx.fillStyle = "rgba(29,36,34,0.45)";
+      for (let k = 0; k < 5; k++) { const yy = 24 + k * 5; if (yy > c.h - 3) break; ctx.fillRect(8, yy, 4, 2); ctx.fillRect(15, yy, (c.w - 30) * (0.35 + 0.5 * (((idx + 1) * (k + 3) * 13) % 10) / 10), 2); }
+      ctx.restore();
+    }
+    function str(x1, y1, x2, y2, col, e, alpha, droop) {
+      const sag = 14 + 0.09 * Math.abs(x2 - x1) + (droop || 0), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2 + sag;
+      ctx.globalAlpha = alpha; ctx.lineCap = "round";
+      for (const [c, w, ox, oy] of [["rgba(40,20,5,0.35)", 3.5, 1.5, 3], [col, 2.6, 0, 0]]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+        const n = 28;
+        for (let s = 0; s <= n; s++) {
+          const u = (e * s) / n, x = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * cx + u * u * x2, y = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * cy + u * u * y2;
+          s ? ctx.lineTo(x + ox, y + oy) : ctx.moveTo(x + ox, y + oy);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function draw() {
+      if (W < 40) return;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(70,45,20,0.25)";
+      for (const [x, y, s] of specks) ctx.fillRect(x * W, y * H, 1 + s * 2, 1 + s * 2);
+      // the printed page
+      const pw = Math.min(300, W * 0.5), ph = Math.min(H * 0.25, 120), px = (W - pw) / 2, py = H * 0.05;
+      ctx.save(); ctx.translate(W / 2, py + ph / 2); ctx.rotate(-0.012); ctx.translate(-pw / 2, -ph / 2);
+      ctx.fillStyle = "rgba(40,20,5,0.3)"; ctx.fillRect(4, 5, pw, ph);
+      ctx.fillStyle = "#f3efe4"; ctx.fillRect(0, 0, pw, ph);
+      ctx.fillStyle = "#4f5a56"; ctx.textAlign = "center";
+      const fs = Math.max(8, Math.min(10, pw / 30));
+      ctx.font = `500 ${fs}px ${MONO}`; ctx.fillText("AMERICAN MATHEMATICAL MONTHLY · 1962", pw / 2, 18);
+      ctx.fillStyle = "#1d2422"; const ts = Math.max(10, Math.min(15, pw / 20));
+      ctx.font = `400 ${ts}px ${DISPLAY}`;
+      ctx.fillText("College Admissions and the", pw / 2, 24 + ts * 1.2);
+      ctx.fillText("Stability of Marriage", pw / 2, 24 + ts * 2.4);
+      ctx.font = `500 ${fs}px ${MONO}`; ctx.fillStyle = "#4f5a56";
+      ctx.fillText("D. GALE AND L. S. SHAPLEY", pw / 2, 30 + ts * 3.4);
+      ctx.fillStyle = "rgba(29,36,34,0.22)";
+      for (let y = 40 + ts * 3.6; y < ph - 6; y += 6) { ctx.fillRect(14, y, pw / 2 - 20, 2); ctx.fillRect(pw / 2 + 6, y, pw / 2 - 20, 2); }
+      ctx.restore(); ctx.textAlign = "left";
+      pin(W / 2, py + 4, "#c9c3b4");
+      const G = geom();
+      G.A.forEach((c, i) => card(c, true, W < 480 ? `APPL. ${i + 1}` : `APPLICANT ${i + 1}`, i));
+      G.P.forEach((c, i) => card(c, false, `PLACE ${"ABCDE"[i]}`, i + 5));
+      // strings
+      const ph_ = phases[pi], e = Math.min(1, pt / ph_.d), ease = 1 - Math.pow(1 - e, 3);
+      const heldAt = r => (r < 0 ? inst.place.map(() => []) : rounds[r].held);
+      const drawHeld = (held, alpha) => held.forEach((h, p) => h.forEach(a => str(G.A[a].pin[0], G.A[a].pin[1], G.P[p].pin[0], G.P[p].pin[1], PCOL[a], 1, alpha)));
+      if (ph_.k === "grow") {
+        drawHeld(heldAt(ph_.r - 1), 1);
+        rounds[ph_.r].proposals.forEach(([a, p]) => str(G.A[a].pin[0], G.A[a].pin[1], G.P[p].pin[0], G.P[p].pin[1], PCOL[a], ease, 1, 8));
+      } else if (ph_.k === "settle") {
+        drawHeld(rounds[ph_.r].held, 1);
+        rounds[ph_.r].rejected.forEach(([a, p]) => {
+          const x2 = G.P[p].pin[0] - (G.P[p].pin[0] - G.A[a].pin[0]) * 0.55 * ease, y2 = G.P[p].pin[1] + H * 0.25 * ease;
+          str(G.A[a].pin[0], G.A[a].pin[1], x2, y2, PCOL[a], 1, 1 - ease, 8);
+        });
+      } else if (ph_.k === "hold" || ph_.k === "rest") {
+        drawHeld(heldAt(ph_.r), 1);
+      } else if (ph_.k === "fade") {
+        drawHeld(heldAt(ph_.r), 1 - ease);
+      }
+      G.A.forEach((c, i) => pin(c.pin[0], c.pin[1], PCOL[i]));
+      G.P.forEach(c => pin(c.pin[0], c.pin[1], "#5d6a66"));
+    }
+    function step(dt) {
+      if (reduceMotion) return;
+      pt += dt;
+      while (pt >= phases[pi].d) {
+        pt -= phases[pi].d; pi++;
+        if (pi >= phases.length) { loop++; setup(); }
+      }
+    }
+    if (reduceMotion) { pi = phases.length - 2; pt = 0; }
+    new ResizeObserver(() => { resize(); draw(); }).observe(cv); resize();
+    return { step, draw, enter() {} };
+  })();
+
+  /* ================= chapter 1: match by hand ================= */
+  const ch1 = (() => {
+    const inst = PUZZLE;
+    let m = PUZZLE_START.slice(), sel = null, hint = "", shuffles = 0;
+    const answer = allStableMatchings(inst)[0];
+    const board = Board($("#board1"), inst, {
+      mode: "pair",
+      onPair: (a, p) => pair(a, p),
+      onClick: c => {
+        if (sel && sel.side !== c.side) { const a = c.side === "a" ? c.i : sel.i, p = c.side === "p" ? c.i : sel.i; pair(a, p); }
+        else { sel = sel && sel.side === c.side && sel.i === c.i ? null : c; render(); }
+      },
+    });
+    function pair(a, p) {
+      const other = m.indexOf(p), old = m[a];
+      m[a] = p; if (other !== -1 && other !== a) m[other] = old;
+      sel = null; hint = ""; render();
+    }
+    function render() {
+      const blocks = blockingPairs(inst, m);
+      const aMarks = blankMarks(4, 4), pMarks = blankMarks(4, 4);
+      m.forEach((p, a) => { aMarks[a][p] = "cur"; pMarks[p][a] = "cur"; });
+      blocks.forEach(([a, p]) => { aMarks[a][p] = "blk"; pMarks[p][a] = "blk"; });
+      const lines = m.map((p, a) => ({ a, p, kind: "match" })).concat(blocks.map(([a, p]) => ({ a, p, kind: "block" })));
+      board.render({ lines, aMarks, pMarks, sel, labels: matchLabels(inst, m), stamp: blocks.length ? "" : "STABLE" });
+      const st = $("#status1");
+      st.classList.toggle("good", !blocks.length);
+      if (!blocks.length) {
+        st.innerHTML = "Stable. No student and school would both rather be together, so every pair holds. This board has only one stable matching, and you found it.";
+      } else {
+        const [a, p] = blocks[0], holder = m.indexOf(p);
+        const ra = inst.app[a].indexOf(p) + 1, rcur = inst.app[a].indexOf(m[a]) + 1, rp = inst.place[p].indexOf(a) + 1, rh = inst.place[p].indexOf(holder) + 1;
+        st.innerHTML = `${blocks.length} blocking pair${blocks.length > 1 ? "s" : ""}. For example, ${STUDENTS[a]} ranks ${SCHOOLS[p]} ${ord(ra)} but has ${pron(a)} ${ord(rcur)} choice, and ${SCHOOLS[p]} ranks ${STUDENTS[a]} ${ord(rp)} but has its ${ord(rh)}, ${STUDENTS[holder]}.` + (hint ? `<br><span style="font-weight:400;color:var(--muted)">${hint}</span>` : "");
+      }
+      if (sel) st.innerHTML += `<br><span style="font-weight:400;color:var(--muted)">${sel.side === "a" ? STUDENTS[sel.i] : SCHOOLS[sel.i]} picked. Now tap a ${sel.side === "a" ? "school" : "student"}.</span>`;
+    }
+    $("#hint1").addEventListener("click", () => {
+      const wrong = [0, 1, 2, 3].filter(a => m[a] !== answer[a]);
+      if (!wrong.length) { hint = ""; render(); return; }
+      const a = wrong[0];
+      hint = `In a stable matching, ${STUDENTS[a]} goes with ${SCHOOLS[answer[a]]}.`;
+      render();
+    });
+    $("#shuffle1").addEventListener("click", () => {
+      do { m = shuffled([0, 1, 2, 3], mulberry32(31 + shuffles++)); } while (isStable(inst, m));
+      sel = null; hint = ""; render();
+    });
+    return { step() {}, draw() {}, enter: render };
+  })();
+
+  /* ================= chapter 2: the algorithm ================= */
+  const ch2 = (() => {
+    const inst = PUZZLE, R = daApplicants(inst).rounds;
+    const steps = [{ ph: "start" }];
+    R.forEach((_, r) => { steps.push({ ph: "prop", r }); steps.push({ ph: "dec", r }); });
+    let si = 0, timer = null;
+    const board = Board($("#board2"), inst, { mode: "none" });
+    const heldBefore = r => (r === 0 ? inst.place.map(() => []) : R[r - 1].held);
+    const listNames = (arr, f) => arr.length <= 1 ? arr.map(f).join("") : arr.slice(0, -1).map(f).join(", ") + " and " + f(arr[arr.length - 1]);
+    function roundText(r, withDecision) {
+      const props = R[r].proposals;
+      let s = `<b>Round ${r + 1}.</b> ` + props.map(([a, p]) => `${STUDENTS[a]} asks ${SCHOOLS[p]}.`).join(" ");
+      if (!withDecision) return s;
+      const prev = heldBefore(r), now = R[r].held;
+      const touched = [...new Set(props.map(x => x[1]))];
+      const bits = touched.map(p => {
+        const newcomers = props.filter(x => x[1] === p).map(x => x[0]);
+        const was = prev[p][0], is = now[p][0];
+        const turned = newcomers.filter(a => a !== is);
+        if (was !== undefined && was !== is) return `${SCHOOLS[p]} drops ${STUDENTS[was]} for ${STUDENTS[is]}${turned.length ? ` and turns away ${listNames(turned, a => STUDENTS[a])}` : ""}.`;
+        if (was === undefined) return `${SCHOOLS[p]} holds ${STUDENTS[is]}${turned.length ? ` and turns away ${listNames(turned, a => STUDENTS[a])}` : ""}.`;
+        return `${SCHOOLS[p]} keeps ${STUDENTS[was]} and turns away ${listNames(turned, a => STUDENTS[a])}.`;
+      });
+      return s + " " + bits.join(" ");
+    }
+    function render() {
+      const st = steps[si];
+      const aMarks = blankMarks(4, 4), pMarks = blankMarks(4, 4);
+      let lines = [], held;
+      const rejUpTo = (r) => R.slice(0, r + 1).flatMap(x => x.rejected);
+      if (st.ph === "start") {
+        held = heldBefore(0);
+        inst.app.forEach((l, a) => { aMarks[a][l[0]] = "next"; });
+      } else if (st.ph === "prop") {
+        held = heldBefore(st.r);
+        rejUpTo(st.r - 1).forEach(([a, p]) => { aMarks[a][p] = "gone"; });
+        R[st.r].proposals.forEach(([a, p]) => { aMarks[a][p] = "next"; pMarks[p][a] = "next"; lines.push({ a, p, kind: "propose" }); });
+      } else {
+        held = R[st.r].held;
+        rejUpTo(st.r).forEach(([a, p]) => { aMarks[a][p] = "gone"; });
+        R[st.r].rejected.forEach(([a, p]) => lines.push({ a, p, kind: "reject" }));
+      }
+      const match = new Array(4).fill(-1);
+      held.forEach((h, p) => h.forEach(a => { match[a] = p; aMarks[a][p] = "cur"; pMarks[p][a] = "cur"; lines.push({ a, p, kind: "match" }); }));
+      const done = si === steps.length - 1;
+      board.render({ lines, aMarks, pMarks, labels: matchLabels(inst, match), stamp: done ? "STABLE" : "" });
+      // log
+      const items = [];
+      if (st.ph !== "start") for (let r = 0; r <= st.r; r++) items.push(`<li class="${r === st.r ? "now" : ""}">${roundText(r, r < st.r || st.ph === "dec")}</li>`);
+      $("#log2").innerHTML = items.length ? items.join("") : `<li class="now">Nobody has asked yet. The dashed squares show each student's first choice.</li>`;
+      $("#stepCount").textContent = `Step ${si} of ${steps.length - 1}`;
+      $("#stepBack").disabled = si === 0; $("#stepNext").disabled = done;
+      const s2 = $("#status2");
+      s2.classList.toggle("good", done);
+      if (done) s2.textContent = `Done after ${R.length} rounds: everyone holds a seat. Blocking pairs: ${blockingPairs(inst, match).length}. It is the matching you found by hand.`;
+      else if (st.ph === "start") s2.textContent = "Press Next step to watch the first round of asking.";
+      else if (st.ph === "prop") s2.textContent = `Round ${st.r + 1}: the students without a seat ask.`;
+      else s2.textContent = `Round ${st.r + 1}: each school keeps its favourite and turns the rest away.`;
+      if (done) stop();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } $("#stepPlay").setAttribute("aria-pressed", "false"); $("#stepPlay").textContent = "Play"; }
+    $("#stepNext").addEventListener("click", () => { stop(); if (si < steps.length - 1) { si++; render(); } });
+    $("#stepBack").addEventListener("click", () => { stop(); if (si > 0) { si--; render(); } });
+    $("#stepReset").addEventListener("click", () => { stop(); si = 0; render(); });
+    $("#stepPlay").addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      if (si === steps.length - 1) si = 0;
+      $("#stepPlay").setAttribute("aria-pressed", "true"); $("#stepPlay").textContent = "Pause";
+      si++; render();
+      timer = setInterval(() => { if (si < steps.length - 1) { si++; render(); } else stop(); }, 1300);
+    });
+    return { step() {}, draw() {}, enter() { render(); }, leave: stop };
+  })();
+
+  /* ================= chapter 3: who gets the better deal ================= */
+  const ch3 = (() => {
+    const inst = TWO;
+    const stableAll = allStableMatchings(inst);
+    let view = "who", prop = "app", mech = "da", who = { side: "a", i: 3 }, report = inst.app[3].slice();
+    const board = Board($("#board3"), inst, {
+      mode: "pick",
+      onClick: c => { if (view !== "lie") return; choose(c.side, c.i); },
+    });
+    const mechFn = () => (mech === "da" ? daApplicants : boston);
+    function choose(side, i) { who = { side, i }; report = (side === "a" ? inst.app[i] : inst.place[i]).slice(); render(); }
+    $("#pick3").innerHTML = [0, 1, 2, 3].map(a => `<button type="button" class="btn small" data-pk="a${a}">${stu(a)}</button>`).join("") +
+      [0, 1, 2, 3].map(p => `<button type="button" class="btn small" data-pk="p${p}">${sch(p)}</button>`).join("");
+    $("#pick3").addEventListener("click", e => { const b = e.target.closest("[data-pk]"); if (!b) return; choose(b.dataset.pk[0], +b.dataset.pk.slice(1)); });
+    $$("[data-view]").forEach(b => b.addEventListener("click", () => { view = b.dataset.view; render(); }));
+    $$("[data-prop]").forEach(b => b.addEventListener("click", () => { prop = b.dataset.prop; render(); }));
+    $$("[data-mech]").forEach(b => b.addEventListener("click", () => { mech = b.dataset.mech; render(); }));
+    $("#below3").addEventListener("click", e => {
+      const up = e.target.closest("[data-up]");
+      if (up) { const k = +up.dataset.up; if (k > 0) { [report[k - 1], report[k]] = [report[k], report[k - 1]]; render(); const nb = $(`#below3 [data-up="${k - 1}"]`); if (nb && k - 1 > 0) nb.focus(); } return; }
+      if (e.target.closest("#truth3")) { choose(who.side, who.i); }
+    });
+    const nameOf = (side, i) => (side === "a" ? STUDENTS[i] : SCHOOLS[i]);
+    function partnerText(side, i, match) {
+      if (side === "a") { const p = match[i]; return p === -1 ? "no school" : `${SCHOOLS[p]}, ${pron(i)} ${ord(inst.app[i].indexOf(p) + 1)}`; }
+      const a = match.indexOf(i); return a === -1 ? "no student" : `${STUDENTS[a]}, its ${ord(inst.place[i].indexOf(a) + 1)}`;
+    }
+    function trueRank(side, i, match) {
+      if (side === "a") return match[i] === -1 ? 99 : inst.app[i].indexOf(match[i]);
+      const a = match.indexOf(i); return a === -1 ? 99 : inst.place[i].indexOf(a);
+    }
+    function render() {
+      $$("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+      $$("[data-prop]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.prop === prop)));
+      $$("[data-mech]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mech === mech)));
+      $$("[data-pk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pk === who.side + who.i)));
+      $$("[data-v3]").forEach(el => { el.hidden = el.dataset.v3 !== view; });
+      const aMarks = blankMarks(4, 4), pMarks = blankMarks(4, 4);
+      let match;
+      if (view === "who") {
+        const mA = daApplicants(inst).match, mP = daPlaces(inst).match;
+        match = prop === "app" ? mA : mP;
+        const rows = [];
+        for (const side of ["a", "p"]) for (let i = 0; i < 4; i++) {
+          const x = trueRank(side, i, mA), y = trueRank(side, i, mP);
+          rows.push(`<tr><td>${side === "a" ? stu(i) : sch(i)}</td><td class="${x < y ? "better" : x > y ? "worse" : ""}">${partnerText(side, i, mA)}</td><td class="${y < x ? "better" : y > x ? "worse" : ""}">${partnerText(side, i, mP)}</td></tr>`);
+        }
+        $("#below3").innerHTML = `<p>Checking all 24 ways to pair them finds exactly <b>${stableAll.length}</b> stable matchings. The two ways of asking land on one each.</p>
+          <table class="cmp"><thead><tr><th>Person</th><th>Students ask</th><th>Schools ask</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+        const diffA = [0, 1, 2, 3].filter(a => mA[a] !== mP[a]), diffP = [0, 1, 2, 3].filter(p => mA.indexOf(p) !== mP.indexOf(p));
+        const names = (arr, f) => arr.map(f).join(" and ");
+        $("#status3").innerHTML = prop === "app"
+          ? `Students ask: ${names(diffA, a => STUDENTS[a])} each get their 1st choice, and ${names(diffP, p => SCHOOLS[p])} each get their 2nd.`
+          : `Schools ask: ${names(diffP, p => SCHOOLS[p])} each get their 1st choice, and ${names(diffA, a => STUDENTS[a])} each get their 2nd.`;
+        board.render({ lines: match.map((p, a) => ({ a, p, kind: "match" })), aMarks: mark(aMarks, pMarks, match), pMarks, labels: matchLabels(inst, match) });
+        return;
+      }
+      // lying view
+      const alt = who.side === "a"
+        ? { app: inst.app.map((l, i) => (i === who.i ? report : l)), place: inst.place }
+        : { app: inst.app, place: inst.place.map((l, i) => (i === who.i ? report : l)) };
+      const f = mechFn();
+      const mTruth = f(inst).match;
+      match = f(alt).match;
+      const truthList = who.side === "a" ? inst.app[who.i] : inst.place[who.i];
+      const isLie = report.some((x, k) => x !== truthList[k]);
+      const best = who.side === "a" ? bestApplicantReport(inst, who.i, f) : bestPlaceReport(inst, who.i, f);
+      const nm = nameOf(who.side, who.i), lab = j => (who.side === "a" ? sch(j) : stu(j));
+      const rT = trueRank(who.side, who.i, mTruth), rL = trueRank(who.side, who.i, match);
+      const verdict = !isLie ? "" : rL < rT ? ` <b style="color:#9ee0a8">Better for ${nm}.</b>` : rL > rT ? ` Worse for ${nm}.` : ` No change for ${nm}.`;
+      const bestTxt = best.best < best.truth
+        ? `Checking all 24 lists ${nm} could hand in: the best is <b>${ord(best.best + 1)}</b> choice, better than the truth gives. <b>Lying pays here.</b>`
+        : `Checking all 24 lists ${nm} could hand in: none does better than the truth.`;
+      $("#below3").innerHTML = `
+        <p class="lab">${nm}'s reported ranking. Tap an entry to move it up.</p>
+        <div class="editor">${report.map((j, k) => k === 0
+          ? `<span class="slot"><span class="k">1</span>${lab(j)}</span>`
+          : `<button type="button" class="slot" data-up="${k}" aria-label="Move ${who.side === "a" ? SCHOOLS[j] : STUDENTS[j]} up from ${ord(k + 1)}"><span class="k">${k + 1}</span>${lab(j)} <span aria-hidden="true">↑</span></button>`).join("")}
+          <button type="button" class="btn small" id="truth3" ${isLie ? "" : "disabled"}>Back to the truth</button></div>
+        <p style="margin-top:10px">Telling the truth, ${nm} gets ${partnerText(who.side, who.i, mTruth)} choice.${isLie ? ` With this list: ${partnerText(who.side, who.i, match)} choice.` : ""}${verdict}</p>
+        <p class="note" style="color:var(--muted);font-size:14px">${bestTxt}</p>`;
+      board.render({ lines: match.map((p, a) => (p === -1 ? null : { a, p, kind: "match" })).filter(Boolean), aMarks: mark(aMarks, pMarks, match), pMarks, sel: who, lying: isLie ? who : null, labels: matchLabels(inst, match) });
+    }
+    function mark(aMarks, pMarks, match) { match.forEach((p, a) => { if (p !== -1) { aMarks[a][p] = "cur"; pMarks[p][a] = "cur"; } }); return aMarks; }
+    return { step() {}, draw() {}, enter: render };
+  })();
+
+  /* ================= chapter 4: a school district ================= */
+  const ch4 = (() => {
+    let k = 5, share = 0.3, seed = 2012, m = "da", run = null, narrow = null;
+    const host = $("#district");
+    let circles = [];
+    $("#legend4").innerHTML = ["1st choice", "2nd", "3rd", "4th or lower"].map((t, i) => `<span><i style="background:${RCOL[i]}"></i>${t}</span>`).join("") +
+      `<span><i style="background:#fff;border:1.5px solid #4f5a56"></i>not placed</span><span id="ringKey"><i style="background:transparent;border:2.5px solid ${tok("reject")}"></i>gaming family</span>`;
+    function compute() { run = runDistrict(seed, k, share); }
+    function layout() {
+      const nar = host.getBoundingClientRect().width < 600;
+      const cols = nar ? 5 : 10, colW = 96, sp = 19, headH = 34, rowsMax = 7, groupH = headH + rowsMax * sp + 16;
+      const groups = nar ? 2 : 1, perTray = nar ? 23 : 47;
+      const W = cols * colW + 8, trayY = groups * groupH + 8;
+      return { nar, cols, colW, sp, headH, groupH, perTray, W, trayY };
+    }
+    function build() {
+      const L = layout(); narrow = L.nar;
+      const trayRows = 3, H = L.trayY + 30 + trayRows * L.sp + 6;
+      let s = `<svg viewBox="0 0 ${L.W} ${H}" xmlns="${SVGNS}">`;
+      DISTRICT_SCHOOLS.forEach((nm, j) => {
+        const gx = (j % L.cols) * L.colW + 4, gy = Math.floor(j / L.cols) * L.groupH;
+        s += `<rect x="${gx + 3}" y="${gy + 5}" width="${L.colW - 8}" height="${L.groupH - 8}" fill="rgba(40,20,5,0.3)"/><rect x="${gx}" y="${gy + 2}" width="${L.colW - 8}" height="${L.groupH - 8}" fill="${tok("manila")}"/>`;
+        s += `<text x="${gx + 8}" y="${gy + 20}" font-family="${BODY}" font-weight="700" font-size="14" fill="${tok("ink")}">${nm}</text><text x="${gx + L.colW - 14}" y="${gy + 20}" text-anchor="end" font-family="${MONO}" font-size="10" fill="${tok("ink-2")}">${DISTRICT_CAP[j]}</text>`;
+        for (let q = 0; q < DISTRICT_CAP[j]; q++) { const [x, y] = seatXY(L, j, q); s += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="rgba(29,36,34,0.2)" stroke-width="1"/>`; }
+      });
+      s += `<rect x="7" y="${L.trayY + 3}" width="${L.W - 12}" height="${H - L.trayY - 6}" fill="rgba(40,20,5,0.3)"/><rect x="4" y="${L.trayY}" width="${L.W - 12}" height="${H - L.trayY - 6}" fill="${tok("card")}"/>`;
+      s += `<text x="12" y="${L.trayY + 18}" font-family="${MONO}" font-size="11" fill="${tok("ink-2")}" id="trayLab">NOT PLACED</text>`;
+      s += `<g id="dots"></g></svg>`;
+      host.innerHTML = s;
+      const g = host.querySelector("#dots");
+      circles = [];
+      for (let i = 0; i < 200; i++) { const c = document.createElementNS(SVGNS, "circle"); c.setAttribute("r", "6.5"); c.setAttribute("class", "seat"); g.appendChild(c); circles.push(c); }
+      host._L = L;
+    }
+    function seatXY(L, j, q) {
+      const gx = (j % L.cols) * L.colW + 4, gy = Math.floor(j / L.cols) * L.groupH;
+      return [gx + 14 + (q % 4) * L.sp, gy + L.headH + 6 + Math.floor(q / 4) * L.sp];
+    }
+    function render() {
+      $$("[data-m4]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m4 === m)));
+      $$("[data-k]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === k)));
+      $$("[data-sh]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.sh === share)));
+      const L = host._L;
+      const match = m === "da" ? run.da : run.bo, stats = m === "da" ? run.daStats : run.boStats;
+      const fill = new Array(10).fill(0);
+      const order = [...Array(200).keys()].sort((x, y) => (stats.trueRank[x] === -1 ? 99 : stats.trueRank[x]) - (stats.trueRank[y] === -1 ? 99 : stats.trueRank[y]) || x - y);
+      let tray = 0;
+      for (const s of order) {
+        const c = circles[s], p = match[s], r = stats.trueRank[s];
+        let x, y;
+        if (p === -1) { x = 16 + (tray % L.perTray) * L.sp; y = L.trayY + 34 + Math.floor(tray / L.perTray) * L.sp; tray++; }
+        else { [x, y] = seatXY(L, p, fill[p]++); }
+        c.style.transform = `translate(${x}px, ${y}px)`;
+        c.setAttribute("fill", p === -1 ? "#ffffff" : RCOL[Math.min(3, r)]);
+        const ring = m === "bo" && run.strategic[s];
+        c.setAttribute("stroke", ring ? tok("reject") : p === -1 ? tok("ink-2") : "rgba(0,0,0,0.25)");
+        c.setAttribute("stroke-width", ring ? "2.6" : "1");
+      }
+      host.querySelector("#trayLab").textContent = `NOT PLACED: ${stats.unmatched}`;
+      $("#ringKey").hidden = !(m === "bo" && share > 0);
+      host.setAttribute("aria-label", `${m === "da" ? "Deferred acceptance" : "Boston rule"}: ${stats.first} of 200 students got their first choice, ${stats.unmatched} were not placed.`);
+      // stats
+      const D = run.daStats, B = run.boStats, S = run.strategic;
+      const grp = (st, want) => { const ids = [...Array(200).keys()].filter(s => S[s] === want); return { n: ids.length, top3: ids.filter(s => st.trueRank[s] >= 0 && st.trueRank[s] < 3).length }; };
+      const dS = grp(D, false), bS = grp(B, false), dG = grp(D, true), bG = grp(B, true);
+      const on = c => (c === m ? ' class="on"' : "");
+      const rows = [
+        ["Got their true first choice", pct(D.first, 200), pct(B.first, 200)],
+        ["Got one of their top three", pct(D.top3, 200), pct(B.top3, 200)],
+        ["Not placed", D.unmatched, B.unmatched],
+        ["Students with a fair complaint", D.complaints, B.complaints],
+        [`Sincere families (${dS.n}): top three`, pct(dS.top3, dS.n), pct(bS.top3, bS.n)],
+      ];
+      if (dG.n) rows.push([`Gaming families (${dG.n}): top three`, pct(dG.top3, dG.n), pct(bG.top3, bG.n)]);
+      $("#stats4").innerHTML = `<thead><tr><th>Out of 200 students</th><th${on("da")}>Deferred acceptance</th><th${on("bo")}>Boston rule</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td${on("da")}>${r[1]}</td><td${on("bo")}>${r[2]}</td></tr>`).join("")}</tbody>`;
+      const s4 = $("#status4");
+      if (m === "da") s4.textContent = `Deferred acceptance: ${D.complaints === 0 ? "nobody has a fair complaint" : D.complaints + " fair complaints"}, and nobody gains by gaming the list. ${pct(D.top3, 200)} got one of their top three.`;
+      else if (dG.n) s4.textContent = `Boston rule: the ${bG.n} gaming families get a top-three school ${pct(bG.top3, bG.n)} of the time, the sincere families ${pct(bS.top3, bS.n)}. ${B.complaints} students have a fair complaint.`;
+      else s4.textContent = `Boston rule, everyone sincere: ${pct(B.first, 200)} get their first choice, but ${B.complaints} students have a fair complaint. Now let some families game it.`;
+    }
+    $$("[data-m4]").forEach(b => b.addEventListener("click", () => { m = b.dataset.m4; render(); }));
+    $$("[data-k]").forEach(b => b.addEventListener("click", () => { k = +b.dataset.k; compute(); render(); }));
+    $$("[data-sh]").forEach(b => b.addEventListener("click", () => { share = +b.dataset.sh; compute(); render(); }));
+    $("#new4").addEventListener("click", () => { seed += 101; compute(); render(); });
+    new ResizeObserver(() => { if (!run) return; const nar = host.getBoundingClientRect().width < 600; if (nar !== narrow) { build(); render(); } }).observe(host);
+    let built = false;
+    return { step() {}, draw() {}, enter() { if (!built) { compute(); build(); built = true; } render(); } };
+  })();
+
+  const ch5 = { step() {}, draw() {}, enter() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const N = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    if (scenes[current] && scenes[current].leave) scenes[current].leave();
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : N - 1)) % N, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000)); lastT = now;
+    if (current === 0) { ch0.step(dt); ch0.draw(); }
+    requestAnimationFrame(frame);
+  }
+  ch0.draw();
+  requestAnimationFrame(frame);
+})();
+</script>

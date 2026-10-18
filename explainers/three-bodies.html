@@ -1,0 +1,1234 @@
+<title>Three Bodies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A night at the eyepiece: Prussian-blue sky as seen through a dome slit, the slate of the
+   dome itself, chalk-white for text and charts, and the three bodies coloured like real stars
+   of three spectral classes (hot blue-white, Sun-like yellow, cool red). Caslon for headings:
+   the face of 18th-century scientific printing, the age of Euler and Lagrange. */
+:root {
+  --sky: #070c1c;
+  --sky-2: #0d1630;
+  --slate: #111a2e;
+  --slate-2: #18233d;
+  --rule: #2a3758;
+  --grid: #1a2544;
+  --text: #e8ecf5;
+  --muted: #9ba7c3;
+  --chalk: #c9d3ea;
+  --star-a: #9cc8ff;
+  --star-b: #ffd47e;
+  --star-c: #ff8a6b;
+  --dome: #1b2438;
+  --dome-hi: #2b3753;
+  --font-display: "Libre Caslon Display", "Big Caslon", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--sky); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--star-b); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--star-a); text-underline-offset: 3px; }
+a:hover { color: var(--text); }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; }
+h1 { margin: 0; font: 400 clamp(44px, 6.6vw, 74px)/1 var(--font-display); letter-spacing: 0.005em; }
+h1 .dots { display: inline-flex; gap: 0.12em; vertical-align: 0.42em; margin-left: 0.14em; }
+h1 .dots i { width: 0.13em; height: 0.13em; border-radius: 50%; display: block; }
+h1 .dots i:nth-child(1) { background: var(--star-a); }
+h1 .dots i:nth-child(2) { background: var(--star-b); transform: translateY(-0.18em); }
+h1 .dots i:nth-child(3) { background: var(--star-c); }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; }
+
+nav.chapters {
+  display: flex; gap: 0; overflow-x: auto; margin-top: 14px; scrollbar-width: thin;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 46px; padding: 8px 16px; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--muted); font-size: 15px; white-space: nowrap;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--muted); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { color: var(--text); border-bottom-color: var(--star-b); }
+nav.chapters button[aria-current="true"] .n { color: var(--star-b); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; padding-top: 18px; padding-bottom: 44px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* The stage reads like an astronomical plate: hairline frame with tick marks. */
+.stage { position: relative; background: var(--sky); border: 1px solid var(--rule); }
+.stage::before, .stage::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 40px); }
+.stage::before { top: 0; } .stage::after { bottom: 0; }
+.scene { display: grid; height: clamp(520px, 74vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+canvas.drag { touch-action: none; cursor: crosshair; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s4 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.s4 .cv + .cv { border-left: 1px solid var(--grid); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid); background: var(--sky);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.timeline li { position: relative; padding-top: 12px; font-size: 14px; line-height: 1.4; color: var(--muted); border-top: 1px solid var(--rule); }
+.timeline li::before { content: ""; position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--chalk); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--star-b); margin-bottom: 2px; }
+
+@media (max-width: 980px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 400px auto; }
+  .s4 { height: 800px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .s4 .cv + .cv { border-left: 0; border-top: 1px solid var(--grid); }
+  .timeline { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .scene { height: 480px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .s4 { height: 720px; }
+  .s5 { height: 640px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding-top: 8px; }
+  .timeline li::before { top: -4px; }
+}
+
+.readout {
+  position: absolute; left: 10px; top: 12px; pointer-events: none; padding: 4px 8px; max-width: calc(100% - 20px);
+  background: color-mix(in srgb, var(--sky) 78%, transparent);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; z-index: 2;
+}
+.readout b { color: var(--text); font-weight: 500; }
+.readout .warn { color: var(--star-c); }
+.readout .ok { color: var(--star-a); }
+.hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; pointer-events: none; z-index: 2;
+  font: 400 13px var(--font-mono); color: var(--muted); }
+
+/* Panel: plain columns of text separated by rules, no cards. */
+.panel { min-width: 0; }
+.brief { border-top: 2px solid var(--star-b); padding-top: 12px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--star-b); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 36px/1.05 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief h3 { margin: 18px 0 6px; font: 500 12px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.group { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--slate); color: var(--text); font-size: 15px;
+}
+.btn:hover { border-color: var(--chalk); }
+.btn.primary { background: var(--star-b); border-color: var(--star-b); color: var(--sky); font-weight: 700; }
+.btn.primary:hover { background: var(--text); border-color: var(--text); }
+.btn[aria-pressed="true"] { border-color: var(--star-b); color: var(--star-b); }
+.btn.mono { font: 500 13px var(--font-mono); }
+.begin { margin-top: 6px; min-width: 160px; }
+.verdict { font: 400 24px/1.2 var(--font-display); color: var(--star-b); margin: 4px 0 10px; min-height: 1.2em; }
+.verdict.bad { color: var(--star-c); }
+.preset-text { min-height: 9em; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
+.key.ring { background: transparent; border: 2px solid var(--chalk); }
+.key.dot { background: var(--chalk); }
+.small { font-size: 14px; color: var(--muted); }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Three Bodies<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+      <p class="tagline">Two stars circle each other forever. Add a third and nobody can write down where they will be.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Two is easy</button>
+      <button type="button" data-go="2"><span class="n">2</span>Add a third</button>
+      <button type="button" data-go="3"><span class="n">3</span>Rare harmonies</button>
+      <button type="button" data-go="4"><span class="n">4</span>Chaos</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-ch="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="An observatory dome at night with its slit open. Above it three bright points move under each other's gravity and draw tangled paths."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1687</b>Newton's <i>Principia</i>: one law of gravity; two bodies solved exactly.</li>
+        <li><b>1772</b>Lagrange finds the equilateral solutions, today's Lagrange points.</li>
+        <li><b>1889</b>Poincaré wins King Oscar II's prize; corrected memoir 1890.</li>
+        <li><b>1906</b>Achilles, the first Trojan asteroid, found near Jupiter's L4 point.</li>
+        <li><b>1912</b>Sundman's series: a solution in principle, useless in practice.</li>
+        <li><b>1993</b>Moore finds the figure-eight by computer; proved in 2000.</li>
+      </ol>
+    </div>
+    <div class="scene s1" data-ch="1" hidden>
+      <div class="cv"><canvas id="cv1" class="drag" tabindex="0" role="img" aria-label="A star and a planet. Drag to throw the planet; it traces a closed ellipse."></canvas>
+        <div class="readout" id="ro1" aria-live="polite"></div><div class="hint" id="hint1">press, drag, let go</div></div>
+    </div>
+    <div class="scene s2" data-ch="2" hidden>
+      <div class="cv"><canvas id="cv2" class="drag" tabindex="0" role="img" aria-label="Three equal stars moving under each other's gravity, with trails. Drag to place and throw a star."></canvas>
+        <div class="readout" id="ro2" aria-live="off"></div><div class="hint" id="hint2">press a star (or empty sky), drag, let go</div></div>
+    </div>
+    <div class="scene s3" data-ch="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A special three-body arrangement repeating its motion."></canvas>
+        <div class="readout" id="ro3" aria-live="off"></div></div>
+    </div>
+    <div class="scene s4" data-ch="4" hidden>
+      <div class="cv"><canvas id="cv4a" role="img" aria-label="Two copies of the same three stars, drawn on top of each other. Solid dots are copy A, rings are copy B."></canvas>
+        <div class="readout" id="ro4" aria-live="off"></div></div>
+      <div class="cv"><canvas id="cv4b" role="img" aria-label="The gap between the two copies over time, on a logarithmic scale."></canvas></div>
+    </div>
+    <div class="scene s5" data-ch="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Three small skies: the figure-eight, a Sun, planet and Trojan triangle, and a typical chaotic tangle."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="brief" data-ch="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>The problem Newton left open</h2>
+      <p>In 1687 Isaac Newton's <i>Principia</i> showed that one law of gravity runs the heavens. For two bodies, such as a planet and the Sun, he solved it completely: each moves on an ellipse, forever. The Moon was harder. It is pulled by Earth and by the Sun at once, and its motion would not fit a clean formula. That is the three-body problem: given three masses, where they are and how they move, say where they will be later.</p>
+      <p>People expected a formula like the two-body one. Euler (1767) and Lagrange (1772) found exact special cases, where the three bodies keep one shape as they turn. In 1885 King Oscar II of Sweden announced a prize for a general solution. Henri Poincaré won it in 1889 without solving the problem in general. While fixing an error in his memoir he found orbits so tangled that tiny differences grow without limit. His corrected memoir (1890) is where the idea we now call chaos begins.</p>
+      <p>Karl Sundman found a series solution in 1912, but it converges far too slowly to use. Today we compute instead, one small step at a time.</p>
+      <button type="button" class="btn primary begin" data-go="1">Begin</button>
+    </div>
+
+    <div class="brief" data-ch="1" hidden>
+      <p class="kicker">Chapter 1 · Two is easy</p>
+      <h2>Throw a planet</h2>
+      <p>Press where you want the planet, drag the way it should move, and let go. A longer drag is a faster throw.</p>
+      <p>The star and planet both swing around their shared centre. Every throw that does not escape gives an ellipse that closes and repeats forever. The dashed curve while you aim is that ellipse, worked out with a formula before the planet moves. That is what "solved" means: with two bodies, you can write the future down.</p>
+      <div class="group">
+        <div class="row">
+          <button type="button" class="btn" data-two="circle">Circle</button>
+          <button type="button" class="btn" data-two="ellipse">Long ellipse</button>
+          <button type="button" class="btn" data-two="escape">Too fast</button>
+          <button type="button" class="btn" id="clear1">Clear trails</button>
+        </div>
+      </div>
+      <p class="note" style="margin-top:14px">Why a thrown thing falls around instead of down: play <a href="https://claude.ai/artifact/1euLxEJw6eTxLuZj3mL1C5" target="_blank" rel="noopener">Falling Around</a>.</p>
+    </div>
+
+    <div class="brief" data-ch="2" hidden>
+      <p class="kicker">Chapter 2 · Add a third</p>
+      <h2>Three equal stars</h2>
+      <p>Press near a star to pick it up, or on empty sky to move the next star there. Drag to aim and let go. The others wait while you aim.</p>
+      <p>There is no formula for what happens next. The computer takes small steps: at each one it adds up every pull and nudges positions and speeds. Watch the close passes. Two stars swing tight around each other and one is flung out, often for good.</p>
+      <div class="group">
+        <div class="row">
+          <button type="button" class="btn" id="play2" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="reset2">Restart</button>
+          <button type="button" class="btn" id="clear2">Clear trails</button>
+          <button type="button" class="btn mono" id="speed2" aria-label="Speed">1×</button>
+        </div>
+      </div>
+      <h3>How honest is the computer?</h3>
+      <p class="small">Each step uses a 4th-order symplectic method (Yoshida's), a kind that keeps energy from creeping. Steps shrink when two stars come close. The readout's <b>energy drift</b> shows how far the computed total energy has wandered from its starting value since your last throw; real energy never changes, so this is the error. As a safety, each star's pull is softened within 0.01 units of its centre, so a direct hit cannot divide by zero.</p>
+    </div>
+
+    <div class="brief" data-ch="3" hidden>
+      <p class="kicker">Chapter 3 · Rare harmonies</p>
+      <h2>The few that repeat</h2>
+      <div class="row" role="group" aria-label="Arrangements">
+        <button type="button" class="btn" data-preset="eight" aria-pressed="true">Figure-eight</button>
+        <button type="button" class="btn" data-preset="lagrange">Triangle</button>
+        <button type="button" class="btn" data-preset="euler">Line</button>
+        <button type="button" class="btn" data-preset="trojan">Sun, planet, Trojan</button>
+      </div>
+      <div class="preset-text" id="presetText" aria-live="polite"></div>
+      <p class="verdict" id="verdict3" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="btn primary" id="nudge3">Nudge it</button>
+        <button type="button" class="btn" id="reset3">Reset</button>
+      </div>
+      <p class="small" style="margin-top:12px">A nudge speeds one body up by 1% and shifts another by 0.005 units. Stable means small nudges stay small.</p>
+    </div>
+
+    <div class="brief" data-ch="4" hidden>
+      <p class="kicker">Chapter 4 · Chaos</p>
+      <h2>A billionth apart</h2>
+      <p>Two copies of the same three stars run side by side. In copy B one star starts 0.000000001 units (10<sup>-9</sup>) to the right, far less than any telescope could measure. <span class="key dot"></span>dots are A, <span class="key ring"></span>rings are B.</p>
+      <p>For a long time they move as one. The plot shows the gap on a log scale, where each grid line is ten times the one below. The gap climbs in a rough straight line, which means it multiplies by about the same factor in each stretch of time: exponential growth. Then the copies part completely. Both obey the same law with no randomness at all. That is chaos: the future is fixed by the start, yet no finite measurement of the start is enough to predict it far ahead.</p>
+      <div class="row">
+        <button type="button" class="btn" id="play4" aria-pressed="true">Pause</button>
+        <button type="button" class="btn" id="reset4">Restart</button>
+        <button type="button" class="btn mono" id="speed4" aria-label="Speed">2×</button>
+      </div>
+      <p class="note" style="margin-top:14px">The same idea with two pendulums: play <a href="https://claude.ai/artifact/6Kt8AZEA5XzX4x6V29P8GR" target="_blank" rel="noopener">The Butterfly</a>.</p>
+      <h3>Stable places exist</h3>
+      <p class="small">Nature does keep some three-body arrangements. Thousands of Trojan asteroids share Jupiter's orbit around its L4 and L5 points, 60° ahead and behind. The James Webb Space Telescope orbits the Sun–Earth L2 point, about 1.5 million km beyond Earth. L2 is itself unstable, so the telescope fires small thrusters now and then to stay.</p>
+    </div>
+
+    <div class="brief" data-ch="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Solved, but not predictable</h2>
+      <ul>
+        <li>Two bodies have a formula: closed ellipses, forever.</li>
+        <li>Three bodies have exact solutions only in special cases (Euler's line, Lagrange's triangle, the figure-eight and others). Some are stable, many are not.</li>
+        <li>Most starts are chaotic. The law is exact and nothing is random, but tiny differences grow exponentially, so long-range forecasts need impossibly precise starts.</li>
+        <li>In practice we compute, step by step, and check the error.</li>
+      </ul>
+      <h3>Small print</h3>
+      <p class="small">Bodies here are points with Newton's gravity in a flat plane, with G = 1 and made-up units. No relativity, no tides, no collisions. Motion is computed numerically with a 4th-order symplectic integrator and adaptive steps; the throwing, free play and chaos scenes soften gravity within 0.005 to 0.01 units as a safety. The Trojan scene uses a planet of 1% of the Sun's mass so the motion is visible; Jupiter's is about 0.1%. The chaos start was picked because it stays bound long enough to watch.</p>
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li>I. Newton, <i>Philosophiæ Naturalis Principia Mathematica</i>, 1687.</li>
+        <li>J.-L. Lagrange, <i>Essai sur le problème des trois corps</i>, 1772.</li>
+        <li>H. Poincaré, "Sur le problème des trois corps et les équations de la dynamique", <i>Acta Mathematica</i> 13 (1890).</li>
+        <li>K. F. Sundman, "Mémoire sur le problème des trois corps", <i>Acta Mathematica</i> 36 (1912).</li>
+        <li>C. Moore, "Braids in classical dynamics", <i>Physical Review Letters</i> 70 (1993).</li>
+        <li>A. Chenciner and R. Montgomery, "A remarkable periodic solution of the three-body problem in the case of equal masses", <i>Annals of Mathematics</i> 152 (2000).</li>
+        <li>J. Barrow-Green, <i>Poincaré and the Three Body Problem</i>, American Mathematical Society, 1997.</li>
+      </ol>
+      <button type="button" class="btn" data-go="0">Back to Origins</button>
+    </div>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure Newtonian N-body mechanics for Three Bodies. No DOM, no randomness, no clock.
+   Units: G = 1. Bodies are point masses. Optional Plummer softening eps (a safety margin
+   that stops a near-collision from producing an infinite kick) is stated wherever it is used.
+   Integrator: Yoshida's 4th-order symplectic scheme (three drift-kick-drift leapfrogs with
+   weights w1, w0, w1). Forces are applied in equal and opposite pairs, so total momentum
+   only changes by rounding error. */
+const TAU = 2 * Math.PI;
+const CBRT2 = Math.cbrt(2);
+const W1 = 1 / (2 - CBRT2), W0 = -CBRT2 / (2 - CBRT2);
+const YC = [W1 / 2, (W0 + W1) / 2, (W0 + W1) / 2, W1 / 2];
+const YD = [W1, W0, W1];
+
+/* bodies: [{m, x, y, vx, vy}] */
+function makeSystem(bodies, eps) {
+  const n = bodies.length, s = {
+    n, eps: eps || 0, t: 0, steps: 0,
+    m: new Float64Array(n), x: new Float64Array(2 * n), v: new Float64Array(2 * n), a: new Float64Array(2 * n)
+  };
+  bodies.forEach((b, i) => { s.m[i] = b.m; s.x[2 * i] = b.x; s.x[2 * i + 1] = b.y; s.v[2 * i] = b.vx; s.v[2 * i + 1] = b.vy; });
+  return s;
+}
+function cloneSystem(s) {
+  return { n: s.n, eps: s.eps, t: s.t, steps: s.steps, m: Float64Array.from(s.m), x: Float64Array.from(s.x), v: Float64Array.from(s.v), a: new Float64Array(2 * s.n) };
+}
+function bodiesOf(s) {
+  const out = [];
+  for (let i = 0; i < s.n; i++) out.push({ m: s.m[i], x: s.x[2 * i], y: s.x[2 * i + 1], vx: s.v[2 * i], vy: s.v[2 * i + 1] });
+  return out;
+}
+
+function accel(s) {
+  const { n, m, x, a } = s, e2 = s.eps * s.eps;
+  a.fill(0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dx = x[2 * j] - x[2 * i], dy = x[2 * j + 1] - x[2 * i + 1];
+    const r2 = dx * dx + dy * dy + e2, inv = 1 / (r2 * Math.sqrt(r2));
+    a[2 * i] += m[j] * dx * inv; a[2 * i + 1] += m[j] * dy * inv;
+    a[2 * j] -= m[i] * dx * inv; a[2 * j + 1] -= m[i] * dy * inv;
+  }
+}
+function drift(s, h) { for (let k = 0; k < 2 * s.n; k++) s.x[k] += h * s.v[k]; }
+function kick(s, h) { accel(s); for (let k = 0; k < 2 * s.n; k++) s.v[k] += h * s.a[k]; }
+
+/* One 4th-order symplectic step of size dt. */
+function step(s, dt) {
+  drift(s, YC[0] * dt); kick(s, YD[0] * dt);
+  drift(s, YC[1] * dt); kick(s, YD[1] * dt);
+  drift(s, YC[2] * dt); kick(s, YD[2] * dt);
+  drift(s, YC[3] * dt);
+  s.t += dt; s.steps++;
+}
+/* Fixed steps: n steps of dt. */
+function run(s, dt, n) { for (let i = 0; i < n; i++) step(s, dt); return s; }
+
+/* Step size from the current state: a fraction eta of the shortest pair time scale
+   (free-fall time sqrt(r^3/M) and crossing time r/v). Same state gives the same step. */
+function stepSize(s, eta, dtMax, dtMin) {
+  const { n, m, x, v } = s, e2 = s.eps * s.eps;
+  let tmin = Infinity;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dx = x[2 * j] - x[2 * i], dy = x[2 * j + 1] - x[2 * i + 1];
+    const dvx = v[2 * j] - v[2 * i], dvy = v[2 * j + 1] - v[2 * i + 1];
+    const r = Math.sqrt(dx * dx + dy * dy + e2), M = m[i] + m[j];
+    const tff = M > 0 ? Math.sqrt(r * r * r / M) : Infinity;
+    const vr = Math.hypot(dvx, dvy), tcr = vr > 0 ? r / vr : Infinity;
+    tmin = Math.min(tmin, tff, tcr);
+  }
+  return Math.max(dtMin || 1e-7, Math.min(dtMax, eta * tmin));
+}
+/* Advance to time tEnd with adaptive steps (the last step is clipped to land exactly). */
+function advanceTo(s, tEnd, eta, dtMax, maxSteps) {
+  let k = 0;
+  while (s.t < tEnd - 1e-15 && k < (maxSteps || 1e6)) {
+    let dt = stepSize(s, eta, dtMax);
+    if (s.t + dt > tEnd) dt = tEnd - s.t;
+    step(s, dt); k++;
+  }
+  return k;
+}
+
+function energy(s) {
+  const { n, m, x, v } = s, e2 = s.eps * s.eps;
+  let K = 0, U = 0;
+  for (let i = 0; i < n; i++) K += 0.5 * m[i] * (v[2 * i] * v[2 * i] + v[2 * i + 1] * v[2 * i + 1]);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dx = x[2 * j] - x[2 * i], dy = x[2 * j + 1] - x[2 * i + 1];
+    U -= m[i] * m[j] / Math.sqrt(dx * dx + dy * dy + e2);
+  }
+  return K + U;
+}
+function momentum(s) {
+  let px = 0, py = 0;
+  for (let i = 0; i < s.n; i++) { px += s.m[i] * s.v[2 * i]; py += s.m[i] * s.v[2 * i + 1]; }
+  return [px, py];
+}
+function angularMomentum(s) {
+  let L = 0;
+  for (let i = 0; i < s.n; i++) L += s.m[i] * (s.x[2 * i] * s.v[2 * i + 1] - s.x[2 * i + 1] * s.v[2 * i]);
+  return L;
+}
+function centreOfMass(s) {
+  let M = 0, cx = 0, cy = 0;
+  for (let i = 0; i < s.n; i++) { M += s.m[i]; cx += s.m[i] * s.x[2 * i]; cy += s.m[i] * s.x[2 * i + 1]; }
+  return [cx / M, cy / M];
+}
+/* Shift into the frame where the centre of mass sits still at the origin. */
+function toCentreFrame(s) {
+  let M = 0; for (let i = 0; i < s.n; i++) M += s.m[i];
+  const [cx, cy] = centreOfMass(s), [px, py] = momentum(s);
+  for (let i = 0; i < s.n; i++) { s.x[2 * i] -= cx; s.x[2 * i + 1] -= cy; s.v[2 * i] -= px / M; s.v[2 * i + 1] -= py / M; }
+  return s;
+}
+function pairDistances(s) {
+  const d = [];
+  for (let i = 0; i < s.n; i++) for (let j = i + 1; j < s.n; j++) d.push(Math.hypot(s.x[2 * j] - s.x[2 * i], s.x[2 * j + 1] - s.x[2 * i + 1]));
+  return d;
+}
+/* Distance in position and velocity space between two copies of a system. */
+function separation(a, b) {
+  let q = 0;
+  for (let k = 0; k < 2 * a.n; k++) { const dx = a.x[k] - b.x[k], dv = a.v[k] - b.v[k]; q += dx * dx + dv * dv; }
+  return Math.sqrt(q);
+}
+function positionGap(a, b) {
+  let q = 0;
+  for (let k = 0; k < 2 * a.n; k++) { const dx = a.x[k] - b.x[k]; q += dx * dx; }
+  return Math.sqrt(q);
+}
+
+/* ---------- Chapter 1: two bodies ----------
+   A star of mass 1 and a planet of mass q. The relative orbit is a Kepler ellipse with
+   total mass M = 1 + q. Elements are computed from the relative position and velocity. */
+function twoBodySystem(q, rx, ry, rvx, rvy) {
+  const M = 1 + q;
+  return makeSystem([
+    { m: 1, x: -q / M * rx, y: -q / M * ry, vx: -q / M * rvx, vy: -q / M * rvy },
+    { m: q, x: rx / M, y: ry / M, vx: rvx / M, vy: rvy / M }
+  ], 0);
+}
+function relativeElements(s) {
+  const M = s.m[0] + s.m[1];
+  const x = s.x[2] - s.x[0], y = s.x[3] - s.x[1], vx = s.v[2] - s.v[0], vy = s.v[3] - s.v[1];
+  const r = Math.hypot(x, y), v2 = vx * vx + vy * vy, E = 0.5 * v2 - M / r, h = x * vy - y * vx, rv = x * vx + y * vy;
+  const ex = ((v2 - M / r) * x - rv * vx) / M, ey = ((v2 - M / r) * y - rv * vy) / M, e = Math.hypot(ex, ey);
+  const bound = E < 0, a = bound ? -M / (2 * E) : Infinity;
+  return { r, e, a, bound, h, E, w: Math.atan2(ey, ex), period: bound ? TAU * Math.sqrt(a * a * a / M) : Infinity };
+}
+function circularTwoBody(q, r) { return twoBodySystem(q, r, 0, 0, Math.sqrt((1 + q) / r)); }
+
+/* ---------- Chapter 3: the special solutions ---------- */
+/* Chenciner & Montgomery's figure-eight (initial conditions as published by Simo / C&M). */
+const FIGURE8 = { x1: 0.97000436, y1: -0.24308753, vx3: -0.93240737, vy3: -0.86473146, T: 6.32591398 };
+function figureEight() {
+  const f = FIGURE8;
+  return makeSystem([
+    { m: 1, x: f.x1, y: f.y1, vx: -f.vx3 / 2, vy: -f.vy3 / 2 },
+    { m: 1, x: -f.x1, y: -f.y1, vx: -f.vx3 / 2, vy: -f.vy3 / 2 },
+    { m: 1, x: 0, y: 0, vx: f.vx3, vy: f.vy3 }
+  ], 0);
+}
+/* Lagrange: three bodies at the corners of an equilateral triangle, each at distance R from the
+   centre of mass, turning rigidly. Works for any masses; here the general formula
+   omega^2 = M / s^3 with side s and total mass M. */
+function lagrange(masses, s) {
+  const [m1, m2, m3] = masses, M = m1 + m2 + m3, w = Math.sqrt(M / (s * s * s));
+  const P = [[0, 0], [s, 0], [s / 2, s * Math.sqrt(3) / 2]];
+  const cx = (m1 * P[0][0] + m2 * P[1][0] + m3 * P[2][0]) / M, cy = (m1 * P[0][1] + m2 * P[1][1] + m3 * P[2][1]) / M;
+  return makeSystem(masses.map((m, i) => {
+    const x = P[i][0] - cx, y = P[i][1] - cy;
+    return { m, x, y, vx: -w * y, vy: w * x };
+  }), 0);
+}
+function lagrangePeriod(masses, s) { const M = masses[0] + masses[1] + masses[2]; return TAU * Math.sqrt(s * s * s / M); }
+/* Euler: equal masses on a line, middle one at the centre, the line turning rigidly.
+   Force on an outer body: m^2/d^2 + m^2/(2d)^2 = m w^2 d, so w^2 = 5m / (4 d^3). */
+function eulerLine(d) {
+  const w = Math.sqrt(5 / (4 * d * d * d));
+  return makeSystem([
+    { m: 1, x: -d, y: 0, vx: 0, vy: -w * d },
+    { m: 1, x: 0, y: 0, vx: 0, vy: 0 },
+    { m: 1, x: d, y: 0, vx: 0, vy: w * d }
+  ], 0);
+}
+function eulerPeriod(d) { return TAU / Math.sqrt(5 / (4 * d * d * d)); }
+/* Sun, planet and a tiny Trojan at the planet's leading Lagrange point (L4). */
+const TROJAN_MASSES = [1, 0.01, 1e-6];
+function trojan() { return lagrange(TROJAN_MASSES, 1.6); }
+/* Shape check for a triangle: largest relative change of any side compared with the start. */
+function shapeChange(s, d0) {
+  const d = pairDistances(s);
+  let worst = 0;
+  for (let k = 0; k < d.length; k++) worst = Math.max(worst, Math.abs(d[k] / d0[k] - 1));
+  return worst;
+}
+/* A deterministic nudge: speed body 0 up by a fraction f and push body 1 sideways by f. */
+function nudge(s, f) {
+  s.v[0] *= 1 + f; s.v[1] *= 1 + f;
+  s.x[3] += f * 0.5;
+  return toCentreFrame(s);
+}
+/* Spread: the largest distance of any body from the centre of mass. */
+function spread(s) {
+  const [cx, cy] = centreOfMass(s);
+  let r = 0;
+  for (let i = 0; i < s.n; i++) r = Math.max(r, Math.hypot(s.x[2 * i] - cx, s.x[2 * i + 1] - cy));
+  return r;
+}
+
+/* ---------- Chapter 2: the open table ---------- */
+const SANDBOX = { eps: 0.01, eta: 0.02, dtMax: 0.004 };
+/* Scale a list of [x, y, vx, vy] starts: velocities times k, plus a rigid spin of rate w. */
+function spun(list, k, w) { return list.map(([x, y, vx, vy]) => ({ m: 1, x, y, vx: k * vx - w * y, vy: k * vy + w * x })); }
+const SANDBOX_START = spun([[-1, -0.4, 0.1, -0.35], [1.1, -0.25, 0.05, 0.4], [-0.1, 0.85, -0.4, -0.05]], 0.6, 0.15);
+function sandboxSystem(bodies) { return toCentreFrame(makeSystem(bodies, SANDBOX.eps)); }
+/* A body has left for good if it is far out, moving away, and has positive energy relative
+   to the other two (treated as one mass at their centre). */
+function escaped(s, i) {
+  let M = 0, cx = 0, cy = 0, vx = 0, vy = 0;
+  for (let j = 0; j < s.n; j++) if (j !== i) { M += s.m[j]; cx += s.m[j] * s.x[2 * j]; cy += s.m[j] * s.x[2 * j + 1]; vx += s.m[j] * s.v[2 * j]; vy += s.m[j] * s.v[2 * j + 1]; }
+  if (M <= 0) return false;
+  cx /= M; cy /= M; vx /= M; vy /= M;
+  const dx = s.x[2 * i] - cx, dy = s.x[2 * i + 1] - cy, dvx = s.v[2 * i] - vx, dvy = s.v[2 * i + 1] - vy;
+  const r = Math.hypot(dx, dy), mu = M * s.m[i] / (M + s.m[i]);
+  const e = 0.5 * mu * (dvx * dvx + dvy * dvy) - M * s.m[i] / r;
+  return r > 4 && dx * dvx + dy * dvy > 0 && e > 0;
+}
+
+/* ---------- Chapter 4: chaos ----------
+   Three equal masses started from a scalene triangle with a gentle spin; this start stays bound
+   for a long time, so the gap can grow without anyone flying off. Copy B differs from
+   copy A by delta in one coordinate. Each copy takes its own adaptive steps and both are
+   brought to the same instant every `frame` time units, where they are compared. */
+const CHAOS = { eps: 0.01, eta: 0.02, dtMax: 0.004, frame: 0.01, delta: 1e-9 };
+const CHAOS_START = spun([[-1.2, 0, 0, -0.3], [0.6, 0.5, -0.25, 0.3], [0.5, -0.6, 0.3, 0.1]], 0.6, 0.45);
+function chaosPair(delta) {
+  const a = toCentreFrame(makeSystem(CHAOS_START, CHAOS.eps));
+  const b = cloneSystem(a);
+  b.x[0] += (delta === undefined ? CHAOS.delta : delta);
+  return [a, b];
+}
+function chaosAdvance(a, b, t) {
+  advanceTo(a, t, CHAOS.eta, CHAOS.dtMax); advanceTo(b, t, CHAOS.eta, CHAOS.dtMax);
+}
+/* Steps of copy A taken before the copies are more than gap apart in position, or -1. */
+function stepsToSeparate(gap, maxSteps, delta) {
+  const [a, b] = chaosPair(delta);
+  for (let f = 1; a.steps <= maxSteps; f++) {
+    chaosAdvance(a, b, f * CHAOS.frame);
+    if (positionGap(a, b) > gap) return a.steps;
+  }
+  return -1;
+}
+
+/* ---------- Origins: a sky over the dome ---------- */
+const SKY_START = spun([[-1.2, 0, 0, -0.3], [0.6, 0.5, -0.25, 0.3], [0.5, -0.6, 0.3, 0.1]], 0.8, 0.45);
+function skySystem() { return toCentreFrame(makeSystem(SKY_START, 0.01)); }
+</script>
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const css = getComputedStyle(document.documentElement);
+const tok = n => css.getPropertyValue(n).trim();
+const COL = {
+  sky: tok("--sky"), sky2: tok("--sky-2"), slate: tok("--slate"), rule: tok("--rule"), grid: tok("--grid"),
+  text: tok("--text"), muted: tok("--muted"), chalk: tok("--chalk"), dome: tok("--dome"), domeHi: tok("--dome-hi")
+};
+const STAR = [tok("--star-a"), tok("--star-b"), tok("--star-c")];
+const MONO = tok("--font-mono"), BODY = tok("--font-body"), DISPLAY = tok("--font-display");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function rgba(hex, a) {
+  const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function fmtE(x) {
+  if (!isFinite(x)) return "–";
+  if (x === 0) return "0";
+  const s = x.toExponential(1).replace("e", "×10^").replace("^+", "^");
+  const [m, e] = s.split("×10^");
+  return m + "×10" + supNum(e);
+}
+function supNum(e) {
+  const map = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  return String(e).split("").map(c => map[c] || c).join("");
+}
+
+/* ---------- canvas surfaces and views ---------- */
+function surface(canvas) {
+  const s = { canvas, ctx: canvas.getContext("2d"), w: 0, h: 0, dirty: true };
+  const fit = () => {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    s.w = r.width; s.h = r.height;
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    s.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    s.dirty = true;
+  };
+  new ResizeObserver(fit).observe(canvas);
+  fit();
+  return s;
+}
+function view(s, R, cx = 0, cy = 0, ox = 0.5, oy = 0.5, w = s.w, h = s.h) {
+  const k = Math.min(w, h) / (2 * R);
+  const X0 = ox * s.w, Y0 = oy * s.h;
+  return {
+    k, X: x => X0 + (x - cx) * k, Y: y => Y0 - (y - cy) * k,
+    wx: X => cx + (X - X0) / k, wy: Y => cy - (Y - Y0) / k
+  };
+}
+
+class Trail {
+  constructor(max) { this.max = max; this.p = []; }
+  push(x, y) {
+    const p = this.p, n = p.length;
+    if (n >= 2) { const dx = x - p[n - 2], dy = y - p[n - 1]; if (dx * dx + dy * dy < 1e-6) return; }
+    p.push(x, y);
+    if (p.length > 2 * this.max) p.splice(0, p.length - 2 * this.max);
+  }
+  clear() { this.p.length = 0; }
+}
+function drawTrail(ctx, v, tr, col, width, alpha) {
+  const p = tr.p, n = p.length / 2;
+  if (n < 2) return;
+  const chunks = 14, per = Math.ceil(n / chunks);
+  ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  for (let c = 0; c < chunks; c++) {
+    const a = c * per, b = Math.min(n - 1, (c + 1) * per);
+    if (b <= a) continue;
+    ctx.strokeStyle = rgba(col, alpha * (0.12 + 0.88 * ((c + 1) / chunks) ** 1.6));
+    ctx.beginPath();
+    ctx.moveTo(v.X(p[2 * a]), v.Y(p[2 * a + 1]));
+    for (let i = a + 1; i <= b; i++) ctx.lineTo(v.X(p[2 * i]), v.Y(p[2 * i + 1]));
+    ctx.stroke();
+  }
+}
+function drawStar(ctx, X, Y, r, col, ring) {
+  const g = ctx.createRadialGradient(X, Y, 0, X, Y, r * 4.2);
+  g.addColorStop(0, rgba(col, ring ? 0.18 : 0.45)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, r * 4.2, 0, 2 * Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI);
+  if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); }
+  else {
+    ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(X - r * 0.25, Y - r * 0.25, r * 0.38, 0, 2 * Math.PI); ctx.fill();
+  }
+}
+/* Arrow at the edge pointing to a body that has left the view. */
+function edgeMarker(ctx, s, X, Y, col, label) {
+  const m = 14;
+  if (X >= m && X <= s.w - m && Y >= m && Y <= s.h - m) return;
+  const cx = s.w / 2, cy = s.h / 2, dx = X - cx, dy = Y - cy;
+  const t = Math.min((s.w / 2 - m) / Math.abs(dx || 1e-9), (s.h / 2 - m) / Math.abs(dy || 1e-9));
+  const ex = cx + dx * t, ey = cy + dy * t, a = Math.atan2(dy, dx);
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (label) {
+    ctx.fillStyle = col; ctx.font = `400 11px ${MONO}`;
+    ctx.textAlign = ex > s.w / 2 ? "right" : "left"; ctx.textBaseline = ey > s.h / 2 ? "bottom" : "top";
+    ctx.fillText(label, ex + (ex > s.w / 2 ? -12 : 12), ey + (ey > s.h / 2 ? -8 : 8));
+  }
+}
+function arrow(ctx, X0, Y0, X1, Y1, col) {
+  const a = Math.atan2(Y1 - Y0, X1 - X0), L = Math.hypot(X1 - X0, Y1 - Y0);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+  if (L > 8) {
+    ctx.save(); ctx.translate(X1, Y1); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-9, -5); ctx.lineTo(-9, 5); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+/* Faint background stars from a fixed sequence, so every load looks the same. */
+function starField(n, seed) {
+  let x = seed >>> 0; const r = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const out = [];
+  for (let i = 0; i < n; i++) out.push([r(), r(), 0.3 + r() * 1.1, 0.25 + r() * 0.6, r() * 6.28]);
+  return out;
+}
+function drawField(ctx, s, field, t) {
+  for (const [u, v, r, a, ph] of field) {
+    const tw = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(t * 1.3 + ph);
+    ctx.fillStyle = rgba(COL.chalk, a * tw * 0.55);
+    ctx.fillRect(u * s.w, v * s.h, r, r);
+  }
+}
+function clearSky(ctx, s) {
+  ctx.fillStyle = COL.sky; ctx.fillRect(0, 0, s.w, s.h);
+}
+function drawGrid(ctx, s, v, R) {
+  ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+  const step = R > 2 ? 1 : 0.5;
+  const x0 = Math.floor(v.wx(0) / step) * step, x1 = v.wx(s.w), y0 = Math.floor(v.wy(s.h) / step) * step, y1 = v.wy(0);
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += step) { const X = Math.round(v.X(x)) + 0.5; ctx.moveTo(X, 0); ctx.lineTo(X, s.h); }
+  for (let y = y0; y <= y1; y += step) { const Y = Math.round(v.Y(y)) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(s.w, Y); }
+  ctx.stroke();
+}
+function starRadius(m) { return Math.max(2.5, 7 * Math.cbrt(m)); }
+
+/* A fixed-chunk clock: simulations advance in whole chunks of simulated time, so the
+   sequence of states does not depend on the frame rate. */
+function chunker(chunk) {
+  let acc = 0;
+  return { take(dt) { acc += dt; const n = Math.floor(acc / chunk + 1e-9); acc -= n * chunk; return Math.min(n, 400); }, reset() { acc = 0; } };
+}
+
+/* ---------- chapter 0: Origins ---------- */
+const ch0 = (() => {
+  const s = surface($("#cv0")), field = starField(170, 7);
+  let sys, trails, time = 0;
+  const clock = chunker(0.01);
+  function reset() { sys = skySystem(); trails = [0, 1, 2].map(() => new Trail(1400)); }
+  function stepSim(n) {
+    for (let k = 0; k < n; k++) {
+      advanceTo(sys, sys.t + 0.01, 0.02, 0.004, 4000);
+      for (let i = 0; i < 3; i++) trails[i].push(sys.x[2 * i], sys.x[2 * i + 1]);
+      if (spread(sys) > 3.1) reset();
+    }
+  }
+  reset();
+  if (reduceMotion) stepSim(2200);
+  function dome(ctx) {
+    const R = Math.min(s.w * 0.24, s.h * 0.3), cx = s.w * (s.w > 700 ? 0.74 : 0.68), base = s.h * 0.86;
+    // ground
+    ctx.fillStyle = "#060a16";
+    ctx.beginPath(); ctx.moveTo(0, s.h); ctx.lineTo(0, base + 18);
+    ctx.bezierCurveTo(s.w * 0.25, base + 6, s.w * 0.45, base + 22, s.w, base + 10); ctx.lineTo(s.w, s.h); ctx.fill();
+    // drum
+    const dw = R * 1.02;
+    ctx.fillStyle = COL.dome; ctx.fillRect(cx - dw, base - R * 0.34, dw * 2, R * 0.34 + 22);
+    ctx.strokeStyle = COL.domeHi; ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { const x = cx - dw + (2 * dw * i) / 6; ctx.beginPath(); ctx.moveTo(x, base - R * 0.34); ctx.lineTo(x, base + 18); ctx.stroke(); }
+    const top = base - R * 0.34;
+    // telescope tube through the slit, pointing at the dance
+    const ang = -Math.PI / 2 - 0.42, L = R * 1.25, px = cx + R * 0.04, py = top - R * 0.3;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+    ctx.fillStyle = "#2f3b5a"; ctx.fillRect(0, -R * 0.075, L, R * 0.15);
+    ctx.fillStyle = "#3d4a6c"; ctx.fillRect(L - R * 0.12, -R * 0.09, R * 0.12, R * 0.18);
+    ctx.fillStyle = rgba(STAR[1], 0.35); ctx.fillRect(L - 2, -R * 0.06, 2, R * 0.12);
+    ctx.restore();
+    // hemisphere
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(cx, top, R, R * 0.92, 0, Math.PI, 2 * Math.PI); ctx.closePath();
+    const g = ctx.createLinearGradient(cx - R, top - R, cx + R, top);
+    g.addColorStop(0, COL.domeHi); g.addColorStop(0.55, COL.dome); g.addColorStop(1, "#121a2b");
+    ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    ctx.strokeStyle = rgba(COL.chalk, 0.08); ctx.lineWidth = 1;
+    for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.ellipse(cx, top, R * i / 5, R * 0.92, 0, Math.PI, 2 * Math.PI); ctx.stroke(); }
+    // the open slit, showing the dark interior and a sliver of sky
+    const sw = R * 0.2, sl = cx - R * 0.02;
+    ctx.fillStyle = "#04070f"; ctx.fillRect(sl - sw / 2, top - R, sw, R);
+    ctx.restore();
+    // re-draw the tube where it passes in front of the slit
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+    ctx.fillStyle = "#2f3b5a"; ctx.fillRect(0, -R * 0.075, R * 0.95, R * 0.15);
+    ctx.restore();
+    // shutter rails
+    ctx.strokeStyle = rgba(COL.chalk, 0.18);
+    ctx.beginPath(); ctx.moveTo(sl - sw / 2, top); ctx.lineTo(sl - sw / 2, top - R * 0.9); ctx.moveTo(sl + sw / 2, top); ctx.lineTo(sl + sw / 2, top - R * 0.9); ctx.stroke();
+    // a lit doorway
+    ctx.fillStyle = rgba(STAR[1], 0.5); ctx.fillRect(cx - dw * 0.62, base - R * 0.2, R * 0.1, R * 0.2 + 4);
+  }
+  function draw() {
+    const ctx = s.ctx;
+    const g = ctx.createLinearGradient(0, 0, 0, s.h);
+    g.addColorStop(0, COL.sky); g.addColorStop(1, COL.sky2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, s.w, s.h);
+    drawField(ctx, s, field, time);
+    const sx = s.w > 700 ? 0.38 : 0.44;
+    const v = view(s, 1, 0, 0, sx, 0.4);
+    const k = Math.min(s.w * 0.17, s.h * 0.17);
+    const vv = { X: x => sx * s.w + x * k, Y: y => 0.4 * s.h - y * k };
+    for (let i = 0; i < 3; i++) drawTrail(ctx, vv, trails[i], STAR[i], 1.6, 0.9);
+    for (let i = 0; i < 3; i++) drawStar(ctx, vv.X(sys.x[2 * i]), vv.Y(sys.x[2 * i + 1]), 3.6, STAR[i]);
+    dome(ctx);
+  }
+  return {
+    frame(dt) {
+      if (!reduceMotion) { time += dt; stepSim(clock.take(dt * 0.9)); }
+      if (!reduceMotion || s.dirty) { draw(); s.dirty = false; }
+    }
+  };
+})();
+
+/* ---------- chapter 1: two bodies ---------- */
+const ch1 = (() => {
+  const s = surface($("#cv1")), ro = $("#ro1"), hint = $("#hint1");
+  const q = 0.15, M = 1 + q, EPS = 0.005, R = 2.4, RATE = 1.6;
+  let sys, trails, E0, aim = null, el, field = starField(90, 21);
+  const clock = chunker(0.01);
+  function launch(px, py, vx, vy) {
+    sys = twoBodySystem(q, px * M, py * M, vx * M, vy * M); sys.eps = EPS;
+    E0 = energy(sys); el = relativeElements(sys);
+    trails = [new Trail(900), new Trail(1600)];
+    clock.reset();
+  }
+  function relEls(px, py, vx, vy) { return relativeElements(twoBodySystem(q, px * M, py * M, vx * M, vy * M)); }
+  function preset(name) {
+    const rr = 1.5;
+    // Planet speed = relative speed / M; the circular relative speed at r_rel = rr * M is sqrt(M / r_rel).
+    const vcirc = Math.sqrt(M / (rr * M)) / M;
+    if (name === "circle") launch(rr, 0, 0, vcirc);
+    if (name === "ellipse") launch(1.9, 0, 0, Math.sqrt(M / (1.9 * M)) / M * 0.48);
+    if (name === "escape") launch(1.2, 0, 0, Math.sqrt(2 * M / (1.2 * M)) / M * 1.08);
+  }
+  preset("ellipse");
+  const v = () => view(s, R);
+  function worldAt(e) { const r = s.canvas.getBoundingClientRect(), V = v(); return [V.wx(e.clientX - r.left), V.wy(e.clientY - r.top)]; }
+  function aimVel() {
+    let vx = (aim.p[0] - aim.p0[0]) * 0.8, vy = (aim.p[1] - aim.p0[1]) * 0.8;
+    const sp = Math.hypot(vx, vy); if (sp > 2.4) { vx *= 2.4 / sp; vy *= 2.4 / sp; }
+    return [vx, vy];
+  }
+  s.canvas.addEventListener("pointerdown", e => {
+    e.preventDefault(); s.canvas.setPointerCapture(e.pointerId);
+    let p = worldAt(e); const r = Math.hypot(p[0], p[1]);
+    if (r < 0.3) p = r > 1e-9 ? [p[0] * 0.3 / r, p[1] * 0.3 / r] : [0.3, 0];
+    aim = { p0: p, p: p.slice() }; hint.hidden = true;
+  });
+  s.canvas.addEventListener("pointermove", e => { if (aim) aim.p = worldAt(e); });
+  const up = () => { if (!aim) return; const [vx, vy] = aimVel(); launch(aim.p0[0], aim.p0[1], vx, vy); aim = null; };
+  s.canvas.addEventListener("pointerup", up);
+  s.canvas.addEventListener("pointercancel", () => { aim = null; });
+  $$("[data-two]").forEach(b => b.addEventListener("click", () => { preset(b.dataset.two); }));
+  $("#clear1").addEventListener("click", () => trails.forEach(t => t.clear()));
+
+  function conic(ctx, V, e, w, h, scale, col) {
+    const p = h * h / M;
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
+    ctx.beginPath(); let started = false;
+    for (let i = 0; i <= 360; i++) {
+      const th = (i / 360) * 2 * Math.PI, d = 1 + e * Math.cos(th - w);
+      if (d < 0.04) { started = false; continue; }
+      const r = p / d * scale;
+      if (r > 12) { started = false; continue; }
+      const X = V.X(r * Math.cos(th)), Y = V.Y(r * Math.sin(th));
+      if (!started) { ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function draw() {
+    const ctx = s.ctx, V = v();
+    clearSky(ctx, s); drawField(ctx, s, field, 0); drawGrid(ctx, s, V, R);
+    // centre of mass
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(V.X(0) - 5, V.Y(0)); ctx.lineTo(V.X(0) + 5, V.Y(0)); ctx.moveTo(V.X(0), V.Y(0) - 5); ctx.lineTo(V.X(0), V.Y(0) + 5); ctx.stroke();
+    if (aim) {
+      const [vx, vy] = aimVel(), E = relEls(aim.p0[0], aim.p0[1], vx, vy);
+      conic(ctx, V, E.e, E.w, E.h, 1 / M, rgba(COL.chalk, 0.7));
+      drawStar(ctx, V.X(0), V.Y(0), starRadius(1), STAR[1]);
+      drawStar(ctx, V.X(aim.p0[0]), V.Y(aim.p0[1]), 4.5, STAR[0]);
+      arrow(ctx, V.X(aim.p0[0]), V.Y(aim.p0[1]), V.X(aim.p0[0] + vx / 0.8), V.Y(aim.p0[1] + vy / 0.8), COL.text);
+      ro.innerHTML = E.bound ? `aiming · ellipse · e = <b>${E.e.toFixed(3)}</b> · period <b>${E.period.toFixed(2)}</b>` : `aiming · <span class="warn">too fast: it will escape</span>`;
+      return;
+    }
+    if (el.bound) conic(ctx, V, el.e, el.w, el.h, 1 / M, rgba(COL.chalk, 0.18));
+    drawTrail(ctx, V, trails[0], STAR[1], 1.5, 0.8);
+    drawTrail(ctx, V, trails[1], STAR[0], 2, 0.95);
+    drawStar(ctx, V.X(sys.x[0]), V.Y(sys.x[1]), starRadius(1), STAR[1]);
+    drawStar(ctx, V.X(sys.x[2]), V.Y(sys.x[3]), 4.5, STAR[0]);
+    edgeMarker(ctx, s, V.X(sys.x[2]), V.Y(sys.x[3]), STAR[0], "planet");
+    const drift = Math.abs(energy(sys) / E0 - 1);
+    ro.innerHTML = el.bound
+      ? `ellipse · e = <b>${el.e.toFixed(3)}</b> · period <b>${el.period.toFixed(2)}</b> · laps <b>${Math.floor(sys.t / el.period)}</b><br>energy drift <b>${fmtE(drift)}</b>`
+      : `<span class="warn">escaped</span>: moving faster than the star can pull back · throw again`;
+  }
+  return {
+    frame(dt) {
+      if (!aim) {
+        const n = clock.take(dt * RATE);
+        for (let k = 0; k < n; k++) {
+          advanceTo(sys, sys.t + 0.01, 0.01, 0.01, 4000);
+          trails[0].push(sys.x[0], sys.x[1]); trails[1].push(sys.x[2], sys.x[3]);
+        }
+      }
+      draw();
+    }
+  };
+})();
+
+/* ---------- chapter 2: free play with three ---------- */
+const ch2 = (() => {
+  const s = surface($("#cv2")), ro = $("#ro2"), hint = $("#hint2");
+  const R = 2.7, BASE = 1.2, SPEEDS = [1, 2, 4];
+  let sys, trails, E0, aim = null, playing = !reduceMotion, speedI = 0, closest, nextI = 0, sinceThrow = 0, field = starField(110, 5);
+  const clock = chunker(0.01), playBtn = $("#play2"), speedBtn = $("#speed2");
+  function reset() {
+    sys = sandboxSystem(SANDBOX_START); E0 = energy(sys);
+    trails = [0, 1, 2].map(() => new Trail(1500)); closest = Infinity; clock.reset(); sinceThrow = 0;
+    if (reduceMotion) prerun(300);
+  }
+  function prerun(n) { for (let k = 0; k < n; k++) tick(); }
+  function tick() {
+    advanceTo(sys, sys.t + 0.01, SANDBOX.eta, SANDBOX.dtMax, 6000);
+    for (let i = 0; i < 3; i++) trails[i].push(sys.x[2 * i], sys.x[2 * i + 1]);
+    closest = Math.min(closest, ...pairDistances(sys));
+    sinceThrow += 0.01;
+  }
+  reset();
+  function setPlaying(p) { playing = p; playBtn.textContent = p ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(p)); }
+  setPlaying(playing);
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  $("#reset2").addEventListener("click", () => { reset(); });
+  $("#clear2").addEventListener("click", () => trails.forEach(t => t.clear()));
+  speedBtn.addEventListener("click", () => { speedI = (speedI + 1) % SPEEDS.length; speedBtn.textContent = SPEEDS[speedI] + "×"; });
+  const v = () => view(s, R);
+  function worldAt(e) { const r = s.canvas.getBoundingClientRect(), V = v(); return [V.wx(e.clientX - r.left), V.wy(e.clientY - r.top), e.clientX - r.left, e.clientY - r.top]; }
+  function aimVel() {
+    let vx = (aim.p[0] - aim.p0[0]) * 0.8, vy = (aim.p[1] - aim.p0[1]) * 0.8;
+    const sp = Math.hypot(vx, vy); if (sp > 2.4) { vx *= 2.4 / sp; vy *= 2.4 / sp; }
+    return [vx, vy];
+  }
+  s.canvas.addEventListener("pointerdown", e => {
+    e.preventDefault(); s.canvas.setPointerCapture(e.pointerId);
+    const [wx, wy, X, Y] = worldAt(e), V = v();
+    let pick = -1, best = 34;
+    for (let i = 0; i < 3; i++) { const d = Math.hypot(V.X(sys.x[2 * i]) - X, V.Y(sys.x[2 * i + 1]) - Y); if (d < best) { best = d; pick = i; } }
+    if (pick < 0) { pick = nextI; nextI = (nextI + 1) % 3; }
+    sys.x[2 * pick] = wx; sys.x[2 * pick + 1] = wy;
+    aim = { i: pick, p0: [wx, wy], p: [wx, wy] }; hint.hidden = true;
+  });
+  s.canvas.addEventListener("pointermove", e => { if (aim) { const w = worldAt(e); aim.p = [w[0], w[1]]; } });
+  s.canvas.addEventListener("pointerup", () => {
+    if (!aim) return;
+    const [vx, vy] = aimVel(), i = aim.i;
+    sys.v[2 * i] = vx; sys.v[2 * i + 1] = vy;
+    // Remove any net drift (a change of viewpoint only), so the group stays in view.
+    const [px, py] = momentum(sys); let Mt = 0; for (let j = 0; j < 3; j++) Mt += sys.m[j];
+    for (let j = 0; j < 3; j++) { sys.v[2 * j] -= px / Mt; sys.v[2 * j + 1] -= py / Mt; }
+    E0 = energy(sys); closest = Infinity; sinceThrow = 0; trails[i].clear(); clock.reset();
+    aim = null; if (!playing) setPlaying(true);
+  });
+  s.canvas.addEventListener("pointercancel", () => { aim = null; });
+
+  function draw() {
+    const ctx = s.ctx, V = v();
+    clearSky(ctx, s); drawField(ctx, s, field, 0); drawGrid(ctx, s, V, R);
+    for (let i = 0; i < 3; i++) drawTrail(ctx, V, trails[i], STAR[i], 1.8, 0.95);
+    for (let i = 0; i < 3; i++) {
+      const X = V.X(sys.x[2 * i]), Y = V.Y(sys.x[2 * i + 1]);
+      drawStar(ctx, X, Y, 6, STAR[i]);
+      edgeMarker(ctx, s, X, Y, STAR[i], "star " + (i + 1) + " · " + Math.hypot(sys.x[2 * i], sys.x[2 * i + 1]).toFixed(0) + " away");
+    }
+    if (aim) {
+      const [vx, vy] = aimVel();
+      arrow(ctx, V.X(aim.p0[0]), V.Y(aim.p0[1]), V.X(aim.p0[0] + vx / 0.8), V.Y(aim.p0[1] + vy / 0.8), COL.text);
+    }
+    const drift = Math.abs(energy(sys) / E0 - 1);
+    const gone = [0, 1, 2].filter(i => escaped(sys, i));
+    let line2 = "";
+    if (aim) line2 = `aiming star ${aim.i + 1} · speed <b>${Math.hypot(...aimVel()).toFixed(2)}</b>`;
+    else if (gone.length) line2 = `<span class="warn">star ${gone.map(i => i + 1).join(" & ")} flung out for good</span>`;
+    else line2 = `closest pass <b>${isFinite(closest) ? closest.toFixed(3) : "–"}</b> units`;
+    ro.innerHTML = `t <b>${sys.t.toFixed(1)}</b> · energy drift <b class="${drift < 1e-4 ? "ok" : "warn"}">${fmtE(drift)}</b><br>${line2}`;
+  }
+  return {
+    frame(dt) {
+      if (playing && !aim) { const n = clock.take(dt * BASE * SPEEDS[speedI]); for (let k = 0; k < n; k++) tick(); }
+      draw();
+    }
+  };
+})();
+
+/* ---------- chapter 3: the special solutions ---------- */
+const ch3 = (() => {
+  const s = surface($("#cv3")), ro = $("#ro3"), text = $("#presetText"), verdict = $("#verdict3");
+  const P = {
+    eight: {
+      name: "figure-eight", make: () => figureEight(), T: FIGURE8.T, R: 1.5, cols: STAR, stable: true,
+      text: "<p>Three equal masses chase each other around one figure-eight. Cris Moore found it by computer in 1993; Alain Chenciner and Richard Montgomery proved it exists in 2000.</p><p>Nudge it: it wobbles and carries on, so it is stable to small nudges. You will still not see one in the sky, because it needs three equal masses started just so.</p>"
+    },
+    lagrange: {
+      name: "Lagrange triangle", make: () => lagrange([1, 1, 1], 1.6), T: lagrangePeriod([1, 1, 1], 1.6), R: 1.6, cols: STAR, stable: false,
+      text: "<p>Lagrange's 1772 solution: three bodies at the corners of an equilateral triangle, turning as one. It works for any three masses.</p><p>With three equal masses it is unstable: nudge it and the triangle comes apart. It holds only when one mass dominates (try the Sun, planet and Trojan).</p>"
+    },
+    euler: {
+      name: "Euler line", make: () => eulerLine(1.1), T: eulerPeriod(1.1), R: 1.7, cols: STAR, stable: false,
+      text: "<p>Euler's 1767 solution: three bodies on a straight line that turns like a spoke, the middle one held still by the pulls on either side.</p><p>It is unstable. Nudge it and it breaks within a few turns. Left alone it breaks too, later: the computer's rounding errors are nudge enough.</p>"
+    },
+    trojan: {
+      name: "Sun, planet, Trojan", make: () => trojan(), T: lagrangePeriod(TROJAN_MASSES, 1.6), R: 2.1, cols: [STAR[1], STAR[0], COL.text], stable: true,
+      text: "<p>Lagrange's triangle again, with a Sun, a planet of 1% of its mass and a speck 60° ahead of the planet, at its L4 point.</p><p>Now the triangle is stable: nudge it and the speck sways around L4 but stays. Jupiter's Trojan asteroids sit at such points; the first, Achilles, was found in 1906.</p>"
+    }
+  };
+  let cur = "eight", sys, trails, d0, r0, E0, nudged = false, broke = false, heldSince = 0;
+  const clock = chunker(0.01), field = starField(90, 33);
+  function load(key) {
+    cur = key; const p = P[key];
+    sys = p.make(); d0 = pairDistances(sys); r0 = spread(sys); E0 = energy(sys);
+    trails = [0, 1, 2].map(() => new Trail(2600)); nudged = false; broke = false; heldSince = 0; clock.reset();
+    text.innerHTML = p.text;
+    verdict.textContent = "Exact: repeats every " + p.T.toFixed(2) + " time units"; verdict.classList.remove("bad");
+    $$("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === key)));
+    if (reduceMotion) { const n = Math.ceil(p.T / 0.01); for (let k = 0; k < n; k++) tick(); }
+    s.dirty = true;
+  }
+  const dtOf = () => P[cur].T / 1500;
+  function tick() {
+    advanceTo(sys, sys.t + 0.01, 0.01, dtOf(), 6000);
+    for (let i = 0; i < 3; i++) trails[i].push(sys.x[2 * i], sys.x[2 * i + 1]);
+    judge();
+  }
+  function judge() {
+    const p = P[cur];
+    let off;
+    if (cur === "trojan") off = shapeChange(sys, d0) > 0.25;
+    else off = spread(sys) > 1.6 * r0 || Math.min(...pairDistances(sys)) < 0.15 * Math.min(...d0);
+    if (off && !broke) {
+      broke = true;
+      verdict.textContent = nudged ? "Unstable: the nudge grew and it came apart" : "It broke without a nudge: rounding errors were enough";
+      verdict.classList.add("bad");
+    }
+    if (nudged && !broke && sys.t - heldSince > 3 * p.T && p.stable) verdict.textContent = "Stable: it wobbles and keeps its shape";
+  }
+  $$("[data-preset]").forEach(b => b.addEventListener("click", () => load(b.dataset.preset)));
+  $("#reset3").addEventListener("click", () => load(cur));
+  $("#nudge3").addEventListener("click", () => {
+    if (broke) load(cur);
+    nudge(sys, 0.01); nudged = true; heldSince = sys.t; E0 = energy(sys);
+    verdict.textContent = "Nudged. Watching…"; verdict.classList.remove("bad");
+    if (reduceMotion) { const n = Math.ceil(4 * P[cur].T / 0.01); for (let k = 0; k < n; k++) tick(); }
+  });
+  load("eight");
+  function draw() {
+    const ctx = s.ctx, p = P[cur], V = view(s, p.R);
+    clearSky(ctx, s); drawField(ctx, s, field, 0); drawGrid(ctx, s, V, p.R);
+    for (let i = 0; i < 3; i++) drawTrail(ctx, V, trails[i], p.cols[i], 1.8, 0.95);
+    // the shape: lines joining the bodies
+    ctx.strokeStyle = rgba(COL.chalk, 0.28); ctx.lineWidth = 1; ctx.beginPath();
+    const pts = [0, 1, 2].map(i => [V.X(sys.x[2 * i]), V.Y(sys.x[2 * i + 1])]);
+    ctx.moveTo(...pts[0]); ctx.lineTo(...pts[1]); ctx.lineTo(...pts[2]); if (cur !== "euler") ctx.closePath(); ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const r = cur === "trojan" ? [9, 5, 2.6][i] : 6.5;
+      drawStar(ctx, pts[i][0], pts[i][1], r, p.cols[i]);
+      edgeMarker(ctx, s, pts[i][0], pts[i][1], p.cols[i]);
+    }
+    if (cur === "trojan") {
+      ctx.fillStyle = COL.muted; ctx.font = `400 12px ${MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("Trojan", pts[2][0] + 9, pts[2][1]); ctx.fillText("planet", pts[1][0] + 10, pts[1][1]); ctx.fillText("Sun", pts[0][0] + 13, pts[0][1]);
+    }
+    const drift = Math.abs(energy(sys) / E0 - 1);
+    ro.innerHTML = `${p.name} · period <b>${p.T.toFixed(3)}</b><br>turns <b>${(sys.t / p.T).toFixed(1)}</b> · energy drift <b>${fmtE(drift)}</b>`;
+  }
+  return {
+    frame(dt) {
+      if (!reduceMotion) { const n = clock.take(dt * P[cur].T / 4); for (let k = 0; k < n; k++) tick(); }
+      draw();
+    }
+  };
+})();
+
+/* ---------- chapter 4: two copies ---------- */
+const ch4 = (() => {
+  const sa = surface($("#cv4a")), sb = surface($("#cv4b")), ro = $("#ro4");
+  const R = 2.2, SPEEDS = [1, 2, 4], field = starField(90, 44);
+  let a, b, ta, tb, hist, playing = !reduceMotion, speedI = 1, apartAt = null;
+  const clock = chunker(CHAOS.frame), playBtn = $("#play4"), speedBtn = $("#speed4");
+  function reset() {
+    [a, b] = chaosPair(); ta = [0, 1, 2].map(() => new Trail(1200)); tb = [0, 1, 2].map(() => new Trail(1200));
+    hist = [[0, Math.log10(positionGap(a, b))]]; apartAt = null; clock.reset();
+    if (reduceMotion) for (let k = 0; k < 4500; k++) tick();
+  }
+  function tick() {
+    chaosAdvance(a, b, a.t + CHAOS.frame);
+    for (let i = 0; i < 3; i++) { ta[i].push(a.x[2 * i], a.x[2 * i + 1]); tb[i].push(b.x[2 * i], b.x[2 * i + 1]); }
+    const g = positionGap(a, b);
+    if (Math.round(a.t / CHAOS.frame) % 5 === 0) hist.push([a.t, Math.log10(g)]);
+    if (apartAt === null && g > 1e-2) apartAt = a.t;
+  }
+  function setPlaying(p) { playing = p; playBtn.textContent = p ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(p)); }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  $("#reset4").addEventListener("click", () => { reset(); setPlaying(!reduceMotion); });
+  speedBtn.addEventListener("click", () => { speedI = (speedI + 1) % SPEEDS.length; speedBtn.textContent = SPEEDS[speedI] + "×"; });
+  reset(); setPlaying(playing);
+
+  /* Least-squares line through log10(gap) up to when the copies part. */
+  function fit() {
+    const pts = hist.filter(([t, y]) => y < -2 && t > 0.5);
+    if (pts.length < 20) return null;
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const [t, y] of pts) { n++; sx += t; sy += y; sxx += t * t; sxy += t * y; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - m * sx) / n;
+    return { m, c, t1: pts[pts.length - 1][0] };
+  }
+  function drawOrbits() {
+    const ctx = sa.ctx, V = view(sa, R);
+    clearSky(ctx, sa); drawField(ctx, sa, field, 0); drawGrid(ctx, sa, V, R);
+    for (let i = 0; i < 3; i++) drawTrail(ctx, V, ta[i], STAR[i], 2, 0.9);
+    for (let i = 0; i < 3; i++) drawTrail(ctx, V, tb[i], COL.chalk, 1, 0.55);
+    for (let i = 0; i < 3; i++) {
+      const X = V.X(a.x[2 * i]), Y = V.Y(a.x[2 * i + 1]);
+      drawStar(ctx, X, Y, 5.5, STAR[i]); edgeMarker(ctx, sa, X, Y, STAR[i]);
+      const Xb = V.X(b.x[2 * i]), Yb = V.Y(b.x[2 * i + 1]);
+      ctx.strokeStyle = COL.chalk; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Xb, Yb, 10, 0, 2 * Math.PI); ctx.stroke();
+      edgeMarker(ctx, sa, Xb, Yb, COL.chalk);
+    }
+    const g = positionGap(a, b), digits = Math.max(0, Math.floor(-Math.log10(g)));
+    ro.innerHTML = `t <b>${a.t.toFixed(1)}</b> · gap <b>${fmtE(g)}</b><br>${g < 0.1 ? `copies agree to <b>${digits}</b> decimal places` : `<span class="warn">the copies have parted</span>`}`;
+  }
+  function drawPlot() {
+    const ctx = sb.ctx, w = sb.w, h = sb.h;
+    ctx.fillStyle = COL.sky; ctx.fillRect(0, 0, w, h);
+    const L = 64, Rm = 18, T = 30, B = 44;
+    const tMax = Math.max(60, Math.ceil(a.t / 10) * 10), yMin = -10, yMax = 1;
+    const X = t => L + (t / tMax) * (w - L - Rm), Y = y => T + ((yMax - y) / (yMax - yMin)) * (h - T - B);
+    ctx.font = `400 11px ${MONO}`; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+    const every = h < 260 ? 3 : h < 380 ? 2 : 1;
+    for (let y = yMin; y <= yMax; y++) {
+      ctx.strokeStyle = y === 0 ? COL.rule : COL.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L, Math.round(Y(y)) + 0.5); ctx.lineTo(w - Rm, Math.round(Y(y)) + 0.5); ctx.stroke();
+      if ((y - yMin) % every === 0 || y === 0) { ctx.fillStyle = COL.muted; ctx.fillText("10" + supNum(y), L - 8, Y(y)); }
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let t = 0; t <= tMax; t += 10) { ctx.fillStyle = COL.muted; ctx.fillText(String(t), X(t), h - B + 8); ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(Math.round(X(t)) + 0.5, T); ctx.lineTo(Math.round(X(t)) + 0.5, h - B); ctx.stroke(); }
+    ctx.fillText("time", (L + w - Rm) / 2, h - B + 24);
+    ctx.textAlign = "left"; ctx.fillStyle = COL.text; ctx.font = `500 12px ${MONO}`;
+    ctx.fillText("gap between copies (log scale)", L, 8);
+    ctx.fillStyle = COL.muted; ctx.font = `400 11px ${MONO}`; ctx.textBaseline = "bottom";
+    ctx.fillText("as big as the system", L + 6, Y(0) - 3);
+    const f = fit();
+    if (f) {
+      ctx.strokeStyle = rgba(STAR[1], 0.75); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X(0), Y(f.c)); ctx.lineTo(X(f.t1), Y(f.c + f.m * f.t1)); ctx.stroke(); ctx.setLineDash([]);
+      if (f.m > 0) {
+        ctx.fillStyle = STAR[1]; ctx.textBaseline = "top"; ctx.textAlign = "right";
+        ctx.fillText(`straight line: ×10 every ${(1 / f.m).toFixed(1)} time units`, w - Rm - 4, Y(-9.4));
+      }
+    }
+    ctx.strokeStyle = COL.chalk; ctx.lineWidth = 1.6; ctx.beginPath();
+    hist.forEach(([t, y], i) => { const yy = Math.max(yMin, Math.min(yMax, y)); i ? ctx.lineTo(X(t), Y(yy)) : ctx.moveTo(X(t), Y(yy)); });
+    ctx.stroke();
+    const last = hist[hist.length - 1];
+    ctx.fillStyle = COL.text; ctx.beginPath(); ctx.arc(X(last[0]), Y(Math.max(yMin, Math.min(yMax, last[1]))), 3.5, 0, 2 * Math.PI); ctx.fill();
+  }
+  return {
+    frame(dt) {
+      if (playing) { const n = clock.take(dt * SPEEDS[speedI]); for (let k = 0; k < n; k++) tick(); if (a.t > 110) setPlaying(false); }
+      drawOrbits(); drawPlot();
+    }
+  };
+})();
+
+/* ---------- chapter 5: three small skies ---------- */
+const ch5 = (() => {
+  const s = surface($("#cv5")), field = starField(140, 55);
+  const cells = [
+    { title: "Figure-eight", sub: "stable, needs equal masses", make: () => figureEight(), R: 1.25, eta: 0.01, dtMax: 0.004, cols: STAR, radii: [5, 5, 5] },
+    { title: "Sun, planet, Trojan", sub: "stable when one mass dominates", make: () => trojan(), R: 1.9, eta: 0.01, dtMax: 0.008, cols: [STAR[1], STAR[0], COL.text], radii: [8, 4.5, 2.4] },
+    { title: "Almost any other start", sub: "chaos", make: () => chaosPair(0)[0], R: 2.1, eta: CHAOS.eta, dtMax: CHAOS.dtMax, cols: STAR, radii: [5, 5, 5] }
+  ];
+  const clock = chunker(0.01);
+  function reset(c) { c.sys = c.make(); c.tr = [0, 1, 2].map(() => new Trail(1600)); }
+  function tick(c) {
+    advanceTo(c.sys, c.sys.t + 0.01, c.eta, c.dtMax, 4000);
+    for (let i = 0; i < 3; i++) c.tr[i].push(c.sys.x[2 * i], c.sys.x[2 * i + 1]);
+    if (spread(c.sys) > 2.6) reset(c);
+  }
+  cells.forEach(reset);
+  if (reduceMotion) cells.forEach(c => { for (let k = 0; k < 1200; k++) tick(c); });
+  function draw() {
+    const ctx = s.ctx;
+    clearSky(ctx, s); drawField(ctx, s, field, 0);
+    const wide = s.w > s.h * 1.1, n = 3;
+    cells.forEach((c, j) => {
+      const cw = wide ? s.w / n : s.w, ch = wide ? s.h : s.h / n, x0 = wide ? j * cw : 0, y0 = wide ? 0 : j * ch;
+      const labelH = 46, k = Math.min(cw, ch - labelH) / (2 * c.R);
+      const cx = x0 + cw / 2, cy = y0 + (ch - labelH) / 2 + 6;
+      const V = { X: x => cx + x * k, Y: y => cy - y * k };
+      if (j) { ctx.strokeStyle = COL.grid; ctx.beginPath(); if (wide) { ctx.moveTo(x0 + 0.5, 12); ctx.lineTo(x0 + 0.5, s.h - 12); } else { ctx.moveTo(12, y0 + 0.5); ctx.lineTo(s.w - 12, y0 + 0.5); } ctx.stroke(); }
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, cw, ch); ctx.clip();
+      for (let i = 0; i < 3; i++) drawTrail(ctx, V, c.tr[i], c.cols[i], 1.5, 0.9);
+      for (let i = 0; i < 3; i++) drawStar(ctx, V.X(c.sys.x[2 * i]), V.Y(c.sys.x[2 * i + 1]), c.radii[i], c.cols[i]);
+      ctx.restore();
+      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = COL.text; ctx.font = `400 19px ${DISPLAY}`; ctx.fillText(c.title, cx, y0 + ch - 24);
+      ctx.fillStyle = COL.muted; ctx.font = `400 12px ${MONO}`; ctx.fillText(c.sub, cx, y0 + ch - 8);
+    });
+  }
+  return {
+    frame(dt) {
+      if (!reduceMotion) { const n = clock.take(dt * 1.3); for (let k = 0; k < n; k++) cells.forEach(tick); }
+      draw();
+    }
+  };
+})();
+
+/* ---------- chapters, navigation, loop ---------- */
+const CH = [ch0, ch1, ch2, ch3, ch4, ch5], N = CH.length;
+let cur = 0;
+function go(n, focusNav) {
+  cur = ((n % N) + N) % N;
+  $$(".scene").forEach(el => { el.hidden = Number(el.dataset.ch) !== cur; });
+  $$(".brief").forEach(el => { el.hidden = Number(el.dataset.ch) !== cur; });
+  $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(Number(b.dataset.go) === cur)));
+  try { history.replaceState(null, "", "#chapter-" + cur); } catch (e) { /* sandboxed frames may refuse */ }
+  last = performance.now();
+  if (focusNav) { const b = $(`nav.chapters button[data-go="${cur}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+}
+$$("[data-go]").forEach(b => b.addEventListener("click", () => { go(Number(b.dataset.go)); if (!b.closest("nav")) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); }));
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  if (e.key === "ArrowRight") { go(cur + 1, true); e.preventDefault(); }
+  if (e.key === "ArrowLeft") { go(cur - 1, true); e.preventDefault(); }
+});
+function fromHash() {
+  const m = /^#(?:chapter-)?(\d+)$/.exec(location.hash || "");
+  return m && Number(m[1]) < N ? Number(m[1]) : 0;
+}
+window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== cur) go(n); });
+let last = performance.now();
+go(fromHash());
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (!document.hidden) CH[cur].frame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>

@@ -1,0 +1,1494 @@
+<title>The Heap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:ital,wght@0,400;0,700;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: a writing desk at night under one lamp, with sand blowing across it.
+   Dusk-blue ground, walnut desk, lamplight amber; sand is the only warm, grainy thing.
+   "Heap" verdicts use sand; "not a heap" uses a cool dusk blue; undecided zones use a pale mist.
+   One deliberate dark look. */
+:root {
+  --night: #12151c;
+  --night-2: #191d27;
+  --night-3: #222837;
+  --desk: #2b2119;
+  --desk-2: #3a2c20;
+  --rule: #343b4c;
+  --rule-strong: #56607a;
+  --text: #ece4d3;
+  --muted: #a8a294;
+  --lamp: #ffd486;
+  --lamp-glow: rgba(255, 196, 110, 0.20);
+  --sand-1: #e3c486;
+  --sand-2: #cfa660;
+  --sand-3: #b38643;
+  --sand-4: #8f6a35;
+  --heap: #e0aa4f;
+  --not: #7fa6c9;
+  --not-deep: #3f5f80;
+  --mist: #c9cfdb;
+  --not-1: #b3cbe0;
+  --not-2: #8bb0d0;
+  --not-3: #6990b6;
+  --not-4: #4a6d92;
+  --ash-1: #8d8b86;
+  --ash-2: #74726d;
+  --ash-3: #5f5d59;
+  --ash-4: #4b4a47;
+  --sky: #1d2638;
+  --star: #d9dde8;
+  --brass: #b8913f;
+  --wind: rgba(201, 207, 219, 0.16);
+  --paper: #e9dfc8;
+  --ink-on-paper: #2a2118;
+  --focus: #ffd486;
+  --font-display: "Philosopher", "Optima", "Candara", "Segoe UI", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 6px; font: 500 12px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 700 clamp(40px, 6.4vw, 66px)/1 var(--font-display); color: var(--lamp); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; font-size: 17px; }
+
+nav.chapters { display: flex; overflow-x: auto; border-bottom: 1px solid var(--rule-strong); margin-top: 16px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; min-height: 44px;
+  padding: 10px 14px; background: transparent; border: 0; border-bottom: 3px solid transparent;
+  color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 13px var(--font-mono); color: var(--sand-3); }
+nav.chapters button[aria-current="true"] { color: var(--text); border-bottom-color: var(--lamp); font-weight: 700; }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+nav.chapters button:hover { color: var(--text); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 22px; padding-top: 18px; padding-bottom: 44px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage {
+  position: relative; min-width: 0; padding: 18px;
+  background:
+    radial-gradient(120% 90% at 85% 0%, var(--lamp-glow), transparent 60%),
+    linear-gradient(180deg, var(--night-2), var(--night));
+  border: 1px solid var(--rule);
+}
+@media (max-width: 640px) { .stage { padding: 12px 10px; } }
+.stage > section { display: flex; flex-direction: column; gap: 12px; }
+.stage-title { margin: 0; font: 700 28px/1.1 var(--font-display); }
+.stage-sub { margin: -6px 0 0; color: var(--muted); font-size: 14px; }
+canvas { display: block; width: 100%; touch-action: manipulation; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.readout div { border: 1px solid var(--rule); padding: 8px 10px; background: var(--night-2); min-width: 0; }
+.readout b { display: block; font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+[data-stage="3"] .readout b { font-size: 18px; }
+.readout small { color: var(--muted); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; gap: 8px; align-items: center; }
+.sw { display: inline-block; width: 22px; height: 12px; flex: 0 0 auto; }
+.sw.heap { background: var(--heap); }
+.sw.not { background: var(--not); }
+.sw.mist { background: repeating-linear-gradient(135deg, var(--mist) 0 3px, transparent 3px 6px); border: 1px solid var(--mist); }
+
+.brief { background: var(--night-2); border: 1px solid var(--rule); border-top: 4px solid var(--sand-2); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.brief > div[data-ch] { display: flex; flex-direction: column; gap: 14px; }
+.brief h2 { margin: 0; font: 700 31px/1.08 var(--font-display); color: var(--lamp); }
+.brief h3 { margin: 6px 0 -4px; font: 700 19px var(--font-display); color: var(--sand-1); }
+.brief p { margin: 0; }
+.brief .kicker { margin-bottom: -10px; font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.brief .note { font-size: 14px; color: var(--muted); }
+.brief ul, .brief ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.callout { border-left: 3px solid var(--sand-2); padding: 10px 12px; background: var(--night-3); display: flex; flex-direction: column; gap: 8px; }
+.callout.cool { border-left-color: var(--not); }
+.callout .q { font: 700 20px/1.25 var(--font-display); }
+.greek { font-family: var(--font-display); font-style: italic; color: var(--sand-1); }
+
+.btn {
+  min-height: 44px; padding: 8px 16px; border: 1px solid var(--sand-2); background: transparent; color: var(--text);
+  font-weight: 700; border-radius: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.btn:hover { background: rgba(207, 166, 96, 0.12); }
+.btn.primary { background: var(--sand-2); color: #1a140d; border-color: var(--sand-2); }
+.btn.primary:hover { background: var(--sand-1); }
+.btn.heap { background: var(--heap); border-color: var(--heap); color: #1a140d; }
+.btn.not { background: var(--not); border-color: var(--not); color: #0f1722; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.small { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.big-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.big-row .btn { min-height: 56px; font-size: 18px; }
+.seg { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule-strong); width: fit-content; max-width: 100%; }
+.seg button { min-height: 40px; min-width: 52px; padding: 6px 10px; border: 0; border-right: 1px solid var(--rule-strong); background: transparent; color: var(--muted); font: 500 14px var(--font-mono); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--sand-2); color: #1a140d; }
+.seg-label { font-size: 13px; color: var(--muted); }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.view-btn { min-height: 52px; padding: 8px 10px; border: 1px solid var(--rule-strong); background: transparent; text-align: left; font-size: 14px; line-height: 1.25; border-radius: 0; color: var(--text); }
+.view-btn b { display: block; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.view-btn[aria-pressed="true"] { border-color: var(--lamp); background: var(--night-3); box-shadow: inset 0 -3px 0 var(--lamp); }
+.view-btn[aria-pressed="true"] b { color: var(--lamp); }
+.view-btn.wide { grid-column: 1 / -1; }
+.choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.choice { min-height: 48px; padding: 10px 12px; border: 1px solid var(--rule-strong); background: transparent; text-align: left; display: flex; flex-direction: column; gap: 2px; border-radius: 0; color: var(--text); }
+.choice small { color: var(--muted); font-size: 13px; }
+.choice:hover { border-color: var(--sand-2); }
+.choice[aria-pressed="true"] { border-color: var(--lamp); background: var(--night-3); box-shadow: inset 4px 0 0 var(--lamp); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.slider label { font-size: 14px; }
+.slider output { font: 500 14px var(--font-mono); text-align: right; color: var(--sand-1); }
+.slider input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 40px; accent-color: var(--sand-2); }
+.verdicts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 14px; margin: 0; }
+.verdicts dt { font: 500 12px var(--font-mono); color: var(--muted); padding-top: 2px; }
+.verdicts dd { margin: 0; }
+.cost { border: 1px dashed var(--not); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.cost .tag { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--not); }
+.sources { font-size: 14px; }
+.sources li { overflow-wrap: anywhere; }
+
+.timeline { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--sand-3); display: flex; flex-direction: column; gap: 8px; }
+.timeline li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; padding: 2px 8px 2px 16px; position: relative; font-size: 15px; }
+.timeline li::before { content: ""; position: absolute; left: -5px; top: 9px; width: 9px; height: 9px; background: var(--sand-2); border-radius: 50%; }
+.timeline .mono { font-size: 13px; color: var(--lamp); padding-top: 2px; }
+@media (max-width: 520px) { .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+.chain { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); background: var(--night); font: 400 14px/1.4 var(--font-mono); min-height: 13em; }
+.chain li { padding: 6px 10px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 6.6em minmax(0, 1fr); gap: 8px; color: var(--muted); }
+.chain li:last-child { border-bottom: 0; }
+.chain li .k { color: var(--sand-3); }
+.chain li.now { color: var(--text); background: var(--night-3); }
+.chain li.premise { color: var(--sand-1); }
+.chain li.concl { color: var(--lamp); font-weight: 500; }
+.progress { height: 10px; background: var(--night-3); border: 1px solid var(--rule); position: relative; }
+.progress i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sand-2); }
+.status { min-height: 1.5em; font-size: 15px; }
+.status b { color: var(--lamp); }
+.results { border: 1px solid var(--rule-strong); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--night-3); }
+.results .line { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.results .line b { font-family: var(--font-mono); font-weight: 500; }
+.word-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.word-tabs button { min-height: 44px; min-width: 64px; padding: 6px 14px; border: 1px solid var(--rule-strong); background: transparent; color: var(--muted); font: 700 16px var(--font-display); }
+.word-tabs button[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); background: var(--night-3); }
+.lines-list { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-direction: column; gap: 6px !important; }
+.lines-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; border-bottom: 1px solid var(--rule); padding-bottom: 6px; font-size: 14px; }
+.lines-list li b { font: 500 13px var(--font-mono); color: var(--sand-1); text-align: right; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>The Heap</h1>
+      <p class="tagline">One grain is not a heap. Ten thousand are. Find the grain that makes the difference.</p>
+    </div>
+    <nav class="chapters" id="nav" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <div class="stage" id="stage" aria-live="off">
+
+    <section data-stage="0">
+      <canvas id="cv0" aria-label="A writing desk at night under a lamp. Sand falls grain by grain from a brass funnel onto a growing pile while wind blows across the desk."></canvas>
+      <div class="readout">
+        <div><b id="r0n" class="mono">0</b><small>grains on the desk</small></div>
+        <div><b id="r0q">Heap?</b><small>the question, asked at every grain</small></div>
+      </div>
+    </section>
+
+    <section data-stage="1" hidden>
+      <h2 class="stage-title" id="t1">Coming down from 10,000</h2>
+      <p class="stage-sub" id="s1sub">Take grains away. Say what you see each time.</p>
+      <canvas id="cv1" aria-label="The pile of sand at its current size, with a track of your answers below on a scale from 1 to 10,000 grains."></canvas>
+      <div class="readout">
+        <div><b id="r1n" class="mono">10,000</b><small>grains now</small></div>
+        <div><b id="r1j" class="mono">0</b><small>answers given</small></div>
+        <div><b id="r1sw" class="mono">–</b><small id="r1swl">your switch, coming down</small></div>
+      </div>
+      <div class="legend"><span><i class="sw heap"></i>you said heap</span><span><i class="sw not"></i>you said not a heap</span><span><i class="sw mist"></i>the gap between your two switches</span></div>
+    </section>
+
+    <section data-stage="2" hidden>
+      <h2 class="stage-title">Nine thousand, nine hundred and ninety-nine steps</h2>
+      <p class="stage-sub">Each line uses the one before it. Each step is the same tiny move.</p>
+      <canvas id="cv2" aria-label="The pile shrinking as the argument runs, with a bar counting how many times modus ponens has been applied."></canvas>
+      <div class="progress" aria-hidden="true"><i id="p2"></i></div>
+      <ol class="chain" id="chain" aria-label="The chain of the argument, around the current step"></ol>
+      <div class="readout">
+        <div><b id="r2mp" class="mono">0</b><small>times modus ponens used, of 9,999</small></div>
+        <div><b id="r2n" class="mono">10,000</b><small>grains the argument has reached</small></div>
+      </div>
+    </section>
+
+    <section data-stage="3" hidden>
+      <h2 class="stage-title" id="t3">Epistemicism</h2>
+      <p class="stage-sub" id="s3sub">Move the slider to change the pile. The strip shows the view's verdict for every size.</p>
+      <canvas id="cv3" aria-label="The pile drawn according to the chosen view, with a strip showing that view's verdict for every pile size from 1 to 10,000."></canvas>
+      <div class="slider">
+        <label for="n3">Grains in the pile</label><output id="n3o" class="mono">300</output>
+        <input type="range" id="n3" min="0" max="1000" step="1" value="619">
+      </div>
+      <div class="readout">
+        <div><b id="r3v">–</b><small id="r3vl">verdict on this pile</small></div>
+        <div><b id="r3c" class="mono">–</b><small id="r3cl">premise 2 at this step</small></div>
+      </div>
+    </section>
+
+    <section data-stage="4" hidden>
+      <h2 class="stage-title" id="t4">Tall</h2>
+      <p class="stage-sub" id="s4sub">Drag the marker to the last one that still counts.</p>
+      <canvas id="cv4" aria-label="A row of cases that change a little at a time, with your marker and, where one exists, the official line."></canvas>
+      <div class="slider">
+        <label for="m4" id="m4l">Your line</label><output id="m4o" class="mono">–</output>
+        <input type="range" id="m4" min="0" max="23" step="1" value="12">
+      </div>
+      <div class="legend" id="lg4"><span><i class="sw heap"></i>your line</span><span><i class="sw not"></i>an official line, where one exists</span></div>
+    </section>
+
+    <section data-stage="5" hidden>
+      <h2 class="stage-title">Your lines</h2>
+      <p class="stage-sub">Everything you drew in this game, on one desk.</p>
+      <canvas id="cv5" aria-label="A summary of the lines you drew: where you switched coming down and going up, and where you put the edge of tall, bald, red and adult."></canvas>
+    </section>
+  </div>
+
+  <aside class="brief" id="brief">
+
+    <div data-ch="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A puzzle from Miletus</h2>
+      <p>In the 4th century BC, Eubulides of Miletus, a philosopher of the Megarian school, posed a run of short puzzles meant to trip up confident reasoning. Diogenes Laertius credits him with the liar and with the <i>sorites</i>, from the Greek <span class="greek">sōros</span>, a heap. A twin version, the <i>phalakros</i>, asks about a bald man: pull out one hair, then another. When does he become bald?</p>
+      <p>The trap is simple. One grain is no heap, and adding one grain never seems to turn a non-heap into a heap. Follow that rule and no heap ever forms. Ordinary logic expects every statement to be true or false, so where is the switch?</p>
+      <p>The Stoic Chrysippus is reported to have advised falling silent, <span class="greek">hēsychazein</span>, as the borderline cases approach. For centuries the heap was treated as a clever trick. In the 20th century logicians took it seriously as a question about vague words. Frege had seen vague concepts as a defect for logic. Max Black analysed vagueness in 1937, and rival theories followed.</p>
+      <ol class="timeline" aria-label="Timeline">
+        <li><span class="mono">4th c. BC</span><span>Eubulides of Miletus poses the heap and the bald man.</span></li>
+        <li><span class="mono">3rd c. BC</span><span>Chrysippus and the Stoics discuss the heap; he reportedly advises falling silent.</span></li>
+        <li><span class="mono">1937</span><span>Max Black, "Vagueness: an exercise in logical analysis".</span></li>
+        <li><span class="mono">1965</span><span>Lotfi Zadeh introduces fuzzy sets: membership by degree.</span></li>
+        <li><span class="mono">1975</span><span>Kit Fine, "Vagueness, truth and logic": supervaluationism.</span></li>
+        <li><span class="mono">1994</span><span>Timothy Williamson, <i>Vagueness</i>: a sharp line we cannot know.</span></li>
+      </ol>
+      <div class="row"><button class="btn primary" data-go="1">Begin</button></div>
+    </div>
+
+    <div data-ch="1" hidden>
+      <p class="kicker">Chapter 1 · Grain by grain</p>
+      <h2>Where do you switch?</h2>
+      <p id="b1intro">Here are 10,000 grains. Answer for the pile you see, and the grains you picked come off. Keep going until your answer changes.</p>
+      <div class="big-row">
+        <button class="btn heap" id="b1heap">Heap</button>
+        <button class="btn not" id="b1not">Not a heap</button>
+      </div>
+      <div>
+        <p class="seg-label" id="segl1">Grains to take away after each answer</p>
+        <div class="seg" id="chunk" role="group" aria-labelledby="segl1">
+          <button data-chunk="1000" aria-pressed="true">1000</button>
+          <button data-chunk="100" aria-pressed="false">100</button>
+          <button data-chunk="10" aria-pressed="false">10</button>
+          <button data-chunk="1" aria-pressed="false">1</button>
+        </div>
+      </div>
+      <div class="row"><button class="btn small" id="b1undo">Undo last answer</button><button class="btn small" id="b1reset">Start over</button></div>
+      <p class="status" id="st1" aria-live="polite"></p>
+      <div class="results" id="res1" hidden>
+        <div class="line"><span>Coming down, you stopped saying heap at</span><b id="res1d">–</b></div>
+        <div class="line"><span>Going up, you started saying heap at</span><b id="res1u">–</b></div>
+        <div class="line"><span>Gap between the two</span><b id="res1g">–</b></div>
+      </div>
+      <p class="note" id="res1note" hidden></p>
+      <p class="note">Big steps are fast but blunt. When your answer flips, undo and take smaller steps to find the spot more exactly.</p>
+    </div>
+
+    <div data-ch="2" hidden>
+      <p class="kicker">Chapter 2 · The argument</p>
+      <h2>Three lines that prove too much</h2>
+      <ol>
+        <li>A pile of 10,000 grains is a heap.</li>
+        <li>If a pile is a heap, taking one grain away leaves a heap.</li>
+        <li>So a single grain is a heap.</li>
+      </ol>
+      <p>Line 2 is really 9,999 small promises: if 10,000 is a heap, so is 9,999; if 9,999 is, so is 9,998; and so on down to 2. Each step uses one rule, <i>modus ponens</i>: from "P" and "if P then Q", conclude "Q".</p>
+      <div class="row">
+        <button class="btn small" id="b2s1">1 step</button>
+        <button class="btn small" id="b2s100">100 steps</button>
+        <button class="btn primary small" id="b2run">Run to the end</button>
+        <button class="btn small" id="b2reset">Reset</button>
+      </div>
+      <p class="status" id="st2" aria-live="polite"></p>
+      <div class="callout">
+        <p class="q">Which do you give up?</p>
+        <div class="choices" id="give">
+          <button class="choice" data-give="premise1" aria-pressed="false">The first line<small>10,000 grains is no heap either. Nothing is.</small></button>
+          <button class="choice" data-give="line" aria-pressed="false">One of the 9,999 promises<small>Somewhere, one grain really does make the difference.</small></button>
+          <button class="choice" data-give="truth" aria-pressed="false">The idea that each line is simply true or false<small>Truth can come in degrees, or be left open.</small></button>
+          <button class="choice" data-give="context" aria-pressed="false">The idea that "heap" means one fixed thing<small>The line moves with who is asking, and where they look.</small></button>
+        </div>
+        <p id="give-out" class="note" aria-live="polite">Pick one. Chapter 3 shows the views that make each choice, and what each one costs.</p>
+      </div>
+    </div>
+
+    <div data-ch="3" hidden>
+      <p class="kicker">Chapter 3 · Answers</p>
+      <h2>Four answers, and a fifth</h2>
+      <div class="views" id="views" role="group" aria-label="Choose a view">
+        <button class="view-btn" data-view="epi" aria-pressed="true"><b>Sharp but hidden</b>Epistemicism</button>
+        <button class="view-btn" data-view="sv" aria-pressed="false"><b>True on every sharpening</b>Supervaluationism</button>
+        <button class="view-btn" data-view="fz" aria-pressed="false"><b>Truth by degrees</b>Fuzzy logic</button>
+        <button class="view-btn" data-view="cx" aria-pressed="false"><b>Depends who's asking</b>Contextualism</button>
+        <button class="view-btn wide" data-view="nh" aria-pressed="false"><b>No heaps at all</b>Nihilism</button>
+      </div>
+      <p id="v3what"></p>
+      <dl class="verdicts">
+        <dt>Line 1</dt><dd id="v3p1"></dd>
+        <dt>Line 2</dt><dd id="v3p2"></dd>
+        <dt>Line 3</dt><dd id="v3c"></dd>
+      </dl>
+      <div id="v3extra"></div>
+      <div class="cost"><span class="tag">Main cost</span><span id="v3cost"></span></div>
+      <p class="note" id="v3who"></p>
+    </div>
+
+    <div data-ch="4" hidden>
+      <p class="kicker">Chapter 4 · Vague words everywhere</p>
+      <h2>The heap is everywhere</h2>
+      <div class="word-tabs" id="words" role="group" aria-label="Choose a word">
+        <button data-word="tall" aria-pressed="true">tall</button>
+        <button data-word="bald" aria-pressed="false">bald</button>
+        <button data-word="red" aria-pressed="false">red</button>
+        <button data-word="adult" aria-pressed="false">adult</button>
+      </div>
+      <p id="w4q" class="callout"></p>
+      <p id="w4text"></p>
+      <h3>Lines drawn on purpose</h3>
+      <p>When a rule has to be applied the same way to everyone, someone picks a number. The vagueness stays in the word. The number is a decision about where to act.</p>
+      <ul class="lines-list">
+        <li><span>Age of majority in most countries</span><b>18 years</b></li>
+        <li><span>Japan's age of adulthood, lowered from 20 in 2022</span><b>18 years</b></li>
+        <li><span>WHO adult category "obese"</span><b>BMI 30 or more</b></li>
+        <li><span>US high blood pressure, ACC/AHA 2017, down from 140/90</span><b>130/80</b></li>
+      </ul>
+      <p class="note">When Japan moved its line, nobody had discovered that 19-year-olds had changed. A line can be moved because it was chosen.</p>
+    </div>
+
+    <div data-ch="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>What the heap leaves you with</h2>
+      <ul>
+        <li>Most words you use have no sharp edge, yet you use them well every day.</li>
+        <li>Three plain-looking claims about heaps cannot all be true in classical logic. Something has to give.</li>
+        <li>Each answer keeps something and pays for it: an unknowable line, a gap in truth, degrees of truth, shifting meaning, or no heaps at all.</li>
+        <li>Laws and sciences draw sharp lines on purpose. Those lines are tools, and people argue about where to put them.</li>
+      </ul>
+      <p>Philosophers still disagree about which answer is best. This page does not pick one.</p>
+      <h3>Small print</h3>
+      <ul class="note">
+        <li>The pile is drawn as a flat triangle of dots. Real sand piles are cones, and the grains here are evenly spread.</li>
+        <li>Each view is compressed into a few lines and one picture. Each has many versions and replies to its critics.</li>
+        <li>The numbers that set the fuzzy fade and the range of sharpenings are made up for display. No view says where they are.</li>
+        <li>Your switch points are one run by one person. The gap between them hints at an order effect; it measures nothing.</li>
+        <li>The colour strip runs through hues on a screen, which is a poor model of colour perception.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li>Diogenes Laertius, <i>Lives of Eminent Philosophers</i>, book II, on Eubulides.</li>
+        <li>Max Black, "Vagueness: an exercise in logical analysis", <i>Philosophy of Science</i> 4 (1937).</li>
+        <li>Lotfi A. Zadeh, "Fuzzy sets", <i>Information and Control</i> 8 (1965).</li>
+        <li>Kit Fine, "Vagueness, truth and logic", <i>Synthese</i> 30 (1975).</li>
+        <li>Peter Unger, "There are no ordinary things", <i>Synthese</i> 41 (1979).</li>
+        <li>Timothy Williamson, <i>Vagueness</i>, Routledge (1994).</li>
+        <li>Diana Raffman, "Vagueness without paradox", <i>The Philosophical Review</i> 103 (1994).</li>
+        <li>Stewart Shapiro, <i>Vagueness in Context</i>, Oxford University Press (2006).</li>
+        <li>Dominic Hyde and Diana Raffman, "Sorites Paradox", <i>Stanford Encyclopedia of Philosophy</i>.</li>
+      </ol>
+      <div class="row"><button class="btn" data-go="0">Back to the start</button><button class="btn small" id="resetAll">Clear my answers</button></div>
+    </div>
+  </aside>
+</main>
+
+<script id="logic">
+// Pure logic: no DOM. Deterministic throughout.
+const FULL = 10000;
+
+function hash32(i) {
+  let x = Math.imul((i + 1) >>> 0, 0x9E3779B1) >>> 0;
+  x ^= x >>> 16; x = Math.imul(x, 0x85EBCA6B) >>> 0;
+  x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35) >>> 0;
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+
+// Grain layout: a low-discrepancy fill of a triangle (base -1..1, apex at height 1),
+// sorted so that the first n grains always form a smaller triangle of the same shape.
+function makePile(N) {
+  const a1 = 0.7548776662466927, a2 = 0.5698402909980532;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    let a = (0.5 + a1 * (i + 1)) % 1, b = (0.5 + a2 * (i + 1)) % 1;
+    if (a + b > 1) { a = 1 - a; b = 1 - b; }
+    const x = -1 + 2 * a + b, y = b;
+    const h = hash32(i);
+    pts.push({ x: x, y: y, k: Math.abs(x) + y, s: h & 3, j: ((h >>> 8) & 255) / 255 - 0.5, jj: ((h >>> 16) & 255) / 255 - 0.5 });
+  }
+  pts.sort(function (p, q) { return (p.k - q.k) || (p.x - q.x) || (p.y - q.y); });
+  const X = new Float32Array(N), Y = new Float32Array(N), S = new Uint8Array(N), J = new Float32Array(N), JJ = new Float32Array(N);
+  pts.forEach(function (p, i) { X[i] = p.x; Y[i] = p.y; S[i] = p.s; J[i] = p.j; JJ[i] = p.jj; });
+  return { N: N, X: X, Y: Y, S: S, J: J, JJ: JJ };
+}
+
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+// ---------- chapter 1: switch-point recorder ----------
+// dir 'down': start at 10,000 and remove; the switch is the first "not" answer.
+// dir 'up': start at 1 and add; the switch is the first "heap" answer.
+function createRun(dir) {
+  return { dir: dir, n: dir === 'down' ? FULL : 1, log: [], done: false, switchAt: null, lastBefore: null, ranOut: false };
+}
+function judge(run, verdict, chunk) {
+  if (run.done) return run;
+  const v = verdict === 'heap' ? 'heap' : 'not';
+  run.log.push({ n: run.n, v: v, chunk: chunk });
+  const flip = run.dir === 'down' ? v === 'not' : v === 'heap';
+  if (flip) {
+    run.done = true; run.switchAt = run.n;
+    run.lastBefore = run.log.length > 1 ? run.log[run.log.length - 2].n : null;
+    return run;
+  }
+  const step = Math.max(1, chunk | 0);
+  if (run.dir === 'down') {
+    if (run.n <= 1) { run.done = true; run.ranOut = true; return run; }
+    run.n = Math.max(1, run.n - step);
+  } else {
+    if (run.n >= FULL) { run.done = true; run.ranOut = true; return run; }
+    run.n = Math.min(FULL, run.n + step);
+  }
+  return run;
+}
+function undo(run) {
+  if (!run.log.length) return run;
+  const last = run.log.pop();
+  run.n = last.n; run.done = false; run.switchAt = null; run.lastBefore = null; run.ranOut = false;
+  return run;
+}
+function tally(run) {
+  let heap = 0, not = 0;
+  run.log.forEach(function (e) { if (e.v === 'heap') heap++; else not++; });
+  return { heap: heap, not: not, total: heap + not };
+}
+function compareRuns(down, up) {
+  if (!down.done || !up.done || down.switchAt == null || up.switchAt == null) return null;
+  return { down: down.switchAt, up: up.switchAt, gap: Math.abs(up.switchAt - down.switchAt), upHigher: up.switchAt > down.switchAt };
+}
+
+// ---------- chapter 2: the chain ----------
+function modusPonens(p, ifPthenQ) { return p === true && ifPthenQ === true; }
+// Runs premise 1 then the conditionals "if n is a heap, n-1 is a heap" from start down to end+1.
+// cond(n) gives the truth of the conditional at n (default: every one accepted).
+function runChain(opts) {
+  opts = opts || {};
+  const start = opts.start == null ? FULL : opts.start;
+  const end = opts.end == null ? 1 : opts.end;
+  const cond = opts.cond || function () { return true; };
+  let n = start, holds = opts.premise == null ? true : opts.premise, mp = 0;
+  while (n > end && holds) {
+    const c = cond(n);
+    if (!c) break;
+    holds = modusPonens(holds, c);
+    mp++; n--;
+  }
+  return { mp: mp, reached: n, holds: holds, conclusion: holds && n === end };
+}
+function conditionalCount(start, end) { return start - end; }
+
+// ---------- chapter 3: the views ----------
+// Degrees of truth: fades from 0 to 1 on a log scale between lo and hi (display choices).
+function fuzzyTruth(n, lo, hi) {
+  lo = lo || 20; hi = hi || 2000;
+  if (n <= lo) return 0;
+  if (n >= hi) return 1;
+  const u = (Math.log(n) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  return clamp01(u * u * (3 - 2 * u));
+}
+// Lukasiewicz conditional: truth of "if A then B".
+function lukImp(a, b) { return Math.min(1, 1 - a + b); }
+
+// Supervaluation: admissible sharpenings are cutoffs c in [lo, hi]; on sharpening c, n is a heap iff n >= c.
+function sharpenings(lo, hi) { const out = []; for (let c = lo; c <= hi; c++) out.push(c); return out; }
+function superval(n, lo, hi) {
+  const sh = sharpenings(lo, hi);
+  let yes = 0;
+  for (let i = 0; i < sh.length; i++) if (n >= sh[i]) yes++;
+  if (yes === sh.length) return 'super-true';
+  if (yes === 0) return 'super-false';
+  return 'neither';
+}
+// "Some grain makes the difference" is true on every sharpening (each has its cutoff).
+function existsCutoffOnEvery(lo, hi) {
+  return sharpenings(lo, hi).every(function (c) { return c >= 1 && c <= FULL; });
+}
+
+// Epistemicism: a definite fact, but knowable only with a margin for error.
+function epistemic(n, lo, hi) { return n >= hi ? 'known heap' : n < lo ? 'known not' : 'unknown'; }
+
+// Contextualism: each context sets a standard; a pair you compare side by side gets one verdict,
+// the one you gave the member you looked at first.
+const CONTEXTS = [
+  { id: 'castle', label: 'A child building a sandcastle', t: 60 },
+  { id: 'floor', label: 'Someone sweeping a floor', t: 400 },
+  { id: 'builder', label: 'A builder ordering sand', t: 4000 }
+];
+function contextVerdict(n, t) { return n >= t ? 'heap' : 'not'; }
+function contextPair(n, t) { const v = contextVerdict(n, t); return { a: v, b: v }; }
+
+// ---------- chapter 4: vague words ----------
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  const k = function (n) { return (n + h / 30) % 12; };
+  const a = s * Math.min(l, 1 - l);
+  const f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+  const to = function (x) { const v = Math.round(clamp01(x) * 255); return (v < 16 ? '0' : '') + v.toString(16); };
+  return '#' + to(f(0)) + to(f(8)) + to(f(4));
+}
+// Red to orange-yellow in n steps; same inputs always give the same colour.
+function gradientSample(i, n) {
+  const t = n <= 1 ? 0 : i / (n - 1);
+  return hslToHex(Math.round(52 * t * 100) / 100, 0.78, Math.round((0.43 + 0.09 * t) * 1000) / 1000);
+}
+const WORDS = {
+  tall: { n: 24, value: function (i) { return 150 + i * 2.5; }, unit: 'cm', ask: 'Where does "tall" start?', dir: 'start', official: null },
+  bald: { n: 24, value: function (i) { return Math.round(100 - i * 100 / 23); }, unit: '% hair', ask: 'Where does "bald" start?', dir: 'start', official: null },
+  red: { n: 24, value: function (i) { return i; }, unit: '', ask: 'Where does "red" stop?', dir: 'stop', official: null },
+  adult: { n: 17, value: function (i) { return 10 + i; }, unit: 'years', ask: 'Where does "adult" start?', dir: 'start', official: 8 }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const PILE = makePile(FULL);
+  const fmt = function (n) { return Math.round(n).toLocaleString('en-US'); };
+  const TITLES = ['Origins', 'Grain by grain', 'The argument', 'Four answers', 'Vague words', 'What it means'];
+  const STORE = 'atlas-heap-v1';
+
+  const C = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    ['night', 'night-2', 'night-3', 'desk', 'desk-2', 'rule', 'rule-strong', 'text', 'muted', 'lamp', 'sand-1', 'sand-2', 'sand-3', 'sand-4',
+      'heap', 'not', 'not-deep', 'mist', 'brass', 'wind', 'paper', 'ink-on-paper', 'not-1', 'not-2', 'not-3', 'not-4',
+      'ash-1', 'ash-2', 'ash-3', 'ash-4', 'sky', 'star'].forEach(function (k) { C[k] = cs.getPropertyValue('--' + k).trim(); });
+    C.font = cs.getPropertyValue('--font-body').trim();
+    C.mono = cs.getPropertyValue('--font-mono').trim();
+    C.display = cs.getPropertyValue('--font-display').trim();
+    C.sand = [C['sand-1'], C['sand-2'], C['sand-3'], C['sand-4']];
+    C.blue = [C['not-1'], C['not-2'], C['not-3'], C['not-4']];
+    C.ash = [C['ash-1'], C['ash-2'], C['ash-3'], C['ash-4']];
+  }
+
+  const S = {
+    ch: 0, down: createRun('down'), up: createRun('up'), chunk: 1000,
+    c2: { mp: 0, running: false }, give: null,
+    view: 'epi', n3v: 619, lo: 30, hi: 1500, ctx: 1,
+    word: 'tall', marks: {}, t0: 0
+  };
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ down: S.down, up: S.up, marks: S.marks, give: S.give, view: S.view })); } catch (e) { /* storage unavailable */ }
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && d.down && d.down.dir === 'down' && Array.isArray(d.down.log)) S.down = d.down;
+      if (d && d.up && d.up.dir === 'up' && Array.isArray(d.up.log)) S.up = d.up;
+      if (d && d.marks && typeof d.marks === 'object') S.marks = d.marks;
+      if (d && typeof d.give === 'string') S.give = d.give;
+      if (d && typeof d.view === 'string' && VIEWS[d.view]) S.view = d.view;
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- canvas helpers ----------
+  function prep(cv, ratio, maxH, minH) {
+    const w = Math.max(240, cv.clientWidth || cv.parentElement.clientWidth || 600);
+    let h = Math.round(w * ratio);
+    if (maxH) h = Math.min(h, maxH);
+    if (minH) h = Math.max(h, minH);
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    cv.style.height = h + 'px';
+    const c = cv.getContext('2d');
+    c.setTransform(d, 0, 0, d, 0, 0);
+    return { c: c, w: w, h: h };
+  }
+  function grainSize(halfW) { return Math.max(1.2, halfW * Math.sqrt(0.62 / FULL) * 1.25); }
+  function pileHeight(halfW, n) { return Math.sqrt(n / FULL) * halfW * 0.62; }
+  // o.tones: 4 colours; o.pick(i) -> tone array per grain (optional)
+  function drawPile(c, cx, baseY, halfW, n, o) {
+    o = o || {};
+    n = Math.max(0, Math.min(FULL, Math.round(n)));
+    const hY = halfW * 0.62, g = grainSize(halfW);
+    // shadow
+    if (n > 0 && !o.noShadow) {
+      const sw = Math.max(g * 2, Math.sqrt(n / FULL) * halfW * 1.15);
+      c.save(); c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.beginPath(); c.ellipse(cx, baseY + 1, sw, Math.max(2, sw * 0.08), 0, 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    c.save();
+    if (o.alpha != null) c.globalAlpha = o.alpha;
+    if (o.color) {
+      c.fillStyle = o.color;
+      for (let i = 0; i < n; i++) c.fillRect(cx + PILE.X[i] * halfW + PILE.J[i] * g * 0.6 - g / 2, baseY - PILE.Y[i] * hY + PILE.JJ[i] * g * 0.6 - g, g, g);
+    } else if (o.pick) {
+      for (let i = 0; i < n; i++) {
+        c.fillStyle = o.pick(i)[PILE.S[i]];
+        c.fillRect(cx + PILE.X[i] * halfW + PILE.J[i] * g * 0.6 - g / 2, baseY - PILE.Y[i] * hY + PILE.JJ[i] * g * 0.6 - g, g, g);
+      }
+    } else {
+      const tones = o.tones || C.sand;
+      for (let s = 0; s < 4; s++) {
+        c.fillStyle = tones[s];
+        for (let i = 0; i < n; i++) {
+          if (PILE.S[i] !== s) continue;
+          c.fillRect(cx + PILE.X[i] * halfW + PILE.J[i] * g * 0.6 - g / 2, baseY - PILE.Y[i] * hY + PILE.JJ[i] * g * 0.6 - g, g, g);
+        }
+      }
+    }
+    c.restore();
+  }
+  // A magnifier for small piles.
+  function drawLoupe(c, lx, ly, R, n, halfW, o) {
+    const g = grainSize(halfW);
+    const k = Math.max(1, Math.min(14 / g, (R * 0.85) / Math.max(1e-6, Math.sqrt(Math.max(n, 1) / FULL) * halfW)));
+    if (k < 1.6) return;
+    c.save();
+    c.beginPath(); c.arc(lx, ly, R, 0, Math.PI * 2);
+    c.fillStyle = C['night'] ; c.fill();
+    c.clip();
+    c.fillStyle = C['desk']; c.fillRect(lx - R, ly + R * 0.5, R * 2, R);
+    drawPile(c, lx, ly + R * 0.5, halfW * k, n, Object.assign({}, o || {}, { noShadow: false }));
+    c.restore();
+    c.save(); c.strokeStyle = C.brass; c.lineWidth = 3;
+    c.beginPath(); c.arc(lx, ly, R, 0, Math.PI * 2); c.stroke();
+    c.font = '500 12px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'center';
+    c.fillText('close-up ×' + (k >= 10 ? Math.round(k) : k.toFixed(1)), lx, ly + R + 16);
+    c.restore();
+  }
+  function logX(n, L, W) { return L + (Math.log10(Math.max(1, n)) / 4) * W; }
+  function drawLogAxis(c, L, W, y, labels) {
+    c.save();
+    c.strokeStyle = C['rule-strong']; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(L, y + 0.5); c.lineTo(L + W, y + 0.5); c.stroke();
+    if (labels !== false) {
+      c.font = '500 11px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'center';
+      [1, 10, 100, 1000, 10000].forEach(function (v, i) {
+        const x = logX(v, L, W);
+        c.beginPath(); c.moveTo(x + 0.5, y); c.lineTo(x + 0.5, y + 5); c.stroke();
+        c.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+        c.fillText(fmt(v), x, y + 17);
+      });
+    }
+    c.restore();
+  }
+  function deskFloor(c, w, h, top) {
+    const gr = c.createLinearGradient(0, top, 0, h);
+    gr.addColorStop(0, C['desk-2']); gr.addColorStop(1, C.desk);
+    c.fillStyle = gr; c.fillRect(0, top, w, h - top);
+    c.save(); c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      const y = top + 8 + i * (h - top) / 6;
+      c.beginPath(); c.moveTo(0, y);
+      for (let x = 0; x <= w; x += 40) c.lineTo(x, y + Math.sin(x * 0.013 + i * 1.7) * 2.5);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // ---------- chapter 0: the desk ----------
+  const A0 = { n: 0, f: 0, phase: 'grow', hold: 0, raf: 0 };
+  function draw0() {
+    const P = prep($('cv0'), 0.6, 540, 300); const c = P.c, w = P.w, h = P.h;
+    const t = A0.f;
+    // wall and window
+    c.fillStyle = C.night; c.fillRect(0, 0, w, h);
+    const wx = w * 0.04, wy = h * 0.08, ww = w * 0.17, wh = h * 0.42;
+    c.fillStyle = C.sky; c.fillRect(wx, wy, ww, wh);
+    c.fillStyle = C.star;
+    for (let i = 0; i < 26; i++) {
+      const hsh = hash32(i + 77);
+      const sx = wx + (hsh % 1000) / 1000 * ww, sy = wy + ((hsh >>> 10) % 1000) / 1000 * wh * 0.8;
+      const tw = reduceMotion ? 1 : 0.6 + 0.4 * Math.sin(t * 0.03 + i);
+      c.globalAlpha = 0.35 + 0.5 * tw; c.fillRect(sx, sy, 1.6, 1.6);
+    }
+    c.globalAlpha = 1;
+    c.strokeStyle = C['desk-2']; c.lineWidth = 6; c.strokeRect(wx, wy, ww, wh);
+    c.lineWidth = 3; c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.moveTo(wx, wy + wh / 2); c.lineTo(wx + ww, wy + wh / 2); c.stroke();
+    // desk
+    const top = h * 0.7;
+    deskFloor(c, w, h, top);
+    // lamp light cone
+    const lampX = w * 0.84, lampY = h * 0.2;
+    const pcx = w * 0.52, base = h * 0.9;
+    const cone = c.createRadialGradient(pcx, base - 20, 10, pcx, base - 20, w * 0.5);
+    cone.addColorStop(0, 'rgba(255, 212, 134, 0.30)'); cone.addColorStop(1, 'rgba(255, 212, 134, 0)');
+    c.fillStyle = cone;
+    c.beginPath(); c.moveTo(lampX - 18, lampY + 14); c.lineTo(lampX + 18, lampY + 14); c.lineTo(pcx + w * 0.42, h); c.lineTo(pcx - w * 0.36, h); c.closePath(); c.fill();
+    // lamp: base, arm, shade
+    c.strokeStyle = C.brass; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(w * 0.93, top + 18); c.lineTo(w * 0.95, h * 0.36); c.lineTo(lampX + 4, lampY); c.stroke();
+    c.fillStyle = C.brass; c.beginPath(); c.ellipse(w * 0.93, top + 20, 26, 6, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = C['desk-2'];
+    c.beginPath(); c.moveTo(lampX - 26, lampY + 16); c.lineTo(lampX + 26, lampY + 16); c.lineTo(lampX + 12, lampY - 14); c.lineTo(lampX - 12, lampY - 14); c.closePath(); c.fill();
+    c.fillStyle = C.lamp; c.beginPath(); c.ellipse(lampX, lampY + 16, 22, 4, 0, 0, Math.PI * 2); c.fill();
+    // paper scrap
+    c.save(); c.translate(w * 0.13, top + (h - top) * 0.45); c.rotate(-0.08);
+    c.fillStyle = C.paper; c.fillRect(-4, -18, Math.min(150, w * 0.2), 44);
+    c.fillStyle = C['ink-on-paper']; c.font = 'italic 700 ' + Math.max(15, Math.min(24, w * 0.028)) + 'px ' + C.display;
+    c.fillText('σωρός ;', 6, 12);
+    c.restore();
+    // funnel and stand
+    const halfW = Math.min(w * 0.26, 300);
+    const fX = pcx, fY = h * 0.2;
+    c.strokeStyle = C['desk-2']; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(pcx - halfW - 14, top + 6); c.lineTo(pcx - halfW - 14, fY - 26); c.lineTo(fX - 8, fY - 26); c.stroke();
+    c.fillStyle = C.brass;
+    c.beginPath(); c.moveTo(fX - 26, fY - 30); c.lineTo(fX + 26, fY - 30); c.lineTo(fX + 4, fY); c.lineTo(fX + 4, fY + 10); c.lineTo(fX - 4, fY + 10); c.lineTo(fX - 4, fY); c.closePath(); c.fill();
+    c.fillStyle = C['sand-2']; c.beginPath(); c.ellipse(fX, fY - 30, 24, 4, 0, 0, Math.PI * 2); c.fill();
+    // wind streaks
+    c.save(); c.strokeStyle = C.wind; c.lineWidth = 1.5;
+    for (let i = 0; i < 7; i++) {
+      const hsh = hash32(i + 400);
+      const yy = h * 0.12 + ((hsh % 1000) / 1000) * h * 0.6;
+      const len = 60 + (hsh >>> 12) % 120;
+      const speed = 1.2 + ((hsh >>> 5) % 100) / 60;
+      const xx = ((t * speed + (hsh % 997)) % (w + len * 2)) - len;
+      c.beginPath(); c.moveTo(xx, yy);
+      c.quadraticCurveTo(xx + len / 2, yy - 6 * Math.sin(t * 0.02 + i), xx + len, yy);
+      c.stroke();
+    }
+    c.restore();
+    // pile
+    const n = Math.floor(A0.n);
+    drawPile(c, pcx, base, halfW, n);
+    // falling grains
+    const apex = base - pileHeight(halfW, n);
+    const gs = Math.max(2, grainSize(halfW) * 1.2);
+    c.fillStyle = C['sand-1'];
+    if (!reduceMotion && A0.phase === 'grow') {
+      for (let k = 0; k < 4; k++) {
+        const ph = ((t * 0.035) + k / 4) % 1;
+        const y = fY + 10 + ph * (apex - fY - 10);
+        const drift = Math.sin(t * 0.02 + k) * 3 * ph;
+        c.fillRect(fX + drift - gs / 2, y, gs, gs);
+      }
+    }
+    // a few grains blown off the desk
+    if (!reduceMotion) {
+      for (let k = 0; k < 5; k++) {
+        const hsh = hash32(k + 900);
+        const ph = ((t * (0.004 + (hsh % 7) / 2000)) + k / 5) % 1;
+        const x = pcx + halfW * 0.2 + ph * w * 0.6;
+        const y = base - 4 - Math.sin(ph * Math.PI) * 30 - (hsh % 20);
+        c.globalAlpha = 1 - ph; c.fillRect(x, y, gs * 0.8, gs * 0.8);
+      }
+      c.globalAlpha = 1;
+    }
+    $('r0n').textContent = fmt(n);
+  }
+  function tick0() {
+    A0.raf = 0;
+    if (S.ch !== 0) return;
+    A0.f++;
+    if (A0.phase === 'grow') {
+      A0.n += Math.max(0.35, A0.n * 0.004);
+      if (A0.n >= 6000) { A0.n = 6000; A0.phase = 'hold'; A0.hold = 0; }
+    } else if (A0.phase === 'hold') {
+      if (++A0.hold > 120) A0.phase = 'blow';
+    } else {
+      A0.n *= 0.9;
+      if (A0.n < 1) { A0.n = 0; A0.phase = 'grow'; }
+    }
+    draw0();
+    A0.raf = requestAnimationFrame(tick0);
+  }
+  function start0() {
+    if (reduceMotion) { A0.n = 1800; draw0(); return; }
+    if (!A0.raf) A0.raf = requestAnimationFrame(tick0);
+  }
+
+  // ---------- chapter 1: grain by grain ----------
+  function phase1() { if (!S.down.done) return 'down'; if (!S.up.done) return 'up'; return 'done'; }
+  function cur1() { return phase1() === 'down' ? S.down : S.up; }
+  function draw1() {
+    const P = prep($('cv1'), 0.58, 480, 320); const c = P.c, w = P.w, h = P.h;
+    const ph = phase1();
+    const run = ph === 'done' ? S.up : cur1();
+    const n = ph === 'done' ? (S.up.switchAt || S.up.n) : run.n;
+    const trackH = 96;
+    const top = h - trackH - 30;
+    deskFloor(c, w, h - trackH, top);
+    c.fillStyle = C.night; c.fillRect(0, h - trackH, w, trackH);
+    const halfW = Math.min(w * 0.42, (top - 40) / 0.62, 400);
+    const cx = w < 520 ? w * 0.42 : w * 0.45, base = top + 22;
+    drawPile(c, cx, base, halfW, n);
+    // count above pile
+    c.font = '500 ' + (w < 520 ? 15 : 18) + 'px ' + C.mono; c.fillStyle = C.text; c.textAlign = 'center';
+    c.fillText(fmt(n) + (n === 1 ? ' grain' : ' grains'), cx, Math.max(20, base - pileHeight(halfW, n) - 14));
+    if (n <= 800) {
+      const R = Math.min(70, w * 0.13);
+      drawLoupe(c, w - R - 14, R + 14, R, n, halfW);
+    }
+    // track with two lanes
+    const L = 70, W = w - L - 16;
+    const y1 = h - trackH + 18, y2 = h - trackH + 46;
+    c.font = '500 11px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'left';
+    c.fillText('down', 8, y1 + 4); c.fillText('up', 8, y2 + 4);
+    const cmp = compareRuns(S.down, S.up);
+    if (cmp) {
+      const xa = logX(Math.min(cmp.down, cmp.up), L, W), xb = logX(Math.max(cmp.down, cmp.up), L, W);
+      c.save(); c.fillStyle = 'rgba(201,207,219,0.16)'; c.fillRect(xa - 2, y1 - 12, Math.max(4, xb - xa + 4), y2 - y1 + 24);
+      c.strokeStyle = C.mist; c.setLineDash([3, 3]); c.strokeRect(xa - 2 + 0.5, y1 - 12 + 0.5, Math.max(4, xb - xa + 4), y2 - y1 + 24); c.restore();
+    }
+    [[S.down, y1], [S.up, y2]].forEach(function (pr) {
+      const r = pr[0], y = pr[1];
+      c.strokeStyle = C.rule; c.beginPath(); c.moveTo(L, y + 0.5); c.lineTo(L + W, y + 0.5); c.stroke();
+      r.log.forEach(function (e) {
+        c.fillStyle = e.v === 'heap' ? C.heap : C.not;
+        const x = logX(e.n, L, W);
+        c.fillRect(x - 2, y - 8, 4, 16);
+      });
+      if (!r.done && r === run) {
+        const x = logX(r.n, L, W);
+        c.strokeStyle = C.lamp; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.stroke(); c.lineWidth = 1;
+      }
+    });
+    drawLogAxis(c, L, W, h - 26);
+  }
+  function ui1() {
+    const ph = phase1();
+    const run = cur1();
+    $('t1').textContent = ph === 'down' ? 'Coming down from 10,000' : ph === 'up' ? 'Going up from 1' : 'Down and up, side by side';
+    $('s1sub').textContent = ph === 'down' ? 'Take grains away. Say what you see each time.' : ph === 'up' ? 'Now the other way. Add grains until it becomes a heap.' : 'Your two switch points, and the gap between them.';
+    $('segl1').textContent = ph === 'up' ? 'Grains to add after each answer' : 'Grains to take away after each answer';
+    $('b1intro').textContent = ph === 'down'
+      ? 'Here are 10,000 grains. Answer for the pile you see, then the grains you picked come off. Keep going until your answer changes.'
+      : ph === 'up'
+        ? 'Now start from a single grain. Answer for the pile you see, then grains get added. Keep going until you would call it a heap.'
+        : 'Both runs are done. Compare where you switched. You can undo to refine either one.';
+    const t = tally(run);
+    $('r1n').textContent = fmt(ph === 'done' ? (S.up.switchAt || S.up.n) : run.n);
+    $('r1j').textContent = String(tally(S.down).total + tally(S.up).total);
+    $('r1swl').textContent = ph === 'down' ? 'your switch, coming down' : 'your switch, going up';
+    const sw = ph === 'down' ? S.down : S.up;
+    $('r1sw').textContent = sw.switchAt != null ? fmt(sw.switchAt) : (sw.ranOut ? 'never' : '–');
+    $('b1heap').disabled = ph === 'done'; $('b1not').disabled = ph === 'done';
+    $('b1undo').disabled = !S.down.log.length;
+    document.querySelectorAll('#chunk button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.chunk === S.chunk)); });
+    const done = ph === 'done';
+    $('res1').hidden = !done; $('res1note').hidden = !done;
+    if (done) {
+      const span = function (r) {
+        if (r.switchAt == null) return 'never';
+        if (r.lastBefore != null && Math.abs(r.lastBefore - r.switchAt) > 1) return fmt(r.switchAt) + ' (after ' + fmt(r.lastBefore) + ')';
+        return fmt(r.switchAt);
+      };
+      $('res1d').textContent = span(S.down);
+      $('res1u').textContent = span(S.up);
+      const cmp = compareRuns(S.down, S.up);
+      $('res1g').textContent = cmp ? fmt(cmp.gap) + ' grains' : '–';
+      let note;
+      if (!cmp) note = S.down.ranOut ? 'Coming down you never switched: you called a single grain a heap, which is the conclusion of the argument in chapter 2.' : 'Going up you never called it a heap, even at 10,000 grains. Chapter 3 has a view that agrees with you: nihilism.';
+      else if (cmp.gap === 0) note = 'You switched at the same pile both ways. With big steps, small differences hide; try undoing and using steps of 10 or 1.';
+      else if (cmp.upHigher) note = 'Going up, you needed more grains to grant "heap" than you had when you gave it up coming down. The direction you came from moved your line. Psychologists call this kind of order effect hysteresis, and Diana Raffman builds part of her view on it.';
+      else note = 'Your line going up sat lower than your line coming down. Order effects can pull either way, and big steps blur them. Either way, you drew two different lines for one word.';
+      $('res1note').textContent = note;
+    }
+    const st = $('st1');
+    if (ph === 'down') st.textContent = S.down.log.length ? 'Next pile: ' + fmt(S.down.n) + ' grains. Heap or not?' : 'Is this a heap?';
+    else if (ph === 'up') st.textContent = 'Coming down you switched at ' + (S.down.switchAt != null ? fmt(S.down.switchAt) : 'no point') + '. Now: ' + fmt(S.up.n) + (S.up.n === 1 ? ' grain' : ' grains') + '. Heap or not?';
+    else st.textContent = '';
+    void t;
+  }
+  function answer1(v) {
+    const ph = phase1();
+    if (ph === 'done') return;
+    const run = cur1();
+    judge(run, v, S.chunk);
+    if (ph === 'down' && run.done) S.chunk = 10;
+    save(); ui1(); draw1();
+  }
+  function bind1() {
+    $('b1heap').addEventListener('click', function () { answer1('heap'); });
+    $('b1not').addEventListener('click', function () { answer1('not'); });
+    document.querySelectorAll('#chunk button').forEach(function (b) {
+      b.addEventListener('click', function () { S.chunk = +b.dataset.chunk; ui1(); });
+    });
+    $('b1undo').addEventListener('click', function () {
+      if (S.up.log.length) undo(S.up);
+      else undo(S.down);
+      save(); ui1(); draw1();
+    });
+    $('b1reset').addEventListener('click', function () {
+      S.down = createRun('down'); S.up = createRun('up'); S.chunk = 1000; save(); ui1(); draw1();
+    });
+  }
+
+  // ---------- chapter 2: the chain ----------
+  const TOTAL = conditionalCount(FULL, 1);
+  function draw2() {
+    const P = prep($('cv2'), 0.4, 300, 220); const c = P.c, w = P.w, h = P.h;
+    const n = FULL - S.c2.mp;
+    const top = h * 0.5;
+    c.fillStyle = C.night; c.fillRect(0, 0, w, top);
+    deskFloor(c, w, h, top);
+    const halfW = Math.min(w * 0.3, 260), cx = w * 0.4, base = h - 18;
+    drawPile(c, cx, base, halfW, n);
+    c.font = '500 15px ' + C.mono; c.fillStyle = C.text; c.textAlign = 'center';
+    c.fillText(fmt(n) + (n === 1 ? ' grain' : ' grains') + ': "a heap"', cx, Math.max(20, base - pileHeight(halfW, n) - 14));
+    if (n <= 800) { const R = Math.min(56, w * 0.12); drawLoupe(c, w - R - 14, R + 12, R, n, halfW); }
+    $('p2').style.width = (100 * S.c2.mp / TOTAL) + '%';
+  }
+  function ui2() {
+    const mp = S.c2.mp, n = FULL - mp;
+    $('r2mp').textContent = fmt(mp);
+    $('r2n').textContent = fmt(n);
+    const ol = $('chain'); ol.textContent = '';
+    const add = function (k, text, cls) {
+      const li = document.createElement('li'); if (cls) li.className = cls;
+      const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
+      const b = document.createElement('span'); b.textContent = text;
+      li.appendChild(a); li.appendChild(b); ol.appendChild(li);
+    };
+    add('line 1', '10,000 grains is a heap.', 'premise');
+    const from = Math.max(1, mp - 2), to = Math.min(TOTAL, mp + 2);
+    if (from > 1) add('…', fmt(from - 1) + ' steps like the ones below', '');
+    for (let k = from; k <= to; k++) {
+      const a = FULL - k + 1, b = FULL - k;
+      add('MP ' + fmt(k), k <= mp ? 'If ' + fmt(a) + ' is a heap, so is ' + fmt(b) + '. So ' + fmt(b) + ' is a heap.' : 'Next: if ' + fmt(a) + ' is a heap, so is ' + fmt(b) + '.', k === mp ? 'now' : '');
+    }
+    if (mp >= TOTAL) {
+      const r = runChain({ start: FULL, end: 1 });
+      add('line 3', r.conclusion ? 'So 1 grain is a heap.' : '', 'concl');
+      $('st2').innerHTML = '';
+      const s = document.createElement('span');
+      s.textContent = 'Done. Modus ponens used ' + fmt(r.mp) + ' times, every step valid, every promise plausible. The conclusion is ';
+      const b = document.createElement('b'); b.textContent = 'one grain is a heap';
+      $('st2').appendChild(s); $('st2').appendChild(b); $('st2').appendChild(document.createTextNode('.'));
+    } else {
+      $('st2').textContent = mp === 0 ? 'Press a button to start applying modus ponens.' : 'Still a heap, by the rules. ' + fmt(TOTAL - mp) + ' steps to go.';
+    }
+    ['b2s1', 'b2s100', 'b2run'].forEach(function (id) { $(id).disabled = mp >= TOTAL || S.c2.running; });
+    document.querySelectorAll('#give .choice').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.give === S.give)); });
+    giveText();
+  }
+  const GIVE = {
+    premise1: { text: 'Then there are no heaps at all. That is nihilism, defended by Peter Unger.', view: 'nh' },
+    line: { text: 'Then some pile is the last heap, and one grain fewer is not a heap. Epistemicism accepts this and says nobody can know which pile it is.', view: 'epi' },
+    truth: { text: 'Fuzzy logic makes each promise very nearly true, with tiny losses that add up. Supervaluationism makes line 2 false as a whole while no single promise is false.', view: 'fz' },
+    context: { text: 'Contextualism says any pair you look at gets the same answer, so each promise feels true, while the line moves to wherever you are not looking.', view: 'cx' }
+  };
+  function giveText() {
+    const out = $('give-out');
+    if (!S.give) { out.textContent = 'Pick one. Chapter 3 shows the views that make each choice, and what each one costs.'; return; }
+    out.textContent = GIVE[S.give].text + ' ';
+    const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'See it in chapter 3';
+    b.addEventListener('click', function () { S.view = GIVE[S.give].view; save(); go(3, true); });
+    out.appendChild(b);
+  }
+  function step2(k) {
+    S.c2.mp = Math.min(TOTAL, S.c2.mp + k);
+    ui2(); draw2();
+  }
+  function run2() {
+    if (reduceMotion) { step2(TOTAL); return; }
+    S.c2.running = true; ui2();
+    const loop = function () {
+      if (S.ch !== 2 || !S.c2.running) { S.c2.running = false; ui2(); return; }
+      S.c2.mp = Math.min(TOTAL, S.c2.mp + Math.max(1, Math.round(S.c2.mp < 50 ? 1 : 47)));
+      if (S.c2.mp >= TOTAL) S.c2.running = false;
+      ui2(); draw2();
+      if (S.c2.running) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function bind2() {
+    $('b2s1').addEventListener('click', function () { step2(1); });
+    $('b2s100').addEventListener('click', function () { step2(100); });
+    $('b2run').addEventListener('click', run2);
+    $('b2reset').addEventListener('click', function () { S.c2.running = false; S.c2.mp = 0; ui2(); draw2(); });
+    document.querySelectorAll('#give .choice').forEach(function (b) {
+      b.addEventListener('click', function () { S.give = b.dataset.give; save(); ui2(); });
+    });
+  }
+
+  // ---------- chapter 3: the views ----------
+  const VIEWS = {
+    epi: {
+      title: 'Epistemicism', sub: 'There is an exact line. The fog is in what we can know.',
+      what: 'There is an exact number of grains where heaps begin, fixed by how everyone uses the word in ways too fine to track. You can never know where it is, so near it you cannot know whether a pile is a heap.',
+      p1: 'True.', p2: 'False. One promise fails: some pile is a heap and one grain fewer is not.', c: 'False.',
+      cost: 'You have to accept that one particular grain turns a heap into a non-heap, and that nobody can ever find out which. Many find that hard to believe about a word people made up.',
+      who: 'Defended by Timothy Williamson in Vagueness (1994).'
+    },
+    sv: {
+      title: 'Supervaluationism', sub: 'Count a claim true only if every acceptable sharpening agrees.',
+      what: 'Imagine every acceptable way to make "heap" sharp: any cutoff in the borderline zone would do. A claim is super-true if true on all of them, super-false if false on all, and neither otherwise.',
+      p1: 'Super-true: 10,000 is a heap on every sharpening.', p2: 'Super-false as a whole: every sharpening has a cutoff, so on each one a promise fails. Yet no single promise fails on all of them.', c: 'Super-false.',
+      cost: '"Some grain makes the difference" comes out true, yet no grain is that grain. And the edges of the borderline zone are blurry too, so the puzzle returns one level up.',
+      who: 'Developed by Kit Fine in "Vagueness, truth and logic" (1975).'
+    },
+    fz: {
+      title: 'Degrees of truth', sub: 'Truth fades from 1 to 0 as grains go.',
+      what: '"This is a heap" can be partly true. Each promise in line 2 is almost fully true, and the tiny losses of truth add up over 9,999 steps until the conclusion is not true at all.',
+      p1: 'True, to degree 1.', p2: 'Each promise is true to a degree just under 1. Not quite true is not good enough over 9,999 steps.', c: 'False, to degree 0.',
+      cost: 'Where exactly does truth reach 1? Any fade curve draws new sharp lines of its own. And "this is a heap or it is not" comes out only half true in the middle, which many find odd.',
+      who: 'Built on Lotfi Zadeh’s fuzzy sets (1965) and the degree theories of truth that followed.'
+    },
+    cx: {
+      title: 'Contextualism', sub: 'The standard moves with who is asking, and where they look.',
+      what: 'What counts as a heap depends on the purpose at hand. And when you compare two piles one grain apart, you call them the same, so the line is never where you are looking.',
+      p1: 'True in ordinary contexts.', p2: 'Any pair you actually compare passes, which is why each promise feels true. Taken as a claim about every pair at once, it fails.', c: 'False.',
+      cost: 'In any one context there still seems to be a line somewhere, and the view has to explain how it slips away without being found. Critics ask whether this solves the puzzle or describes how it feels.',
+      who: 'Versions by Diana Raffman ("Vagueness without paradox", 1994) and Stewart Shapiro (Vagueness in Context, 2006).'
+    },
+    nh: {
+      title: 'Nihilism', sub: 'There are just grains.',
+      what: '"Heap" never applies to anything. There are grains arranged in various ways. The argument is valid and its first line is false.',
+      p1: 'False. Not even 10,000 grains make a heap.', p2: 'True, trivially: there are no heaps to lose a grain from.', c: 'False.',
+      cost: 'The same reasoning removes tall people, bald men, tables and most ordinary things. Unger accepted that. Most people find the price too high.',
+      who: 'Argued by Peter Unger in "There are no ordinary things" (1979).'
+    }
+  };
+  function n3() { return Math.max(1, Math.min(FULL, Math.round(Math.pow(10, S.n3v / 250)))); }
+  function logToV(n) { return Math.round(Math.log10(n) * 250); }
+  function sharpCount() { return S.hi - S.lo + 1; }
+  function verdict3(n) {
+    const v = S.view;
+    if (v === 'epi') { const e = epistemic(n, S.lo, S.hi); return e === 'known heap' ? 'Heap' : e === 'known not' ? 'Not a heap' : 'Settled, unknown'; }
+    if (v === 'sv') { const s = superval(n, S.lo, S.hi); return s === 'super-true' ? 'Super-true' : s === 'super-false' ? 'Super-false' : 'Neither'; }
+    if (v === 'fz') return 'Truth ' + fuzzyTruth(n, S.lo, S.hi).toFixed(3);
+    if (v === 'cx') return contextVerdict(n, CONTEXTS[S.ctx].t) === 'heap' ? 'Heap, here' : 'Not a heap, here';
+    return 'Not a heap';
+  }
+  function cond3(n) {
+    const v = S.view;
+    if (n <= 1) return 'no smaller pile';
+    if (v === 'epi') return epistemic(n, S.lo, S.hi) === 'unknown' || epistemic(n - 1, S.lo, S.hi) === 'unknown' ? 'true or false, unknown' : 'true';
+    if (v === 'sv') return n >= S.lo && n <= S.hi ? 'fails on 1 of ' + fmt(sharpCount()) : 'true on all';
+    if (v === 'fz') return lukImp(fuzzyTruth(n, S.lo, S.hi), fuzzyTruth(n - 1, S.lo, S.hi)).toFixed(5);
+    if (v === 'cx') { const p = contextPair(n, CONTEXTS[S.ctx].t); return p.a === p.b ? 'true for this pair' : 'false'; }
+    return 'true (no heaps)';
+  }
+  function draw3() {
+    const P = prep($('cv3'), 0.56, 470, 330); const c = P.c, w = P.w, h = P.h;
+    const n = n3(), v = S.view;
+    const stripH = 84;
+    const top = h - stripH - 34;
+    c.fillStyle = C.night; c.fillRect(0, 0, w, h);
+    deskFloor(c, w, h - stripH, top);
+    c.fillStyle = C.night; c.fillRect(0, h - stripH, w, stripH);
+    const base = top + 24;
+    const sv = superval(n, S.lo, S.hi), ep = epistemic(n, S.lo, S.hi), tr = fuzzyTruth(n, S.lo, S.hi);
+    const frac = Math.max(0, Math.min(1, (n - S.lo + 1) / sharpCount()));
+    const drawOne = function (cx, halfW, nn, label) {
+      let o = {};
+      if (v === 'epi') o = {};
+      else if (v === 'sv') {
+        if (sv === 'super-true') o = {}; else if (sv === 'super-false') o = { tones: C.blue };
+        else o = { pick: function (i) { return (PILE.J[i] + 0.5) < frac ? C.sand : C.blue; } };
+      } else if (v === 'fz') {
+        const mix = function (a, b) { return mixHex(a, b, tr); };
+        o = { tones: [mix(C['not-1'], C['sand-1']), mix(C['not-2'], C['sand-2']), mix(C['not-3'], C['sand-3']), mix(C['not-4'], C['sand-4'])] };
+      } else if (v === 'cx') {
+        o = contextVerdict(n, CONTEXTS[S.ctx].t) === 'heap' ? {} : { tones: C.blue };
+      } else o = { tones: C.ash };
+      drawPile(c, cx, base, halfW, nn, o);
+      if (label) {
+        c.font = '500 13px ' + C.mono; c.fillStyle = C.text; c.textAlign = 'center';
+        c.fillText(label, cx, Math.max(16, base - pileHeight(halfW, nn) - 12));
+      }
+    };
+    const halfW = Math.min(w * 0.42, (top - 40) / 0.62, 400);
+    if (v === 'cx') {
+      const hw = Math.min(w * 0.22, halfW * 0.8);
+      drawOne(w * 0.27, hw, n, fmt(n));
+      drawOne(w * 0.7, hw, Math.max(1, n - 1), fmt(Math.max(1, n - 1)));
+      c.font = '700 ' + (w < 520 ? 14 : 17) + 'px ' + C.display; c.fillStyle = C.lamp; c.textAlign = 'center';
+      const vv = contextVerdict(n, CONTEXTS[S.ctx].t) === 'heap' ? 'both heaps' : 'both not heaps';
+      c.fillText('Side by side: ' + vv, w / 2, 24);
+      c.font = '500 12px ' + C.mono; c.fillStyle = C.muted;
+      c.fillText(CONTEXTS[S.ctx].label.toLowerCase(), w / 2, 42);
+    } else {
+      drawOne(w * 0.45, halfW, n, fmt(n) + (n === 1 ? ' grain' : ' grains'));
+      if (n <= 600) { const R = Math.min(56, w * 0.12); drawLoupe(c, w - R - 14, R + 12, R, n, halfW, v === 'nh' ? { tones: C.ash } : (v === 'sv' && sv === 'super-false') || (v === 'cx') ? { tones: C.blue } : {}); }
+      if (v === 'epi' && ep === 'unknown') {
+        // fog over the pile
+        c.save();
+        const t = reduceMotion ? 0 : performance.now() / 1000;
+        for (let i = 0; i < 9; i++) {
+          const hsh = hash32(i + 1300);
+          const ph = pileHeight(halfW, n);
+          const fx = w * 0.45 + Math.sin(t * 0.3 + i) * 10 + ((hsh % 200) - 100) / 100 * Math.max(30, ph * 1.6);
+          const fy = base - 6 - ((hsh >>> 9) % 100) / 100 * (ph + 30);
+          const r = 24 + ((hsh >>> 3) % 100) / 100 * Math.max(20, ph);
+          const gr = c.createRadialGradient(fx, fy, 2, fx, fy, r);
+          gr.addColorStop(0, 'rgba(201,207,219,0.16)'); gr.addColorStop(1, 'rgba(201,207,219,0)');
+          c.fillStyle = gr; c.beginPath(); c.arc(fx, fy, r, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+        c.font = '700 ' + (w < 520 ? 22 : 30) + 'px ' + C.display; c.fillStyle = C.mist; c.textAlign = 'center';
+        c.fillText('?', w * 0.45, Math.max(28, base - pileHeight(halfW, n) - 34));
+      }
+      if (v === 'fz') {
+        // truth meter
+        const mx = 16, my = 18, mw = Math.min(160, w * 0.3);
+        c.fillStyle = C['night-3']; c.fillRect(mx, my, mw, 12);
+        c.fillStyle = mixHex(C.not, C.heap, tr); c.fillRect(mx, my, mw * tr, 12);
+        c.strokeStyle = C['rule-strong']; c.strokeRect(mx + 0.5, my + 0.5, mw, 12);
+        c.font = '500 12px ' + C.mono; c.fillStyle = C.text; c.textAlign = 'left';
+        c.fillText('truth of "heap": ' + tr.toFixed(3), mx, my + 28);
+      }
+      if (v === 'nh') {
+        c.font = '500 12px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'left';
+        c.fillText('just grains', 16, 24);
+      }
+    }
+    // strip
+    const L = 16, W = w - 32, sy = h - stripH + 14, sh = 26;
+    for (let px = 0; px < W; px++) {
+      const nn = Math.max(1, Math.round(Math.pow(10, 4 * px / W)));
+      let col;
+      if (v === 'epi') { const e = epistemic(nn, S.lo, S.hi); col = e === 'known heap' ? C.heap : e === 'known not' ? C.not : C['night-3']; }
+      else if (v === 'sv') { const s = superval(nn, S.lo, S.hi); col = s === 'super-true' ? C.heap : s === 'super-false' ? C.not : C['night-3']; }
+      else if (v === 'fz') col = mixHex(C.not, C.heap, fuzzyTruth(nn, S.lo, S.hi));
+      else if (v === 'cx') col = contextVerdict(nn, CONTEXTS[S.ctx].t) === 'heap' ? C.heap : C.not;
+      else col = C['ash-3'];
+      c.fillStyle = col; c.fillRect(L + px, sy, 1.2, sh);
+    }
+    const xa = logX(S.lo, L, W), xb = logX(S.hi, L, W);
+    if (v === 'epi') {
+      c.save(); c.fillStyle = C.mist; c.globalAlpha = 0.35;
+      for (let x = xa; x < xb; x += 6) c.fillRect(x, sy, 2, sh);
+      c.globalAlpha = 1; c.font = '700 16px ' + C.display; c.fillStyle = C.mist; c.textAlign = 'center';
+      c.fillText('one exact line, somewhere here', (xa + xb) / 2, sy - 4 > 12 ? sy - 4 : sy + sh - 6);
+      c.restore();
+    }
+    if (v === 'sv') {
+      c.save(); c.strokeStyle = C.mist; c.globalAlpha = 0.7;
+      for (let i = 0; i <= 8; i++) {
+        const cut = Math.round(Math.pow(10, Math.log10(S.lo) + (Math.log10(S.hi) - Math.log10(S.lo)) * i / 8));
+        const x = logX(cut, L, W) + 0.5; c.beginPath(); c.moveTo(x, sy); c.lineTo(x, sy + sh); c.stroke();
+      }
+      c.restore();
+      c.font = '500 11px ' + C.mono; c.fillStyle = C.mist; c.textAlign = 'center';
+      c.fillText('some of the sharpenings', (xa + xb) / 2, sy - 4);
+    }
+    if (v === 'cx') {
+      CONTEXTS.forEach(function (cx, i) {
+        const x = logX(cx.t, L, W);
+        c.strokeStyle = i === S.ctx ? C.lamp : C['rule-strong']; c.lineWidth = i === S.ctx ? 2 : 1;
+        c.beginPath(); c.moveTo(x, sy - 6); c.lineTo(x, sy + sh + 2); c.stroke();
+      });
+      c.lineWidth = 1;
+      c.font = '500 11px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'center';
+      c.fillText('a different line for each context', w / 2, sy - 6);
+    }
+    // current marker
+    const mx = logX(n, L, W);
+    c.fillStyle = C.text;
+    c.beginPath(); c.moveTo(mx, sy + sh + 1); c.lineTo(mx - 6, sy + sh + 9); c.lineTo(mx + 6, sy + sh + 9); c.closePath(); c.fill();
+    c.strokeStyle = C.text; c.beginPath(); c.moveTo(mx + 0.5, sy); c.lineTo(mx + 0.5, sy + sh); c.stroke();
+    drawLogAxis(c, L, W, h - 28);
+  }
+  function mixHex(a, b, t) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const ch = function (p, s) { return (p >> s) & 255; };
+    const m = function (s) { return Math.round(ch(pa, s) + (ch(pb, s) - ch(pa, s)) * t); };
+    return 'rgb(' + m(16) + ',' + m(8) + ',' + m(0) + ')';
+  }
+  function extra3() {
+    const box = $('v3extra'); box.textContent = '';
+    const v = S.view;
+    if (v === 'epi' || v === 'sv' || v === 'fz') {
+      const names = v === 'epi' ? ['Fog starts at', 'Fog ends at'] : v === 'sv' ? ['Lowest acceptable cutoff', 'Highest acceptable cutoff'] : ['Truth starts rising at', 'Truth reaches 1 at'];
+      [['lo', names[0]], ['hi', names[1]]].forEach(function (pr) {
+        const d = document.createElement('div'); d.className = 'slider';
+        const lab = document.createElement('label'); lab.htmlFor = 'x3' + pr[0]; lab.textContent = pr[1];
+        const out = document.createElement('output'); out.className = 'mono'; out.id = 'x3' + pr[0] + 'o'; out.textContent = fmt(S[pr[0]]);
+        const inp = document.createElement('input'); inp.type = 'range'; inp.id = 'x3' + pr[0]; inp.min = '0'; inp.max = '1000'; inp.step = '1'; inp.value = String(logToV(S[pr[0]]));
+        inp.addEventListener('input', function () {
+          let val = Math.max(2, Math.min(FULL - 1, Math.round(Math.pow(10, (+inp.value) / 250))));
+          if (pr[0] === 'lo') { S.lo = Math.min(val, S.hi - 1); } else { S.hi = Math.max(val, S.lo + 1); }
+          out.textContent = fmt(S[pr[0]]);
+          ui3(true); draw3();
+        });
+        d.appendChild(lab); d.appendChild(out); d.appendChild(inp); box.appendChild(d);
+      });
+      const p = document.createElement('p'); p.className = 'note';
+      p.textContent = 'These two numbers are set for display only. No version of the view says where they are.';
+      box.appendChild(p);
+    }
+    if (v === 'cx') {
+      const g = document.createElement('div'); g.className = 'choices'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Who is asking');
+      CONTEXTS.forEach(function (cx, i) {
+        const b = document.createElement('button'); b.className = 'choice'; b.setAttribute('aria-pressed', String(i === S.ctx));
+        b.textContent = cx.label;
+        const s = document.createElement('small'); s.textContent = 'a heap from about ' + fmt(cx.t) + ' grains (made-up figure)';
+        b.appendChild(s);
+        b.addEventListener('click', function () { S.ctx = i; extra3(); ui3(true); draw3(); });
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+    }
+  }
+  function ui3(light) {
+    const V = VIEWS[S.view], n = n3();
+    document.querySelectorAll('#views .view-btn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === S.view)); });
+    $('t3').textContent = V.title; $('s3sub').textContent = V.sub;
+    $('v3what').textContent = V.what; $('v3p1').textContent = V.p1; $('v3p2').textContent = V.p2; $('v3c').textContent = V.c;
+    $('v3cost').textContent = V.cost; $('v3who').textContent = V.who;
+    if (!light) extra3();
+    $('n3o').textContent = fmt(n);
+    $('r3v').textContent = verdict3(n);
+    $('r3c').textContent = cond3(n);
+    $('r3cl').textContent = n > 1 ? 'if ' + fmt(n) + ' is a heap, so is ' + fmt(n - 1) : 'premise 2 at this step';
+  }
+  function bind3() {
+    document.querySelectorAll('#views .view-btn').forEach(function (b) {
+      b.addEventListener('click', function () { S.view = b.dataset.view; save(); ui3(); draw3(); });
+    });
+    $('n3').addEventListener('input', function () { S.n3v = +$('n3').value; ui3(true); draw3(); });
+  }
+
+  // ---------- chapter 4: vague words ----------
+  const WTEXT = {
+    tall: 'Is 180 cm tall? Among jockeys, yes. On a basketball court, no. Even with the setting fixed, one millimetre never seems to matter. Nobody keeps an official line for "tall", because nothing much depends on one.',
+    bald: 'Hair thins a few strands at a time. Doctors grade hair loss in stages, yet no count of hairs makes someone bald. The bald man is the second version of the heap, credited to Eubulides too.',
+    red: 'Colour shades into colour with no gap. This strip has 24 steps, and a screen can show millions. Wherever you put your line, it sits between two swatches you can barely tell apart.',
+    adult: 'People grow up gradually. The law cannot wait for a theory of maturity: on a given day it has to say whether you can vote or sign a contract. So it picks an age. The dashed line is 18, the age of majority in most countries.'
+  };
+  function markOf(word) { const W = WORDS[word]; const m = S.marks[word]; return m == null ? Math.round(W.n / 2) : m; }
+  function markLabel(word, k) {
+    const W = WORDS[word];
+    if (word === 'tall') return k >= W.n ? 'nobody here' : 'from ' + W.value(k) + ' cm';
+    if (word === 'bald') return k >= W.n ? 'nobody here' : 'from ' + W.value(k) + '% hair';
+    if (word === 'red') return k <= 0 ? 'none is red' : 'swatches 1 to ' + k;
+    if (word === 'adult') return k >= W.n ? 'nobody here' : 'from age ' + W.value(k);
+    return String(k);
+  }
+  function drawWord(c, word, L, W, y0, H, mark, opts) {
+    opts = opts || {};
+    const D = WORDS[word], n = D.n, slot = W / n;
+    const counts = function (i) { return D.dir === 'start' ? i >= mark : i < mark; };
+    for (let i = 0; i < n; i++) {
+      const x = L + i * slot, cxm = x + slot / 2;
+      const on = mark != null && counts(i);
+      if (word === 'red') {
+        c.fillStyle = gradientSample(i, n); c.fillRect(x + 1, y0 + H * 0.15, slot - 2, H * 0.7);
+      } else if (word === 'tall' || word === 'adult') {
+        const cm = word === 'tall' ? D.value(i) : Math.min(176, 140 + (D.value(i) - 10) * 4.5);
+        const fh = (cm / 210) * H;
+        const bw = Math.max(3, Math.min(slot * 0.5, 14));
+        c.fillStyle = on ? C['sand-2'] : C['ash-2'];
+        const head = Math.max(2.5, bw * 0.55);
+        c.beginPath(); c.arc(cxm, y0 + H - fh + head, head, 0, Math.PI * 2); c.fill();
+        c.fillRect(cxm - bw / 2, y0 + H - fh + head * 2.2, bw, fh - head * 2.2);
+      } else if (word === 'bald') {
+        const r = Math.max(5, Math.min(slot * 0.46, H * 0.45));
+        const hy = y0 + H * 0.8;
+        c.fillStyle = on ? C['sand-3'] : C['ash-2'];
+        c.beginPath(); c.ellipse(cxm, hy, r, r * 1.05, 0, Math.PI, 0); c.lineTo(cxm + r, hy + r * 0.6); c.lineTo(cxm - r, hy + r * 0.6); c.closePath(); c.fill();
+        const hairs = Math.round(D.value(i) * 0.4);
+        c.strokeStyle = C['night']; c.lineWidth = 1;
+        for (let k = 0; k < hairs; k++) {
+          const hsh = hash32(k * 31 + 7);
+          const ang = Math.PI + ((hsh % 1000) / 1000) * Math.PI;
+          const rr = r * (0.55 + ((hsh >>> 10) % 100) / 220);
+          const hx = cxm + Math.cos(ang) * rr, hyy = hy + Math.sin(ang) * rr;
+          c.beginPath(); c.moveTo(hx, hyy); c.lineTo(hx + Math.cos(ang) * 3, hyy + Math.sin(ang) * 4); c.stroke();
+        }
+      }
+      if (on && !opts.compact) { c.fillStyle = C.heap; c.fillRect(x + 2, y0 + H + 3, slot - 4, 3); }
+    }
+    if (!opts.compact) {
+      c.font = '500 11px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'center';
+      const every = slot < 20 ? 4 : slot < 34 ? 2 : 1;
+      for (let i = 0; i < n; i += every) {
+        const lab = word === 'red' ? String(i + 1) : word === 'bald' ? D.value(i) + '%' : String(D.value(i));
+        c.fillText(lab, L + i * slot + slot / 2, y0 + H + 20);
+      }
+    }
+    if (D.official != null && opts.official !== false) {
+      const x = L + D.official * slot;
+      c.save(); c.strokeStyle = C.not; c.lineWidth = 2; c.setLineDash([5, 4]);
+      c.beginPath(); c.moveTo(x, y0 - 4); c.lineTo(x, y0 + H + 6); c.stroke(); c.restore();
+      if (!opts.compact) { c.font = '500 12px ' + C.mono; c.fillStyle = C.not; c.textAlign = 'right'; c.fillText('law: 18', x - 5, y0 + H * 0.3); }
+    }
+    if (mark != null) {
+      const x = L + mark * slot;
+      c.strokeStyle = C.lamp; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(x, y0 - (opts.compact ? 2 : 14)); c.lineTo(x, y0 + H + 6); c.stroke(); c.lineWidth = 1;
+      if (!opts.compact) {
+        c.fillStyle = C.lamp; c.beginPath(); c.moveTo(x - 7, y0 - 18); c.lineTo(x + 7, y0 - 18); c.lineTo(x, y0 - 9); c.closePath(); c.fill();
+        c.font = '500 12px ' + C.mono; c.textAlign = x > L + W - 90 ? 'right' : x < L + 90 ? 'left' : 'center';
+        c.fillText('your line', x, y0 - 24);
+      }
+    }
+  }
+  function draw4() {
+    const P = prep($('cv4'), 0.42, 330, 240); const c = P.c, w = P.w, h = P.h;
+    c.fillStyle = C.night; c.fillRect(0, 0, w, h);
+    c.fillStyle = C['desk']; c.fillRect(0, h - 40, w, 40);
+    drawWord(c, S.word, 12, w - 24, 44, h - 96, markOf(S.word));
+  }
+  function ui4() {
+    const D = WORDS[S.word];
+    document.querySelectorAll('#words button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.word === S.word)); });
+    $('t4').textContent = S.word.charAt(0).toUpperCase() + S.word.slice(1);
+    $('s4sub').textContent = D.dir === 'start' ? 'Drag the marker to where "' + S.word + '" starts.' : 'Drag the marker to where "red" stops.';
+    $('w4q').textContent = D.ask + ' Move the slider under the picture.';
+    $('w4text').textContent = WTEXT[S.word];
+    const m = $('m4'); m.max = String(D.n); m.value = String(markOf(S.word));
+    $('m4l').textContent = D.dir === 'start' ? 'Where "' + S.word + '" starts' : 'Where "red" stops';
+    $('m4o').textContent = markLabel(S.word, markOf(S.word));
+    $('lg4').children[1].hidden = D.official == null;
+  }
+  function bind4() {
+    document.querySelectorAll('#words button').forEach(function (b) {
+      b.addEventListener('click', function () { S.word = b.dataset.word; ui4(); draw4(); });
+    });
+    $('m4').addEventListener('input', function () { S.marks[S.word] = +$('m4').value; save(); $('m4o').textContent = markLabel(S.word, S.marks[S.word]); draw4(); });
+  }
+
+  // ---------- chapter 5: recap ----------
+  function draw5() {
+    const P = prep($('cv5'), 0.62, 520, 420); const c = P.c, w = P.w, h = P.h;
+    c.fillStyle = C.night; c.fillRect(0, 0, w, h);
+    const L = 16, W = w - 32;
+    c.font = '700 17px ' + C.display; c.fillStyle = C['sand-1']; c.textAlign = 'left';
+    c.fillText('Heap: where you switched', L, 26);
+    const y = 62;
+    const cmp = compareRuns(S.down, S.up);
+    c.strokeStyle = C.rule; c.beginPath(); c.moveTo(L, y + 0.5); c.lineTo(L + W, y + 0.5); c.stroke();
+    if (cmp) {
+      const xa = logX(Math.min(cmp.down, cmp.up), L, W), xb = logX(Math.max(cmp.down, cmp.up), L, W);
+      c.fillStyle = 'rgba(201,207,219,0.18)'; c.fillRect(xa - 2, y - 14, xb - xa + 4, 28);
+    }
+    const mk = function (n, col, lab, up) {
+      if (n == null) return;
+      const x = logX(n, L, W);
+      c.fillStyle = col; c.fillRect(x - 2, y - 12, 4, 24);
+      c.font = '500 11px ' + C.mono; c.textAlign = x > L + W - 80 ? 'right' : x < L + 80 ? 'left' : 'center';
+      c.fillText(lab + ' ' + fmt(n), x, up ? y - 18 : y + 26);
+    };
+    if (S.down.switchAt != null || S.up.switchAt != null) {
+      mk(S.down.switchAt, C.not, 'down:', true);
+      mk(S.up.switchAt, C.heap, 'up:', false);
+    } else {
+      c.font = '500 12px ' + C.mono; c.fillStyle = C.muted; c.textAlign = 'center';
+      c.fillText('not played yet: chapter 1', L + W / 2, y - 8);
+    }
+    drawLogAxis(c, L, W, y + 34);
+    const rows = ['tall', 'bald', 'red', 'adult'];
+    const rowTop = y + 70, rowH = (h - rowTop - 10) / rows.length;
+    rows.forEach(function (wd, i) {
+      const ry = rowTop + i * rowH;
+      c.font = '700 15px ' + C.display; c.fillStyle = C['sand-1']; c.textAlign = 'left';
+      const has = S.marks[wd] != null;
+      c.fillText(wd + (has ? ': ' + markLabel(wd, S.marks[wd]) : ': no line drawn yet'), L, ry + 14);
+      drawWord(c, wd, L, W, ry + 22, rowH - 32, has ? S.marks[wd] : null, { compact: true });
+    });
+  }
+
+  // ---------- navigation ----------
+  function buildNav() {
+    const nav = $('nav');
+    TITLES.forEach(function (t, i) {
+      const b = document.createElement('button');
+      b.dataset.go = String(i); b.dataset.ch = String(i);
+      const a = document.createElement('span'); a.className = 'n'; a.textContent = String(i);
+      const s = document.createElement('span'); s.textContent = t;
+      b.appendChild(a); b.appendChild(s);
+      b.addEventListener('click', function () { go(i, true); });
+      nav.appendChild(b);
+    });
+  }
+  function drawCurrent() {
+    if (S.ch === 0) draw0();
+    if (S.ch === 1) draw1();
+    if (S.ch === 2) draw2();
+    if (S.ch === 3) draw3();
+    if (S.ch === 4) draw4();
+    if (S.ch === 5) draw5();
+  }
+  function go(n, userAction) {
+    n = Math.max(0, Math.min(5, n | 0));
+    S.ch = n;
+    if (n !== 2) S.c2.running = false;
+    document.querySelectorAll('#nav button').forEach(function (b) { b.setAttribute('aria-current', String(+b.dataset.ch === n)); });
+    document.querySelectorAll('[data-stage]').forEach(function (s) { s.hidden = +s.dataset.stage !== n; });
+    document.querySelectorAll('#brief > [data-ch]').forEach(function (s) { s.hidden = +s.dataset.ch !== n; });
+    if (n === 1) ui1();
+    if (n === 2) ui2();
+    if (n === 3) { $('n3').value = String(S.n3v); ui3(); }
+    if (n === 4) ui4();
+    drawCurrent();
+    if (n === 0) start0();
+    try { history.replaceState(null, '', '#' + n); } catch (e) { /* ignore */ }
+    if (userAction) {
+      const nb = document.querySelector('#nav button[data-ch="' + n + '"]');
+      if (nb && nb.scrollIntoView) nb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+  function chapterFromHash() {
+    const m = /^#(?:ch|chapter-)?([0-5])$/.exec(location.hash || '');
+    return m ? +m[1] : 0;
+  }
+
+  readColors();
+  load();
+  buildNav();
+  bind1(); bind2(); bind3(); bind4();
+  document.querySelectorAll('[data-go]').forEach(function (b) { if (b.closest('#nav')) return; b.addEventListener('click', function () { go(+b.dataset.go, true); }); });
+  $('resetAll').addEventListener('click', function () {
+    S.down = createRun('down'); S.up = createRun('up'); S.chunk = 1000; S.marks = {}; S.give = null; S.c2.mp = 0;
+    save(); go(1, true);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go((S.ch + 1) % 6, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go((S.ch + 5) % 6, true); }
+  });
+  if (S.down.done && !S.up.done) S.chunk = 10;
+  go(chapterFromHash(), false);
+  window.addEventListener('hashchange', function () { const n = chapterFromHash(); if (n !== S.ch) go(n, false); });
+  let rt = null;
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(drawCurrent, 60); });
+    ro.observe($('stage'));
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { readColors(); drawCurrent(); });
+})();
+</script>

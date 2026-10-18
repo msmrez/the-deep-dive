@@ -1,0 +1,1379 @@
+<title>The Prime Spiral</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* An engineer's computation pad: pale green squared paper, graphite pencil for every number,
+   blue-black ink for the primes, coloured pencils for the crossings-out, red pencil for notes. */
+:root {
+  --paper: #dfe8dc;
+  --paper-2: #e9f0e6;
+  --sheet: #f3f7f0;
+  --grid: #b4cbb6;
+  --grid-2: #d2e0d0;
+  --rule: #8fa995;
+  --ink: #1d2823;
+  --muted: #4c5c53;
+  --lead: #8b968f;
+  --prime: #1c3d8c;
+  --prime-2: #4a6fc4;
+  --press: #d9e2f4;
+  --red: #b5301f;
+  --margin: #d77d71;
+  --p2: #b5301f;
+  --p3: #a36a06;
+  --p5: #2b7a4b;
+  --p7: #6a47a0;
+  --p11: #7d5639;
+  --twin: #c27c00;
+  --wood: #d8b25e;
+  --wood-2: #b98e3b;
+  --graphite: #3b3f40;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--prime); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font: 700 clamp(40px, 7vw, 74px)/0.95 var(--font-display); letter-spacing: -0.015em; color: var(--ink); }
+h1 em { font-style: italic; font-weight: 500; color: var(--prime); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; }
+
+nav.chapters { display: flex; gap: 0; overflow-x: auto; padding: 16px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); margin-right: -1px; border-radius: 0;
+  background: var(--paper-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--lead); }
+nav.chapters button:hover { color: var(--ink); background: var(--sheet); }
+nav.chapters button[aria-current="true"] { background: var(--prime); border-color: var(--prime); color: var(--sheet); position: relative; z-index: 1; }
+nav.chapters button[aria-current="true"] .n { color: var(--press); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--sheet); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 740px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+#cv2 { touch-action: none; cursor: grab; }
+#cv2.dragging { cursor: grabbing; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; background: var(--paper-2); }
+.timeline li { border-top: 2px solid var(--prime); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--ink); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .scene { height: 580px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .s4 { height: 700px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 470px; }
+  .s0 { height: auto; grid-template-rows: 320px auto; }
+  .s1 { height: 430px; }
+  .s3 { height: 540px; }
+  .s4 { height: 660px; }
+  .s5 { height: 470px; }
+}
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--prime); background: var(--prime); color: var(--sheet); }
+.btn.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); }
+.btn[aria-pressed="true"] { border-color: var(--prime); background: var(--press); color: var(--prime); font-weight: 700; }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.lbl { display: block; margin: 12px 0 4px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); border-left: 3px solid var(--margin); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--red); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 700 32px/1.05 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.readout { font: 500 14px/1.5 var(--font-mono); margin: 10px 0; padding: 8px 10px; background: var(--sheet); border: 1px solid var(--grid); min-height: 3.2em; overflow-wrap: anywhere; }
+.readout b { color: var(--prime); }
+.readout .bad { color: var(--red); }
+.entry { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; }
+.entry input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--sheet); font: 500 15px var(--font-mono); }
+.err { color: var(--red); font-size: 14px; min-height: 1.4em; margin: 0 0 4px; }
+.k { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+.k.ink { background: var(--prime); } .k.red { background: var(--red); } .k.twin { background: var(--twin); border-radius: 50%; }
+.k.lead { background: var(--lead); height: 3px; vertical-align: 3px; }
+.slider { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 6.2em; gap: 8px; align-items: center; font-size: 14px; }
+.slider input[type=range] { width: 100%; min-height: 40px; accent-color: var(--prime); }
+.slider output { font: 500 13px var(--font-mono); text-align: right; }
+.sr { position: absolute; left: -9999px; }
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>The Prime <em>Spiral</em></h1>
+      <p class="tagline">A prime divides only by 1 and itself. Sieve them out, wind them into a spiral, count them, and measure the gaps between them.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>The sieve</button>
+      <button type="button" data-go="2"><span class="n">2</span>Ulam's spiral</button>
+      <button type="button" data-go="3"><span class="n">3</span>How many</button>
+      <button type="button" data-go="4"><span class="n">4</span>Gaps</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A page of squared notebook paper. A pencil writes the numbers 1, 2, 3 and onward in a square spiral from the centre outward. Each prime is inked in blue and circled; the other numbers stay in faint pencil."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>c. 300 BC</b><span>Euclid proves there are infinitely many primes (<i>Elements</i> IX.20).</span></li>
+        <li><b>1792–93</b><span>Gauss, a teenager, guesses how thinly primes are spread.</span></li>
+        <li><b>1859</b><span>Riemann's paper ties the count of primes to his zeta function.</span></li>
+        <li><b>1896</b><span>Hadamard and de la Vallée Poussin prove the prime number theorem.</span></li>
+        <li><b>1963</b><span>Ulam doodles the number spiral in a meeting.</span></li>
+        <li><b>2013</b><span>Yitang Zhang: gaps under 70 million occur forever.</span></li>
+      </ol>
+    </div>
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A grid of the numbers from 1 upward. Tapping the smallest number not yet crossed out circles it as prime and strikes out its multiples in coloured pencil. When the sieve is finished, the numbers that survive light up in blue ink."></canvas></div>
+    </div>
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" tabindex="0" role="img" aria-label="Ulam's spiral: the whole numbers written in a square spiral from 1 at the centre, primes filled in blue. Zoomed out, the primes gather along diagonal lines. Drag to pan and pinch or scroll to zoom."></canvas></div>
+    </div>
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Two charts. The upper one plots the number of primes up to x for x up to one million, with the estimates x over ln x and the logarithmic integral li of x. The lower one shows the ratio of the true count to each estimate on a logarithmic x axis, creeping towards 1."></canvas></div>
+    </div>
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Above, a scatter of every gap between consecutive primes below one million, with record gaps circled in red. Below, a number line for an even number with arcs joining each pair of primes that add up to it."></canvas></div>
+    </div>
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A logarithmic ladder of proven bounds on prime gaps that occur infinitely often: 70 million in 2013, 600 later in 2013, 246 in 2014. Below it, the gap of 2 that the twin prime conjecture predicts, still unproved."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>Around 300 BC, Euclid proved that the primes never run out. Take any finite list of primes, multiply them together and add 1. The result has a prime factor missing from the list, so no list is ever complete. A century later, Eratosthenes gave a way to find them: cross out the multiples and keep what survives.</p>
+      <p>Where the primes fall looked lawless. Around 1792–93 the teenage Carl Friedrich Gauss studied tables of primes and guessed a rule for how thinly they are spread: near a number x, about one number in ln x is prime. In 1859 Bernhard Riemann linked the count of primes to a function of complex numbers. In 1896 Jacques Hadamard and Charles de la Vallée Poussin, working separately, proved Gauss's guess. It is now the prime number theorem.</p>
+      <p>In 1963 Stanisław Ulam, bored in a meeting, wrote the numbers in a spiral and marked the primes. They lined up along diagonals. In 2013 Yitang Zhang proved that gaps of under 70 million between primes come back forever.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>The sieve</h2>
+      <p>1 is not prime, so it starts greyed out. Now tap the smallest number that is not crossed out. It is prime: nothing smaller divides it. The sieve then strikes out all its multiples.</p>
+      <p>Keep going. Once the next number squared is bigger than the grid, every survivor is prime.</p>
+      <div class="row" role="group" aria-label="Grid size">
+        <button type="button" class="btn small" data-grid="10" aria-pressed="true">10 × 10</button>
+        <button type="button" class="btn small" data-grid="20" aria-pressed="false">20 × 20</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn small" id="sieveStep">Do the next one for me</button>
+        <button type="button" class="btn small" id="sieveReset">Start again</button>
+      </div>
+      <div class="readout" id="sieveRead" aria-live="polite"></div>
+      <p class="note">Each prime's multiples get their own pencil colour. A number is struck by its smallest prime factor first. The first new number each prime p strikes is p × p, because smaller multiples were already struck by smaller primes.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: Ulam's spiral</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Ulam's spiral</h2>
+      <p>Write 1 in the middle, then 2, 3, 4 and onward, turning left at each corner. Fill in the primes. Zoom out and the primes gather along diagonal lines.</p>
+      <div class="row" role="group" aria-label="Layout">
+        <button type="button" class="btn small" data-mode="ulam" aria-pressed="true">Ulam spiral</button>
+        <button type="button" class="btn small" data-mode="sacks" aria-pressed="false">Sacks spiral</button>
+      </div>
+      <div class="row" role="group" aria-label="Centre number" id="startRow">
+        <button type="button" class="btn small" data-start="1" aria-pressed="true">Start at 1</button>
+        <button type="button" class="btn small" data-start="41" aria-pressed="false">Start at 41</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn small" id="eulerBtn" aria-pressed="false">Mark n² + n + 41</button>
+        <button type="button" class="btn small" id="zoomIn" aria-label="Zoom in">+</button>
+        <button type="button" class="btn small" id="zoomOut" aria-label="Zoom out">−</button>
+        <button type="button" class="btn small" id="rewrite">Write it again</button>
+      </div>
+      <div class="readout" id="spiralRead" aria-live="polite"></div>
+      <p class="note">Each diagonal half-line holds the values of a quadratic, 4n² + bn + c. Some quadratics hit primes often; others never can, because their values are always even or always factor. In 1772 Euler noted that n² + n + 41 is prime for n = 0 to 39. Start the spiral at 41 and those 40 primes sit on one diagonal. The Sacks spiral (1994) puts n at radius √n, turning once per whole square root.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: how many</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>How many</h2>
+      <p>π(x) counts the primes up to x. The prime number theorem says that near x, about one number in ln x is prime. Near a million, ln x is about 13.8, so roughly 1 in 14 numbers is prime. Near a billion it is about 1 in 21.</p>
+      <p>Adding up those chances gives li(x), which tracks π(x) closely. The simpler x / ln x is off by more, but the ratio still creeps towards 1, very slowly.</p>
+      <div class="slider"><label for="xIn">x</label><input type="range" id="xIn" min="0" max="1000" value="1000"><output id="xOut">1,000,000</output></div>
+      <div class="readout" id="countRead" aria-live="polite"></div>
+      <div class="row"><button type="button" class="btn small" id="recount">Sieve again</button></div>
+      <p class="note">The page sieves to one million in chunks as you watch. Tap either chart, or use the slider, to read off any x.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: gaps</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Gaps</h2>
+      <p>Each dot is a prime p below a million, placed by the gap to the next prime. <span class="k red"></span>Red circles are record gaps, bigger than every gap before. Gaps grow, but slowly and unevenly.</p>
+      <span class="lbl">Find the first gap of size</span>
+      <form class="entry" id="gapForm" autocomplete="off">
+        <label for="gapIn" class="sr">Gap size</label>
+        <input id="gapIn" inputmode="numeric" value="36">
+        <button type="submit" class="btn primary">Find</button>
+      </form>
+      <div class="row" role="group" aria-label="Gap presets">
+        <button type="button" class="btn small" data-gap="2">2</button>
+        <button type="button" class="btn small" data-gap="14">14</button>
+        <button type="button" class="btn small" data-gap="72">72</button>
+        <button type="button" class="btn small" data-gap="100">100</button>
+        <button type="button" class="btn small" id="twinBtn" aria-pressed="false">Show twins</button>
+      </div>
+      <div class="readout" id="gapRead" aria-live="polite"></div>
+      <p class="note"><b>Twin primes</b> differ by 2, like 11 and 13. Are there infinitely many? Nobody knows: the twin prime conjecture is open. In 2013 Zhang proved some gap below 70,000,000 occurs infinitely often. The Polymath project brought that bound down to 246 by 2014.</p>
+      <span class="lbl">Goldbach splitter</span>
+      <form class="entry" id="gbForm" autocomplete="off">
+        <label for="gbIn" class="sr">Even number</label>
+        <input id="gbIn" inputmode="numeric" value="100">
+        <button type="submit" class="btn primary">Split</button>
+      </form>
+      <div class="row">
+        <button type="button" class="btn small" id="gbMinus" aria-label="Previous even number">−2</button>
+        <button type="button" class="btn small" id="gbPlus" aria-label="Next even number">+2</button>
+        <button type="button" class="btn small" id="gbNext">Next pair</button>
+      </div>
+      <div class="readout" id="gbRead" aria-live="polite"></div>
+      <p class="note">Goldbach's conjecture (1742) says every even number above 2 is a sum of two primes. Computers have checked it up to 4 × 10<sup>18</sup> (Oliveira e Silva, Herzog and Pardi, 2014). It is still unproved.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <ul>
+        <li>The primes never end, and you can list them with nothing but crossing out.</li>
+        <li>One at a time they are hard to predict. In bulk they obey a law: near x, about 1 in ln x numbers is prime.</li>
+        <li>Gaps between primes grow on average, yet some gap below 246 comes back forever. Whether gap 2 does, the twin prime conjecture, is open.</li>
+        <li>Goldbach's conjecture and the Riemann hypothesis, which would pin down the error in the prime count, are also open.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The lines in Ulam's spiral are not mystical. Each diagonal is a quadratic polynomial, and some quadratics produce primes more often than others. How often is predicted by a 1923 conjecture of Hardy and Littlewood, still unproved.</li>
+        <li>Every count and gap here is computed in your browser up to about one million. Patterns seen in a finite range are evidence, not proof.</li>
+        <li>The sieve game strikes from 2p rather than p² so you can see every multiple go.</li>
+        <li>li(x) is computed from its series. π(x) / li(x) is shown only as a guide to the size of the error.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>Euclid, <i>Elements</i>, Book IX, Proposition 20 (c. 300 BC).</li>
+        <li>B. Riemann, "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse", <i>Monatsberichte der Berliner Akademie</i> (1859).</li>
+        <li>J. Hadamard, "Sur la distribution des zéros de la fonction ζ(s) et ses conséquences arithmétiques", <i>Bulletin de la Société Mathématique de France</i> 24 (1896).</li>
+        <li>C. J. de la Vallée Poussin, "Recherches analytiques sur la théorie des nombres premiers", <i>Annales de la Société scientifique de Bruxelles</i> 20 (1896).</li>
+        <li>M. L. Stein, S. M. Ulam and M. B. Wells, "A visual display of some properties of the distribution of primes", <i>American Mathematical Monthly</i> 71 (1964), 516–520.</li>
+        <li>Y. Zhang, "Bounded gaps between primes", <i>Annals of Mathematics</i> 179 (2014), 1121–1174.</li>
+        <li>J. Maynard, "Small gaps between primes", <i>Annals of Mathematics</i> 181 (2015), 383–413.</li>
+        <li>D. H. J. Polymath, "Variants of the Selberg sieve, and bounded intervals containing many primes", <i>Research in the Mathematical Sciences</i> 1 (2014).</li>
+        <li>T. Oliveira e Silva, S. Herzog and S. Pardi, "Empirical verification of the even Goldbach conjecture and computation of prime gaps up to 4·10<sup>18</sup>", <i>Mathematics of Computation</i> 83 (2014).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic: no DOM. Deterministic. */
+
+// isP[i] === 1 when i is prime, for 0..n
+function sieve(n) {
+  const isP = new Uint8Array(n + 1);
+  if (n >= 2) isP.fill(1, 2);
+  for (let i = 2; i * i <= n; i++) if (isP[i]) for (let j = i * i; j <= n; j += i) isP[j] = 0;
+  return isP;
+}
+function primesIn(isP, lo, hi) {
+  const out = [];
+  for (let i = Math.max(2, lo); i <= hi && i < isP.length; i++) if (isP[i]) out.push(i);
+  return out;
+}
+function primesUpTo(n) { return primesIn(sieve(n), 2, n); }
+function countBelow(isP, n) { let c = 0; for (let i = 2; i < n && i < isP.length; i++) c += isP[i]; return c; }
+
+// Segmented sieve of 0..N, one chunk per step(), so the count can be drawn as it grows.
+function createChunkedSieve(N, chunk) {
+  const flags = new Uint8Array(N + 1);
+  const base = primesUpTo(Math.floor(Math.sqrt(N)) + 1);
+  let lo = 0;
+  return {
+    flags,
+    get done() { return lo > N; },
+    get upTo() { return Math.min(lo - 1, N); },
+    step() {
+      if (lo > N) return false;
+      const hi = Math.min(N, lo + chunk - 1);
+      for (let i = Math.max(lo, 2); i <= hi; i++) flags[i] = 1;
+      for (const p of base) {
+        if (p * p > hi) break;
+        for (let j = Math.max(p * p, Math.ceil(lo / p) * p); j <= hi; j += p) flags[j] = 0;
+      }
+      lo = hi + 1;
+      return lo <= N;
+    }
+  };
+}
+
+function factorize(n) {
+  const f = [];
+  for (let p = 2; p * p <= n; p++) { let e = 0; while (n % p === 0) { n /= p; e++; } if (e) f.push([p, e]); }
+  if (n > 1) f.push([n, 1]);
+  return f;
+}
+function isPrimeTrial(n) { return n >= 2 && factorize(n).length === 1 && factorize(n)[0][1] === 1; }
+
+// Logarithmic integral li(x) by Ramanujan-style series: gamma + ln ln x + sum (ln x)^k / (k k!)
+function li(x) {
+  if (x <= 1) return NaN;
+  const L = Math.log(x);
+  let s = 0, term = 1;
+  for (let k = 1; k < 400; k++) {
+    term *= L / k;
+    const add = term / k;
+    s += add;
+    if (add < 1e-17 * s) break;
+  }
+  return 0.5772156649015329 + Math.log(L) + s;
+}
+function xOverLnX(x) { return x / Math.log(x); }
+
+// Ulam spiral: 1 at (0,0), 2 at (1,0), then counter-clockwise; y points up.
+//   5 4 3
+//   6 1 2
+//   7 8 9
+function spiralXY(n) {
+  if (n === 1) return [0, 0];
+  let k = Math.ceil((Math.sqrt(n) - 1) / 2);
+  while ((2 * k + 1) * (2 * k + 1) < n) k++;
+  while (k > 1 && (2 * k - 1) * (2 * k - 1) >= n) k--;
+  const d = n - (2 * k - 1) * (2 * k - 1);
+  if (d <= 2 * k) return [k, -k + d];
+  if (d <= 4 * k) return [k - (d - 2 * k), k];
+  if (d <= 6 * k) return [-k, k - (d - 4 * k)];
+  return [-k + (d - 6 * k), -k];
+}
+function spiralIndex(x, y) {
+  const k = Math.max(Math.abs(x), Math.abs(y));
+  if (k === 0) return 1;
+  const base = (2 * k - 1) * (2 * k - 1);
+  if (x === k && y > -k) return base + (y + k);
+  if (y === k) return base + 2 * k + (k - x);
+  if (x === -k) return base + 4 * k + (k - y);
+  return base + 6 * k + (x + k);
+}
+function spiralRing(n) { return Math.ceil((Math.sqrt(n) - 1) / 2); }
+// Sacks spiral: n at radius sqrt(n), angle 2 pi sqrt(n)
+function sacksXY(n) { const r = Math.sqrt(n), a = 2 * Math.PI * r; return [r * Math.cos(a), r * Math.sin(a)]; }
+
+function euler(n) { return n * n + n + 41; }
+function eulerRun(isPrimeFn) { let n = 0; while (isPrimeFn(euler(n))) n++; return n; }
+
+function recordGaps(primes) {
+  const r = []; let best = 0;
+  for (let i = 0; i + 1 < primes.length; i++) {
+    const g = primes[i + 1] - primes[i];
+    if (g > best) { best = g; r.push({ i, p: primes[i], gap: g }); }
+  }
+  return r;
+}
+// index i of the first prime whose gap to the next is exactly g (or at least g)
+function firstGap(primes, g, atLeast) {
+  for (let i = 0; i + 1 < primes.length; i++) {
+    const d = primes[i + 1] - primes[i];
+    if (atLeast ? d >= g : d === g) return i;
+  }
+  return -1;
+}
+function twinCount(primes, limit) {
+  let c = 0;
+  for (let i = 0; i + 1 < primes.length && primes[i + 1] <= limit; i++) if (primes[i + 1] - primes[i] === 2) c++;
+  return c;
+}
+// primes p <= n/2 with n - p also prime
+function goldbachSplits(n, isP) {
+  const out = [];
+  for (let p = 2; p <= n / 2; p++) if (isP[p] && isP[n - p]) out.push(p);
+  return out;
+}
+// Sieve game: multiples of p to strike, and the largest prime needed for a grid of N
+function multiplesOf(p, N) { const m = []; for (let k = 2 * p; k <= N; k += p) m.push(k); return m; }
+function lastSievingPrime(N) { let q = 0; for (const p of primesUpTo(Math.floor(Math.sqrt(N)))) q = p; return q; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper","paper-2","sheet","grid","grid-2","rule","ink","muted","lead","prime","prime-2","press","red","margin",
+   "p2","p3","p5","p7","p11","twin","wood","wood-2","graphite"].forEach(k => { C[k] = css.getPropertyValue("--" + k).trim(); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISPLAY = '"Bodoni Moda", Didot, "Times New Roman", serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const rgbOf = hex => { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const rgba = (hex, a) => { const c = rgbOf(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const fmt = n => Number(n).toLocaleString("en-US");
+  const SUPS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const sup = k => String(k).split("").map(c => SUPS[+c]).join("");
+  const factorStr = n => factorize(n).map(([p, e]) => e > 1 ? p + sup(e) : String(p)).join(" × ");
+
+  /* ---- shared prime tables ---- */
+  const BIG = 1002100;
+  const IS_P = sieve(BIG);
+  const PRIMES = primesIn(IS_P, 2, 1000003);  // every prime below 10^6, plus the next one
+  const isPrime = n => n < IS_P.length ? IS_P[n] === 1 : isPrimeTrial(n);
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h, dpr: s.dpr };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  // squared pad paper
+  function pad(ctx, w, h, step, ox = 0, oy = 0) {
+    ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+    ctx.lineWidth = 1;
+    const sx = ((ox % step) + step) % step, sy = ((oy % step) + step) % step;
+    for (let x = sx, k = Math.round((sx - ox) / step); x <= w; x += step, k++) {
+      ctx.strokeStyle = k % 5 === 0 ? C.grid : C["grid-2"];
+      ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, h); ctx.stroke();
+    }
+    for (let y = sy, k = Math.round((sy - oy) / step); y <= h; y += step, k++) {
+      ctx.strokeStyle = k % 5 === 0 ? C.grid : C["grid-2"];
+      ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke();
+    }
+  }
+  function pencil(ctx, x, y, ang) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    const L = 74, W = 9;
+    ctx.fillStyle = C.wood; ctx.fillRect(14, -W / 2, L, W);
+    ctx.fillStyle = C["wood-2"]; ctx.fillRect(14, W / 6, L, W / 3);
+    ctx.fillStyle = "#e8d3a8";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14, -W / 2); ctx.lineTo(14, W / 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.graphite;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(5, -W / 6); ctx.lineTo(5, W / 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.lead; ctx.fillRect(14 + L, -W / 2, 8, W);
+    ctx.fillStyle = C.margin; ctx.fillRect(22 + L, -W / 2, 9, W);
+    ctx.restore();
+  }
+  const PENCILS = () => [C.p2, C.p3, C.p5, C.p7, C.p11];
+  const pencilFor = p => { const list = PENCILS(); const idx = [2, 3, 5, 7, 11].indexOf(p); return idx >= 0 ? list[idx] : C.muted; };
+
+  /* ================= Chapter 0: Origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    let R = 1, phase = 0, hold = 0;   // phase 0 writing, 1 holding, 2 fading out
+    let fadeOut = 0;
+    function geom(w, h) {
+      const cell = clamp(Math.min(w, h) / 14, 24, 36);
+      const kmax = Math.max(2, Math.floor(((Math.min(w - 70, h - 40) / cell) - 1) / 2));
+      return { cell, kmax, limit: (2 * kmax + 1) ** 2, cx: w / 2 + 16, cy: h / 2 + 4 };
+    }
+    let lastLimit = 0;
+    return {
+      step(dt) {
+        const s = sizes.get(cv); if (!s) return;
+        const g = geom(s.w, s.h); lastLimit = g.limit;
+        if (reduceMotion) { R = g.limit; phase = 1; return; }
+        if (phase === 0) { R += dt * (2.6 + R * 0.11); if (R >= g.limit) { R = g.limit; phase = 1; hold = 0; } }
+        else if (phase === 1) { hold += dt; if (hold > 6) { phase = 2; fadeOut = 0; } }
+        else { fadeOut += dt / 1.2; if (fadeOut >= 1) { phase = 0; R = 1; fadeOut = 0; } }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const g = geom(w, h);
+        pad(ctx, w, h, g.cell / 2, g.cx - g.cell / 2, g.cy - g.cell / 2);
+        // margin and pad header
+        ctx.strokeStyle = C.margin; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(30.5, 0); ctx.lineTo(30.5, h); ctx.stroke();
+        ctx.fillStyle = rgba(C.ink, 0.08); ctx.fillRect(0, 0, w, 10);
+        for (let x = 46; x < w - 10; x += 34) { ctx.fillStyle = rgba(C.ink, 0.35); ctx.beginPath(); ctx.ellipse(x, 5, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill(); }
+        // red pencil margin note: Euler's prime-rich polynomial
+        ctx.save(); ctx.translate(12, h - 16); ctx.rotate(-Math.PI / 2);
+        text(ctx, "n² + n + 41", 0, 0, `italic 500 15px ${DISPLAY}`, C.red, "left", "middle");
+        ctx.restore();
+        const alphaAll = phase === 2 ? 1 - fadeOut : 1;
+        const n = Math.floor(R), frac = R - n;
+        const pos = i => { const p = spiralXY(i); return [g.cx + p[0] * g.cell, g.cy - p[1] * g.cell]; };
+        // pencil trail along the spiral
+        ctx.globalAlpha = alphaAll;
+        ctx.strokeStyle = rgba(C.lead, 0.45); ctx.lineWidth = 1; ctx.lineJoin = "round";
+        ctx.beginPath();
+        let [px, py] = pos(1); ctx.moveTo(px, py);
+        for (let i = 2; i <= n; i++) { const q = pos(i); ctx.lineTo(q[0], q[1]); }
+        let tip = pos(n);
+        if (n < g.limit) { const a = pos(n), b = pos(n + 1); tip = [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]; ctx.lineTo(tip[0], tip[1]); }
+        ctx.stroke();
+        const fs = Math.round(g.cell * 0.38);
+        const dim = phase === 1 && !reduceMotion ? clamp(1 - (hold - 1.2) / 1.5, 0.25, 1) : (reduceMotion ? 0.55 : 1);
+        for (let i = 1; i <= n; i++) {
+          const [x, y] = pos(i);
+          const prime = isPrime(i);
+          ctx.fillStyle = C.sheet;
+          ctx.fillRect(x - g.cell * 0.36, y - fs * 0.62, g.cell * 0.72, fs * 1.24);
+          if (prime) {
+            const age = clamp((R - i) / 3, 0, 1);
+            ctx.strokeStyle = rgba(C.prime, 0.85); ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(x, y, g.cell * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ease(age)); ctx.stroke();
+            text(ctx, String(i), x, y + 1, `600 ${fs}px ${MONO}`, C.prime, "center", "middle");
+          } else {
+            text(ctx, String(i), x, y + 1, `400 ${fs}px ${MONO}`, rgba(C.lead, i === 1 ? 1 : dim), "center", "middle");
+          }
+        }
+        // in the hold, the diagonals the eye starts to see
+        if (phase === 1 || reduceMotion) {
+          const a = reduceMotion ? 0.35 : clamp((hold - 2) / 1.5, 0, 0.35);
+          if (a > 0) {
+            ctx.strokeStyle = rgba(C.red, a); ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+            const k = g.kmax + 0.4;
+            for (const [x0, y0, x1, y1] of [[-k + 1, -k, k, k - 1], [-k, k - 1, k - 1, -k]]) {
+              ctx.beginPath(); ctx.moveTo(g.cx + x0 * g.cell, g.cy - y0 * g.cell); ctx.lineTo(g.cx + x1 * g.cell, g.cy - y1 * g.cell); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+          }
+        }
+        if (phase === 0 && !reduceMotion) pencil(ctx, tip[0] + 2, tip[1] - 2, -Math.PI / 4 - 0.1 + Math.sin(R * 3) * 0.04);
+        ctx.globalAlpha = 1;
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: The sieve ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    let cols = 10, N = 100, st, strikeT, strikeBy, circleT, lightT, clock = 0, sieved, msg, flashI = -1, flashT = -9;
+    const DT = reduceMotion ? 0 : 0.045;
+    function reset(c) {
+      cols = c; N = c * c;
+      st = new Uint8Array(N + 1); strikeT = new Float64Array(N + 1); strikeBy = new Int32Array(N + 1);
+      circleT = new Float64Array(N + 1).fill(-1); lightT = new Float64Array(N + 1).fill(-1);
+      st[1] = 3; sieved = [];
+      msg = `Tap <b>2</b>, the smallest number not crossed out.`;
+      readout();
+    }
+    const nextOpen = () => { for (let i = 2; i <= N; i++) if (st[i] === 0) return i; return 0; };
+    function take(p) {
+      st[p] = 1; circleT[p] = clock; lightT[p] = clock + 0.25; sieved.push(p);
+      let k = 0, fresh = 0;
+      for (const m of multiplesOf(p, N)) {
+        if (st[m] === 0) { st[m] = 2; strikeBy[m] = p; strikeT[m] = clock + 0.15 + (k++) * DT; fresh++; }
+      }
+      const q = nextOpen();
+      if (!q) { msg = done(); }
+      else if (q * q > N) {
+        let order = 0;
+        for (let i = q; i <= N; i++) if (st[i] === 0) { st[i] = 1; lightT[i] = clock + 0.4 + k * DT + (order++) * (reduceMotion ? 0 : 0.03); }
+        msg = `${p} struck ${fresh} new number${fresh === 1 ? "" : "s"}. The next survivor is ${q}, and ${q} × ${q} = ${q * q} is past ${N}. Every survivor is prime.` + "<br>" + done();
+      } else {
+        msg = `${p} is prime. It struck ${fresh} new number${fresh === 1 ? "" : "s"}, starting at ${p * p}. Tap <b>${q}</b> next.`;
+      }
+      readout();
+    }
+    function done() {
+      let c = 0; for (let i = 2; i <= N; i++) if (st[i] === 1) c++;
+      return `<b>${c} primes</b> up to ${N}, found by sieving with ${sieved.join(", ")}.` + (cols === 10 ? " Try the 20 × 20 grid." : "");
+    }
+    function readout() {
+      let struck = 0; for (let i = 2; i <= N; i++) if (st[i] === 2) struck++;
+      $("#sieveRead").innerHTML = `${msg}<br><span style="color:${C.muted}">crossed out: ${struck}</span>`;
+      $("#sieveStep").disabled = !nextOpen();
+    }
+    function geom(w, h) {
+      const rows = cols, padX = 14, top = 34, bottom = 12;
+      const cell = Math.floor(Math.min((w - padX * 2) / cols, (h - top - bottom) / rows));
+      const gw = cell * cols, x0 = Math.round((w - gw) / 2), y0 = Math.round(top + (h - top - bottom - cell * rows) / 2);
+      return { cell, x0, y0 };
+    }
+    function tap(i) {
+      if (i < 1 || i > N) return;
+      const q = nextOpen();
+      if (st[i] === 3) { msg = "1 is not prime: a prime needs exactly two divisors, and 1 has only one."; }
+      else if (st[i] === 2) { msg = `${i} is already crossed out: ${i} = ${factorStr(i)}.`; flashI = i; flashT = clock; }
+      else if (st[i] === 1) { msg = `${i} is prime.` + (q ? ` The next one to tap is <b>${q}</b>.` : ""); }
+      else if (i === q) { take(i); return; }
+      else { msg = `Start with the smallest number not crossed out: <b>${q}</b>.`; flashI = q; flashT = clock; }
+      readout();
+    }
+    cv.addEventListener("pointerdown", e => {
+      const r = cv.getBoundingClientRect(), g = geom(r.width, r.height);
+      const c = Math.floor((e.clientX - r.left - g.x0) / g.cell), rw = Math.floor((e.clientY - r.top - g.y0) / g.cell);
+      if (c < 0 || c >= cols || rw < 0 || rw >= cols) return;
+      tap(rw * cols + c + 1);
+    });
+    reset(10);
+    return {
+      reset, setGrid(c) { reset(c); },
+      auto() { const q = nextOpen(); if (q) take(q); },
+      step(dt) { clock += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const g = geom(w, h);
+        pad(ctx, w, h, g.cell / 2, g.x0, g.y0);
+        text(ctx, `Numbers 1 to ${N}`, g.x0, 22, `500 12px ${MONO}`, C.muted);
+        // legend of pencils
+        let lx = g.x0 + g.cell * cols;
+        ctx.font = `500 12px ${MONO}`;
+        for (let j = sieved.length - 1; j >= 0; j--) {
+          const p = sieved[j], label = `×${p}`, tw = ctx.measureText(label).width;
+          lx -= tw; text(ctx, label, lx, 22, `600 12px ${MONO}`, pencilFor(p)); lx -= 8;
+          if (lx < g.x0 + 140) break;
+        }
+        const fs = Math.max(8, Math.round(g.cell * (cols === 10 ? 0.36 : 0.4)));
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = C.grid;
+        ctx.strokeRect(g.x0 + 0.5, g.y0 + 0.5, g.cell * cols, g.cell * cols);
+        for (let i = 1; i <= N; i++) {
+          const c = (i - 1) % cols, r = Math.floor((i - 1) / cols);
+          const x = g.x0 + c * g.cell, y = g.y0 + r * g.cell, cx = x + g.cell / 2, cy = y + g.cell / 2;
+          const lit = st[i] === 1 && lightT[i] >= 0 && clock >= lightT[i];
+          if (lit) {
+            const a = clamp((clock - lightT[i]) / 0.35, 0, 1);
+            ctx.fillStyle = rgba(C.prime, 0.12 + 0.78 * a);
+            ctx.fillRect(x + 2, y + 2, g.cell - 3, g.cell - 3);
+          }
+          let col = C.ink, weight = 500;
+          if (st[i] === 3) col = rgba(C.lead, 0.7);
+          if (st[i] === 2 && clock >= strikeT[i]) col = rgba(C.lead, 0.65);
+          if (lit) { col = clamp((clock - lightT[i]) / 0.35, 0, 1) > 0.5 ? C.sheet : C.prime; weight = 600; }
+          text(ctx, String(i), cx, cy + 1, `${weight} ${fs}px ${MONO}`, col, "center", "middle");
+          if (st[i] === 2 && clock >= strikeT[i]) {
+            const a = clamp((clock - strikeT[i]) / 0.16, 0, 1), m = g.cell * 0.2;
+            ctx.strokeStyle = pencilFor(strikeBy[i]); ctx.lineWidth = Math.max(1.2, g.cell / 22);
+            ctx.beginPath(); ctx.moveTo(x + m, y + g.cell - m);
+            ctx.lineTo(x + m + (g.cell - 2 * m) * a, y + g.cell - m - (g.cell - 2 * m) * a); ctx.stroke();
+          }
+          if (circleT[i] >= 0) {
+            const a = clamp((clock - circleT[i]) / 0.3, 0, 1);
+            ctx.strokeStyle = pencilFor(i); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, g.cell * 0.44, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a); ctx.stroke();
+          }
+          if (i === flashI && clock - flashT < 1.2) {
+            ctx.strokeStyle = rgba(C.red, 1 - (clock - flashT) / 1.2); ctx.lineWidth = 3;
+            ctx.strokeRect(x + 1.5, y + 1.5, g.cell - 3, g.cell - 3);
+          }
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: Ulam's spiral ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const S = 1001, HALF = 500;            // the spiral field is S x S cells
+    const FULL = S * S;
+    let mode = "ulam", start = 1, showEuler = false;
+    const vU = { cx: 0, cy: 0, s: 40 }, vS = { cx: 0, cy: 0, s: 2 };
+    let R = 1, writing = false, auto = false;
+    let sel = null;                         // selected cell index (Ulam) or n (Sacks)
+    const images = {};
+    function image(st) {
+      if (images[st]) return images[st];
+      const off = document.createElement("canvas"); off.width = S; off.height = S;
+      const octx = off.getContext("2d"), img = octx.createImageData(S, S), d = img.data;
+      const ink = rgbOf(C.prime), bg = rgbOf(C.sheet);
+      for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+        const n = spiralIndex(px - HALF, HALF - py) + st - 1, o = (py * S + px) * 4, c = IS_P[n] ? ink : bg;
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
+      octx.putImageData(img, 0, 0);
+      return (images[st] = off);
+    }
+    const view = () => mode === "ulam" ? vU : vS;
+    function fitScale(w, h) { return mode === "ulam" ? Math.min(w, h) / (S + 2) : Math.min(w, h) / 2 / 1005; }
+    function maxScale() { return mode === "ulam" ? 64 : 90; }
+    function rewrite() {
+      let s = sizes.get(cv); if (!s || s.w < 40) s = { w: 600, h: 500 };
+      sel = null; vU.cx = vU.cy = 0; vS.cx = vS.cy = 0;
+      if (reduceMotion) {
+        R = FULL; writing = false; auto = false;
+        vU.s = Math.max(fitScale(s.w, s.h), Math.min(s.w, s.h) / 181); vS.s = Math.min(s.w, s.h) / 2 / 160;
+      } else { R = 1; writing = true; auto = true; vU.s = 44; vS.s = Math.min(s.w, s.h) / 2 / 3; }
+      readout();
+    }
+    function stopAuto() { if (writing) { writing = false; auto = false; R = FULL; readout(); } }
+    function toScreen(v, w, h, x, y) { return [w / 2 + (x - v.cx) * v.s, h / 2 - (y - v.cy) * v.s]; }
+    function toWorld(v, w, h, sx, sy) { return [v.cx + (sx - w / 2) / v.s, v.cy - (sy - h / 2) / v.s]; }
+    function zoomAt(f, sx, sy) {
+      const s = sizes.get(cv); if (!s) return;
+      stopAuto();
+      const v = view(), [wx, wy] = toWorld(v, s.w, s.h, sx, sy);
+      v.s = clamp(v.s * f, fitScale(s.w, s.h) * 0.9, maxScale());
+      v.cx = wx - (sx - s.w / 2) / v.s; v.cy = wy + (sy - s.h / 2) / v.s;
+      clampView();
+    }
+    function clampView() { const v = view(), lim = mode === "ulam" ? HALF : 1000; v.cx = clamp(v.cx, -lim, lim); v.cy = clamp(v.cy, -lim, lim); }
+    function eulerHit(n) { // m with m^2+m+41 = n, or -1
+      if (n < 41) return -1;
+      const m = Math.round((-1 + Math.sqrt(1 + 4 * (n - 41))) / 2);
+      return euler(m) === n ? m : -1;
+    }
+    function describe(n) {
+      if (n === 1) return "1: neither prime nor composite.";
+      let s = isPrime(n) ? `<b>${fmt(n)}</b> is prime.` : `${fmt(n)} = ${factorStr(n)}`;
+      const m = eulerHit(n);
+      if (m >= 0) s += ` Euler: ${m}² + ${m} + 41.`;
+      return s;
+    }
+    function readout() {
+      const el = $("#spiralRead");
+      if (sel !== null) {
+        if (mode === "ulam") { const n = sel + start - 1, p = spiralXY(sel); el.innerHTML = `${describe(n)}<br>cell (${p[0]}, ${p[1]}), ring ${Math.max(Math.abs(p[0]), Math.abs(p[1]))}`; }
+        else el.innerHTML = describe(sel);
+        return;
+      }
+      if (writing) { const k = Math.floor(R); let c = 0; for (let i = 1; i <= k; i++) c += IS_P[i + start - 1]; el.innerHTML = `Written: ${fmt(k)} numbers, <b>${fmt(c)}</b> primes.`; return; }
+      if (showEuler) { el.innerHTML = start === 41 ? "Red circles: n² + n + 41 for n = 0 to 39, all prime, all on one diagonal. The red cross is n = 40: 1681 = 41²." : "Red circles: n² + n + 41 for n = 0 to 39, all prime. Switch to start at 41 to line them up."; return; }
+      el.innerHTML = `${mode === "ulam" ? "Field" : "Showing"}: ${fmt(mode === "ulam" ? FULL : 1000000)} numbers. Tap a cell to read it. Drag to move; pinch, scroll or use + and − to zoom.`;
+    }
+    // ---- pointer handling: pan, pinch, tap ----
+    const pts = new Map(); let moved = 0, pinch0 = null;
+    cv.addEventListener("pointerdown", e => {
+      cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0;
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view().s }; }
+      cv.classList.add("dragging");
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId), r = cv.getBoundingClientRect();
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) {
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (moved > 4) { stopAuto(); const v = view(); v.cx -= dx / v.s; v.cy += dy / v.s; clampView(); }
+      } else if (pts.size === 2 && pinch0) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+        const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+        zoomAt((pinch0.s * d / pinch0.d) / view().s, mx, my); moved = 99;
+      }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null;
+      if (!pts.size) cv.classList.remove("dragging");
+      if (moved <= 4 && e.type === "pointerup") pickAt(e);
+    };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", e => {
+      e.preventDefault(); const r = cv.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    cv.addEventListener("keydown", e => {
+      const s = sizes.get(cv); if (!s) return;
+      if (e.key === "+" || e.key === "=") { zoomAt(1.4, s.w / 2, s.h / 2); e.preventDefault(); }
+      if (e.key === "-") { zoomAt(1 / 1.4, s.w / 2, s.h / 2); e.preventDefault(); }
+    });
+    function pickAt(e) {
+      const r = cv.getBoundingClientRect(), v = view();
+      const [wx, wy] = toWorld(v, r.width, r.height, e.clientX - r.left, e.clientY - r.top);
+      if (mode === "ulam") {
+        const x = Math.round(wx), y = Math.round(wy);
+        if (Math.abs(x) > HALF || Math.abs(y) > HALF) { sel = null; readout(); return; }
+        const i = spiralIndex(x, y); sel = i <= R ? i : null;
+      } else {
+        const rr = Math.hypot(wx, wy), turn = ((Math.atan2(wy, wx) / (2 * Math.PI)) % 1 + 1) % 1;
+        let best = null, bd = Infinity;
+        for (let k = Math.floor(rr) - 1; k <= Math.floor(rr) + 1; k++) {
+          const sq = k + turn; if (sq <= 0) continue;
+          const c = Math.round(sq * sq);
+          for (let n = Math.max(1, c - 2); n <= c + 2; n++) {
+            const [x, y] = sacksXY(n), d = Math.hypot(x - wx, y - wy);
+            if (d < bd) { bd = d; best = n; }
+          }
+        }
+        sel = best !== null && bd * v.s < 18 && best <= 1000000 ? best : null;
+      }
+      readout();
+    }
+    function drawUlam(ctx, w, h) {
+      const v = vU, s = v.s;
+      const kR = writing ? spiralRing(Math.max(1, Math.floor(R))) : HALF;
+      if (s < 6) {
+        const img = image(start);
+        const [lx, ty] = toScreen(v, w, h, -HALF - 0.5, HALF + 0.5);
+        ctx.save();
+        if (writing) {
+          const [ax, ay] = toScreen(v, w, h, -kR - 0.5, kR + 0.5);
+          ctx.beginPath(); ctx.rect(ax, ay, (2 * kR + 1) * s, (2 * kR + 1) * s); ctx.clip();
+        }
+        ctx.imageSmoothingEnabled = s < 1;
+        ctx.drawImage(img, lx, ty, S * s, S * s);
+        ctx.restore();
+      } else {
+        const [x0, y1] = toWorld(v, w, h, 0, 0), [x1, y0] = toWorld(v, w, h, w, h);
+        const ix0 = Math.max(-HALF, Math.floor(x0)), ix1 = Math.min(HALF, Math.ceil(x1));
+        const iy0 = Math.max(-HALF, Math.floor(y0)), iy1 = Math.min(HALF, Math.ceil(y1));
+        const Rn = Math.floor(R);
+        // pencil path
+        if (s >= 10) {
+          const kv = Math.max(Math.abs(ix0), Math.abs(ix1), Math.abs(iy0), Math.abs(iy1));
+          const last = Math.min(Rn, (2 * kv + 1) ** 2, 60000);
+          ctx.strokeStyle = rgba(C.lead, 0.5); ctx.lineWidth = 1; ctx.beginPath();
+          for (let i = 1; i <= last; i++) { const p = spiralXY(i), q = toScreen(v, w, h, p[0], p[1]); i === 1 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }
+          if (writing && Rn < FULL) { const a = spiralXY(Rn), b = spiralXY(Rn + 1), f = R - Rn; const q = toScreen(v, w, h, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); ctx.lineTo(q[0], q[1]); }
+          ctx.stroke();
+        }
+        const fs = Math.round(clamp(s * 0.32, 8, 15));
+        const showText = s >= 20;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (let y = iy0; y <= iy1; y++) for (let x = ix0; x <= ix1; x++) {
+          const i = spiralIndex(x, y); if (i > Rn) continue;
+          const n = i + start - 1, [sx, sy] = toScreen(v, w, h, x, y);
+          const prime = IS_P[n] === 1;
+          if (prime) { ctx.fillStyle = C.prime; ctx.fillRect(sx - s * 0.44, sy - s * 0.44, s * 0.88, s * 0.88); }
+          if (showText) {
+            const label = String(n);
+            const f2 = label.length > 4 ? Math.round(fs * 4 / label.length + 1) : fs;
+            ctx.font = `${prime ? 600 : 400} ${f2}px ${MONO}`; ctx.fillStyle = prime ? C.sheet : C.lead;
+            ctx.fillText(label, sx, sy + 1);
+          }
+        }
+        if (writing && s >= 10) {
+          const a = spiralXY(Math.max(1, Rn)), b = spiralXY(Rn + 1), f = R - Rn;
+          const q = toScreen(v, w, h, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+          pencil(ctx, q[0] + 2, q[1] - 2, -Math.PI / 4);
+        }
+      }
+      // Euler's polynomial
+      if (showEuler) {
+        const rr = Math.max(3.5, s * 0.5);
+        ctx.strokeStyle = C.red; ctx.lineWidth = Math.max(1.5, Math.min(3, s / 12));
+        for (let m = 0; m <= 40; m++) {
+          const i = euler(m) - start + 1; if (i < 1 || i > R) continue;
+          const p = spiralXY(i), [sx, sy] = toScreen(vU, w, h, p[0], p[1]);
+          ctx.beginPath();
+          if (m < 40) ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+          else { ctx.moveTo(sx - rr, sy - rr); ctx.lineTo(sx + rr, sy + rr); ctx.moveTo(sx + rr, sy - rr); ctx.lineTo(sx - rr, sy + rr); }
+          ctx.stroke();
+        }
+      }
+      if (sel !== null) {
+        const p = spiralXY(sel), [sx, sy] = toScreen(vU, w, h, p[0], p[1]), b = Math.max(6, s * 0.6);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(sx - b, sy - b, b * 2, b * 2);
+      }
+    }
+    function drawSacks(ctx, w, h) {
+      const v = vS, s = v.s;
+      const corner = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([a, b]) => { const p = toWorld(v, w, h, a, b); return Math.hypot(p[0], p[1]); }));
+      const lim = Math.min(1000000, Math.floor(R), Math.ceil(corner * corner) + 1);
+      const dot = clamp(s * 0.32, 1.2, 5);
+      // axis of perfect squares
+      ctx.strokeStyle = rgba(C.lead, 0.5); ctx.setLineDash([4, 5]); ctx.lineWidth = 1;
+      const o = toScreen(v, w, h, 0, 0);
+      ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + corner * s, o[1]); ctx.stroke(); ctx.setLineDash([]);
+      if (s > 12) {
+        ctx.fillStyle = rgba(C.lead, 0.6);
+        for (let n = 1; n <= lim; n++) { if (IS_P[n]) continue; const [x, y] = sacksXY(n), q = toScreen(v, w, h, x, y); if (q[0] < -5 || q[0] > w + 5 || q[1] < -5 || q[1] > h + 5) continue; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }
+      }
+      ctx.fillStyle = C.prime;
+      for (let n = 2; n <= lim; n++) {
+        if (!IS_P[n]) continue;
+        const [x, y] = sacksXY(n), q = toScreen(v, w, h, x, y);
+        if (q[0] < -5 || q[0] > w + 5 || q[1] < -5 || q[1] > h + 5) continue;
+        ctx.fillRect(q[0] - dot / 2, q[1] - dot / 2, dot, dot);
+        if (s > 26) text(ctx, String(n), q[0] + dot + 2, q[1], `500 11px ${MONO}`, C.prime, "left", "middle");
+      }
+      text(ctx, "squares", o[0] + Math.min(corner * s, w) - 70, o[1] - 6, `500 11px ${MONO}`, C.muted);
+      if (showEuler) {
+        ctx.strokeStyle = C.red; ctx.lineWidth = 1.8;
+        for (let m = 0; m < 40; m++) {
+          const n = euler(m); if (n > R) break;
+          const [x, y] = sacksXY(n), q = toScreen(v, w, h, x, y);
+          ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(4, dot * 1.6), 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      if (sel !== null) {
+        const [x, y] = sacksXY(sel), q = toScreen(v, w, h, x, y);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(7, dot * 2.2), 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    let lastRead = 0;
+    return {
+      enter(first) { if (first) rewrite(); },
+      rewrite,
+      setMode(m) {
+        mode = m; sel = null;
+        $("#startRow").hidden = m !== "ulam";
+        if (m === "sacks") start = 1; else start = +$("#startRow [aria-pressed=true]").dataset.start;
+        if (!writing) { const s = sizes.get(cv); if (s) vS.s = Math.max(vS.s, fitScale(s.w, s.h)); }
+        readout();
+      },
+      setStart(st) { start = st; sel = null; readout(); },
+      setEuler(on) {
+        showEuler = on; sel = null;
+        if (on && !writing && mode === "ulam") { const s = sizes.get(cv); if (s && vU.s < 6) { vU.cx = 0; vU.cy = 0; vU.s = Math.min(s.w, s.h) / 17; } }
+        readout();
+      },
+      zoom(f) { const s = sizes.get(cv); if (s) zoomAt(f, s.w / 2, s.h / 2); },
+      step(dt) {
+        if (!writing) return;
+        const s = sizes.get(cv); if (!s || s.w < 40 || s.h < 40) return;
+        R += dt * Math.max(2.5, R * 0.75);
+        const k = spiralRing(Math.floor(R));
+        const endK = Math.floor(Math.min(s.w, s.h) / 2.4 / (mode === "ulam" ? 1 : 1));
+        if (mode === "ulam") {
+          const target = clamp(Math.min(s.w, s.h) / (2 * k + 4), Math.min(s.w, s.h) / (2 * endK + 1), 44);
+          vU.s += (target - vU.s) * Math.min(1, dt * 4);
+        } else {
+          const target = clamp(Math.min(s.w, s.h) / 2 / (Math.sqrt(R) + 2), Math.min(s.w, s.h) / 2 / 330, 60);
+          vS.s += (target - vS.s) * Math.min(1, dt * 4);
+        }
+        const endR = mode === "ulam" ? (2 * endK + 1) ** 2 : 110000;
+        if (R >= endR) { writing = false; R = FULL; }
+        lastRead += dt; if (lastRead > 0.15 || !writing) { lastRead = 0; readout(); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+        if (mode === "ulam" && vU.s >= 6) pad(ctx, w, h, vU.s, w / 2 - (vU.cx + 0.5) * vU.s, h / 2 + (vU.cy - 0.5) * vU.s);
+        if (mode === "ulam") drawUlam(ctx, w, h); else drawSacks(ctx, w, h);
+        const label = mode === "ulam" ? `Ulam spiral · centre ${start}` : "Sacks spiral · n at radius √n";
+        ctx.font = `500 12px ${MONO}`;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = rgba(C.sheet, 0.9); ctx.fillRect(8, 8, tw + 12, 22);
+        text(ctx, label, 14, 23, `500 12px ${MONO}`, C.ink);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: How many ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const N = 1000000, CHUNK = 12000;
+    let sv = null, pref = new Int32Array(N + 1), filled = 1, selX = N;
+    function restart() { sv = createChunkedSieve(N, CHUNK); pref = new Int32Array(N + 1); filled = 1; if (reduceMotion) while (!sv.done) advance(); readout(); }
+    function advance() {
+      sv.step();
+      const to = sv.upTo, f = sv.flags;
+      for (let i = filled + 1; i <= to; i++) pref[i] = pref[i - 1] + f[i];
+      filled = to;
+    }
+    const sliderToX = v => Math.round(Math.pow(10, 1 + 5 * v / 1000));
+    const xToSlider = x => Math.round((Math.log10(x) - 1) / 5 * 1000);
+    function readout() {
+      $("#xOut").textContent = fmt(selX);
+      const el = $("#countRead");
+      if (selX > filled) { el.innerHTML = `Sieving… counted up to ${fmt(filled)}.`; return; }
+      const pi = pref[selX], a = xOverLnX(selX), l = li(selX), lnx = Math.log(selX);
+      const lo = Math.max(2, selX - 1000), hi = Math.min(N, selX + 1000);
+      const local = pref[hi] - pref[lo - 1], width = hi - lo + 1;
+      el.innerHTML = `π(${fmt(selX)}) = <b>${fmt(pi)}</b><br>x / ln x ≈ ${fmt(Math.round(a))} · ratio ${(pi / a).toFixed(3)}<br>li(x) ≈ ${fmt(Math.round(l))} · ratio ${(pi / l).toFixed(4)}<br>ln x ≈ ${lnx.toFixed(1)}: expect 1 in ${lnx.toFixed(1)} near x.` +
+        (width > 500 ? ` Around x: ${local} primes in ${fmt(width)} numbers, 1 in ${(width / Math.max(1, local)).toFixed(1)}.` : "");
+    }
+    function setX(x) { selX = clamp(Math.round(x), 10, N); $("#xIn").value = xToSlider(selX); readout(); }
+    function geom(w, h) {
+      const L = w < 500 ? 46 : 62, Rr = 16, T = 30, B = 30, gap = 52;
+      const H1 = Math.round((h - T - B - gap) * 0.56);
+      return { top: { x: L, y: T, w: w - L - Rr, h: H1 }, bot: { x: L, y: T + H1 + gap, w: w - L - Rr, h: h - T - H1 - gap - B } };
+    }
+    const YMAX = 85000, RLO = 0.6, RHI = 1.3;
+    cv.addEventListener("pointerdown", e => pick(e));
+    cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "mouse") pick(e); });
+    function pick(e) {
+      const r = cv.getBoundingClientRect(), g = geom(r.width, r.height), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < g.top.x || x > g.top.x + g.top.w) return;
+      if (y >= g.top.y - 10 && y <= g.top.y + g.top.h + 10) setX((x - g.top.x) / g.top.w * N);
+      else if (y >= g.bot.y - 10 && y <= g.bot.y + g.bot.h + 10) setX(Math.pow(10, 1 + 5 * (x - g.bot.x) / g.bot.w));
+    }
+    function label(ctx, s, x, y, color, align) {
+      ctx.font = `600 12px ${MONO}`; const tw = ctx.measureText(s).width;
+      const lx = align === "right" ? x - tw : x;
+      ctx.fillStyle = rgba(C.sheet, 0.92); ctx.fillRect(lx - 3, y - 11, tw + 6, 16);
+      text(ctx, s, lx, y + 1, `600 12px ${MONO}`, color);
+    }
+    return {
+      enter(first) { if (first) restart(); },
+      restart, setX, sliderToX,
+      step() {
+        if (sv && !sv.done) { advance(); if (!reduceMotion && !sv.done) advance(); readout(); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        pad(ctx, w, h, 20);
+        const g = geom(w, h), t = g.top, b = g.bot;
+        ctx.fillStyle = rgba(C.sheet, 0.75); ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillRect(b.x, b.y, b.w, b.h);
+        // ---- top: counts
+        const X1 = x => t.x + x / N * t.w, Y1 = y => t.y + t.h - y / YMAX * t.h;
+        ctx.lineWidth = 1; ctx.strokeStyle = C.rule; ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w, t.h);
+        ctx.font = `400 11px ${MONO}`;
+        for (let k = 0; k <= 5; k++) { const x = X1(k * 200000); text(ctx, k ? `${k * 200}k` : "0", x, t.y + t.h + 15, `400 11px ${MONO}`, C.muted, "center"); }
+        for (let k = 0; k <= 80000; k += 20000) { const y = Y1(k); ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(t.x, y + 0.5); ctx.lineTo(t.x + t.w, y + 0.5); ctx.stroke(); text(ctx, k ? `${k / 1000}k` : "0", t.x - 6, y + 4, `400 11px ${MONO}`, C.muted, "right"); }
+        text(ctx, "primes up to x", t.x, t.y - 10, `600 12px ${MONO}`, C.ink);
+        const curve = (f, color, width, dash) => {
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.beginPath();
+          for (let j = 0; j <= 400; j++) { const x = Math.max(3, j / 400 * N); const y = f(x); j ? ctx.lineTo(X1(x), Y1(y)) : ctx.moveTo(X1(x), Y1(y)); }
+          ctx.stroke(); ctx.setLineDash([]);
+        };
+        curve(li, C.red, 1.6, [7, 4]);
+        curve(xOverLnX, C.lead, 1.6, [3, 3]);
+        ctx.strokeStyle = C.prime; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(X1(0), Y1(0));
+        for (let x = 2000; x <= filled; x += 2000) ctx.lineTo(X1(x), Y1(pref[x]));
+        ctx.lineTo(X1(filled), Y1(pref[filled])); ctx.stroke();
+        const narrow = w < 500;
+        label(ctx, "li(x)", X1(N * (narrow ? 0.62 : 0.72)), Y1(li(N * (narrow ? 0.62 : 0.72))) - 12, C.red, "right");
+        label(ctx, "x / ln x", X1(N * 0.82), Y1(xOverLnX(N * 0.82)) + 18, C.muted);
+        if (filled > 50000) label(ctx, `π(x) = ${fmt(pref[filled])}`, X1(filled) - 4, Y1(pref[filled]) - 16, C.prime, "right");
+        // ---- bottom: ratios on log x
+        const X2 = x => b.x + (Math.log10(x) - 1) / 5 * b.w, Y2 = r => b.y + b.h - (r - RLO) / (RHI - RLO) * b.h;
+        ctx.strokeStyle = C.rule; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w, b.h);
+        for (let k = 1; k <= 6; k++) { const x = X2(10 ** k); ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(x + 0.5, b.y); ctx.lineTo(x + 0.5, b.y + b.h); ctx.stroke(); text(ctx, "10" + sup(k), x, b.y + b.h + 15, `400 11px ${MONO}`, C.muted, "center"); }
+        for (let r = 0.6; r <= 1.301; r += 0.1) { const y = Y2(r); ctx.strokeStyle = Math.abs(r - 1) < 1e-6 ? C.ink : C.grid; ctx.lineWidth = Math.abs(r - 1) < 1e-6 ? 1.4 : 1; ctx.beginPath(); ctx.moveTo(b.x, y + 0.5); ctx.lineTo(b.x + b.w, y + 0.5); ctx.stroke(); text(ctx, r.toFixed(1), b.x - 6, y + 4, `400 11px ${MONO}`, C.muted, "right"); }
+        ctx.lineWidth = 1;
+        text(ctx, "true count ÷ estimate", b.x, b.y - 10, `600 12px ${MONO}`, C.ink);
+        const ratio = (f, color, width) => {
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); let started = false;
+          for (let j = 0; j <= 500; j++) { const x = Math.floor(10 ** (1 + 5 * j / 500)); if (x > filled) break; const r = pref[x] / f(x); const y = clamp(Y2(r), b.y, b.y + b.h); started ? ctx.lineTo(X2(x), y) : ctx.moveTo(X2(x), y); started = true; }
+          ctx.stroke();
+        };
+        ratio(xOverLnX, C.prime, 2.2);
+        ratio(li, C.red, 1.8);
+        if (filled >= N) {
+          label(ctx, "π / (x / ln x)", X2(narrow ? 3e3 : 1.2e3), Y2(1.19), C.prime, "left");
+          label(ctx, "π / li", X2(narrow ? 1.5e4 : 1e4), Y2(0.9), C.red, "left");
+        }
+        // selection marker
+        if (selX <= filled) {
+          ctx.strokeStyle = rgba(C.ink, 0.6); ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+          ctx.beginPath(); ctx.moveTo(X1(selX) + 0.5, t.y); ctx.lineTo(X1(selX) + 0.5, t.y + t.h); ctx.moveTo(X2(selX) + 0.5, b.y); ctx.lineTo(X2(selX) + 0.5, b.y + b.h); ctx.stroke(); ctx.setLineDash([]);
+          const dotAt = (x, y, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); };
+          dotAt(X1(selX), Y1(pref[selX]), C.prime);
+          dotAt(X2(selX), clamp(Y2(pref[selX] / xOverLnX(selX)), b.y, b.y + b.h), C.prime);
+          dotAt(X2(selX), clamp(Y2(pref[selX] / li(selX)), b.y, b.y + b.h), C.red);
+        }
+        if (filled < N) text(ctx, `sieving… ${fmt(filled)}`, t.x + t.w - 6, t.y + t.h - 8, `500 12px ${MONO}`, C.red, "right");
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: Gaps ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const LIMIT = 1000000;
+    const NP = PRIMES.findIndex(p => p > LIMIT);       // primes below 10^6
+    const P = PRIMES;                                     // P[NP] is the first prime past 10^6
+    const RECORDS = recordGaps(P.slice(0, NP + 1));
+    const GMAX = 120;
+    let twins = false, found = -1, foundG = 0, cache = null, cacheKey = "", hover = -1;
+    let gbN = 100, gbSplits = goldbachSplits(100, IS_P), gbSel = 0, gbT = 0;
+    function geom(w, h) {
+      const L = w < 500 ? 40 : 54, Rr = 14, T = 28;
+      const topH = Math.round((h - T) * 0.56);
+      return { plot: { x: L, y: T, w: w - L - Rr, h: topH - 34 }, gb: { x: 16, y: T + topH + 8, w: w - 32, h: h - T - topH - 18 } };
+    }
+    function scatter(w, h, dpr, g) {
+      const key = `${w}x${h}x${dpr}x${twins}`;
+      if (cache && cacheKey === key) return cache;
+      const off = document.createElement("canvas"); off.width = Math.round(w * dpr); off.height = Math.round(h * dpr);
+      const c = off.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const p = g.plot, X = x => p.x + x / LIMIT * p.w, Y = y => p.y + p.h - y / GMAX * p.h;
+      const sz = w < 500 ? 1.3 : 1.6;
+      c.fillStyle = rgba(C.prime, 0.38);
+      for (let i = 0; i < NP; i++) { const gp = P[i + 1] - P[i]; if (twins && gp === 2) continue; c.fillRect(X(P[i]) - sz / 2, Y(gp) - sz / 2, sz, sz); }
+      if (twins) { c.fillStyle = rgba(C.twin, 0.75); for (let i = 0; i < NP; i++) if (P[i + 1] - P[i] === 2) c.fillRect(X(P[i]) - 1.2, Y(2) - 4 - ((i * 7) % 9), 2.4, 2.4); }
+      cache = off; cacheKey = key; return off;
+    }
+    function find(g) {
+      const el = $("#gapRead");
+      if (!Number.isInteger(g) || g < 1 || g > 200) { el.innerHTML = `<span class="bad">Pick a whole number from 1 to 200.</span>`; found = -1; return; }
+      if (g % 2 === 1 && g !== 1) { el.innerHTML = `<span class="bad">Gaps between odd primes are even, so no gap is ${g}.</span> Only 2 → 3 has an odd gap, 1.`; found = -1; return; }
+      const i = firstGap(P.slice(0, NP + 1), g, false);
+      foundG = g; found = i; gbT = 0;
+      if (i < 0) {
+        const j = firstGap(P.slice(0, NP + 1), g, true);
+        el.innerHTML = `No gap of exactly ${g} below 1,000,000.` + (j >= 0 ? ` The first gap of ${g} or more is ${P[j + 1] - P[j]}, after <b>${fmt(P[j])}</b>.` : ` The largest there is 114, after 492,113.`);
+        found = j; return;
+      }
+      const j = firstGap(P.slice(0, NP + 1), g, true);
+      let s = `First gap of ${g}: after <b>${fmt(P[i])}</b>, the next prime is ${fmt(P[i + 1])}.`;
+      if (j >= 0 && j !== i) s += ` A bigger gap came first: ${P[j + 1] - P[j]} after ${fmt(P[j])}.`;
+      if (g === 2) s += ` Twin pairs below a million: ${fmt(twinCount(P, LIMIT))}.`;
+      el.innerHTML = s;
+    }
+    function setGb(n) {
+      const el = $("#gbRead");
+      if (!Number.isInteger(n) || n < 4 || n % 2 || n > LIMIT) { el.innerHTML = `<span class="bad">Pick an even number from 4 to 1,000,000.</span>`; return; }
+      gbN = n; gbSplits = goldbachSplits(n, IS_P); gbSel = 0; $("#gbIn").value = n; gbRead();
+    }
+    function gbRead() {
+      const list = gbSplits.slice(0, 6).map(p => `${p} + ${gbN - p}`).join(", ");
+      const p = gbSplits[gbSel];
+      $("#gbRead").innerHTML = `${fmt(gbN)} = <b>${fmt(p)} + ${fmt(gbN - p)}</b><br>${fmt(gbSplits.length)} way${gbSplits.length === 1 ? "" : "s"}: ${list}${gbSplits.length > 6 ? ", …" : ""}`;
+    }
+    cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) pick(e); });
+    cv.addEventListener("pointerdown", e => pick(e));
+    cv.addEventListener("pointerleave", () => { hover = -1; });
+    function pick(e) {
+      const r = cv.getBoundingClientRect(), g = geom(r.width, r.height), p = g.plot;
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < p.x || x > p.x + p.w || y < p.y - 10 || y > p.y + p.h + 10) { hover = -1; return; }
+      const v0 = (x - 3 - p.x) / p.w * LIMIT, v1 = (x + 3 - p.x) / p.w * LIMIT, gy = (p.y + p.h - y) / p.h * GMAX;
+      let lo = 0, hi = NP; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m] < v0) lo = m + 1; else hi = m; }
+      let best = -1, bd = Infinity;
+      for (let i = lo; i < NP && P[i] <= v1; i++) { const d = Math.abs(P[i + 1] - P[i] - gy); if (d < bd) { bd = d; best = i; } }
+      hover = best;
+      if (best >= 0) $("#gapRead").innerHTML = `${fmt(P[best])} → ${fmt(P[best + 1])}: gap <b>${P[best + 1] - P[best]}</b>`;
+    }
+    find(36);
+    gbRead();
+    return {
+      find, setGb, gbStep(d) { setGb(gbN + d); }, gbNext() { gbSel = (gbSel + 1) % gbSplits.length; gbT = 0; gbRead(); },
+      setTwins(on) { twins = on; },
+      step(dt) { gbT += dt; },
+      draw() {
+        const { ctx, w, h, dpr } = ctxOf(cv);
+        pad(ctx, w, h, 20);
+        const g = geom(w, h), p = g.plot;
+        const X = x => p.x + x / LIMIT * p.w, Y = y => p.y + p.h - y / GMAX * p.h;
+        ctx.fillStyle = rgba(C.sheet, 0.8); ctx.fillRect(p.x, p.y, p.w, p.h);
+        for (let k = 0; k <= GMAX; k += 20) { const y = Y(k); ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, y + 0.5); ctx.lineTo(p.x + p.w, y + 0.5); ctx.stroke(); text(ctx, String(k), p.x - 6, y + 4, `400 11px ${MONO}`, C.muted, "right"); }
+        for (let k = 0; k <= 5; k++) text(ctx, k ? `${k * 200}k` : "0", X(k * 200000), p.y + p.h + 15, `400 11px ${MONO}`, C.muted, "center");
+        ctx.strokeStyle = C.rule; ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w, p.h);
+        text(ctx, "gap to the next prime, for each prime p below 1,000,000", p.x, p.y - 10, `600 12px ${MONO}`, C.ink);
+        ctx.drawImage(scatter(w, h, dpr, g), 0, 0, w, h);
+        // record gaps
+        ctx.strokeStyle = C.red; ctx.lineWidth = 1.2; ctx.beginPath();
+        RECORDS.forEach((r, k) => { const x = X(r.p), y = Y(r.gap); k ? ctx.lineTo(x, ctx._ly) : ctx.moveTo(x, y); ctx.lineTo(x, y); ctx._ly = y; });
+        ctx.lineTo(p.x + p.w, ctx._ly); ctx.stroke();
+        for (const r of RECORDS) { ctx.beginPath(); ctx.arc(X(r.p), Y(r.gap), 3.5, 0, Math.PI * 2); ctx.stroke(); }
+        const big = RECORDS.filter(r => r.gap >= 72);
+        big.forEach(r => text(ctx, String(r.gap), X(r.p) + 6, Y(r.gap) - 3, `600 11px ${MONO}`, C.red, X(r.p) > p.x + p.w - 30 ? "right" : "left"));
+        const mark = (i, color) => {
+          const x = X(P[i]), y = Y(P[i + 1] - P[i]);
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + 0.5, y + 7); ctx.lineTo(x + 0.5, p.y + p.h); ctx.stroke(); ctx.setLineDash([]);
+        };
+        if (found >= 0) {
+          mark(found, C.ink);
+          const s = `${fmt(P[found])} +${P[found + 1] - P[found]}`; ctx.font = `600 12px ${MONO}`;
+          const x = X(P[found]), tw = ctx.measureText(s).width, lx = clamp(x + 10, p.x + 4, p.x + p.w - tw - 4), y = Y(P[found + 1] - P[found]) - 12;
+          ctx.fillStyle = rgba(C.sheet, 0.9); ctx.fillRect(lx - 3, y - 11, tw + 6, 16); text(ctx, s, lx, y + 1, `600 12px ${MONO}`, C.ink);
+        }
+        if (hover >= 0) mark(hover, C.prime);
+        // ---- Goldbach arcs
+        const gb = g.gb;
+        ctx.fillStyle = rgba(C.sheet, 0.85); ctx.fillRect(gb.x, gb.y, gb.w, gb.h);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(gb.x + 0.5, gb.y + 0.5, gb.w, gb.h);
+        text(ctx, `Goldbach: ${fmt(gbN)} as a sum of two primes`, gb.x + 10, gb.y + 20, `600 12px ${MONO}`, C.ink);
+        const lx0 = gb.x + 18, lx1 = gb.x + gb.w - 18, base = gb.y + gb.h - 28;
+        const XL = v => lx0 + v / gbN * (lx1 - lx0);
+        const maxR = Math.min((lx1 - lx0) / 2, base - gb.y - 34);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(lx0, base + 0.5); ctx.lineTo(lx1, base + 0.5); ctx.stroke();
+        if (gbN <= 2000) { ctx.fillStyle = C.prime; for (let q = 2; q <= gbN; q++) if (IS_P[q]) ctx.fillRect(XL(q) - 0.75, base - 3, 1.5, 6); }
+        text(ctx, "0", lx0, base + 18, `400 11px ${MONO}`, C.muted, "center");
+        text(ctx, fmt(gbN), lx1, base + 18, `400 11px ${MONO}`, C.muted, "center");
+        text(ctx, fmt(gbN / 2), XL(gbN / 2), base + 18, `400 11px ${MONO}`, C.muted, "center");
+        const step = Math.max(1, Math.ceil(gbSplits.length / 300));
+        const arc = (q, col, lw, frac) => {
+          const a = XL(q), b = XL(gbN - q), cx = (a + b) / 2, rx = (b - a) / 2, ry = Math.max(4, rx / ((lx1 - lx0) / 2) * maxR);
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(cx, base, Math.max(0.5, rx), ry, 0, Math.PI, Math.PI + Math.PI * frac); ctx.stroke();
+        };
+        for (let k = 0; k < gbSplits.length; k += step) arc(gbSplits[k], rgba(C.prime, gbSplits.length > 60 ? 0.25 : 0.45), 1, 1);
+        const q = gbSplits[gbSel], f = reduceMotion ? 1 : ease(clamp(gbT / 0.8, 0, 1));
+        arc(q, C.red, 2.4, f);
+        ctx.fillStyle = C.red;
+        for (const v of [q, gbN - q]) { ctx.beginPath(); ctx.arc(XL(v), base, 4, 0, Math.PI * 2); ctx.fill(); }
+        const s = `${fmt(q)} + ${fmt(gbN - q)}`;
+        text(ctx, s, gb.x + gb.w - 10, gb.y + 20, `600 13px ${MONO}`, C.red, "right");
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: What it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    let t = 0;
+    const STEPS = [
+      { v: 70000000, y: "2013", who: "Zhang", txt: "some gap below 70,000,000 recurs forever" },
+      { v: 600, y: "2013", who: "Maynard", txt: "a new method: below 600" },
+      { v: 246, y: "2014", who: "Polymath", txt: "best proven bound: 246" },
+      { v: 2, y: "open", who: "Twin primes", txt: "gap 2 forever? unproved" }
+    ];
+    return {
+      step(dt) { t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        pad(ctx, w, h, 20);
+        const narrow = w < 520;
+        const x0 = narrow ? 64 : 120, top = 56, bot = h - 40;
+        const Y = v => bot - Math.log10(v) / 8 * (bot - top);
+        text(ctx, "Gaps that come back infinitely often", narrow ? 16 : 40, 30, `700 ${narrow ? 19 : 24}px ${DISPLAY}`, C.ink);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x0 + 0.5, top); ctx.lineTo(x0 + 0.5, bot); ctx.stroke();
+        for (let k = 0; k <= 8; k++) {
+          const y = Y(10 ** k);
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 - 5, y + 0.5); ctx.lineTo(w - 16, y + 0.5); ctx.stroke();
+          text(ctx, k === 0 ? "1" : "10" + sup(k), x0 - 9, y + 4, `400 11px ${MONO}`, C.muted, "right");
+        }
+        const T = reduceMotion ? 99 : t % 11;
+        const prog = clamp(T / 6, 0, 1) * 3;      // 0..3 through the steps
+        const xs = narrow ? x0 + 22 : x0 + 40;
+        STEPS.forEach((s, k) => {
+          const y = Y(s.v), open = k === 3, shown = open ? prog >= 2.6 : prog >= k - 0.02;
+          if (!shown) return;
+          ctx.fillStyle = open ? C.sheet : C.prime;
+          ctx.strokeStyle = open ? C.red : C.prime; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(xs, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const lx = xs + 16;
+          text(ctx, `${fmt(s.v)}`, lx, y - 2, `600 ${narrow ? 14 : 16}px ${MONO}`, open ? C.red : C.prime);
+          text(ctx, `${s.y} · ${s.who}`, lx + (narrow ? 0 : 128), narrow ? y + 15 : y - 2, `600 12px ${MONO}`, C.ink);
+          if (!narrow) text(ctx, s.txt, lx + 128, y + 14, `400 13px ${BODY}`, C.muted);
+        });
+        // the falling marker between proven bounds
+        ctx.strokeStyle = C.prime; ctx.lineWidth = 2;
+        const segEnd = Math.min(prog, 2);
+        if (segEnd > 0) {
+          const k = Math.floor(segEnd), f = segEnd - k;
+          const ya = Y(STEPS[0].v), yb = k >= 2 ? Y(STEPS[2].v) : Y(STEPS[k].v) + (Y(STEPS[k + 1].v) - Y(STEPS[k].v)) * ease(f);
+          ctx.beginPath(); ctx.moveTo(xs, ya + 8); ctx.lineTo(xs, yb - 8); ctx.stroke();
+        }
+        if (prog >= 2.6) {
+          ctx.strokeStyle = C.red; ctx.setLineDash([4, 5]);
+          ctx.beginPath(); ctx.moveTo(xs, Y(246) + 8); ctx.lineTo(xs, Y(2) - 8); ctx.stroke(); ctx.setLineDash([]);
+        }
+        text(ctx, "largest gap below 10⁶: 114", w - 18, Y(114) - 6, `500 11px ${MONO}`, C.muted, "right");
+        ctx.strokeStyle = rgba(C.muted, 0.6); ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(w - 210, Y(114) + 0.5); ctx.lineTo(w - 16, Y(114) + 0.5); ctx.stroke(); ctx.setLineDash([]);
+      }
+    };
+  })();
+
+  /* ================= wiring ================= */
+  $$("[data-grid]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-grid]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ch1.setGrid(+b.dataset.grid);
+  }));
+  $("#sieveStep").addEventListener("click", () => ch1.auto());
+  $("#sieveReset").addEventListener("click", () => ch1.setGrid(+$("[data-grid][aria-pressed=true]").dataset.grid));
+
+  $$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ch2.setMode(b.dataset.mode);
+  }));
+  $$("[data-start]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-start]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ch2.setStart(+b.dataset.start);
+  }));
+  $("#eulerBtn").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on)); ch2.setEuler(on); });
+  $("#zoomIn").addEventListener("click", () => ch2.zoom(1.5));
+  $("#zoomOut").addEventListener("click", () => ch2.zoom(1 / 1.5));
+  $("#rewrite").addEventListener("click", () => ch2.rewrite());
+
+  $("#xIn").addEventListener("input", e => ch3.setX(ch3.sliderToX(+e.target.value)));
+  $("#recount").addEventListener("click", () => ch3.restart());
+
+  $("#gapForm").addEventListener("submit", e => { e.preventDefault(); ch4.find(Number($("#gapIn").value.trim())); });
+  $$("[data-gap]").forEach(b => b.addEventListener("click", () => { $("#gapIn").value = b.dataset.gap; ch4.find(+b.dataset.gap); }));
+  $("#twinBtn").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on)); ch4.setTwins(on); });
+  $("#gbForm").addEventListener("submit", e => { e.preventDefault(); ch4.setGb(Number($("#gbIn").value.replace(/[,\s]/g, ""))); });
+  $("#gbMinus").addEventListener("click", () => ch4.gbStep(-2));
+  $("#gbPlus").addEventListener("click", () => ch4.gbStep(2));
+  $("#gbNext").addEventListener("click", () => ch4.gbNext());
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  const entered = new Set();
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter(!entered.has(n));
+    entered.add(n);
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
