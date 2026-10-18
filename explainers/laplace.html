@@ -1,0 +1,1183 @@
+<title>Laplace's Demon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An astronomer's study in 1814 Paris after dark: verdigris-black walls, billiard felt,
+   gilt brass from the orrery, parchment text. Verdigris marks the demon's forecasts,
+   vermilion marks a forecast that has failed. Display face: a Didone, the type of Empire France. */
+:root {
+  --ink: #0c1412;
+  --ink-2: #101c19;
+  --ink-3: #182a26;
+  --rule: #2c433d;
+  --grid: #1c2f2a;
+  --text: #ece3cf;
+  --muted: #a5b3ab;
+  --gilt: #d9aa4c;
+  --gilt-2: #8a6a2c;
+  --verd: #6cc4ad;
+  --verm: #e46a4c;
+  --felt: #15392f;
+  --felt-2: #0f2b23;
+  --ivory: #f4ecd9;
+  --candle: #ffd27e;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Bodoni MT", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--ink); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--gilt); text-underline-offset: 3px; }
+.mono { font-family: var(--font-mono); }
+
+.wrap { max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header .wrap { padding-top: 24px; padding-bottom: 6px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.atlas b { color: var(--gilt); font-weight: 500; }
+.mast { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; }
+h1 { margin: 0; font: 700 clamp(38px, 6vw, 66px)/1 var(--font-display); letter-spacing: -.01em; }
+h1 i { font-weight: 500; color: var(--gilt); }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px;
+  border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--muted); font-size: 15px; }
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--ink-3); border-color: var(--gilt); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--gilt); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--ink-2); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; min-width: 0; }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.panel { min-width: 0; }
+.panel h2 { margin: 0 0 8px; font: 600 clamp(26px, 3vw, 34px)/1.1 var(--font-display); }
+.panel h3 { margin: 18px 0 6px; font: 600 19px/1.2 var(--font-display); color: var(--gilt); }
+.panel p { margin: 0 0 10px; }
+.small { font-size: 14px; color: var(--muted); }
+.kicker { font: 500 12px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gilt); margin: 0 0 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.btn { min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px; background: var(--ink-3); color: var(--text); }
+.btn:hover { border-color: var(--gilt-2); }
+.btn.primary { background: var(--gilt); color: #1b1408; border-color: var(--gilt); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--gilt); color: var(--gilt); }
+.readout { font: 400 13px/1.6 var(--font-mono); background: var(--ink-2); border: 1px solid var(--grid); padding: 10px 12px; border-radius: 2px; }
+.readout b { color: var(--gilt); font-weight: 500; }
+.readout .ok { color: var(--verd); } .readout .bad { color: var(--verm); }
+.note { border-left: 2px solid var(--gilt-2); padding: 2px 0 2px 12px; color: var(--muted); font-size: 14.5px; }
+label.slider { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
+label.slider output { color: var(--text); font-family: var(--font-mono); }
+input[type=range] { width: 100%; height: 40px; accent-color: var(--gilt); background: transparent; }
+
+/* chapter 0 */
+.s0 { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(540px, 74vh, 740px); }
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--gilt); margin-bottom: 2px; }
+.timeline li.key { border-top-color: var(--gilt); }
+blockquote { margin: 12px 0; padding: 10px 14px; border-left: 2px solid var(--gilt); background: var(--ink-2); }
+blockquote p { margin: 0 0 6px; font: italic 500 19px/1.35 var(--font-display); }
+blockquote footer { font-size: 13.5px; color: var(--muted); }
+
+/* chapter 1 & 2 */
+.s1 { height: clamp(460px, 68vh, 680px); }
+.s2 { display: grid; grid-template: "tab tab" minmax(0, 1.5fr) "gap bar" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); height: clamp(560px, 78vh, 760px); }
+.s2 .tab { grid-area: tab; } .s2 .gap { grid-area: gap; border-top: 1px solid var(--grid); }
+.s2 .bar { grid-area: bar; border-top: 1px solid var(--grid); border-left: 1px solid var(--grid); }
+.legend { position: absolute; left: 12px; top: 10px; display: flex; gap: 14px; flex-wrap: wrap; font: 12px var(--font-mono); color: var(--muted); pointer-events: none; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend .lt::before { background: var(--ivory); } .legend .lf::before { border: 2px solid var(--verd); width: 6px; height: 6px; }
+.legend .lg::before { background: var(--gilt); }
+#tableCv { cursor: crosshair; }
+
+/* chapter 3 */
+.s3 { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: clamp(520px, 70vh, 700px); }
+.oracle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; padding: 22px 18px 12px; align-items: center; }
+.pick { min-height: 150px; border: 1px solid var(--rule); background: var(--felt-2); border-radius: 2px; display: grid; place-items: center; gap: 4px; padding: 10px; }
+.pick:hover { border-color: var(--gilt); }
+.pick .big { font: 700 clamp(28px, 4vw, 44px)/1 var(--font-display); }
+.pick .key { font: 12px var(--font-mono); color: var(--muted); }
+.pick:active { transform: translateY(1px); }
+.card { min-height: 150px; border: 1px solid var(--gilt-2); background: linear-gradient(180deg, #1d2a22, #141f1b); display: grid; place-items: center; text-align: center; padding: 12px; border-radius: 2px; }
+.card .lab { font: 12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.card .val { font: 700 clamp(24px, 3.4vw, 38px)/1.1 var(--font-display); margin: 6px 0; }
+.card .res { font: 13px var(--font-mono); min-height: 1.4em; }
+.seal { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d8734f, #8e2e1c); display: grid; place-items: center; font: 700 18px var(--font-display); color: #f3d3b8; margin: 4px auto; }
+.hit { color: var(--verd); } .miss { color: var(--verm); }
+.strip { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 18px 10px; min-height: 30px; }
+.strip i { width: 18px; height: 22px; display: grid; place-items: center; font: 500 11px var(--font-mono); font-style: normal; border-radius: 1px; }
+.strip i.h { background: #2c5a4e; color: #d8f2ea; } .strip i.m { background: #3a2622; color: #e9b8a8; }
+.strip i.a { outline: 1px solid var(--gilt); outline-offset: -1px; }
+.s3 .cv { min-height: 200px; border-top: 1px solid var(--grid); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; flex-wrap: wrap; }
+.seg button { min-height: 42px; padding: 8px 12px; border: 0; background: transparent; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink-3); color: var(--gilt); }
+
+/* chapter 4 */
+.s4 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: clamp(560px, 74vh, 740px); }
+.views { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--grid); }
+.views button { min-height: 42px; padding: 8px 12px; border: 1px solid var(--rule); background: transparent; color: var(--muted); border-radius: 2px; }
+.views button[aria-pressed="true"] { border-color: var(--gilt); color: var(--text); background: var(--ink-3); }
+.chain { padding: 18px 18px 22px; display: flex; flex-direction: column; align-items: stretch; }
+.node { position: relative; border: 1px solid var(--rule); background: var(--ink-3); padding: 9px 12px; border-radius: 2px; transition: border-color .3s, background .3s; }
+.node b { display: block; font: 600 17px/1.2 var(--font-display); }
+.node span { font-size: 13px; color: var(--muted); }
+.node .tag { position: absolute; right: 8px; top: 8px; font: 500 11px var(--font-mono); color: var(--gilt); letter-spacing: .06em; text-transform: uppercase; }
+.node.own { border-color: var(--verd); background: #16302a; }
+.node.agent { border-color: var(--gilt); background: #2a2616; }
+.pills { display: flex; gap: 6px; margin-top: 6px; }
+.pills em { font: 600 12px var(--font-mono); font-style: normal; padding: 3px 9px; border: 1px solid var(--rule); color: var(--muted); border-radius: 2px; }
+.pills em.on { border-color: var(--gilt); color: #1b1408; background: var(--gilt); }
+.pills em.open { border-style: dashed; border-color: var(--gilt); color: var(--gilt); }
+.link { display: flex; align-items: center; gap: 10px; min-height: 34px; padding-left: 24px; font: 12px var(--font-mono); color: var(--muted); }
+.link::before { content: ""; width: 2px; align-self: stretch; background: var(--gilt-2); }
+.link.chain::before { background: repeating-linear-gradient(180deg, var(--gilt) 0 6px, transparent 6px 9px); width: 4px; }
+.link.fork::before { background: repeating-linear-gradient(180deg, var(--gilt) 0 3px, transparent 3px 8px); }
+.link.dice::before { background: repeating-linear-gradient(180deg, var(--verm) 0 3px, transparent 3px 8px); }
+.link .die { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--verm); color: var(--verm); border-radius: 3px; font-size: 13px; }
+.rolls { border-left: 1px solid var(--grid); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.beads { display: flex; flex-wrap: wrap; gap: 5px; min-height: 30px; }
+.beads i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font: 600 12px var(--font-mono); font-style: normal; }
+.beads i.R { background: var(--gilt); color: #1b1408; } .beads i.L { background: transparent; border: 2px solid var(--verd); color: var(--verd); }
+.rowlab { font: 12px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.libet { grid-column: 1 / -1; padding: 14px 16px 18px; }
+.libet svg { width: 100%; height: auto; display: block; }
+.vcard dt { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--gilt); margin-top: 12px; }
+.vcard dd { margin: 3px 0 0; }
+
+/* chapter 5 */
+.s5 { padding: 22px 20px 24px; }
+.s5 h2 { margin: 0 0 14px; font: 600 clamp(26px, 3.4vw, 38px)/1.1 var(--font-display); }
+.needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.need { border: 1px solid var(--rule); padding: 14px; background: var(--ink-3); border-radius: 2px; }
+.need .num { font: 500 12px var(--font-mono); color: var(--gilt); }
+.need h3 { margin: 4px 0 6px; font: 600 20px/1.2 var(--font-display); }
+.need p { margin: 0; font-size: 15px; color: var(--muted); }
+.need svg { width: 100%; height: 56px; display: block; margin: 8px 0 6px; }
+.sources { padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+.sources li { margin-bottom: 6px; }
+
+@media (max-width: 980px) {
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s1 { height: 420px; }
+  .s2 { height: 760px; grid-template: "tab" 300px "gap" minmax(0, 1fr) "bar" minmax(0, 1fr) / minmax(0, 1fr); }
+  .s2 .bar { border-left: 0; }
+  .s4 { grid-template-columns: minmax(0, 1fr); }
+  .rolls { border-left: 0; border-top: 1px solid var(--grid); }
+}
+@media (max-width: 600px) {
+  .oracle { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 14px 12px 8px; }
+  .oracle .card { grid-column: 1 / -1; grid-row: 1; min-height: 120px; }
+  .pick { min-height: 96px; }
+  .strip { padding: 4px 12px 8px; }
+  .needs { grid-template-columns: minmax(0, 1fr); }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .s1 { height: 300px; }
+  .s2 { height: 700px; grid-template-rows: 230px minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the <b>Atlas</b></p>
+    <div class="mast">
+      <h1>Laplace's <i>Demon</i></h1>
+      <p class="tagline">Know everything about now, and you know what comes next. Test that with a clockwork table, a slightly blurry eye and a machine that guesses your choices.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="chapters" aria-label="Chapters">
+    <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+    <button type="button" data-go="1"><span class="n">1</span>Clockwork</button>
+    <button type="button" data-go="2"><span class="n">2</span>The squint</button>
+    <button type="button" data-go="3"><span class="n">3</span>Predict yourself</button>
+    <button type="button" data-go="4"><span class="n">4</span>Free will</button>
+    <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+  </nav>
+
+  <!-- 0 ORIGINS -->
+  <section class="layout" data-ch="0">
+    <div class="stage s0">
+      <div class="cv"><canvas id="studyCv" aria-label="A candlelit study at night: an open book, a candle and a brass orrery whose planets and gears turn by themselves"></canvas></div>
+      <ol class="timeline">
+        <li><b>3rd c. BC</b>The Stoic Chrysippus describes fate as an unbroken chain of causes.</li>
+        <li><b>1677</b>Spinoza's <i>Ethics</i>: in nature nothing is contingent.</li>
+        <li class="key"><b>1814</b>Laplace imagines an intellect for whom the future is as present as the past.</li>
+        <li><b>1890</b>Poincaré finds the three-body problem can blow up tiny differences.</li>
+        <li><b>1927</b>Heisenberg's uncertainty principle: position and momentum cannot both be pinned down.</li>
+        <li><b>1983</b>Libet times a brain signal that starts before the felt urge to move.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <p class="kicker">Origins</p>
+      <h2>A mind that could see tomorrow</h2>
+      <p>Pierre-Simon Laplace spent decades on the motions of the planets. Using Newton's gravity, he showed that puzzling drifts in the orbits of Jupiter and Saturn came from the two planets tugging on each other. The solar system looked like a vast clockwork that ran itself.</p>
+      <p>In 1814 he opened his <i>Essai philosophique sur les probabilités</i> with a thought experiment. Treat the present as the effect of the past and the cause of the future. Picture an intellect that knew every force and every position at one instant, and could do the sums. For it, he wrote:</p>
+      <blockquote>
+        <p lang="fr">« rien ne serait incertain pour elle, et l'avenir comme le passé serait présent à ses yeux. »</p>
+        <footer>“Nothing would be uncertain for it, and the future, like the past, would be present before its eyes.” Laplace, 1814 (our translation)</footer>
+      </blockquote>
+      <p>His point was about probability: you need it because you are not that intellect. Later writers called it a demon. The idea was old. The Stoics spoke of fate as a chain of causes, and Spinoza and Leibniz held that nothing happens without a reason that fixes it. Laplace turned it into a calculation you could almost imagine doing.</p>
+      <p>Three questions followed. Can the sums really be done? Could the demon predict you? And if it could, would you still be free?</p>
+      <div class="controls"><button type="button" class="btn primary" id="beginBtn">Begin</button></div>
+    </div>
+  </section>
+
+  <!-- 1 CLOCKWORK -->
+  <section class="layout" data-ch="1" hidden>
+    <div class="stage s1">
+      <div class="cv"><canvas id="tableCv" aria-label="A billiard table seen from above: ivory balls move one square per tick; one gold ball; green rings show the sealed forecast"></canvas></div>
+      <div class="legend"><span class="lt">ball</span><span class="lg">the gold ball</span><span class="lf">your sealed forecast</span></div>
+    </div>
+    <div class="panel">
+      <p class="kicker">Chapter 1</p>
+      <h2>A clockwork table</h2>
+      <p>You are the demon. This table follows one exact rule. Each tick, every ball moves one square. A ball at the rail turns round. Two balls meeting head-on in a square both turn a quarter turn. All positions are whole numbers, so nothing is ever rounded.</p>
+      <p>You know the whole state, so you can work out any tick ahead. Seal a forecast, then let the table catch up.</p>
+      <div class="controls">
+        <button type="button" class="btn primary" id="sealBtn">Seal a forecast, 120 ticks ahead</button>
+        <button type="button" class="btn" id="playBtn" aria-pressed="true">Pause</button>
+        <button type="button" class="btn" id="dirBtn" aria-pressed="false">Run backwards</button>
+        <button type="button" class="btn" id="stepBtn">Step</button>
+        <button type="button" class="btn" id="rewindBtn">Rewind to tick 0</button>
+      </div>
+      <div class="readout" id="ledger" aria-live="polite"></div>
+      <p class="small" style="margin-top:10px">Tap a square to add or remove a ball. That changes the present, so the old forecast no longer applies.</p>
+      <p class="note">Running backwards is exact too. The rule can be undone step by step, so the demon sees the past as clearly as the future.</p>
+    </div>
+  </section>
+
+  <!-- 2 THE SQUINT -->
+  <section class="layout" data-ch="2" hidden>
+    <div class="stage s2">
+      <div class="cv tab"><canvas id="billCv" aria-label="A billiard table with round brass posts: the true ball in ivory and the demon's forecast as a green ring"></canvas>
+        <div class="legend"><span class="lt">the real ball</span><span class="lf">the demon's forecast</span></div></div>
+      <div class="cv gap"><canvas id="gapCv" aria-label="Distance between the real ball and the forecast over time, on a scale where each line is ten times the last"></canvas></div>
+      <div class="cv bar"><canvas id="barCv" aria-label="How long the forecast lasts for each number of digits of precision"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="kicker">Chapter 2</p>
+      <h2>The demon squints</h2>
+      <p>Now the table has round posts, and the ball's position is a real number. The demon still knows the laws perfectly. It only measures the starting position slightly wrong, by the amount you choose.</p>
+      <label class="slider" for="digits">Measurement error: <output id="digitsOut"></output></label>
+      <input type="range" id="digits" min="1" max="15" step="1" value="6">
+      <div class="controls">
+        <button type="button" class="btn primary" id="billRun" aria-pressed="true">Pause</button>
+        <button type="button" class="btn" id="billReset">Restart</button>
+        <button type="button" class="btn" id="billFast" aria-pressed="false">Fast</button>
+      </div>
+      <div class="readout" id="billOut" aria-live="polite"></div>
+      <p style="margin-top:12px">Each bounce off a curved post multiplies the error. The gap grows by a roughly constant factor per unit of time, so it climbs as a straight line on the middle chart.</p>
+      <p>The right chart shows the cost. Each extra digit of precision buys about the same extra stretch of foresight. Going from 6 digits to 12 is a millionfold sharper measurement, and it only about doubles how far ahead you can see. Foresight grows with the logarithm of precision.</p>
+      <p class="note">This is chaos. Watch the same thing happen to two pendulums in <a href="https://claude.ai/artifact/6Kt8AZEA5XzX4x6V29P8GR" target="_blank" rel="noopener">The Butterfly</a>.</p>
+    </div>
+  </section>
+
+  <!-- 3 PREDICT YOURSELF -->
+  <section class="layout" data-ch="3" hidden>
+    <div class="stage s3">
+      <div class="oracle">
+        <button type="button" class="pick" id="pickL"><span class="big">Left</span><span class="key">key F</span></button>
+        <div class="card" id="card" aria-live="polite"></div>
+        <button type="button" class="pick" id="pickR"><span class="big">Right</span><span class="key">key J</span></button>
+      </div>
+      <div class="strip" id="strip" aria-label="Your recent choices: green when the machine guessed right"></div>
+      <div class="cv"><canvas id="accCv" aria-label="The machine's running hit rate on sealed guesses, with the 50 percent line a coin would score"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="kicker">Chapter 3</p>
+      <h2>Predicting yourself</h2>
+      <p>Press Left or Right, as randomly as you can. Before each press, a small program seals a guess. It remembers what you did after each run of your last one to five choices, and bets on your usual next move. That is an n-gram predictor, in the spirit of a demo the computer scientist Scott Aaronson has described.</p>
+      <div class="seg" role="group" aria-label="Guess mode">
+        <button type="button" id="modeSealed" aria-pressed="true">Sealed guess</button>
+        <button type="button" id="modeShown" aria-pressed="false">Announced guess</button>
+      </div>
+      <div class="readout" id="score" style="margin-top:12px" aria-live="polite"></div>
+      <div class="controls">
+        <button type="button" class="btn" id="coinBtn">Let a coin play 200</button>
+        <button type="button" class="btn" id="habitBtn">Let a habit-bound script play 200</button>
+        <button type="button" class="btn" id="defyBtn">Let a defier play 200</button>
+        <button type="button" class="btn" id="resetBtn">Reset</button>
+      </div>
+      <div class="readout" id="bench" aria-live="polite">No test players yet.</div>
+      <h3>The twist</h3>
+      <p>Now switch to <b>Announced guess</b>. The machine shows its forecast before you choose, and you can simply do the other thing. A defier that always flips the announced guess beats every predictor, however clever, every time. Whatever it says becomes the reason it is wrong.</p>
+      <p class="small">This is a diagonal argument. It applies to forecasts the chooser gets to see. A sealed forecast can, in principle, be right every time.</p>
+    </div>
+  </section>
+
+  <!-- 4 FREE WILL -->
+  <section class="layout" data-ch="4" hidden>
+    <div class="stage s4">
+      <div class="views" role="group" aria-label="Views">
+        <button type="button" data-view="hd" aria-pressed="true">Hard determinism</button>
+        <button type="button" data-view="lib" aria-pressed="false">Libertarian</button>
+        <button type="button" data-view="comp" aria-pressed="false">Compatibilism</button>
+        <button type="button" data-view="hi" aria-pressed="false">Hard incompatibilism</button>
+        <button type="button" data-view="qm" aria-pressed="false">Quantum dice</button>
+        <button type="button" data-view="libet" aria-pressed="false">Libet's lab</button>
+      </div>
+      <div class="chain" id="chain"></div>
+      <div class="rolls" id="rolls">
+        <p class="rowlab">The same scene, for every view</p>
+        <p style="margin:0">Round 12 of the guessing game. You weighed it up and pressed <b>Right</b>. Now roll the whole world back to the instant before the choice, and run it again.</p>
+        <div class="controls" style="margin:0"><button type="button" class="btn primary" id="rollBtn">Roll back and replay 20 times</button></div>
+        <div id="rollRows"></div>
+        <p class="small" id="rollNote"></p>
+      </div>
+      <div class="libet" id="libet" hidden></div>
+    </div>
+    <div class="panel">
+      <p class="kicker">Chapter 4</p>
+      <h2 id="vTitle"></h2>
+      <dl class="vcard" id="vCard"></dl>
+      <p class="note" style="margin-top:16px">These views disagree about what free will is, and about what physics allows. Each has serious defenders and serious objections. This page doesn't pick one.</p>
+    </div>
+  </section>
+
+  <!-- 5 WHAT IT MEANS -->
+  <section class="layout" data-ch="5" hidden>
+    <div class="stage s5">
+      <h2>What the demon would need</h2>
+      <div class="needs">
+        <div class="need"><span class="num">1 · clockwork</span><h3>Exact laws and the whole present</h3>
+          <svg viewBox="0 0 200 56" aria-hidden="true"><g fill="none" stroke="#d9aa4c" stroke-width="2"><circle cx="28" cy="28" r="16"/><circle cx="62" cy="28" r="12"/><circle cx="90" cy="28" r="9"/></g><path d="M110 28h70" stroke="#6cc4ad" stroke-width="2"/><path d="M174 22l8 6-8 6" fill="none" stroke="#6cc4ad" stroke-width="2"/></svg>
+          <p>Given those, a deterministic world can be run forward or back with no surprises. Your sealed forecast matched to the last bit.</p></div>
+        <div class="need"><span class="num">2 · the squint</span><h3>Infinite precision</h3>
+          <svg viewBox="0 0 200 56" aria-hidden="true"><path d="M4 50 L196 6" stroke="#6cc4ad" stroke-width="2" fill="none"/><path d="M4 50 C70 49 120 46 150 30 S185 8 196 4" stroke="#e46a4c" stroke-width="2" fill="none" stroke-dasharray="4 4"/></svg>
+          <p>In a chaotic world, errors grow by a steady factor. Each extra digit buys a fixed bit more foresight, so far futures need impossibly many digits.</p></div>
+        <div class="need"><span class="num">3 · self-reference</span><h3>To keep quiet</h3>
+          <svg viewBox="0 0 200 56" aria-hidden="true"><rect x="10" y="12" width="70" height="32" fill="none" stroke="#d9aa4c" stroke-width="2"/><text x="45" y="33" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#ece3cf">RIGHT</text><path d="M92 28h40" stroke="#a5b3ab" stroke-width="2"/><path d="M126 22l8 6-8 6" fill="none" stroke="#a5b3ab" stroke-width="2"/><rect x="140" y="12" width="52" height="32" fill="none" stroke="#e46a4c" stroke-width="2"/><text x="166" y="33" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#e46a4c">LEFT</text></svg>
+          <p>A forecast the chooser can see can be defied. A predictor that announces itself cannot always be right.</p></div>
+        <div class="need"><span class="num">4 · the open question</span><h3>A world that is deterministic</h3>
+          <svg viewBox="0 0 200 56" aria-hidden="true"><rect x="80" y="10" width="36" height="36" rx="4" fill="none" stroke="#e46a4c" stroke-width="2"/><g fill="#e46a4c"><circle cx="90" cy="20" r="3"/><circle cx="98" cy="28" r="3"/><circle cx="106" cy="36" r="3"/></g><path d="M10 28h60M126 28h64" stroke="#d9aa4c" stroke-width="2" stroke-dasharray="6 3"/></svg>
+          <p>Quantum physics may say it isn't. Even if it is, whether that leaves room for free will is the question the views in chapter 4 answer differently.</p></div>
+      </div>
+      <p style="margin-top:18px;max-width:72ch">Prediction in principle and prediction in practice are different things. Determinism is a claim about how the world runs. Predictability also needs measurement, computing power and silence. Free will is a third question, about what being in control of a choice requires.</p>
+    </div>
+    <div class="panel">
+      <p class="kicker">Chapter 5</p>
+      <h2>Small print</h2>
+      <p class="small">The clockwork table is a lattice gas: balls hop between squares under a rule chosen so that it can be undone exactly. Real billiard balls are not so tidy.</p>
+      <p class="small">The squinting table uses ordinary 64-bit numbers, about 16 significant digits, so even the “real” ball is a computer approximation. The pattern it shows, foresight growing with the number of digits, is typical of chaotic systems. The rate depends on the table.</p>
+      <p class="small">The guessing machine is a simple 5-gram predictor. Being guessed often shows that your choices have patterns. It says nothing either way about whether they are free.</p>
+      <p class="small">The defiance argument covers announced forecasts only. It doesn't show people are unpredictable, and it doesn't show determinism is false.</p>
+      <p class="small">Chapter 4 squeezes big literatures into a few lines. There are more positions (semicompatibilism, illusionism, revisionism and others), and each view comes in many versions.</p>
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li>Laplace, P.-S. (1814). <i>Essai philosophique sur les probabilités</i>. Paris: Courcier.</li>
+        <li>Spinoza, B. (1677). <i>Ethica</i>, Part I, Proposition 29.</li>
+        <li>Hume, D. (1748). <i>An Enquiry Concerning Human Understanding</i>, Section VIII, “Of Liberty and Necessity”.</li>
+        <li>Poincaré, H. (1890). Sur le problème des trois corps et les équations de la dynamique. <i>Acta Mathematica</i> 13, 1–270.</li>
+        <li>Heisenberg, W. (1927). Über den anschaulichen Inhalt der quantentheoretischen Kinematik und Mechanik. <i>Zeitschrift für Physik</i> 43, 172–198.</li>
+        <li>Frankfurt, H. G. (1969). Alternate possibilities and moral responsibility. <i>Journal of Philosophy</i> 66, 829–839.</li>
+        <li>Frankfurt, H. G. (1971). Freedom of the will and the concept of a person. <i>Journal of Philosophy</i> 68, 5–20.</li>
+        <li>Libet, B., Gleason, C. A., Wright, E. W. &amp; Pearl, D. K. (1983). Time of conscious intention to act in relation to onset of cerebral activity (readiness-potential). <i>Brain</i> 106, 623–642.</li>
+        <li>van Inwagen, P. (1983). <i>An Essay on Free Will</i>. Oxford: Clarendon Press.</li>
+        <li>Dennett, D. C. (1984). <i>Elbow Room: The Varieties of Free Will Worth Wanting</i>. Cambridge, MA: MIT Press.</li>
+        <li>Kane, R. (1996). <i>The Significance of Free Will</i>. Oxford University Press.</li>
+        <li>Pereboom, D. (2001). <i>Living Without Free Will</i>. Cambridge University Press.</li>
+        <li>Schurger, A., Sitt, J. D. &amp; Dehaene, S. (2012). An accumulator model for spontaneous neural activity prior to self-initiated movement. <i>PNAS</i> 109(42), E2904–E2913.</li>
+        <li>Stanford Encyclopedia of Philosophy: <a href="https://plato.stanford.edu/entries/freewill/" target="_blank" rel="noopener">Free Will</a>; <a href="https://plato.stanford.edu/entries/determinism-causal/" target="_blank" rel="noopener">Causal Determinism</a>.</li>
+      </ol>
+      <p class="small">Related: <a href="https://claude.ai/artifact/6Kt8AZEA5XzX4x6V29P8GR" target="_blank" rel="noopener">The Butterfly</a>, on chaos.</p>
+    </div>
+  </section>
+</div>
+<script id="logic">
+"use strict";
+/* ---------- seeded randomness (only used to set up worlds and to play test players) ---------- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- Chapter 1: the clockwork table (exact integer lattice world) ----------
+   Balls sit on a grid and move one square per tick in one of four directions
+   (0 north, 1 east, 2 south, 3 west). One tick = collide, then move.
+   Collide: a square holding exactly two balls moving head-on turns both a quarter turn clockwise.
+   Move: each ball steps one square; a ball that would leave the table turns round instead.
+   Both parts are one-to-one, so the world can be run backwards exactly. */
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+
+function makeWorld(seed, W, H, n) {
+  const rnd = mulberry32(seed), used = new Set(), ps = [];
+  while (ps.length < n) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), k = y * W + x;
+    if (used.has(k)) continue;
+    used.add(k);
+    ps.push({ id: ps.length, x, y, d: Math.floor(rnd() * 4) });
+  }
+  return { W, H, t: 0, ps };
+}
+function cloneWorld(w) { return { W: w.W, H: w.H, t: w.t, ps: w.ps.map(p => ({ id: p.id, x: p.x, y: p.y, d: p.d })) }; }
+
+function collide(w, turn) {
+  const cells = new Map();
+  for (const p of w.ps) {
+    const k = p.y * w.W + p.x;
+    const c = cells.get(k);
+    if (c) c.push(p); else cells.set(k, [p]);
+  }
+  for (const c of cells.values()) {
+    if (c.length === 2 && (c[0].d ^ 2) === c[1].d) {
+      c[0].d = (c[0].d + turn + 4) % 4;
+      c[1].d = (c[1].d + turn + 4) % 4;
+    }
+  }
+}
+function inside(w, x, y) { return x >= 0 && y >= 0 && x < w.W && y < w.H; }
+
+function stepForward(w) {
+  collide(w, 1);
+  for (const p of w.ps) {
+    const nx = p.x + DX[p.d], ny = p.y + DY[p.d];
+    if (inside(w, nx, ny)) { p.x = nx; p.y = ny; } else p.d = p.d ^ 2;
+  }
+  w.t++;
+  return w;
+}
+function stepBackward(w) {
+  for (const p of w.ps) {
+    const px = p.x - DX[p.d], py = p.y - DY[p.d];
+    if (inside(w, px, py)) { p.x = px; p.y = py; } else p.d = p.d ^ 2;
+  }
+  collide(w, -1);
+  w.t--;
+  return w;
+}
+function runWorld(w, n) { for (let i = 0; i < n; i++) stepForward(w); return w; }
+
+function hashWorld(w) {
+  let h = 0x811c9dc5;
+  const mix = v => { h ^= v & 255; h = Math.imul(h, 0x01000193); h ^= (v >>> 8) & 255; h = Math.imul(h, 0x01000193); };
+  for (const p of w.ps) { mix(p.id); mix(p.x); mix(p.y); mix(p.d); }
+  mix(w.t & 0xffff);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+function sameWorld(a, b) {
+  if (a.t !== b.t || a.ps.length !== b.ps.length) return false;
+  for (let i = 0; i < a.ps.length; i++) {
+    const p = a.ps[i], q = b.ps[i];
+    if (p.id !== q.id || p.x !== q.x || p.y !== q.y || p.d !== q.d) return false;
+  }
+  return true;
+}
+/* add a ball at a free square, or remove the one there; returns true if something changed */
+function toggleBall(w, x, y) {
+  const i = w.ps.findIndex(p => p.x === x && p.y === y);
+  if (i >= 0) { if (w.ps[i].id === 0) return false; w.ps.splice(i, 1); return true; }
+  let id = 1; const ids = new Set(w.ps.map(p => p.id)); while (ids.has(id)) id++;
+  w.ps.push({ id, x, y, d: (x + 2 * y + w.t) % 4 });
+  w.ps.sort((a, b) => a.id - b.id);
+  return true;
+}
+
+/* ---------- Chapter 2: the squinting demon (a chaotic billiard in floating point) ---------- */
+const TABLE = {
+  W: 16, H: 10, rb: 0.22,
+  posts: [[3.6, 3.1, 1.15], [8, 2.6, 1.15], [12.4, 3.1, 1.15], [5.8, 7.2, 1.15], [10.2, 7.2, 1.15]],
+  start: { x: 1.1, y: 5.3, a: 0.29 }
+};
+function makeBall(x, y, a) { return { x, y, vx: Math.cos(a), vy: Math.sin(a), bounces: 0 }; }
+function advanceBall(b, dt, T) {
+  T = T || TABLE;
+  let left = dt, guard = 0;
+  while (left > 0 && guard++ < 200) {
+    let tHit = left, kind = 0, which = -1;
+    const lo = T.rb, hx = T.W - T.rb, hy = T.H - T.rb;
+    if (b.vx > 0) { const t = (hx - b.x) / b.vx; if (t < tHit) { tHit = t; kind = 1; } }
+    else if (b.vx < 0) { const t = (lo - b.x) / b.vx; if (t < tHit) { tHit = t; kind = 1; } }
+    if (b.vy > 0) { const t = (hy - b.y) / b.vy; if (t < tHit) { tHit = t; kind = 2; } }
+    else if (b.vy < 0) { const t = (lo - b.y) / b.vy; if (t < tHit) { tHit = t; kind = 2; } }
+    for (let i = 0; i < T.posts.length; i++) {
+      const c = T.posts[i], R = c[2] + T.rb;
+      const px = b.x - c[0], py = b.y - c[1];
+      const bb = px * b.vx + py * b.vy;
+      if (bb >= 0) continue;
+      const cc = px * px + py * py - R * R;
+      const disc = bb * bb - cc;
+      if (disc <= 0) continue;
+      const t = -bb - Math.sqrt(disc);
+      if (t >= 0 && t < tHit) { tHit = t; kind = 3; which = i; }
+    }
+    if (tHit < 0) tHit = 0;
+    b.x += b.vx * tHit; b.y += b.vy * tHit; left -= tHit;
+    if (kind === 1) { b.vx = -b.vx; b.bounces++; }
+    else if (kind === 2) { b.vy = -b.vy; b.bounces++; }
+    else if (kind === 3) {
+      const c = T.posts[which], R = c[2] + T.rb;
+      const nx = (b.x - c[0]) / R, ny = (b.y - c[1]) / R;
+      const dot = b.vx * nx + b.vy * ny;
+      b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
+      b.bounces++;
+    } else break;
+  }
+  return b;
+}
+function ballGap(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+/* the demon measures position with error eps in direction k of 8 */
+function measured(eps, k) {
+  const s = TABLE.start, th = (k + 0.5) * Math.PI / 4;
+  return makeBall(s.x + eps * Math.cos(th), s.y + eps * Math.sin(th), s.a);
+}
+const HDT = 0.02, HTHRESH = 0.5;
+/* time until the forecast is off by more than HTHRESH table units */
+function horizonFor(eps, k, maxT) {
+  maxT = maxT || 400;
+  const s = TABLE.start, a = makeBall(s.x, s.y, s.a), b = measured(eps, k || 0);
+  for (let t = 0; t < maxT; t += HDT) {
+    advanceBall(a, HDT); advanceBall(b, HDT);
+    if (ballGap(a, b) > HTHRESH) return Math.round((t + HDT) * 100) / 100;
+  }
+  return Infinity;
+}
+function meanHorizon(digits) {
+  let s = 0;
+  for (let k = 0; k < 8; k++) s += horizonFor(Math.pow(10, -digits), k);
+  return s / 8;
+}
+function horizonTable(maxDigits) {
+  const out = [];
+  for (let d = 1; d <= maxDigits; d++) out.push({ digits: d, t: meanHorizon(d) });
+  return out;
+}
+function linFit(xs, ys) {
+  const n = xs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+  const m = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  return { slope: m, icpt: (sy - m * sx) / n };
+}
+
+/* ---------- Chapter 3: the n-gram predictor ----------
+   Remembers what you did after every run of up to ORDER earlier choices (0 = left, 1 = right)
+   and bets on the most common follow-up of the longest run it has seen before. */
+function makePredictor(order) {
+  return { order: order || 5, hist: [], counts: new Map() };
+}
+function predict(P) {
+  const h = P.hist, n = h.length;
+  for (let k = Math.min(P.order, n); k >= 1; k--) {
+    const key = k + ':' + h.slice(n - k).join('');
+    const c = P.counts.get(key);
+    if (c && c[0] !== c[1]) return c[1] > c[0] ? 1 : 0;
+  }
+  if (n === 0) return 1;
+  return 1 - h[n - 1];
+}
+function learn(P, choice) {
+  const h = P.hist, n = h.length;
+  for (let k = 1; k <= Math.min(P.order, n); k++) {
+    const key = k + ':' + h.slice(n - k).join('');
+    let c = P.counts.get(key);
+    if (!c) { c = [0, 0]; P.counts.set(key, c); }
+    c[choice]++;
+  }
+  h.push(choice);
+}
+/* players: function(history, shownPrediction|null) -> 0|1 */
+function randomPlayer(seed) { const r = mulberry32(seed); return () => (r() < 0.5 ? 0 : 1); }
+/* a typical person: switches sides far more often than a coin would, and leans right */
+function humanishPlayer(seed) {
+  const r = mulberry32(seed);
+  return h => {
+    if (h.length === 0) return 1;
+    const last = h[h.length - 1];
+    if (h.length >= 2 && h[h.length - 2] === last) return r() < 0.85 ? 1 - last : last;
+    return r() < 0.7 ? 1 - last : last;
+  };
+}
+function biasedPlayer(seed, pRight) { const r = mulberry32(seed); return () => (r() < pRight ? 1 : 0); }
+function defier() { return (h, shown) => 1 - shown; }
+
+/* predictor objects for the defier test: all expose guess(hist) and see(choice) */
+function ngramGuesser(order) { const P = makePredictor(order); return { guess: () => predict(P), see: c => learn(P, c) }; }
+function constGuesser(v) { return { guess: () => v, see: () => {} }; }
+function coinGuesser(seed) { const r = mulberry32(seed); return { guess: () => (r() < 0.5 ? 0 : 1), see: () => {} }; }
+function secondGuesser(order) { const g = ngramGuesser(order); return { guess: () => 1 - g.guess(), see: g.see }; }
+
+/* play rounds; if announce, the player sees the guess before choosing */
+function playRounds(guesser, player, n, announce) {
+  const hist = []; let hits = 0;
+  for (let i = 0; i < n; i++) {
+    const g = guesser.guess(hist);
+    const c = player(hist, announce ? g : null);
+    if (c === g) hits++;
+    guesser.see(c); hist.push(c);
+  }
+  return { hits, n, rate: hits / n, hist };
+}
+
+/* ---------- Chapter 4: the rollback ----------
+   Rerun the moment just before your choice. In a deterministic world the same state
+   always yields the same choice. With a chancy step in the chain, reruns can differ. */
+function rollback(mode, runs, seed, lean) {
+  const r = mulberry32(seed), out = [];
+  for (let i = 0; i < runs; i++) {
+    if (mode === 'det') out.push(1);
+    else out.push(r() < (lean == null ? 0.7 : lean) ? 1 : 0);
+  }
+  return out;
+}
+</script>
+<script>
+(function () {
+"use strict";
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {};
+['ink', 'ink-2', 'ink-3', 'rule', 'grid', 'text', 'muted', 'gilt', 'gilt-2', 'verd', 'verm', 'felt', 'felt-2', 'ivory', 'candle'].forEach(k => C[k] = css('--' + k));
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+const DISP = '"Bodoni Moda", Didot, Georgia, serif';
+
+/* ---- canvases sized to their boxes ---- */
+const canv = {};
+function reg(id) {
+  const cv = document.getElementById(id);
+  canv[id] = { cv, ctx: cv.getContext('2d'), w: 0, h: 0, dirty: true };
+  return canv[id];
+}
+const ro = new ResizeObserver(es => {
+  for (const e of es) {
+    const c = canv[e.target.id]; if (!c) continue;
+    const r = e.target.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    c.w = r.width; c.h = r.height;
+    c.cv.width = Math.max(1, Math.round(r.width * dpr)); c.cv.height = Math.max(1, Math.round(r.height * dpr));
+    c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); c.dirty = true;
+  }
+});
+['studyCv', 'tableCv', 'billCv', 'gapCv', 'barCv', 'accCv'].forEach(id => { reg(id); ro.observe(document.getElementById(id)); });
+
+/* =========================== chapter 0: the study =========================== */
+function gearPath(ctx, x, y, r, teeth, rot) {
+  const depth = r * 0.16;
+  ctx.beginPath();
+  for (let i = 0; i < teeth * 4; i++) {
+    const a = rot + i * Math.PI * 2 / (teeth * 4);
+    const rr = (i % 4 === 1 || i % 4 === 2) ? r + depth : r;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.42;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+const STARS = (() => { const r = mulberry32(1814), s = []; for (let i = 0; i < 60; i++) s.push([r(), r(), r(), r() * 6.28]); return s; })();
+const PLANETS = [[0.17, 88, 3, '#bfb5a0'], [0.27, 225, 4.2, '#e7d3a2'], [0.38, 365, 4.6, '#7fb8c9'], [0.5, 687, 3.8, '#d2785a'], [0.68, 1200, 8, '#d9b98a'], [0.86, 2000, 7, '#e2cf96']];
+function drawStudy(t) {
+  const c = canv.studyCv, ctx = c.ctx, W = c.w, H = c.h; if (!W) return;
+  const fl = reduce ? 1 : 1 + 0.06 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1) + 0.03 * Math.sin(t * 3.3);
+  ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
+  const deskY = H * 0.68;
+  // window with stars
+  const wx = W * 0.06, wy = H * 0.08, ww = Math.min(W * 0.22, 220), wh = deskY * 0.62;
+  const sky = ctx.createLinearGradient(0, wy, 0, wy + wh); sky.addColorStop(0, '#0a1a2a'); sky.addColorStop(1, '#13283a');
+  ctx.fillStyle = sky; ctx.fillRect(wx, wy, ww, wh);
+  for (const s of STARS) { const a = 0.4 + 0.6 * (reduce ? 0.7 : 0.5 + 0.5 * Math.sin(t * 1.3 + s[3])); ctx.fillStyle = `rgba(240,232,210,${a * 0.8})`; ctx.fillRect(wx + s[0] * ww, wy + s[1] * wh, s[2] > 0.8 ? 2 : 1.2, s[2] > 0.8 ? 2 : 1.2); }
+  ctx.fillStyle = 'rgba(244,236,217,0.12)';
+  ctx.beginPath(); ctx.arc(wx + ww * 0.72, wy + wh * 0.22, Math.min(ww, wh) * 0.07, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 6; ctx.strokeRect(wx, wy, ww, wh);
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+  // desk
+  const dg = ctx.createLinearGradient(0, deskY, 0, H); dg.addColorStop(0, '#3b2717'); dg.addColorStop(1, '#1c120a');
+  ctx.fillStyle = dg; ctx.fillRect(0, deskY, W, H - deskY);
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, deskY + i * (H - deskY) / 6); ctx.bezierCurveTo(W * 0.3, deskY + i * (H - deskY) / 6 + 4, W * 0.6, deskY + i * (H - deskY) / 6 - 3, W, deskY + i * (H - deskY) / 6 + 2); ctx.stroke(); }
+  ctx.fillStyle = '#4a321c'; ctx.fillRect(0, deskY - 3, W, 4);
+  // book
+  const bw = Math.min(W * 0.26, 250), bx = W * 0.05, by = deskY + (H - deskY) * 0.18, bh = bw * 0.36;
+  ctx.fillStyle = '#5a2a1c'; ctx.beginPath(); ctx.moveTo(bx - 6, by + bh + 6); ctx.lineTo(bx + bw + 6, by + bh + 6); ctx.lineTo(bx + bw, by - 2); ctx.lineTo(bx, by - 2); ctx.closePath(); ctx.fill();
+  for (const side of [0, 1]) {
+    const px = bx + side * bw / 2;
+    ctx.fillStyle = side ? '#e3d6b6' : '#ecdfc0';
+    ctx.beginPath(); ctx.moveTo(px, by); ctx.lineTo(px + bw / 2, by); ctx.lineTo(px + bw / 2 + (side ? 2 : 0), by + bh); ctx.lineTo(px - (side ? 0 : 2), by + bh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(60,40,20,0.35)';
+    for (let i = 0; i < 7; i++) ctx.fillRect(px + 8, by + bh * 0.3 + i * bh * 0.09, bw / 2 - 16 - (i === 6 ? bw * 0.12 : 0), 1);
+  }
+  ctx.fillStyle = 'rgba(60,40,20,0.75)'; ctx.font = `600 ${Math.max(6, bw * 0.032)}px ${DISP}`; ctx.textAlign = 'center';
+  ctx.fillText('ESSAI PHILOSOPHIQUE', bx + bw / 4, by + bh * 0.13); ctx.fillText('SUR LES PROBABILITÉS', bx + bw / 4, by + bh * 0.22);
+  // candle
+  const cx = W * 0.86, cBase = deskY + (H - deskY) * 0.35, ch = Math.min(H * 0.22, 130), cw = Math.max(12, ch * 0.16);
+  const glow = ctx.createRadialGradient(cx, cBase - ch - 14, 4, cx, cBase - ch - 14, Math.max(W, H) * 0.55 * fl);
+  glow.addColorStop(0, 'rgba(255,210,126,0.30)'); glow.addColorStop(0.35, 'rgba(255,190,100,0.08)'); glow.addColorStop(1, 'rgba(255,190,100,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.gilt; ctx.beginPath(); ctx.ellipse(cx, cBase, cw * 1.9, cw * 0.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(cx - cw / 2, cBase - ch, cw, ch);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(cx + cw * 0.15, cBase - ch, cw * 0.35, ch);
+  ctx.strokeStyle = '#2a1d10'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cBase - ch); ctx.lineTo(cx, cBase - ch - 6); ctx.stroke();
+  const fh = (ch * 0.28) * fl, sway = reduce ? 0 : Math.sin(t * 2.3) * 1.5;
+  const fg = ctx.createRadialGradient(cx, cBase - ch - fh * 0.35, 1, cx, cBase - ch - fh * 0.4, fh * 0.7);
+  fg.addColorStop(0, '#fff8e0'); fg.addColorStop(0.5, C.candle); fg.addColorStop(1, 'rgba(230,120,40,0)');
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(cx - fh * 0.22, cBase - ch - 4);
+  ctx.quadraticCurveTo(cx - fh * 0.3, cBase - ch - fh * 0.6, cx + sway, cBase - ch - fh * 1.1);
+  ctx.quadraticCurveTo(cx + fh * 0.3, cBase - ch - fh * 0.6, cx + fh * 0.22, cBase - ch - 4); ctx.closePath(); ctx.fill();
+  // orrery
+  const ox = W * 0.52, oBase = deskY + (H - deskY) * 0.4, R = Math.min(W * 0.26, (deskY) * 0.55, 300), oy = deskY - R * 0.62;
+  const spin = reduce ? 0.6 : t;
+  // base and gears
+  ctx.fillStyle = '#3a2a14'; ctx.beginPath(); ctx.ellipse(ox, oBase, R * 0.42, R * 0.1, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5c4320'; ctx.fillRect(ox - R * 0.42, oBase - R * 0.16, R * 0.84, R * 0.16);
+  ctx.fillStyle = '#6e5228'; ctx.beginPath(); ctx.ellipse(ox, oBase - R * 0.16, R * 0.42, R * 0.1, 0, 0, 7); ctx.fill();
+  const gears = [[-0.22, 0.13, 12, 1], [0.0, 0.09, 8, -1.5], [0.16, 0.11, 10, 1.2]];
+  ctx.lineWidth = 1.2;
+  for (const g of gears) {
+    gearPath(ctx, ox + g[0] * R, oBase - R * 0.08, g[1] * R, g[2], spin * 0.5 * g[3]);
+    ctx.fillStyle = '#b8892f'; ctx.fill(); ctx.strokeStyle = '#6b4c18'; ctx.stroke();
+    ctx.fillStyle = '#3a2a14'; ctx.beginPath(); ctx.ellipse(ox + g[0] * R, oBase - R * 0.08, g[1] * R * 0.25, g[1] * R * 0.1, 0, 0, 7); ctx.fill();
+  }
+  // shaft
+  ctx.fillStyle = C.gilt; ctx.fillRect(ox - 2.5, oy, 5, oBase - R * 0.16 - oy);
+  // orbits (back halves first)
+  const items = [];
+  PLANETS.forEach((p, i) => {
+    const rx = p[0] * R, ry = rx * 0.3, a = spin * (365 / p[1]) * 0.35 + i * 1.7;
+    ctx.strokeStyle = 'rgba(217,170,76,0.28)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.ellipse(ox, oy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    items.push({ x: ox + Math.cos(a) * rx, y: oy + Math.sin(a) * ry, z: Math.sin(a), r: p[2] * R / 260, col: p[3], i, rx, ry, a });
+  });
+  const drawPlanet = q => {
+    ctx.strokeStyle = 'rgba(217,170,76,0.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(q.x, q.y); ctx.lineTo(q.x, q.y - 6); ctx.stroke();
+    const g = ctx.createRadialGradient(q.x - q.r * 0.3, q.y - 6 - q.r * 0.3, 0.5, q.x, q.y - 6, q.r * 1.2);
+    g.addColorStop(0, '#fff6dc'); g.addColorStop(1, q.col); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(q.x, q.y - 6, Math.max(2, q.r * 1.4), 0, 7); ctx.fill();
+    if (q.i === 5) { ctx.strokeStyle = '#e2cf96'; ctx.beginPath(); ctx.ellipse(q.x, q.y - 6, q.r * 2.6, q.r * 0.7, -0.3, 0, 7); ctx.stroke(); }
+    if (q.i === 2) { const ma = spin * 4; ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(q.x + Math.cos(ma) * q.r * 3.2, q.y - 6 + Math.sin(ma) * q.r * 1.1, 1.6, 0, 7); ctx.fill(); }
+  };
+  items.filter(q => q.z < 0).forEach(drawPlanet);
+  const sg = ctx.createRadialGradient(ox, oy - 4, 2, ox, oy - 4, R * 0.09);
+  sg.addColorStop(0, '#fff2c4'); sg.addColorStop(0.6, '#e8b545'); sg.addColorStop(1, 'rgba(232,181,69,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ox, oy - 4, R * 0.09, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f0c75a'; ctx.beginPath(); ctx.arc(ox, oy - 4, R * 0.045, 0, 7); ctx.fill();
+  items.filter(q => q.z >= 0).forEach(drawPlanet);
+  // vignette
+  const v = ctx.createRadialGradient(W * 0.6, H * 0.5, Math.min(W, H) * 0.3, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+/* =========================== chapter 1: the clockwork table =========================== */
+const T1 = { W: 28, H: 17, n: 40 };
+let world = makeWorld(1814, T1.W, T1.H, T1.n);
+let prevPos = null, acc1 = 0, playing1 = !reduce, dir1 = 1, rewinding = false, sealed = null, lastMatch = null, trail = [];
+function snapPos() { const m = new Map(); for (const p of world.ps) m.set(p.id, [p.x, p.y]); return m; }
+function tick1(d) {
+  prevPos = snapPos();
+  d > 0 ? stepForward(world) : stepBackward(world);
+  const g = world.ps.find(p => p.id === 0); if (g) { trail.push([g.x, g.y]); if (trail.length > 40) trail.shift(); }
+  if (sealed && world.t === sealed.t) {
+    lastMatch = { t: world.t, hash: hashWorld(world), same: sameWorld(world, sealed.snap) };
+  }
+  updLedger();
+}
+function updLedger() {
+  let s = `tick <b>${world.t}</b> · state fingerprint <b>${hashWorld(world)}</b> · ${world.ps.length} balls`;
+  if (sealed) {
+    s += `<br>sealed forecast for tick <b>${sealed.t}</b>: ${sealed.hash}`;
+    if (lastMatch && lastMatch.t === sealed.t) s += `<br>table at tick ${lastMatch.t}: ${lastMatch.hash} <span class="${lastMatch.same ? 'ok' : 'bad'}">${lastMatch.same ? 'identical, every ball where you said' : 'different'}</span>`;
+    else s += `<br><span class="ok">${Math.abs(sealed.t - world.t)} ticks to go</span>`;
+  } else s += '<br>No forecast sealed yet.';
+  $('#ledger').innerHTML = s;
+}
+function geom1() {
+  const c = canv.tableCv, pad = 14, rail = Math.max(10, Math.min(c.w, c.h) * 0.03);
+  const cell = Math.min((c.w - 2 * pad - 2 * rail) / T1.W, (c.h - 2 * pad - 2 * rail - 24) / T1.H);
+  const tw = cell * T1.W, th = cell * T1.H;
+  return { cell, x0: (c.w - tw) / 2, y0: (c.h - th) / 2 + 12, tw, th, rail };
+}
+function drawTable1() {
+  const c = canv.tableCv, ctx = c.ctx; if (!c.w) return;
+  ctx.fillStyle = C['ink-2']; ctx.fillRect(0, 0, c.w, c.h);
+  const g = geom1(), { cell, x0, y0, tw, th, rail } = g;
+  ctx.fillStyle = '#4a321b'; ctx.fillRect(x0 - rail, y0 - rail, tw + 2 * rail, th + 2 * rail);
+  ctx.strokeStyle = C.gilt; ctx.lineWidth = 1; ctx.strokeRect(x0 - rail + 2.5, y0 - rail + 2.5, tw + 2 * rail - 5, th + 2 * rail - 5);
+  const fg = ctx.createRadialGradient(x0 + tw / 2, y0 + th / 2, 10, x0 + tw / 2, y0 + th / 2, tw * 0.7);
+  fg.addColorStop(0, C.felt); fg.addColorStop(1, C['felt-2']); ctx.fillStyle = fg; ctx.fillRect(x0, y0, tw, th);
+  ctx.fillStyle = 'rgba(244,236,217,0.08)';
+  for (let y = 0; y < T1.H; y++) for (let x = 0; x < T1.W; x++) ctx.fillRect(x0 + (x + 0.5) * cell - 0.75, y0 + (y + 0.5) * cell - 0.75, 1.5, 1.5);
+  const f = Math.min(1, acc1);
+  const pos = p => {
+    let x = p.x, y = p.y;
+    if (prevPos && prevPos.has(p.id)) { const q = prevPos.get(p.id); x = q[0] + (p.x - q[0]) * f; y = q[1] + (p.y - q[1]) * f; }
+    return [x0 + (x + 0.5) * cell, y0 + (y + 0.5) * cell];
+  };
+  // forecast rings
+  if (sealed) {
+    ctx.strokeStyle = C.verd; ctx.lineWidth = 1.6;
+    for (const p of sealed.snap.ps) { ctx.beginPath(); ctx.arc(x0 + (p.x + 0.5) * cell, y0 + (p.y + 0.5) * cell, cell * 0.44, 0, 7); ctx.stroke(); }
+  }
+  // gold trail
+  if (trail.length > 1) {
+    ctx.strokeStyle = 'rgba(217,170,76,0.35)'; ctx.lineWidth = 2; ctx.beginPath();
+    trail.forEach((q, i) => { const X = x0 + (q[0] + 0.5) * cell, Y = y0 + (q[1] + 0.5) * cell; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
+  }
+  for (const p of world.ps) {
+    const [X, Y] = pos(p), r = cell * 0.34;
+    ctx.fillStyle = p.id === 0 ? C.gilt : C.ivory;
+    ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,30,25,0.8)'; ctx.lineWidth = Math.max(1.2, cell * 0.08);
+    const dd = dir1 > 0 ? p.d : (p.d ^ 2);
+    ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + DX[dd] * r * 0.85, Y + DY[dd] * r * 0.85); ctx.stroke();
+  }
+  ctx.fillStyle = C.muted; ctx.font = `12px ${MONO}`; ctx.textAlign = 'right';
+  ctx.fillText(`tick ${world.t}${dir1 < 0 ? '  ◀ running backwards' : ''}`, c.w - 14, 22);
+  if (lastMatch && sealed && lastMatch.t === world.t && lastMatch.same) {
+    ctx.fillStyle = C.verd; ctx.font = `600 ${Math.max(15, cell * 0.7)}px ${DISP}`; ctx.textAlign = 'center';
+    ctx.fillText('Forecast met exactly', x0 + tw / 2, y0 - rail - 6 > 14 ? y0 - rail - 6 : y0 + 20);
+  }
+}
+function frame1(dt) {
+  const tps = rewinding ? 40 : 7;
+  if (playing1 || rewinding) {
+    acc1 += dt * tps;
+    let guard = 0;
+    while (acc1 >= 1 && guard++ < 10) {
+      acc1 -= 1;
+      if (rewinding) { if (world.t === 0) { rewinding = false; playing1 = false; dir1 = 1; syncBtns1(); acc1 = 1; break; } tick1(world.t > 0 ? -1 : 1); }
+      else tick1(dir1);
+    }
+  } else acc1 = 1;
+  drawTable1();
+}
+function syncBtns1() {
+  $('#playBtn').textContent = playing1 ? 'Pause' : 'Play'; $('#playBtn').setAttribute('aria-pressed', String(playing1));
+  $('#dirBtn').setAttribute('aria-pressed', String(dir1 < 0)); $('#dirBtn').textContent = dir1 < 0 ? 'Run forwards' : 'Run backwards';
+}
+$('#sealBtn').onclick = () => {
+  const s = runWorld(cloneWorld(world), 120);
+  sealed = { t: s.t, hash: hashWorld(s), snap: s }; lastMatch = null;
+  if (dir1 < 0) dir1 = 1; rewinding = false; playing1 = true; syncBtns1(); updLedger();
+};
+$('#playBtn').onclick = () => { playing1 = !playing1; rewinding = false; syncBtns1(); };
+$('#dirBtn').onclick = () => { dir1 = -dir1; rewinding = false; syncBtns1(); };
+$('#stepBtn').onclick = () => { playing1 = false; rewinding = false; syncBtns1(); acc1 = 0; tick1(dir1); };
+$('#rewindBtn').onclick = () => { if (world.t !== 0) { rewinding = true; playing1 = false; syncBtns1(); } };
+canv.tableCv.cv.addEventListener('pointerdown', e => {
+  const r = canv.tableCv.cv.getBoundingClientRect(), g = geom1();
+  const x = Math.floor((e.clientX - r.left - g.x0) / g.cell), y = Math.floor((e.clientY - r.top - g.y0) / g.cell);
+  if (x < 0 || y < 0 || x >= T1.W || y >= T1.H) return;
+  if (toggleBall(world, x, y)) {
+    prevPos = null; acc1 = 1;
+    if (sealed) { sealed = null; lastMatch = null; }
+    updLedger();
+    $('#ledger').insertAdjacentHTML('beforeend', '<br><span class="bad">You changed the present. Any old forecast is void: seal a new one.</span>');
+  }
+});
+updLedger(); syncBtns1();
+
+/* =========================== chapter 2: the squint =========================== */
+let digits = 6, truth, guess, t2 = 0, gapHist = [], lostAt = null, running2 = !reduce, fast2 = false, acc2 = 0, trT = [], trG = [], HTAB = null;
+function reset2() {
+  const s = TABLE.start; truth = makeBall(s.x, s.y, s.a); guess = measured(Math.pow(10, -digits), 0);
+  t2 = 0; gapHist = [[0, -digits]]; lostAt = null; trT = []; trG = []; acc2 = 0; upd2();
+}
+function upd2() {
+  const g = Math.max(ballGap(truth, guess), 1e-17);
+  $('#digitsOut').textContent = `1 part in 10^${digits} (${digits} digit${digits > 1 ? 's' : ''} of precision)`;
+  let s = `time <b>${t2.toFixed(1)}</b> · gap <b>${g < 1e-3 ? g.toExponential(1) : g.toFixed(3)}</b> table units · bounces ${truth.bounces}`;
+  s += lostAt === null ? `<br><span class="ok">forecast still on target</span>` : `<br><span class="bad">forecast lost at time ${lostAt.toFixed(1)}</span>`;
+  if (HTAB) s += `<br>typical horizon at ${digits} digits: ${HTAB[digits - 1].t.toFixed(0)}`;
+  $('#billOut').innerHTML = s;
+}
+function step2(dt) {
+  if (!running2) return;
+  acc2 += dt * (fast2 ? 16 : 4);
+  let n = 0;
+  while (acc2 >= HDT && n++ < 2000) {
+    acc2 -= HDT; advanceBall(truth, HDT); advanceBall(guess, HDT); t2 += HDT;
+    const g = ballGap(truth, guess);
+    if (n % 5 === 0) { trT.push([truth.x, truth.y]); trG.push([guess.x, guess.y]); if (trT.length > 160) { trT.shift(); trG.shift(); } }
+    gapHist.push([t2, Math.log10(Math.max(g, 1e-17))]);
+    if (lostAt === null && g > HTHRESH) lostAt = Math.round(t2 * 100) / 100;
+    if (t2 > 150) { running2 = false; sync2(); break; }
+  }
+  upd2();
+}
+function sync2() { $('#billRun').textContent = running2 ? 'Pause' : 'Run'; $('#billRun').setAttribute('aria-pressed', String(running2)); $('#billFast').setAttribute('aria-pressed', String(fast2)); }
+function drawBill() {
+  const c = canv.billCv, ctx = c.ctx; if (!c.w) return;
+  ctx.fillStyle = C['ink-2']; ctx.fillRect(0, 0, c.w, c.h);
+  const rail = 10, s = Math.min((c.w - 28 - 2 * rail) / TABLE.W, (c.h - 44 - 2 * rail) / TABLE.H);
+  const x0 = (c.w - s * TABLE.W) / 2, y0 = (c.h - s * TABLE.H) / 2 + 12;
+  ctx.fillStyle = '#4a321b'; ctx.fillRect(x0 - rail, y0 - rail, s * TABLE.W + 2 * rail, s * TABLE.H + 2 * rail);
+  ctx.fillStyle = C.felt; ctx.fillRect(x0, y0, s * TABLE.W, s * TABLE.H);
+  for (const p of TABLE.posts) {
+    const g = ctx.createRadialGradient(x0 + (p[0] - p[2] * 0.3) * s, y0 + (p[1] - p[2] * 0.3) * s, 1, x0 + p[0] * s, y0 + p[1] * s, p[2] * s);
+    g.addColorStop(0, '#f2d68c'); g.addColorStop(1, '#8a6a2c'); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x0 + p[0] * s, y0 + p[1] * s, p[2] * s, 0, 7); ctx.fill();
+  }
+  const path = (tr, col, dash) => { if (tr.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash); ctx.beginPath(); tr.forEach((q, i) => { const X = x0 + q[0] * s, Y = y0 + q[1] * s; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); ctx.setLineDash([]); };
+  path(trT, 'rgba(244,236,217,0.35)', []);
+  path(trG, lostAt === null ? 'rgba(108,196,173,0.5)' : 'rgba(228,106,76,0.55)', [5, 4]);
+  const br = TABLE.rb * s;
+  ctx.fillStyle = C.ivory; ctx.beginPath(); ctx.arc(x0 + truth.x * s, y0 + truth.y * s, br, 0, 7); ctx.fill();
+  ctx.strokeStyle = lostAt === null ? C.verd : C.verm; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x0 + guess.x * s, y0 + guess.y * s, br + 3, 0, 7); ctx.stroke();
+  ctx.fillStyle = C.muted; ctx.font = `12px ${MONO}`; ctx.textAlign = 'right'; ctx.fillText(`t = ${t2.toFixed(1)}`, c.w - 14, 22);
+}
+function drawGap() {
+  const c = canv.gapCv, ctx = c.ctx; if (!c.w) return;
+  ctx.fillStyle = C['ink-2']; ctx.fillRect(0, 0, c.w, c.h);
+  const L = 46, R = 12, Tp = 30, B = 30, w = c.w - L - R, h = c.h - Tp - B, tMax = 150;
+  const X = t => L + t / tMax * w, Y = v => Tp + (1 - (v + 16) / 17) * h;
+  ctx.font = `11px ${MONO}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right';
+  for (let v = -16; v <= 0; v += 4) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + w, Y(v)); ctx.stroke(); ctx.fillText(v === 0 ? '1' : '1e' + v, L - 6, Y(v) + 4); }
+  ctx.textAlign = 'center'; for (let t = 0; t <= tMax; t += 50) ctx.fillText(t, X(t), c.h - 10);
+  ctx.textAlign = 'left'; ctx.fillStyle = C.text; ctx.fillText('gap between ball and forecast', L, 18);
+  const ty = Y(Math.log10(HTHRESH)); ctx.strokeStyle = C.verm; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(L + w, ty); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = C.verm; ctx.textAlign = 'right'; ctx.fillText('forecast lost', L + w, ty - 5);
+  ctx.strokeStyle = C.verd; ctx.lineWidth = 1.5; ctx.beginPath();
+  const step = Math.max(1, Math.floor(gapHist.length / 600));
+  for (let i = 0; i < gapHist.length; i += step) { const q = gapHist[i]; i ? ctx.lineTo(X(q[0]), Y(Math.max(-16, q[1]))) : ctx.moveTo(X(q[0]), Y(Math.max(-16, q[1]))); }
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function drawBars() {
+  const c = canv.barCv, ctx = c.ctx; if (!c.w) return;
+  ctx.fillStyle = C['ink-2']; ctx.fillRect(0, 0, c.w, c.h);
+  const L = 40, R = 12, Tp = 30, B = 30, w = c.w - L - R, h = c.h - Tp - B, tMax = 140;
+  ctx.font = `11px ${MONO}`; ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.fillText('how long the forecast lasts', L, 18);
+  if (!HTAB) { ctx.fillStyle = C.muted; ctx.fillText('computing…', L, Tp + 20); return; }
+  ctx.fillStyle = C.muted; ctx.textAlign = 'right';
+  for (let v = 0; v <= tMax; v += 40) { const y = Tp + h - v / tMax * h; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + w, y); ctx.stroke(); ctx.fillText(v, L - 6, y + 4); }
+  const bw = w / HTAB.length;
+  HTAB.forEach((r, i) => {
+    const bh = Math.min(r.t, tMax) / tMax * h;
+    ctx.fillStyle = r.digits === digits ? C.gilt : 'rgba(217,170,76,0.32)';
+    ctx.fillRect(L + i * bw + 2, Tp + h - bh, bw - 4, bh);
+    if (r.digits % 3 === 0 || r.digits === 1) { ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.fillText(r.digits, L + (i + 0.5) * bw, c.h - 12); }
+  });
+  ctx.textAlign = 'right'; ctx.fillStyle = C.muted; ctx.fillText('digits →', L + w, c.h - 12);
+  if (lostAt !== null) { const y = Tp + h - Math.min(lostAt, tMax) / tMax * h, x = L + (digits - 0.5) * bw; ctx.fillStyle = C.verm; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+}
+function frame2(dt) { step2(dt); drawBill(); drawGap(); drawBars(); }
+$('#digits').addEventListener('input', e => { digits = +e.target.value; reset2(); running2 = true; sync2(); });
+$('#billRun').onclick = () => { if (t2 > 150) reset2(); running2 = !running2; sync2(); };
+$('#billReset').onclick = () => { reset2(); running2 = true; sync2(); };
+$('#billFast').onclick = () => { fast2 = !fast2; sync2(); };
+reset2(); sync2();
+
+/* =========================== chapter 3: the guessing machine =========================== */
+let P3, g3, rounds, mode3 = 'sealed', reveal = null, benchSeed = 1;
+function reset3() { P3 = makePredictor(5); g3 = predict(P3); rounds = []; reveal = null; render3(); }
+function choose(c) {
+  const hit = c === g3;
+  rounds.push({ c, g: g3, hit, shown: mode3 === 'shown' });
+  learn(P3, c); reveal = { c, g: g3, hit }; g3 = predict(P3); render3();
+}
+const LR = v => v ? 'Right' : 'Left';
+function render3() {
+  const card = $('#card');
+  let h = '';
+  if (mode3 === 'sealed') {
+    h = `<div><div class="lab">The machine's guess</div><div class="seal" aria-hidden="true">?</div><div class="lab">sealed until you choose</div>`;
+    if (reveal) h += `<div class="res">it had guessed ${LR(reveal.g).toUpperCase()} · <span class="${reveal.hit ? 'hit' : 'miss'}">${reveal.hit ? 'caught you' : 'missed'}</span></div>`;
+    else h += `<div class="res"></div>`;
+    h += '</div>';
+  } else {
+    h = `<div><div class="lab">The machine announces</div><div class="val">You will press ${LR(g3)}</div>`;
+    h += reveal ? `<div class="res">last round: <span class="${reveal.hit ? 'hit' : 'miss'}">${reveal.hit ? 'it was right' : 'you defied it'}</span></div>` : '<div class="res">so, will you?</div>';
+    h += '</div>';
+  }
+  card.innerHTML = h;
+  const last = rounds.slice(-64);
+  $('#strip').innerHTML = last.map(r => `<i class="${r.hit ? 'h' : 'm'}${r.shown ? ' a' : ''}" title="${LR(r.c)}${r.hit ? ', guessed' : ', missed'}">${r.c ? 'R' : 'L'}</i>`).join('');
+  const sealedR = rounds.filter(r => !r.shown), shownR = rounds.filter(r => r.shown);
+  const pct = a => a.length ? Math.round(100 * a.filter(r => r.hit).length / a.length) + '%' : '–';
+  let s = `sealed guesses: machine right <b>${sealedR.filter(r => r.hit).length}</b> of ${sealedR.length} (<b>${pct(sealedR)}</b>)`;
+  if (shownR.length) s += `<br>announced guesses: machine right <b>${shownR.filter(r => r.hit).length}</b> of ${shownR.length} (<b>${pct(shownR)}</b>)`;
+  if (sealedR.length < 30) s += `<br>A coin would be caught about half the time. Play ${30 - sealedR.length} more for a fair reading.`;
+  else {
+    const r = sealedR.filter(x => x.hit).length / sealedR.length;
+    s += r > 0.55 ? '<br><span class="bad">The machine reads you better than chance. Most people switch sides too often, or fall into rhythms.</span>'
+      : '<br><span class="ok">So far you are close to a coin. Keep going: patterns tend to creep in.</span>';
+  }
+  $('#score').innerHTML = s;
+  canv.accCv.dirty = true; drawAcc();
+}
+function drawAcc() {
+  const c = canv.accCv, ctx = c.ctx; if (!c.w) return;
+  ctx.fillStyle = C['ink-2']; ctx.fillRect(0, 0, c.w, c.h);
+  const L = 44, R = 14, Tp = 30, B = 26, w = c.w - L - R, h = c.h - Tp - B;
+  const sealedR = rounds.filter(r => !r.shown), n = Math.max(40, sealedR.length);
+  ctx.font = `11px ${MONO}`; ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.fillText('machine hit rate on sealed guesses, as you play', L, 18);
+  ctx.fillStyle = C.muted; ctx.textAlign = 'right';
+  for (const v of [0, 0.5, 1]) { const y = Tp + (1 - v) * h; ctx.strokeStyle = v === 0.5 ? C.gilt : C.grid; ctx.setLineDash(v === 0.5 ? [5, 4] : []); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + w, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(Math.round(v * 100) + '%', L - 6, y + 4); }
+  ctx.fillStyle = C.gilt; ctx.textAlign = 'right'; ctx.fillText('a coin', L + w, Tp + h / 2 - 6);
+  ctx.textAlign = 'center'; ctx.fillStyle = C.muted; ctx.fillText('rounds', L + w / 2, c.h - 6);
+  if (!sealedR.length) return;
+  ctx.strokeStyle = C.verd; ctx.lineWidth = 2; ctx.beginPath(); let hits = 0;
+  sealedR.forEach((r, i) => { hits += r.hit; const x = L + (i + 1) / n * w, y = Tp + (1 - hits / (i + 1)) * h; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function setMode(m) { mode3 = m; reveal = null; $('#modeSealed').setAttribute('aria-pressed', String(m === 'sealed')); $('#modeShown').setAttribute('aria-pressed', String(m === 'shown')); render3(); }
+$('#modeSealed').onclick = () => setMode('sealed');
+$('#modeShown').onclick = () => setMode('shown');
+$('#pickL').onclick = () => choose(0);
+$('#pickR').onclick = () => choose(1);
+$('#resetBtn').onclick = () => { reset3(); $('#bench').textContent = 'No test players yet.'; };
+const benchLines = [];
+function bench(label, res) { benchLines.unshift(`${label}: machine right <b>${res.hits}</b> of ${res.n} (<b>${Math.round(res.rate * 100)}%</b>)`); $('#bench').innerHTML = benchLines.slice(0, 4).join('<br>'); }
+$('#coinBtn').onclick = () => bench('coin, sealed', playRounds(ngramGuesser(5), randomPlayer(benchSeed++), 200, false));
+$('#habitBtn').onclick = () => bench('habit-bound script, sealed', playRounds(ngramGuesser(5), humanishPlayer(benchSeed++), 200, false));
+$('#defyBtn').onclick = () => bench('defier, announced', playRounds(ngramGuesser(5), defier(), 200, true));
+reset3();
+
+/* =========================== chapter 4: the views =========================== */
+const NODES = [['The distant past', 'long before you were born'], ['Genes, upbringing, chance meetings', 'none of it chosen by you'], ['What you want and believe', 'your reasons, values and moods'], ['Weighing it up', 'you deliberate'], ['The choice', ''], ['Your finger moves', 'the key goes down']];
+const VIEWS = {
+  hd: { name: 'Hard determinism', links: [['chain', 'fixes'], ['chain', 'fixes'], ['chain', 'fixes'], ['chain', 'fixes: only one outcome possible'], ['chain', 'fixes']], pills: 'R', tags: { 4: 'settled long ago' }, roll: ['det'],
+    rows: [['Who', "Baron d'Holbach's <i>System of Nature</i> (1770) is a classic statement. Some scientists and philosophers hold versions today."],
+      ['The claim', 'Every event, your choice included, is fixed by earlier events and the laws of nature. Free will would need the power to do otherwise in exactly the same situation. Nobody has that power, so nobody has free will.'],
+      ['Could you have pressed Left?', 'No. Roll the world back and you press Right every time.'],
+      ['Blame and praise', 'Deserved blame and praise make no sense. Many hard determinists keep punishment only where it protects people or deters harm.'],
+      ['Main objection', 'Compatibilists say it uses the wrong sense of “could have done otherwise”. Others point out that physics may not be deterministic at all.']],
+    note: 'Twenty replays, twenty Rights. On this view that settles it: there was never a live Left.' },
+  lib: { name: 'Libertarian free will', links: [['fork', 'shapes'], ['fork', 'shapes'], ['fork', 'inclines, does not fix'], ['fork', 'you settle it here'], ['chain', 'moves']], pills: 'open', own: [3, 4], ownCls: 'agent', tags: { 3: 'you, as a cause' }, roll: ['chance'],
+    rows: [['Who', 'Thomas Reid and Roderick Chisholm (the agent is a cause in their own right); Robert Kane, <i>The Significance of Free Will</i> (1996), who places indeterminism inside hard, effortful choices.'],
+      ['The claim', 'Free will is real and needs an open future. At some choices the past and the laws leave more than one outcome possible, and you are what settles which.'],
+      ['Could you have pressed Left?', 'Yes. Roll the world back and you might press Left.'],
+      ['Blame and praise', 'You are the source of some of your choices, so you can deserve credit and blame for them.'],
+      ['Main objection', 'The luck objection: if everything up to the choice is the same in every replay, what makes Left happen one time and Right another looks like chance rather than you. It also needs physics to leave room in the right places.']],
+    note: 'Replays differ. On this view each one is you settling the matter afresh. Critics see the same tally and call it luck.' },
+  comp: { name: 'Compatibilism', links: [['chain', 'fixes'], ['chain', 'fixes'], ['chain', 'fixes, through your reasons'], ['chain', 'fixes, through your reasoning'], ['chain', 'fixes']], pills: 'R', own: [2, 3, 4], ownCls: 'own', tags: { 2: 'this is you' }, roll: ['det'],
+    rows: [['Who', "Thomas Hobbes and David Hume; Harry Frankfurt (1971: you act freely when you act on desires you want to have); Daniel Dennett, <i>Elbow Room</i> (1984)."],
+      ['The claim', 'Free will is acting from your own reasons and desires, without coercion, compulsion or manipulation. Determinism doesn’t threaten that. It is how your reasons do their work.'],
+      ['Could you have pressed Left?', 'In one sense no: replay the identical world and you press Right. In the sense that matters, yes: had you wanted Left, you would have pressed Left.'],
+      ['Blame and praise', 'Yes, when the choice flows from your own reasoning in the right way. Frankfurt (1969) argued that responsibility doesn’t even need alternatives: in his examples someone who could not have done otherwise still seems responsible.'],
+      ['Main objection', 'Peter van Inwagen’s consequence argument (1983): if your choice follows from the distant past and the laws, and neither is up to you, then your choice isn’t up to you either.']],
+    note: 'Twenty Rights. On this view that is fine: every one came from your own weighing of reasons, with no one forcing you.' },
+  hi: { name: 'Hard incompatibilism', links: [['chain', 'fixes, or shapes'], ['chain', 'fixes, or shapes'], ['chain', 'fixes, or shapes'], ['dice', 'fixed or chancy: neither is control'], ['chain', 'moves']], pills: 'R', tags: { 4: 'not up to you, deep down' }, roll: ['det', 'chance'],
+    rows: [['Who', 'Derk Pereboom, <i>Living Without Free Will</i> (2001).'],
+      ['The claim', 'The free will needed for deserved blame and praise doesn’t fit with determinism. It doesn’t fit with indeterminism either, because chance is no more up to you. Whatever the physics, we probably lack it.'],
+      ['Could you have pressed Left?', 'It matters less than it seems. If the world is deterministic, no. If chance enters, perhaps, but a chancy outcome isn’t one you control.'],
+      ['Blame and praise', 'No basic desert. Pereboom argues we can keep forward-looking responsibility, such as asking people to explain themselves, protecting others and helping people change, and that life without basic desert need not be bleak.'],
+      ['Main objection', 'Critics say it gives up too much of ordinary moral life, or that a compatibilist account or agent causation answers its worries.']],
+    note: 'Two kinds of world, two tallies. On this view neither row shows control of the deep kind.' },
+  qm: { name: 'Quantum dice', links: [['chain', 'shapes'], ['chain', 'shapes'], ['chain', 'shapes'], ['dice', 'a random event tips it'], ['chain', 'moves']], pills: 'open', tags: { 3: 'a dice in the chain' }, roll: ['chance'],
+    rows: [['What it is', 'Not a view of free will. It is a question about physics that every view has to face.'],
+      ['What physics says', 'On its standard reading, quantum mechanics makes some events irreducibly random: the theory gives probabilities, and Heisenberg (1927) showed position and momentum cannot both be pinned down. If so, even a perfect demon gets only odds. Some interpretations, such as Bohmian mechanics and many-worlds, are deterministic, so physics hasn’t settled the matter.'],
+      ['What it adds', 'It may make determinism false, which hard determinists need and libertarians welcome.'],
+      ['What it doesn’t add', 'A random jolt in your brain is not you choosing. Randomness isn’t control. Libertarians need more than chance: an agent who settles it, or chance woven into effortful reasoning as in Kane’s view. Whether quantum events matter at the scale of neurons is also debated.']],
+    note: 'Replays differ, by chance. On its own that shows an open future, not an author of it.' },
+  libet: { name: "Libet's lab", rows: [['The experiment', 'In 1983 Benjamin Libet and colleagues asked people to flex a wrist whenever they felt like it, and to note on a fast clock when they first felt the urge. A slow build-up of brain activity, the readiness potential, began about half a second before the movement. The reported urge came about a fifth of a second before it.'],
+      ['The popular reading', 'The brain “decides” before you know it, so conscious will comes late.'],
+      ['The critiques', 'Timing reports of an inner feeling are hard to trust. The task was an arbitrary flick with nothing at stake, unlike a considered choice. Libet himself suggested people could still veto the act. Schurger, Sitt and Dehaene (2012) modelled the build-up as random neural noise drifting until it crosses a threshold: averaged backwards from the movement, such noise looks like a ramp, so the ramp need not be an early decision.'],
+      ['Where it leaves things', 'What the experiments show about free will is still argued over. Each view on this page reads them in its own way.']] }
+};
+let view = 'hd', rollSeed = 12, rolled = null;
+function renderView() {
+  const v = VIEWS[view];
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  $('#vTitle').textContent = v.name;
+  $('#vCard').innerHTML = v.rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  const isLab = view === 'libet';
+  $('#chain').hidden = isLab; $('#rolls').hidden = isLab; $('#libet').hidden = !isLab;
+  if (isLab) { drawLibet(); return; }
+  let h = '';
+  NODES.forEach((n, i) => {
+    const cls = v.own && v.own.includes(i) ? ' ' + v.ownCls : '';
+    h += `<div class="node${cls}"><b>${n[0]}</b><span>${n[1]}</span>${v.tags[i] ? `<span class="tag">${v.tags[i]}</span>` : ''}`;
+    if (i === 4) h += v.pills === 'R' ? '<div class="pills"><em>LEFT</em><em class="on">RIGHT</em></div>' : '<div class="pills"><em class="open">LEFT</em><em class="open">RIGHT</em></div>';
+    h += '</div>';
+    if (i < 5) { const l = v.links[i]; h += `<div class="link ${l[0]}">${l[0] === 'dice' ? '<span class="die" aria-hidden="true">⚄</span>' : ''}${l[1]}</div>`; }
+  });
+  $('#chain').innerHTML = h;
+  renderRolls();
+}
+function renderRolls() {
+  const v = VIEWS[view];
+  if (!rolled) { $('#rollRows').innerHTML = ''; $('#rollNote').textContent = ''; return; }
+  $('#rollRows').innerHTML = v.roll.map((m, k) => {
+    const out = rollback(m, 20, rolled + k * 101, 0.7);
+    const nR = out.filter(x => x).length;
+    const lab = v.roll.length > 1 ? (m === 'det' ? 'if the world is deterministic' : 'if chance enters') : (m === 'det' ? 'replays' : 'replays');
+    return `<p class="rowlab" style="margin:8px 0 4px">${lab}: ${nR} Right, ${20 - nR} Left</p><div class="beads">${out.map(x => `<i class="${x ? 'R' : 'L'}">${x ? 'R' : 'L'}</i>`).join('')}</div>`;
+  }).join('');
+  $('#rollNote').textContent = v.note;
+}
+document.querySelectorAll('.views button').forEach(b => b.onclick = () => { view = b.dataset.view; renderView(); });
+$('#rollBtn').onclick = () => { rolled = rollSeed++; renderRolls(); };
+function drawLibet() {
+  // schematic readiness potential, plus noisy accumulator traces aligned to threshold crossing
+  const W = 640, H = 300, L = 40, Rr = 20, x = ms => L + (ms + 1500) / 1700 * (W - L - Rr), base = 70;
+  const r = mulberry32(2012), traces = [];
+  for (let k = 0; k < 6; k++) {
+    // leaky accumulator run backwards from the crossing: drift + noise, then flipped in time
+    let v = 0; const pts = [];
+    for (let ms = -1500; ms <= 0; ms += 20) { v = v * 0.985 + 0.0035 + (r() - 0.5) * 0.07; pts.push(v); }
+    const end = pts[pts.length - 1]; traces.push(pts.map(p => p - end + 1));
+  }
+  const y = v => base + (1 - v) * 150;
+  const mean = traces[0].map((_, i) => traces.reduce((s, t) => s + t[i], 0) / traces.length);
+  const line = (arr, col, wdt, op) => `<path d="${arr.map((v, i) => (i ? 'L' : 'M') + x(-1500 + i * 20).toFixed(1) + ' ' + y(Math.max(-0.2, Math.min(1.25, v))).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${wdt}" opacity="${op}"/>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic timeline: brain activity builds up before a wrist movement; the reported urge comes about 200 milliseconds before the movement">`;
+  s += `<text x="${L}" y="22" fill="${C.text}" font-family='${MONO}' font-size="13">Schematic, not data: build-up before a self-paced wrist flick</text>`;
+  traces.forEach(t => s += line(t, C.verd, 1, 0.35));
+  s += line(mean, C.gilt, 3, 1);
+  s += `<line x1="${L}" x2="${W - Rr}" y1="${y(1)}" y2="${y(1)}" stroke="${C.muted}" stroke-dasharray="3 4"/><text x="${L + 4}" y="${y(1) - 6}" fill="${C.muted}" font-family='${MONO}' font-size="11">threshold (accumulator view)</text>`;
+  const marks = [[-550, 'build-up under way ≈ −550 ms', C.gilt], [-200, 'reported urge ≈ −200 ms', C.verd], [0, 'movement', C.verm]];
+  s += `<line x1="${L}" x2="${W - Rr}" y1="${H - 50}" y2="${H - 50}" stroke="${C.rule}" stroke-width="2"/>`;
+  marks.forEach((m, i) => { const X = x(m[0]); s += `<line x1="${X}" x2="${X}" y1="${base - 10}" y2="${H - 44}" stroke="${m[2]}" stroke-width="1.5" stroke-dasharray="${i === 2 ? '0' : '5 4'}"/><text x="${X - 4}" y="${H - 22 - i * 0}" text-anchor="end" fill="${m[2]}" font-family='${MONO}' font-size="12">${m[1]}</text>`; });
+  s += `<text x="${x(-1500)}" y="${H - 6}" fill="${C.muted}" font-family='${MONO}' font-size="11">−1.5 s</text>`;
+  s += `</svg><p class="small" style="margin:8px 0 0">Gold: the averaged build-up. Green: single noisy runs that drift up and cross a threshold at the moment of movement. In the accumulator account, averaging such runs backwards from the movement produces a ramp like the gold one.</p>`;
+  $('#libet').innerHTML = s;
+}
+renderView();
+
+/* =========================== navigation and the frame loop =========================== */
+const N = 6; let cur = 0, last = performance.now();
+function show(n, push) {
+  cur = (n + N) % N;
+  document.querySelectorAll('section[data-ch]').forEach(s => s.hidden = +s.dataset.ch !== cur);
+  document.querySelectorAll('nav.chapters button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.go === cur)));
+  if (push !== false) { try { history.replaceState(null, '', '#' + cur); } catch (e) { /* sandboxed */ } }
+  if (cur === 2 && !HTAB) setTimeout(() => { HTAB = horizonTable(15); upd2(); }, 30);
+  if (cur === 3) setTimeout(drawAcc, 30);
+  if (cur === 4 && view === 'libet') drawLibet();
+}
+function fromHash() { const m = /^#(?:chapter-)?(\d)$/.exec(location.hash); return m && +m[1] < N ? +m[1] : null; }
+document.querySelectorAll('nav.chapters button').forEach(b => b.onclick = () => show(+b.dataset.go));
+$('#beginBtn').onclick = () => { show(1); window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); };
+document.addEventListener('keydown', e => {
+  const tg = e.target; if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); show(cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); show(cur - 1); }
+  else if (cur === 3 && (e.key === 'f' || e.key === 'F')) choose(0);
+  else if (cur === 3 && (e.key === 'j' || e.key === 'J')) choose(1);
+});
+window.addEventListener('hashchange', () => { const n = fromHash(); if (n !== null) show(n, false); });
+show(fromHash() ?? 0, false);
+let studyDrawn = false;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (cur === 0) { if (!reduce || !studyDrawn || canv.studyCv.dirty) { drawStudy(now / 1000); studyDrawn = true; canv.studyCv.dirty = false; } }
+  else if (cur === 1) frame1(dt);
+  else if (cur === 2) frame2(dt);
+  else if (cur === 3 && canv.accCv.dirty) { drawAcc(); canv.accCv.dirty = false; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>

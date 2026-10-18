@@ -1,0 +1,1124 @@
+<title>Bend the Grid</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* An engineer's drafting table: pale green engineering paper, a pencil-green grid, drafting ink,
+   a vermilion arrow and a cobalt arrow (the two colours of a draughtsman's pencil), and a walnut
+   counting board with bamboo rods. Display face: Unbounded, wide and geometric like stencilled
+   plan lettering. One light look, set on purpose. */
+:root {
+  --desk: #dde3d7;
+  --table: #c7d0c1;
+  --paper: #f5f8f0;
+  --panel: #f5f8f0;
+  --panel-2: #e8eee2;
+  --rule: #afbdb1;
+  --grid: #d6e3d8;
+  --grid-2: #86b39a;
+  --axis: #3b6b55;
+  --ink: #1c282a;
+  --muted: #4f5f5a;
+  --i: #c23a24;
+  --j: #1b58a3;
+  --eig: #a06a00;
+  --probe: #6b6f73;
+  --wood: #4a3324;
+  --wood-2: #5f4331;
+  --rod: #ecdcae;
+  --wall: #efd7a0;
+  --roof: #8a3c2b;
+  --door: #2b4a5d;
+  --glass: #c2dae6;
+  --font-display: "Unbounded", "Eurostile", "Arial Black", "Helvetica Neue", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--desk); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--j); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 22px; padding-bottom: 6px; }
+.atlas { margin: 0 0 10px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; }
+h1 { margin: 0; font: 700 clamp(30px, 5vw, 50px)/1.05 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+h1 .i { color: var(--i); } h1 .j { color: var(--j); }
+.tagline { margin: 0; color: var(--muted); max-width: 58ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--paper); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 600 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+nav.chapters button[aria-current="true"] .n { color: #f0b9a9; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--paper); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(480px, 72vh, 720px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+canvas.drag { cursor: crosshair; touch-action: none; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; background: var(--paper); }
+.timeline li { border-top: 2px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 600 13px var(--font-mono); color: var(--i); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+@media (max-width: 960px) {
+  .scene { height: 540px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .s3, .s5 { height: 700px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) { .scene { height: 460px; } .s0 { height: auto; grid-template-rows: 330px auto; } .s3, .s5 { height: 640px; } }
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 6px 8px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent); border: 1px solid var(--rule);
+  font: 400 12px/1.5 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+  max-width: calc(100% - 16px);
+}
+.readout b { color: var(--ink); font-weight: 600; }
+.tool { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+
+/* matrices */
+.mx { position: relative; display: inline-grid; grid-template-columns: auto auto; gap: 0 14px; padding: 3px 11px;
+  font: 600 15px/1.45 var(--font-mono); color: var(--ink); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.mx::before, .mx::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; border: 2px solid var(--ink); }
+.mx::before { left: 0; border-right: 0; }
+.mx::after { right: 0; border-left: 0; }
+.mx span { text-align: right; min-width: 2.6ch; }
+.mx .ci { color: var(--i); } .mx .cj { color: var(--j); }
+.readout .mx { font-size: 14px; }
+.eqn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 12px; font: 500 15px var(--font-mono); }
+.eqn .op { color: var(--muted); }
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* brief */
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 600 12px var(--font-mono); color: var(--i); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 12px; font: 700 23px/1.2 var(--font-display); color: var(--ink); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.ctl { margin: 14px 0; }
+.lab { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.ti { color: var(--i); font-weight: 700; } .tj { color: var(--j); font-weight: 700; } .te { color: var(--eig); font-weight: 700; }
+.answer { margin: 8px 0 12px; padding: 8px 10px; border: 1px solid var(--rule); background: var(--paper); font-size: 15px; }
+.answer.warn { border-color: var(--i); }
+.sources { font-size: 14px; color: var(--muted); }
+
+/* matrix editor */
+.mxedit { position: relative; display: inline-grid; grid-template-columns: 84px 84px; gap: 6px 10px; padding: 6px 12px; margin: 4px 0 10px; }
+.mxedit::before, .mxedit::after { content: ""; position: absolute; top: 0; bottom: 0; width: 8px; border: 2px solid var(--ink); }
+.mxedit::before { left: 0; border-right: 0; } .mxedit::after { right: 0; border-left: 0; }
+.mxedit input {
+  width: 100%; min-height: 42px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--paper); font: 600 16px var(--font-mono); text-align: right;
+}
+.mxedit input.ci { color: var(--i); border-bottom: 3px solid var(--i); }
+.mxedit input.cj { color: var(--j); border-bottom: 3px solid var(--j); }
+.mxedit-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mxedit-wrap .cap { font-size: 14px; color: var(--muted); max-width: 22ch; }
+
+/* goals */
+.goals { list-style: none; padding: 0 !important; margin: 0 0 12px; }
+.goals li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; margin-bottom: 6px; }
+.goals .box { width: 18px; height: 18px; margin-top: 3px; border: 2px solid var(--ink); position: relative; }
+.goals li.done .box { background: var(--ink); }
+.goals li.done .box::after { content: ""; position: absolute; left: 4px; top: 0px; width: 5px; height: 10px; border: solid var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.goals li.done span:last-child { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 82px minmax(0, 1fr) 62px; gap: 10px; align-items: center; margin: 8px 0; }
+.slider label { font-size: 14px; color: var(--muted); }
+.slider output { font: 600 14px var(--font-mono); text-align: right; }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--ink); background: transparent; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; font-size: 15px; cursor: pointer; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--ink); }
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Bend the <span class="i">Gr</span><span class="j">id</span></h1>
+      <p class="tagline">A matrix is a recipe for moving every point of the plane at once. Drag two arrows and the whole grid follows.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Two arrows</button>
+      <button type="button" data-go="2"><span class="n">2</span>Named moves</button>
+      <button type="button" data-go="3"><span class="n">3</span>Doing two things</button>
+      <button type="button" data-go="4"><span class="n">4</span>Area and flips</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Plane">
+    <div class="tool" id="ambientTool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="c0" role="img" aria-label="A sheet of green graph paper on a drafting table. A red arrow and a blue arrow pull slowly at the sheet's grid, which leans and stretches as they move while every line stays straight. In the corner sits a walnut counting board with bamboo rods laid out in three columns, the grain problem from The Nine Chapters."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>by c. 100 AD</b><span><i>The Nine Chapters</i> solves linear equations on a counting board.</span></li>
+        <li><b>1809</b><span>Gauss publishes least squares in <i>Theoria motus</i>, solved by elimination.</span></li>
+        <li><b>1850</b><span>Sylvester names the array a "matrix".</span></li>
+        <li><b>1858</b><span>Cayley's <i>Memoir on the Theory of Matrices</i>: matrices multiply, and order matters.</span></li>
+        <li><b>1925</b><span>Born sees that Heisenberg's quantum tables are matrices.</span></li>
+        <li><b>Today</b><span>Graphics chips and machine learning run on matrix products.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="c1" class="drag" tabindex="0" role="img" aria-label="A grid with a small house on it. A red arrow i-hat and a blue arrow j-hat start at the origin. Drag their tips, or focus here, press I or J to choose one and move it with the arrow keys. The whole grid and the house follow."></canvas>
+        <div class="readout" id="o1"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="c2" role="img" aria-label="The grid and house move smoothly from where they started into the chosen named move: a rotation, a scaling, a shear, a mirror flip or a squash onto a line."></canvas>
+        <div class="readout" id="o2"></div></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="c3" role="img" aria-label="Two copies of the grid and house. In the first, move A happens and then move B. In the second, B happens first and then A. For most pairs the two houses end up in different places."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="c4" class="drag" tabindex="0" role="img" aria-label="The grid with the unit square shaded. Its shaded area is the determinant; it turns red when the plane is flipped and vanishes when the plane collapses. Gold lines mark eigenvector directions, which only stretch. Drag the red and blue arrow tips, or focus here and use I, J and the arrow keys."></canvas>
+        <div class="readout" id="o4"></div></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="c5" role="img" aria-label="Left: a house turning and resizing, as a graphics program moves a drawing with one matrix for every point. Right: a cloud of data points, with two gold arrows along the main directions of its spread, which are the eigenvectors of its covariance matrix."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <p>About two thousand years ago, a Chinese handbook called <i>The Nine Chapters on the Mathematical Art</i>, compiled by around the 1st century AD, posed a problem. Three bundles of top-grade grain, two of medium and one of low give 39 measures. Two other mixes give 34 and 26. What does one bundle of each give? The method, <i>fangcheng</i>, lays the numbers out as counting rods in columns on a board and clears one column against another. Today we call it elimination.</p>
+      <p>In 1809 Carl Friedrich Gauss fitted planet orbits to observations by least squares, and he solved the resulting equations by elimination too. For a long time the array was a way to hold numbers while you worked on them.</p>
+      <p>In 1850 James Joseph Sylvester called such an array a <i>matrix</i>. In 1858 Arthur Cayley treated matrices as objects in their own right, which you can add and multiply, and he noted that the order of multiplication matters. In 1925 Max Born recognised the tables in Werner Heisenberg's new quantum mechanics as matrices.</p>
+      <p>In this game a matrix is a move: it bends the whole grid at once.</p>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Two arrows decide everything</h2>
+      <p>The red arrow <span class="ti">î</span> and the blue arrow <span class="tj">ĵ</span> start one square long, pointing right and up. Drag their tips. The grid and the house follow.</p>
+      <p>The move keeps the origin still and keeps grid lines straight, parallel and evenly spaced. So once you know where <span class="ti">î</span> and <span class="tj">ĵ</span> land, you know where every point lands: (x, y) goes to x lots of the new <span class="ti">î</span> plus y lots of the new <span class="tj">ĵ</span>.</p>
+      <p>Write the two landing spots as columns and you have the matrix. You can type into it too.</p>
+      <div class="mxedit-wrap">
+        <div class="mxedit" role="group" aria-label="The matrix: first column is where i-hat lands, second column is where j-hat lands">
+          <input class="ci" id="m1a" type="number" step="0.1" inputmode="decimal" aria-label="i-hat lands at x">
+          <input class="cj" id="m1b" type="number" step="0.1" inputmode="decimal" aria-label="j-hat lands at x">
+          <input class="ci" id="m1c" type="number" step="0.1" inputmode="decimal" aria-label="i-hat lands at y">
+          <input class="cj" id="m1d" type="number" step="0.1" inputmode="decimal" aria-label="j-hat lands at y">
+        </div>
+        <p class="cap"><span class="ti">Left column</span>: where î lands. <span class="tj">Right column</span>: where ĵ lands.</p>
+      </div>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="snap1" checked> Snap to half squares</label>
+        <button type="button" class="btn" id="reset1">Start again</button>
+      </div>
+      <p class="lab" style="margin-top:12px">Try to:</p>
+      <ul class="goals" id="goals1" aria-live="polite"></ul>
+      <p class="note">Keyboard: focus the grid, press I or J to pick an arrow, then use the arrow keys.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: named moves</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Named moves</h2>
+      <p>Some moves come up so often they have names. Pick one and watch the plane travel there from where it started.</p>
+      <div class="seg" role="group" aria-label="Named move" id="seg2"></div>
+      <div class="ctl" id="params2"></div>
+      <div class="eqn" id="eq2"></div>
+      <p id="say2"></p>
+      <div class="row"><button type="button" class="btn" id="replay2">Play it again</button></div>
+      <p class="note" style="margin-top:12px">Watch the mirror closely: on its way, the house goes flat. A flip that stays inside the flat plane has to pass through a squashed moment. A real mirror flip turns the page over through a third dimension.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: doing two things</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Doing two things</h2>
+      <p>Pick a first move A and a second move B. One panel does A and then B. The other does B and then A.</p>
+      <p class="lab">Move A</p>
+      <div class="seg" role="group" aria-label="Move A" id="segA"></div>
+      <p class="lab" style="margin-top:10px">Move B</p>
+      <div class="seg" role="group" aria-label="Move B" id="segB"></div>
+      <div class="ctl slider" style="grid-template-columns: 82px minmax(0,1fr) 92px">
+        <label for="scrub3">Progress</label>
+        <input type="range" id="scrub3" min="0" max="200" step="1" value="0">
+        <button type="button" class="btn small" id="play3">Play</button>
+      </div>
+      <p>Doing A then B is one matrix, written <b>B·A</b>. The move nearest the house acts first, as in f(g(x)).</p>
+      <div id="prod3"></div>
+      <p class="answer" id="verdict3" aria-live="polite"></p>
+      <p class="note" id="work3"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: area and flips</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Area and flips</h2>
+      <p>The shaded square started with area 1. After the move its area is the <b>determinant</b>, ad − bc. Every shape's area is scaled by the same number. If the arrows swap sides, the plane has flipped and the determinant is negative.</p>
+      <p class="answer" id="det4" aria-live="polite"></p>
+      <div id="inv4"></div>
+      <p>Gold lines mark <b class="te">eigenvectors</b>: directions that the move only stretches or shrinks, never turns. The stretch factor is the eigenvalue λ.</p>
+      <p class="answer" id="eig4" aria-live="polite"></p>
+      <div class="seg" role="group" aria-label="Example matrices" id="seg4"></div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn" id="probe4" aria-pressed="false">Sweep a test arrow</button>
+        <label class="toggle"><input type="checkbox" id="snap4" checked> Snap</label>
+      </div>
+      <p class="note" style="margin-top:10px">The grey test arrow goes round the circle and its grey image follows. When the two point along the same line, you have found an eigenvector.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <p>A 2×2 matrix is two arrows: where <span class="ti">î</span> and <span class="tj">ĵ</span> land. Because the move keeps lines straight and the origin fixed, those two arrows settle where every other point goes.</p>
+      <ul>
+        <li><b>Multiplying</b> matrices means doing one move after another. Order usually matters: B·A and A·B differ.</li>
+        <li>The <b>determinant</b> is the area factor. Negative means flipped. Zero means the plane collapses, and no move can undo it.</li>
+        <li><b>Eigenvectors</b> are the directions that only stretch. A rotation has none.</li>
+      </ul>
+      <p><b>Graphics.</b> Every corner of every shape in a game or film is multiplied by matrices to turn, scale and project it onto the screen. Graphics chips are built to do this very fast.</p>
+      <p><b>Data.</b> A table of measurements is a matrix. The eigenvectors of its spread point along the main directions in which the data varies; this is principal component analysis. The layers of a neural network are mostly matrix products with a simple bend between them.</p>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>Everything here is 2×2 and flat. The same ideas hold in any number of dimensions, where they are harder to draw.</li>
+        <li>These moves always keep the origin fixed. Sliding a picture sideways is not one of them; graphics software adds an extra coordinate to fit it in.</li>
+        <li>The animations show one path from start to finish, chosen for looks. Only the final matrix is the move.</li>
+        <li>Numbers on screen are rounded to two decimals.</li>
+        <li>A rotation does have eigenvalues, but they are complex numbers, with no direction in the plane to draw.</li>
+        <li>The counting board in the origins scene is a sketch. Historical boards and rod layouts varied.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>Shen Kangshen, J. N. Crossley and A. W.-C. Lun, <i>The Nine Chapters on the Mathematical Art: Companion and Commentary</i>, Oxford University Press (1999).</li>
+        <li>C. F. Gauss, <i>Theoria motus corporum coelestium in sectionibus conicis solem ambientium</i>, Hamburg (1809).</li>
+        <li>J. J. Sylvester, "Additions to the articles 'On a new class of theorems' and 'On Pascal's theorem'", <i>Philosophical Magazine</i> 37 (1850).</li>
+        <li>A. Cayley, "A Memoir on the Theory of Matrices", <i>Philosophical Transactions of the Royal Society of London</i> 148 (1858).</li>
+        <li>W. Heisenberg, "Über quantentheoretische Umdeutung kinematischer und mechanischer Beziehungen", <i>Zeitschrift für Physik</i> 33 (1925).</li>
+        <li>M. Born and P. Jordan, "Zur Quantenmechanik", <i>Zeitschrift für Physik</i> 34 (1925).</li>
+        <li>V. J. Katz, <i>A History of Mathematics: An Introduction</i>, 3rd edition, Addison-Wesley (2009).</li>
+      </ol>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for Bend the Grid. No DOM.
+   A matrix is [a, b, c, d] for the rows (a b) over (c d).
+   Column (a, c) is where i-hat lands; column (b, d) is where j-hat lands. */
+const identity = () => [1, 0, 0, 1];
+const clean = x => (Math.abs(x) < 1e-14 ? 0 : x);
+
+/* A·B: do B first, then A. */
+function mul(A, B) {
+  return [
+    A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3],
+    A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3],
+  ];
+}
+function apply(M, v) { return [M[0] * v[0] + M[1] * v[1], M[2] * v[0] + M[3] * v[1]]; }
+function det(M) { return M[0] * M[3] - M[1] * M[2]; }
+function size(M) { return Math.max(Math.abs(M[0]), Math.abs(M[1]), Math.abs(M[2]), Math.abs(M[3])); }
+function inverse(M) {
+  const D = det(M), s = Math.max(1, size(M));
+  if (Math.abs(D) <= 1e-12 * s * s) return null;
+  return [M[3] / D, -M[1] / D, -M[2] / D, M[0] / D];
+}
+function approxEqual(A, B, tol = 1e-9) { return A.every((x, i) => Math.abs(x - B[i]) <= tol); }
+
+/* Named moves. Angles in degrees. */
+function rotation(deg) { const t = deg * Math.PI / 180; const c = clean(Math.cos(t)), s = clean(Math.sin(t)); return [c, -s, s, c]; }
+function scaling(sx, sy) { return [sx, 0, 0, sy]; }
+function shearing(k) { return [1, k, 0, 1]; }
+/* Mirror across the line through the origin at angle deg. */
+function reflection(deg) { const t = 2 * deg * Math.PI / 180; const c = clean(Math.cos(t)), s = clean(Math.sin(t)); return [c, s, s, -c]; }
+/* Squash every point straight onto the line at angle deg. */
+function projection(deg) { const t = deg * Math.PI / 180; const c = clean(Math.cos(t)), s = clean(Math.sin(t)); return [c * c, c * s, c * s, s * s]; }
+
+/* Straight-line blend of entries. Ends exactly at B. */
+function lerp(A, B, t) {
+  if (t >= 1) return B.slice();
+  if (t <= 0) return A.slice();
+  return A.map((x, i) => x + (B[i] - x) * t);
+}
+function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+
+const PRESETS = {
+  rotate: {
+    label: "Rotate", params: [{ key: "angle", label: "Angle", min: -180, max: 180, step: 5, value: 45, unit: "°" }],
+    build: p => rotation(p.angle), along: (p, s) => rotation(p.angle * s),
+    formula: ["cos θ", "−sin θ", "sin θ", "cos θ"],
+    say: "Every point turns about the origin by the same angle. Lengths and areas stay the same.",
+  },
+  scale: {
+    label: "Scale", params: [
+      { key: "sx", label: "Across", min: 0, max: 3, step: 0.25, value: 2, unit: "×" },
+      { key: "sy", label: "Up", min: 0, max: 3, step: 0.25, value: 0.5, unit: "×" }],
+    build: p => scaling(p.sx, p.sy), along: (p, s) => scaling(1 + (p.sx - 1) * s, 1 + (p.sy - 1) * s),
+    formula: ["sx", "0", "0", "sy"],
+    say: "Stretch across by one factor and up by another. Only the diagonal entries are used.",
+  },
+  shear: {
+    label: "Shear", params: [{ key: "k", label: "Slant", min: -2, max: 2, step: 0.25, value: 1, unit: "" }],
+    build: p => shearing(p.k), along: (p, s) => shearing(p.k * s),
+    formula: ["1", "k", "0", "1"],
+    say: "Like pushing a deck of cards sideways. î stays put; ĵ leans over. The area does not change.",
+  },
+  reflect: {
+    label: "Mirror", params: [{ key: "angle", label: "Mirror at", min: 0, max: 175, step: 5, value: 90, unit: "°" }],
+    build: p => reflection(p.angle), along: (p, s) => lerp(identity(), reflection(p.angle), s),
+    formula: ["cos 2φ", "sin 2φ", "sin 2φ", "−cos 2φ"],
+    say: "Flip the plane across a line through the origin. The house comes out mirrored: its chimney swaps sides.",
+  },
+  squash: {
+    label: "Squash to a line", params: [{ key: "angle", label: "Line at", min: 0, max: 175, step: 5, value: 30, unit: "°" }],
+    build: p => projection(p.angle), along: (p, s) => lerp(identity(), projection(p.angle), s),
+    formula: ["cos²φ", "cos φ sin φ", "cos φ sin φ", "sin²φ"],
+    say: "Every point drops straight onto one line, like a shadow at noon. Different points land on the same spot, so this move cannot be undone.",
+  },
+};
+/* Path from the identity (s = 0) to the named move (s = 1). Exactly the target at s >= 1. */
+function presetMatrix(name, p, s = 1) {
+  const P = PRESETS[name];
+  if (s >= 1) return P.build(p);
+  if (s <= 0) return identity();
+  return P.along(p, s);
+}
+/* Two moves in a row, p from 0 to 2: first F, then S on top. At p = 2 it is S·F. */
+function composePath(F, S, p) {
+  if (p <= 1) return presetMatrix(F.name, F.p, ease(p));
+  return mul(presetMatrix(S.name, S.p, ease(p - 1)), presetMatrix(F.name, F.p, 1));
+}
+
+/* Real eigenvalues and unit eigenvectors.
+   { real: false, re, im } when the eigenvalues are complex (no direction only stretches);
+   { real: true, all: true } when every direction is an eigenvector (M = λI);
+   { real: true, repeated: true } when one repeated eigenvalue has a single direction (a shear). */
+function eigen(M) {
+  const [a, b, c, d] = M;
+  const sc = Math.max(1e-300, Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d));
+  const tr = a + d, h = (a - d) / 2;
+  const disc = h * h + b * c;
+  const tol = 1e-12 * sc * sc;
+  if (disc < -tol) return { real: false, re: tr / 2, im: Math.sqrt(-disc), values: [], vectors: [] };
+  if (Math.abs(b) <= 1e-12 * sc && Math.abs(c) <= 1e-12 * sc && Math.abs(a - d) <= 1e-12 * sc) {
+    return { real: true, all: true, values: [a, a], vectors: [[1, 0], [0, 1]] };
+  }
+  const r = Math.sqrt(Math.max(0, disc));
+  const vecFor = lam => {
+    const v1 = [b, lam - a], v2 = [lam - d, c];
+    const n1 = Math.hypot(v1[0], v1[1]), n2 = Math.hypot(v2[0], v2[1]);
+    const v = n1 >= n2 ? v1 : v2, n = Math.max(n1, n2);
+    let x = v[0] / n, y = v[1] / n;
+    if (x < -1e-12 || (Math.abs(x) <= 1e-12 && y < 0)) { x = -x; y = -y; }
+    return [x + 0, y + 0];
+  };
+  if (r <= 1e-9 * sc) { const lam = tr / 2; return { real: true, repeated: true, values: [lam, lam], vectors: [vecFor(lam)] }; }
+  const l1 = tr / 2 + r, l2 = tr / 2 - r;
+  return { real: true, values: [l1, l2], vectors: [vecFor(l1), vecFor(l2)] };
+}
+
+/* Seeded random numbers, so the data cloud is the same every time. */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gaussPairs(n, seed) {
+  const rnd = makeRng(seed), out = [];
+  for (let i = 0; i < n; i++) {
+    const u = Math.max(1e-12, rnd()), v = rnd(), r = Math.sqrt(-2 * Math.log(u));
+    out.push([r * Math.cos(2 * Math.PI * v), r * Math.sin(2 * Math.PI * v)]);
+  }
+  return out;
+}
+function covariance(pts) {
+  let mx = 0, my = 0; pts.forEach(p => { mx += p[0]; my += p[1]; }); mx /= pts.length; my /= pts.length;
+  let xx = 0, xy = 0, yy = 0;
+  pts.forEach(p => { const x = p[0] - mx, y = p[1] - my; xx += x * x; xy += x * y; yy += y * y; });
+  const n = pts.length - 1;
+  return [xx / n, xy / n, xy / n, yy / n];
+}
+
+/* Display: two decimals, a real minus sign. */
+function fmt(x, dp = 2) {
+  if (!isFinite(x)) return "?";
+  let r = Math.round(x * 10 ** dp) / 10 ** dp;
+  if (Object.is(r, -0) || Math.abs(r) < 10 ** -dp / 2) r = 0;
+  let s = r.toFixed(dp).replace(/\.?0+$/, "");
+  return s.replace("-", "−");
+}
+
+/* The house: polygons in plane units. The chimney is on the right, the door on the left. */
+const HOUSE = {
+  walls: [[0.25, 0], [1.75, 0], [1.75, 1.1], [0.25, 1.1]],
+  chimney: [[1.3, 1.2], [1.55, 1.2], [1.55, 1.9], [1.3, 1.9]],
+  roof: [[0.1, 1.1], [1.9, 1.1], [1.0, 1.9]],
+  door: [[0.45, 0], [0.8, 0], [0.8, 0.72], [0.45, 0.72]],
+  window: [[1.08, 0.45], [1.5, 0.45], [1.5, 0.82], [1.08, 0.82]],
+};
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const COL = {};
+  ["desk", "table", "paper", "rule", "grid", "grid-2", "axis", "ink", "muted", "i", "j", "eig", "probe", "wood", "wood-2", "rod", "wall", "roof", "door", "glass"]
+    .forEach(k => COL[k] = css.getPropertyValue("--" + k).trim());
+  const MONO = (w, s) => `${w} ${s}px "IBM Plex Mono", ui-monospace, monospace`;
+  const BODY = (w, s) => `${w} ${s}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+  const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+
+  function fit(cv) {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+
+  const mxHTML = (M, colour = true) => {
+    const cl = k => colour ? (k % 2 === 0 ? ' class="ci"' : ' class="cj"') : "";
+    return `<span class="mx">${M.map((x, k) => `<span${cl(k)}>${fmt(x)}</span>`).join("")}</span>`;
+  };
+  const mxSym = arr => `<span class="mx">${arr.map((x, k) => `<span class="${k % 2 === 0 ? "ci" : "cj"}">${x}</span>`).join("")}</span>`;
+
+  /* ================= drawing the plane ================= */
+  const view = (box, range) => ({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, u: Math.min(box.w, box.h) / (2 * range) });
+  const S = (V, p) => [V.cx + p[0] * V.u, V.cy - p[1] * V.u];
+
+  function arrow(ctx, a, b, color, width = 3.5, head = 12) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+    if (L < 1) { ctx.beginPath(); ctx.arc(a[0], a[1], width, 0, Math.PI * 2); ctx.fill(); return; }
+    const ux = dx / L, uy = dy / L, hh = Math.min(head, L * 0.6);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * 0.7, b[1] - uy * hh * 0.7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - ux * hh - uy * hh * 0.45, b[1] - uy * hh + ux * hh * 0.45);
+    ctx.lineTo(b[0] - ux * hh + uy * hh * 0.45, b[1] - uy * hh - ux * hh * 0.45);
+    ctx.closePath(); ctx.fill();
+  }
+  function poly(ctx, V, M, pts) {
+    ctx.beginPath();
+    pts.forEach((p, k) => { const q = S(V, apply(M, p)); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+    ctx.closePath();
+  }
+  function drawHouse(ctx, V, M, ghost) {
+    ctx.lineJoin = "round";
+    if (ghost) {
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2;
+      ["walls", "chimney", "roof", "door"].forEach(k => { poly(ctx, V, M, HOUSE[k]); ctx.stroke(); });
+      ctx.restore(); return;
+    }
+    const parts = [["chimney", COL.roof], ["walls", COL.wall], ["roof", COL.roof], ["door", COL.door], ["window", COL.glass]];
+    parts.forEach(([k, c]) => { poly(ctx, V, M, HOUSE[k]); ctx.fillStyle = c; ctx.globalAlpha = 0.92; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.4; ctx.stroke(); });
+    ctx.beginPath();
+    let a = S(V, apply(M, [1.29, 0.45])), b = S(V, apply(M, [1.29, 0.82])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    a = S(V, apply(M, [1.08, 0.635])); b = S(V, apply(M, [1.5, 0.635])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  /* o: { house, ghost, square, eig, handles, sel, focus, probe } */
+  function drawPlane(ctx, box, V, M, o = {}) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    ctx.fillStyle = COL.paper; ctx.fillRect(box.x, box.y, box.w, box.h);
+    // the printed grid of the paper, which never moves
+    const K = Math.ceil(Math.max(box.w, box.h) / V.u / 2) + 1;
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = -K; k <= K; k++) {
+      const x = V.cx + k * V.u, y = V.cy - k * V.u;
+      ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.h); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y);
+    }
+    ctx.stroke();
+    // the moved grid
+    const N = 26;
+    ctx.strokeStyle = COL["grid-2"]; ctx.lineWidth = 1.15; ctx.beginPath();
+    for (let k = -N; k <= N; k++) {
+      if (!k) continue;
+      let a = S(V, apply(M, [k, -N])), b = S(V, apply(M, [k, N])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      a = S(V, apply(M, [-N, k])); b = S(V, apply(M, [N, k])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = COL.axis; ctx.lineWidth = 2; ctx.beginPath();
+    let a = S(V, apply(M, [-N, 0])), b = S(V, apply(M, [N, 0])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    a = S(V, apply(M, [0, -N])); b = S(V, apply(M, [0, N])); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+
+    const D = det(M);
+    if (o.square) {
+      poly(ctx, V, M, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      const flipped = D < -1e-9;
+      ctx.fillStyle = flipped ? COL.i : COL.j; ctx.globalAlpha = 0.2; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = flipped ? COL.i : COL.j; ctx.lineWidth = 1.6; ctx.stroke();
+      if (flipped) { // hatch the flipped square
+        ctx.save(); poly(ctx, V, M, [[0, 0], [1, 0], [1, 1], [0, 1]]); ctx.clip();
+        ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.beginPath();
+        for (let t = -2000; t < 2000; t += 9) { ctx.moveTo(V.cx + t, V.cy - 1000); ctx.lineTo(V.cx + t + 1000, V.cy); ctx.moveTo(V.cx + t - 1000, V.cy + 1000); ctx.lineTo(V.cx + t, V.cy); }
+        ctx.stroke(); ctx.restore();
+      }
+      const c = S(V, apply(M, [0.5, 0.5]));
+      ctx.font = MONO(600, 13); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = COL.ink;
+      if (Math.abs(D) > 0.25) ctx.fillText(fmt(D), c[0], c[1]);
+    }
+    if (o.ghost) drawHouse(ctx, V, identity(), true);
+    if (o.house) drawHouse(ctx, V, M, false);
+
+    if (o.eig) {
+      const E = eigen(M);
+      ctx.save();
+      if (E.real && !E.all) {
+        E.vectors.forEach((v, k) => {
+          const lam = E.values[k];
+          ctx.setLineDash([9, 6]); ctx.strokeStyle = COL.eig; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+          const p = S(V, [-40 * v[0], -40 * v[1]]), q = S(V, [40 * v[0], 40 * v[1]]);
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+          ctx.setLineDash([]); ctx.globalAlpha = 1;
+          const o0 = S(V, [0, 0]);
+          // the unit arrow before (thin) and after (thick)
+          ctx.globalAlpha = 0.55; arrow(ctx, o0, S(V, v), COL.eig, 2, 9); ctx.globalAlpha = 1;
+          const after = [lam * v[0], lam * v[1]];
+          if (Math.abs(lam) > 1e-9) arrow(ctx, o0, S(V, after), COL.eig, 5, 13);
+          const lp = S(V, [v[0] * (Math.max(1, Math.abs(lam)) + 0.45) * (lam < 0 ? -1 : 1), v[1] * (Math.max(1, Math.abs(lam)) + 0.45) * (lam < 0 ? -1 : 1)]);
+          ctx.font = MONO(600, 13); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const t = "λ=" + fmt(lam);
+          const tw = ctx.measureText(t).width + 8;
+          ctx.fillStyle = COL.paper; ctx.globalAlpha = 0.85; ctx.fillRect(lp[0] - tw / 2, lp[1] - 10, tw, 20); ctx.globalAlpha = 1;
+          ctx.fillStyle = COL.eig; ctx.fillText(t, lp[0], lp[1]);
+        });
+      } else if (E.all) {
+        const r = Math.abs(E.values[0]) * V.u;
+        ctx.strokeStyle = COL.eig; ctx.lineWidth = 2; ctx.setLineDash([9, 6]);
+        if (r > 2) { ctx.beginPath(); ctx.arc(V.cx, V.cy, r, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+
+    if (o.probe != null) {
+      const v = [Math.cos(o.probe) * 1.5, Math.sin(o.probe) * 1.5], Av = apply(M, v);
+      const cr = v[0] * Av[1] - v[1] * Av[0], n = Math.hypot(Av[0], Av[1]);
+      const hit = n < 1e-6 || Math.abs(cr) / (1.5 * n) < 0.035;
+      const o0 = S(V, [0, 0]);
+      ctx.save(); ctx.setLineDash([5, 4]); arrow(ctx, o0, S(V, v), COL.probe, 2, 9); ctx.setLineDash([]);
+      arrow(ctx, o0, S(V, Av), hit ? COL.eig : COL.ink, hit ? 5 : 2.5, 11);
+      if (hit) { const q = S(V, Av); ctx.strokeStyle = COL.eig; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 14, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    // basis arrows
+    const o0 = S(V, [0, 0]), ti = S(V, [M[0], M[2]]), tj = S(V, [M[1], M[3]]);
+    arrow(ctx, o0, tj, COL.j, 4, 14);
+    arrow(ctx, o0, ti, COL.i, 4, 14);
+    ctx.font = BODY(700, 17); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const lab = (t, p, col, other) => {
+      const dx = p[0] - o0[0], dy = p[1] - o0[1], L = Math.hypot(dx, dy) || 1;
+      let x = p[0] + dx / L * 18, y = p[1] + dy / L * 18;
+      if (Math.hypot(x - other[0], y - other[1]) < 18) { x += 14; y -= 14; }
+      ctx.fillStyle = col; ctx.fillText(t, x, y);
+    };
+    lab("î", ti, COL.i, tj); lab("ĵ", tj, COL.j, ti);
+    if (o.handles) {
+      [["i", ti, COL.i], ["j", tj, COL.j]].forEach(([k, p, col]) => {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, Math.PI * 2); ctx.fillStyle = COL.paper; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+        if (o.focus && o.sel === k) { ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
+      });
+    }
+    ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(o0[0], o0[1], 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /* Dragging the two arrow tips, plus keyboard. */
+  function draggable(cv, st) {
+    const tips = () => { const V = st.V, M = st.M; return { i: S(V, [M[0], M[2]]), j: S(V, [M[1], M[3]]) }; };
+    const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const nearest = (p, reach) => {
+      if (!st.V) return null;
+      const t = tips(); const di = Math.hypot(p[0] - t.i[0], p[1] - t.i[1]), dj = Math.hypot(p[0] - t.j[0], p[1] - t.j[1]);
+      if (Math.min(di, dj) > reach) return null;
+      return di <= dj ? "i" : "j";
+    };
+    const snapv = x => { const q = st.snap() ? 0.5 : 0.05; return Math.max(-6, Math.min(6, Math.round(x / q) * q)) + 0; };
+    const put = (which, x, y) => {
+      const M = st.M.slice();
+      if (which === "i") { M[0] = snapv(x); M[2] = snapv(y); } else { M[1] = snapv(x); M[3] = snapv(y); }
+      st.set(M);
+    };
+    let drag = null;
+    cv.addEventListener("pointerdown", e => {
+      const p = local(e), w = nearest(p, e.pointerType === "mouse" ? 26 : 40);
+      if (!w) return;
+      drag = w; st.sel = w; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    cv.addEventListener("pointermove", e => {
+      const p = local(e);
+      if (!drag) { cv.style.cursor = nearest(p, 26) ? "grab" : "crosshair"; return; }
+      cv.style.cursor = "grabbing";
+      const V = st.V; put(drag, (p[0] - V.cx) / V.u, (V.cy - p[1]) / V.u);
+    });
+    const end = () => { drag = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("focus", () => { st.focus = true; }); cv.addEventListener("blur", () => { st.focus = false; });
+    cv.addEventListener("keydown", e => {
+      const k = e.key.toLowerCase();
+      if (k === "i" || k === "j") { st.sel = k; e.preventDefault(); return; }
+      const step = st.snap() ? 0.5 : 0.1;
+      const d = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, step], arrowdown: [0, -step] }[k];
+      if (!d) return;
+      e.preventDefault();
+      const M = st.M, cur = st.sel === "i" ? [M[0], M[2]] : [M[1], M[3]];
+      put(st.sel, cur[0] + d[0], cur[1] + d[1]);
+    });
+  }
+
+  /* ================= chapter 0: origins ================= */
+  // The Nine Chapters, chapter 8, problem 1, laid out in columns read from the right.
+  const BOARD = [[1, 2, 3, 26], [2, 3, 1, 34], [3, 2, 1, 39]];
+  function rodDigit(ctx, x, y, w, h, n, vertical) {
+    if (!n) return;
+    const five = n > 5, m = five ? n - 5 : n;
+    ctx.beginPath();
+    if (vertical) {
+      const top = five ? y + h * 0.36 : y + h * 0.1;
+      if (five) { ctx.moveTo(x + w * 0.08, y + h * 0.18); ctx.lineTo(x + w * 0.92, y + h * 0.18); }
+      for (let k = 0; k < m; k++) { const xx = x + w * (m === 1 ? 0.5 : 0.15 + 0.7 * k / (m - 1)); ctx.moveTo(xx, top); ctx.lineTo(xx, y + h * 0.9); }
+    } else {
+      const left = x + w * 0.1;
+      if (five) { ctx.moveTo(x + w * 0.5, y + h * 0.08); ctx.lineTo(x + w * 0.5, y + h * 0.38); }
+      const y0 = five ? y + h * 0.48 : y + h * 0.15;
+      for (let k = 0; k < m; k++) { const yy = y0 + (y + h * 0.88 - y0) * (m === 1 ? 0.5 : k / (m - 1)); ctx.moveTo(left, yy); ctx.lineTo(x + w * 0.9, yy); }
+    }
+    ctx.stroke();
+  }
+  const ch0 = {
+    t: 0,
+    step(dt) { this.t += dt; },
+    draw() {
+      const cv = $("#c0"), { ctx, w, h } = fit(cv), t = this.t;
+      ctx.fillStyle = COL.table; ctx.fillRect(0, 0, w, h);
+      // faint drafting-table texture
+      ctx.strokeStyle = COL.rule; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.beginPath();
+      for (let y = 6; y < h; y += 7) { ctx.moveTo(0, y + Math.sin(y * 0.13) * 1.5); ctx.lineTo(w, y + Math.cos(y * 0.07) * 1.5); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+      // the sheet
+      const narrow = w < 560;
+      const pw = narrow ? w * 0.86 : Math.min(w * 0.66, h * 1.15), ph = narrow ? h * 0.8 : h * 0.82;
+      const px = narrow ? w * 0.07 : w * 0.08, py = (h - ph) / 2 - (narrow ? 8 : 0);
+      ctx.save();
+      ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.035); ctx.translate(-pw / 2, -ph / 2);
+      ctx.fillStyle = "rgba(28,40,42,0.18)"; ctx.fillRect(6, 8, pw, ph);
+      const box = { x: 0, y: 0, w: pw, h: ph };
+      const k = reduceMotion && !playing ? 0.6 : 1;
+      const M = [1 + 0.28 * Math.sin(0.41 * t) * k, 0.45 * Math.sin(0.29 * t + 0.6) * k, 0.32 * Math.sin(0.35 * t + 1.9) * k, 1 + 0.22 * Math.cos(0.23 * t) * k];
+      const V = view(box, 3.2); V.cx = pw * 0.42; V.cy = ph * 0.6;
+      drawPlane(ctx, box, V, M, { house: true });
+      ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, pw - 1, ph - 1);
+      ctx.restore();
+      // the counting board
+      const cell = Math.max(24, Math.min(46, Math.min(w, h) * 0.085));
+      const pad = cell * 0.3, bw = 3 * cell + 2 * pad, bh = 4 * cell + 2 * pad;
+      const bx = w - bw - (narrow ? 12 : 26), by = h - bh - (narrow ? 12 : 22);
+      ctx.save();
+      ctx.translate(bx + bw / 2, by + bh / 2); ctx.rotate(0.05); ctx.translate(-bw / 2, -bh / 2);
+      ctx.fillStyle = "rgba(28,40,42,0.25)"; ctx.fillRect(5, 7, bw, bh);
+      ctx.fillStyle = COL.wood; ctx.fillRect(0, 0, bw, bh);
+      ctx.strokeStyle = COL["wood-2"]; ctx.lineWidth = 1;
+      for (let r = 0; r <= 4; r++) { ctx.beginPath(); ctx.moveTo(pad, pad + r * cell); ctx.lineTo(bw - pad, pad + r * cell); ctx.stroke(); }
+      for (let c = 0; c <= 3; c++) { ctx.beginPath(); ctx.moveTo(pad + c * cell, pad); ctx.lineTo(pad + c * cell, bh - pad); ctx.stroke(); }
+      const hl = Math.floor(t / 2.6) % 3, glow = reduceMotion ? 0 : 0.5 + 0.5 * Math.sin(t * 2.4);
+      ctx.fillStyle = COL.rod; ctx.globalAlpha = 0.08 + 0.1 * glow;
+      ctx.fillRect(pad + (2 - hl) * cell + 1, pad + 1, cell - 2, 4 * cell - 2); ctx.globalAlpha = 1;
+      ctx.strokeStyle = COL.rod; ctx.lineWidth = Math.max(1.6, cell * 0.06); ctx.lineCap = "round";
+      BOARD.forEach((col, c) => col.forEach((v, r) => {
+        const x = pad + c * cell, y = pad + r * cell, inset = cell * 0.14;
+        if (v >= 10) {
+          const half = (cell - 2 * inset) / 2;
+          rodDigit(ctx, x + inset, y + inset, half - 2, cell - 2 * inset, Math.floor(v / 10), false);
+          rodDigit(ctx, x + inset + half + 2, y + inset, half - 2, cell - 2 * inset, v % 10, true);
+        } else rodDigit(ctx, x + cell * 0.28, y + inset, cell * 0.44, cell - 2 * inset, v, true);
+      }));
+      ctx.restore();
+    },
+  };
+
+  /* ================= chapter 1: two arrows ================= */
+  const GOALS1 = [
+    { text: "Make the house twice as wide, same height.", test: M => approxEqual(M, [2, 0, 0, 1]) },
+    { text: "Stand it on its side: a quarter turn anticlockwise.", test: M => approxEqual(M, [0, -1, 1, 0]) },
+    { text: "Show it in a mirror, so the chimney swaps sides.", test: M => det(M) < -1e-9 },
+    { text: "Squash it completely flat, onto a line.", test: M => Math.abs(det(M)) < 1e-9 && size(M) > 1e-9 },
+  ];
+  const ch1 = {
+    M: identity(), sel: "i", focus: false, V: null, done: GOALS1.map(() => false),
+    snap: () => $("#snap1").checked,
+    set(M, fromInput) {
+      this.M = M.map(x => x + 0);
+      if (!fromInput) ["a", "b", "c", "d"].forEach((k, i) => { const el = $("#m1" + k); if (document.activeElement !== el) el.value = String(Math.round(this.M[i] * 100) / 100); });
+      GOALS1.forEach((g, i) => { if (g.test(this.M)) this.done[i] = true; });
+      this.list();
+    },
+    list() {
+      setHTML($("#goals1"), GOALS1.map((g, i) => `<li class="${this.done[i] ? "done" : ""}"><span class="box" aria-hidden="true"></span><span>${g.text}${this.done[i] ? '<span class="sr"> (done)</span>' : ""}</span></li>`).join(""));
+    },
+    step() {},
+    draw() {
+      const cv = $("#c1"), { ctx, w, h } = fit(cv), box = { x: 0, y: 0, w, h };
+      this.V = view(box, 4.2);
+      drawPlane(ctx, box, this.V, this.M, { house: true, ghost: true, handles: true, sel: this.sel, focus: this.focus });
+      const M = this.M;
+      setHTML($("#o1"), `${mxHTML(M)}<br>(x, y) → x·<b style="color:var(--i)">î</b> + y·<b style="color:var(--j)">ĵ</b>`);
+    },
+  };
+  draggable($("#c1"), ch1);
+  ["a", "b", "c", "d"].forEach((k, i) => $("#m1" + k).addEventListener("input", e => {
+    const v = parseFloat(e.target.value); if (!isFinite(v)) return;
+    const M = ch1.M.slice(); M[i] = Math.max(-6, Math.min(6, v)); ch1.set(M, true);
+  }));
+  $("#reset1").addEventListener("click", () => ch1.set(identity()));
+
+  /* ================= chapter 2: named moves ================= */
+  const ch2 = {
+    name: "rotate", p: {}, s: 1, M: identity(),
+    init() {
+      Object.entries(PRESETS).forEach(([k, P]) => { this.p[k] = {}; P.params.forEach(q => this.p[k][q.key] = q.value); });
+      setHTML($("#seg2"), Object.entries(PRESETS).map(([k, P]) => `<button type="button" class="btn small" data-preset="${k}" aria-pressed="false">${P.label}</button>`).join(""));
+      $$("#seg2 [data-preset]").forEach(b => b.addEventListener("click", () => this.choose(b.dataset.preset)));
+      $("#replay2").addEventListener("click", () => this.play());
+      this.choose("rotate", true);
+    },
+    choose(name, quiet) {
+      this.name = name;
+      $$("#seg2 [data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
+      const P = PRESETS[name];
+      setHTML($("#params2"), P.params.map(q => `<div class="slider"><label for="p2-${q.key}">${q.label}</label><input type="range" id="p2-${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${this.p[name][q.key]}"><output id="o2-${q.key}"></output></div>`).join(""));
+      P.params.forEach(q => {
+        const el = $("#p2-" + q.key);
+        el.addEventListener("input", () => { this.p[name][q.key] = parseFloat(el.value); this.s = 1; this.text(); });
+      });
+      $("#say2").textContent = P.say;
+      if (!quiet) this.play(); else this.s = reduceMotion ? 1 : 0;
+      this.text();
+    },
+    play() { this.s = reduceMotion ? 1 : 0; },
+    text() {
+      const P = PRESETS[this.name];
+      P.params.forEach(q => { $("#o2-" + q.key).textContent = fmt(this.p[this.name][q.key]) + q.unit; });
+      const T = P.build(this.p[this.name]);
+      setHTML($("#eq2"), `${mxSym(P.formula)}<span class="op">=</span>${mxHTML(T)}`);
+    },
+    step(dt) { if (this.s < 1) this.s = Math.min(1, this.s + dt / 1.6); },
+    draw() {
+      const cv = $("#c2"), { ctx, w, h } = fit(cv), box = { x: 0, y: 0, w, h };
+      this.M = presetMatrix(this.name, this.p[this.name], ease(this.s));
+      const V = view(box, 4.2);
+      drawPlane(ctx, box, V, this.M, { house: true, ghost: true });
+      if (this.name === "reflect" || this.name === "squash") {
+        const a = this.p[this.name].angle * Math.PI / 180, d = [Math.cos(a), Math.sin(a)];
+        ctx.save(); ctx.setLineDash([2, 6]); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.globalAlpha = 0.7; ctx.lineCap = "round";
+        const p = S(V, [-30 * d[0], -30 * d[1]]), q = S(V, [30 * d[0], 30 * d[1]]);
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.restore();
+      }
+      setHTML($("#o2"), `<b>${PRESETS[this.name].label}</b>${this.s < 1 ? " · on the way" : ""}<br>${mxHTML(this.M)}`);
+    },
+  };
+
+  /* ================= chapter 3: doing two things ================= */
+  const MOVES3 = {
+    rot90: { label: "Rotate 90°", name: "rotate", p: { angle: 90 } },
+    shear: { label: "Shear", name: "shear", p: { k: 1 } },
+    stretch: { label: "Stretch across ×2", name: "scale", p: { sx: 2, sy: 1 } },
+    mirror: { label: "Mirror", name: "reflect", p: { angle: 90 } },
+    rot45: { label: "Rotate 45°", name: "rotate", p: { angle: 45 } },
+    grow: { label: "Grow ×1.5", name: "scale", p: { sx: 1.5, sy: 1.5 } },
+  };
+  const ch3 = {
+    A: "rot90", B: "shear", p: 0, playing: false,
+    init() {
+      ["A", "B"].forEach(which => {
+        setHTML($("#seg" + which), Object.entries(MOVES3).map(([k, m]) => `<button type="button" class="btn small" data-m="${k}" aria-pressed="false">${m.label}</button>`).join(""));
+        $$(`#seg${which} [data-m]`).forEach(b => b.addEventListener("click", () => { this[which] = b.dataset.m; this.update(); this.play(); }));
+      });
+      $("#scrub3").addEventListener("input", e => { this.p = +e.target.value / 100; this.playing = false; this.btn(); });
+      $("#play3").addEventListener("click", () => { if (this.playing) { this.playing = false; this.btn(); } else this.play(); });
+      this.update();
+      this.p = reduceMotion ? 2 : 0;
+    },
+    play() { if (reduceMotion) { this.p = 2; this.playing = false; } else { if (this.p >= 2) this.p = 0; this.playing = true; } this.btn(); },
+    btn() { $("#play3").textContent = this.playing ? "Pause" : "Play"; },
+    update() {
+      ["A", "B"].forEach(w => $$(`#seg${w} [data-m]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === this[w]))));
+      const A = presetMatrix(MOVES3[this.A].name, MOVES3[this.A].p), B = presetMatrix(MOVES3[this.B].name, MOVES3[this.B].p);
+      const BA = mul(B, A), AB = mul(A, B);
+      setHTML($("#prod3"), `
+        <p class="lab">A then B</p><div class="eqn"><span>B</span>${mxHTML(B, false)}<span>A</span>${mxHTML(A, false)}<span class="op">=</span>${mxHTML(BA, false)}</div>
+        <p class="lab">B then A</p><div class="eqn"><span>A</span>${mxHTML(A, false)}<span>B</span>${mxHTML(B, false)}<span class="op">=</span>${mxHTML(AB, false)}</div>`);
+      const same = approxEqual(AB, BA);
+      const v = $("#verdict3");
+      v.className = "answer" + (same ? "" : " warn");
+      v.innerHTML = same
+        ? (this.A === this.B ? "<b>Same.</b> A move always agrees with itself." : `<b>Same.</b> ${MOVES3[this.A].label} and ${MOVES3[this.B].label.toLowerCase()} happen to commute: either order gives one result. That is the exception.`)
+        : "<b>Different.</b> The houses end up in different places, so the order matters: B·A ≠ A·B.";
+      $("#work3").innerHTML = `How to multiply: each entry of B·A is a row of B times a column of A. Top left: ${fmt(B[0])}×${fmt(A[0])} + ${fmt(B[1])}×${fmt(A[2])} = <b>${fmt(BA[0])}</b>. Column 1 of B·A is where B sends A's î.`;
+    },
+    step(dt) {
+      if (!this.playing) return;
+      this.p = Math.min(2, this.p + dt / 1.5);
+      if (this.p >= 2) { this.playing = false; this.btn(); }
+      $("#scrub3").value = String(Math.round(this.p * 100));
+    },
+    draw() {
+      const cv = $("#c3"), { ctx, w, h } = fit(cv);
+      ctx.fillStyle = COL.rule; ctx.fillRect(0, 0, w, h);
+      const side = w >= 620, g = 1;
+      const boxes = side ? [{ x: 0, y: 0, w: (w - g) / 2, h }, { x: (w + g) / 2, y: 0, w: (w - g) / 2, h }]
+        : [{ x: 0, y: 0, w, h: (h - g) / 2 }, { x: 0, y: (h + g) / 2, w, h: (h - g) / 2 }];
+      const A = MOVES3[this.A], B = MOVES3[this.B];
+      const runs = [[A, B, "A then B", "B·A"], [B, A, "B then A", "A·B"]];
+      runs.forEach(([F, Sx, title, name], k) => {
+        const box = boxes[k], V = view(box, 3.4);
+        V.cy = box.y + box.h * 0.55;
+        const M = composePath(F, Sx, this.p);
+        drawPlane(ctx, box, V, M, { house: true, ghost: true });
+        ctx.save();
+        ctx.font = MONO(600, 13); ctx.textAlign = "left"; ctx.textBaseline = "top";
+        const stage = this.p <= 0 ? "start" : this.p < 1 ? `doing ${F === A ? "A" : "B"}: ${F.label}` : this.p < 2 ? `now ${F === A ? "B" : "A"}: ${Sx.label}` : `done: ${name}`;
+        const lines = [title, stage];
+        const tw = Math.max(...lines.map(s => ctx.measureText(s).width)) + 14;
+        ctx.fillStyle = COL.paper; ctx.globalAlpha = 0.9; ctx.fillRect(box.x + 8, box.y + 8, tw, 44); ctx.globalAlpha = 1;
+        ctx.strokeStyle = COL.rule; ctx.strokeRect(box.x + 8.5, box.y + 8.5, tw - 1, 43);
+        ctx.fillStyle = COL.ink; ctx.fillText(lines[0], box.x + 15, box.y + 13);
+        ctx.fillStyle = COL.muted; ctx.font = MONO(400, 12); ctx.fillText(lines[1], box.x + 15, box.y + 31);
+        // the current matrix, bottom left
+        const t = `[${fmt(M[0])} ${fmt(M[1])}; ${fmt(M[2])} ${fmt(M[3])}]`;
+        ctx.font = MONO(500, 12); const mw = ctx.measureText(t).width + 12;
+        ctx.fillStyle = COL.paper; ctx.globalAlpha = 0.9; ctx.fillRect(box.x + 8, box.y + box.h - 30, mw, 22); ctx.globalAlpha = 1;
+        ctx.fillStyle = COL.ink; ctx.textBaseline = "middle"; ctx.fillText(t, box.x + 14, box.y + box.h - 19);
+        ctx.restore();
+      });
+    },
+  };
+
+  /* ================= chapter 4: area and flips ================= */
+  const EX4 = [
+    ["Stretch", [2, 1, 1, 2]], ["Rotate 90°", [0, -1, 1, 0]], ["Shear", [1, 1, 0, 1]],
+    ["Flip", [1, 2, 2, 1]], ["Collapse", [1, 2, 0.5, 1]], ["Grow ×2", [2, 0, 0, 2]],
+  ];
+  const ch4 = {
+    M: [2, 1, 1, 2], from: null, to: null, s: 1, sel: "i", focus: false, V: null, probe: null,
+    snap: () => $("#snap4").checked,
+    init() {
+      setHTML($("#seg4"), EX4.map(([l], k) => `<button type="button" class="btn small" data-ex="${k}">${l}</button>`).join(""));
+      $$("#seg4 [data-ex]").forEach(b => b.addEventListener("click", () => {
+        const T = EX4[+b.dataset.ex][1];
+        if (reduceMotion) this.set(T); else { this.from = this.M.slice(); this.to = T.slice(); this.s = 0; }
+      }));
+      $("#probe4").addEventListener("click", e => {
+        this.probe = this.probe == null ? 0.2 : null;
+        e.currentTarget.setAttribute("aria-pressed", String(this.probe != null));
+      });
+      this.set(this.M);
+    },
+    set(M) { this.M = M.map(x => x + 0); this.to = null; this.s = 1; this.text(); },
+    text() {
+      const M = this.M, D = det(M);
+      const parts = `det = ad − bc = ${fmt(M[0])}×${fmt(M[3])} − ${fmt(M[1])}×${fmt(M[2])} = <b>${fmt(D)}</b>. `;
+      let say;
+      if (Math.abs(D) < 1e-9) say = "Area 0. The plane collapses onto a line (or a point). Different points land on the same spot, so no move can undo this: <b>no inverse</b>.";
+      else if (D < 0) say = `Area ${fmt(-D)}, and the sign is negative: the plane is <b>flipped</b>. The square is mirrored: î and ĵ have swapped sides.`;
+      else say = `Every area is multiplied by ${fmt(D)}.${Math.abs(D - 1) < 1e-9 ? " Areas are kept exactly." : ""}`;
+      const el = $("#det4"); setHTML(el, parts + say); el.className = "answer" + (D < -1e-9 || Math.abs(D) < 1e-9 ? " warn" : "");
+      const inv = inverse(M);
+      setHTML($("#inv4"), inv
+        ? `<p class="lab">Undo move (inverse)</p><div class="eqn">${mxHTML(inv, false)}<span class="op">×</span>${mxHTML(M, false)}<span class="op">=</span>${mxHTML(mul(inv, M), false)}</div>`
+        : `<p class="lab">Undo move (inverse)</p><p class="note">None. Once the plane is flat, nothing can open it up again.</p>`);
+      const E = eigen(M);
+      let e;
+      if (!E.real) e = `<b>No real eigenvectors.</b> Every direction gets turned, so no line stays put. (The eigenvalues are complex: ${fmt(E.re)} ± ${fmt(E.im)}i.)`;
+      else if (E.all) e = `<b>Every direction</b> is an eigenvector: the move just scales everything by λ = ${fmt(E.values[0])}.`;
+      else if (E.repeated) e = `Only <b>one</b> direction, (${fmt(E.vectors[0][0])}, ${fmt(E.vectors[0][1])}), with λ = ${fmt(E.values[0])}. Every other direction leans.`;
+      else e = E.vectors.map((v, k) => {
+        const l = E.values[k];
+        const how = Math.abs(l) < 1e-9 ? "crushed to the origin" : l < 0 ? (Math.abs(l + 1) < 1e-9 ? "flipped, same length" : `flipped and scaled by ${fmt(-l)}`) : Math.abs(l - 1) < 1e-9 ? "left exactly alone" : `scaled by ${fmt(l)}`;
+        return `Along (${fmt(v[0])}, ${fmt(v[1])}): λ = <b>${fmt(l)}</b>, ${how}.`;
+      }).join("<br>");
+      setHTML($("#eig4"), e);
+    },
+    step(dt) {
+      if (this.to) {
+        this.s = Math.min(1, this.s + dt / 1.3);
+        this.M = lerp(this.from, this.to, ease(this.s));
+        if (this.s >= 1) { this.M = this.to.slice(); this.to = null; }
+        this.text();
+      }
+      if (this.probe != null) this.probe = (this.probe + dt * 0.55) % (Math.PI * 2);
+    },
+    draw() {
+      const cv = $("#c4"), { ctx, w, h } = fit(cv), box = { x: 0, y: 0, w, h };
+      this.V = view(box, 4.4);
+      drawPlane(ctx, box, this.V, this.M, { square: true, house: false, eig: true, handles: true, sel: this.sel, focus: this.focus, probe: this.probe });
+      const D = det(this.M);
+      setHTML($("#o4"), `${mxHTML(this.M)}<br>det <b>${fmt(D)}</b>${D < -1e-9 ? " · flipped" : Math.abs(D) < 1e-9 ? " · collapsed" : ""}`);
+    },
+  };
+  draggable($("#c4"), ch4);
+
+  /* ================= chapter 5: what it means ================= */
+  const CLOUD = gaussPairs(260, 20251018);
+  const ch5 = {
+    t: 0,
+    step(dt) { this.t += dt; },
+    draw() {
+      const cv = $("#c5"), { ctx, w, h } = fit(cv), t = this.t;
+      ctx.fillStyle = COL.rule; ctx.fillRect(0, 0, w, h);
+      const side = w >= 620;
+      const boxes = side ? [{ x: 0, y: 0, w: (w - 1) / 2, h }, { x: (w + 1) / 2, y: 0, w: (w - 1) / 2, h }]
+        : [{ x: 0, y: 0, w, h: (h - 1) / 2 }, { x: 0, y: (h + 1) / 2, w, h: (h - 1) / 2 }];
+      // graphics
+      const g = boxes[0], Vg = view(g, 3.2); Vg.cy = g.y + g.h * 0.58;
+      const Mg = mul(rotation(32 * Math.sin(0.5 * t)), scaling(1 + 0.25 * Math.sin(0.8 * t), 1 + 0.25 * Math.sin(0.8 * t + 1.1)));
+      drawPlane(ctx, g, Vg, Mg, { house: true, ghost: true });
+      // data
+      const d = boxes[1], Vd = view(d, 3.6); Vd.cy = d.y + d.h * 0.55;
+      ctx.save(); ctx.beginPath(); ctx.rect(d.x, d.y, d.w, d.h); ctx.clip();
+      ctx.fillStyle = COL.paper; ctx.fillRect(d.x, d.y, d.w, d.h);
+      ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = -12; k <= 12; k++) { const x = Vd.cx + k * Vd.u, y = Vd.cy - k * Vd.u; ctx.moveTo(x, d.y); ctx.lineTo(x, d.y + d.h); ctx.moveTo(d.x, y); ctx.lineTo(d.x + d.w, y); }
+      ctx.stroke();
+      const L = mul(rotation(30 + 35 * Math.sin(0.22 * t)), scaling(1.5, 0.5));
+      const pts = CLOUD.map(p => apply(L, p));
+      ctx.fillStyle = COL.ink; ctx.globalAlpha = 0.55;
+      pts.forEach(p => { const q = S(Vd, p); ctx.beginPath(); ctx.arc(q[0], q[1], 2.2, 0, Math.PI * 2); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      const C = covariance(pts), E = eigen(C), o0 = S(Vd, [0, 0]);
+      if (E.real && !E.all) E.vectors.forEach((v, k) => {
+        const len = 2 * Math.sqrt(Math.max(0, E.values[k]));
+        arrow(ctx, o0, S(Vd, [v[0] * len, v[1] * len]), COL.eig, 4, 12);
+        arrow(ctx, o0, S(Vd, [-v[0] * len, -v[1] * len]), COL.eig, 4, 12);
+      });
+      ctx.restore();
+      const label = (box, a, b) => {
+        ctx.save(); ctx.font = MONO(600, 13); ctx.textAlign = "left"; ctx.textBaseline = "top";
+        const tw = Math.max(ctx.measureText(a).width, ctx.measureText(b).width) + 14;
+        ctx.fillStyle = COL.paper; ctx.globalAlpha = 0.9; ctx.fillRect(box.x + 8, box.y + 8, tw, 44); ctx.globalAlpha = 1;
+        ctx.strokeStyle = COL.rule; ctx.strokeRect(box.x + 8.5, box.y + 8.5, tw - 1, 43);
+        ctx.fillStyle = COL.ink; ctx.fillText(a, box.x + 15, box.y + 13);
+        ctx.font = MONO(400, 12); ctx.fillStyle = COL.muted; ctx.fillText(b, box.x + 15, box.y + 31); ctx.restore();
+      };
+      label(g, "Graphics", `every corner × [${fmt(Mg[0])} ${fmt(Mg[1])}; ${fmt(Mg[2])} ${fmt(Mg[3])}]`);
+      label(d, "Data", "gold: eigenvectors of the spread");
+    },
+  };
+
+  /* ================= navigation and loop ================= */
+  let playing = !reduceMotion;
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    const was = current; current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    $("#ambientTool").hidden = !(n === 0 || n === 5);
+    if (n === 2 && was !== 2) ch2.play();
+    if (n === 3 && was !== 3) { ch3.p = 0; ch3.play(); $("#scrub3").value = String(Math.round(ch3.p * 100)); }
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t.closest && t.closest("input, canvas, textarea, select")) return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+
+  ch1.set(identity()); ch2.init(); ch3.init(); ch4.init();
+  if (reduceMotion) { ch0.t = 4; ch5.t = 3; }
+  setPlaying(playing);
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (current === 0 || current === 5) { if (playing) sc.step(dt); } else sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
