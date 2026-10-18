@@ -1,0 +1,1772 @@
+<title>Four Colours</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ultra&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A Victorian surveyor's desk: green baize, a sheet of map paper, engraved water lines
+   round the coast and four hand-tinting colours (rose, ochre, sage, blue). Regions are
+   tinted the old way, a pale wash with a stronger band along each border. A clash is
+   vermilion and dashed, so it never depends on colour alone. */
+:root {
+  --baize: #1b2520;
+  --baize-2: #222e28;
+  --baize-3: #2c3a33;
+  --rule: #3e5047;
+  --text: #ebe8de;
+  --muted: #a8b2a9;
+  --paper: #ecebe4;
+  --paper-2: #dedcd2;
+  --paper-3: #c9c6b8;
+  --ink: #26302b;
+  --ink-2: #5d675f;
+  --sea: #6a93aa;
+  --wood: #6b4a31;
+  --wood-2: #8a6544;
+  --leather: #2f4a3c;
+  --c0: #d4707a;
+  --c1: #dfae3c;
+  --c2: #6ea66a;
+  --c3: #5b8fc2;
+  --c4: #9a7cc0;
+  --c5: #3fa3a0;
+  --c6: #a87652;
+  --clash: #d22f1d;
+  --accent: #e2b955;
+  --font-display: "Ultra", "Rockwell Extra Bold", "Rockwell", "Clarendon", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--baize); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--accent); }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font: 400 clamp(36px, 5.6vw, 58px)/1.02 var(--font-display); color: var(--paper); letter-spacing: 0.01em; }
+h1 .dots { display: inline-flex; gap: 5px; vertical-align: middle; margin-left: 10px; }
+h1 .dots i { width: 13px; height: 13px; border-radius: 50%; display: block; }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; flex: 1 1 280px; }
+.pill { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: var(--baize-2);
+  font: 500 13px var(--font-mono); color: var(--muted); }
+.pill[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--baize-3); border-color: var(--accent); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: clamp(520px, 76vh, 740px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; background: var(--leather); color: var(--text); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--paper-2); border-bottom: 1px solid var(--paper-3); }
+.bar.bottom { border-bottom: 0; border-top: 1px solid var(--paper-3); }
+.bar .sep { flex: 1 1 auto; }
+.bar .lbl { font: 500 12px var(--font-mono); color: var(--ink-2); letter-spacing: 0.04em; }
+.tab, .tool {
+  min-height: 40px; padding: 6px 11px; border: 1px solid var(--paper-3); border-radius: 2px; background: var(--paper);
+  color: var(--ink); font-size: 14px;
+}
+.tab[aria-pressed="true"], .tool[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.tab .k, .tool .k { font: 500 11px var(--font-mono); opacity: 0.7; margin-right: 4px; }
+.tab .done { color: var(--c2); font-weight: 700; margin-left: 4px; }
+.tab[aria-pressed="true"] .done { color: #a9dca6; }
+:is(.tab, .tool, .sw):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.palette { display: flex; gap: 6px; align-items: center; }
+.sw { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--paper-3); background: var(--paper); position: relative; padding: 0; }
+.sw[data-c] { background: var(--swc); border-color: color-mix(in srgb, var(--swc) 70%, #000); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper-2), 0 0 0 5px var(--ink); }
+.sw:disabled { opacity: 0.25; cursor: default; }
+.sw.erase::before, .sw.erase::after { content: ""; position: absolute; left: 10px; right: 10px; top: 19px; height: 2px; background: var(--ink-2); transform: rotate(45deg); }
+.sw.erase::after { transform: rotate(-45deg); }
+.sw .kk { position: absolute; right: -2px; bottom: -4px; font: 500 10px var(--font-mono); color: var(--ink); background: var(--paper-2); border-radius: 2px; padding: 0 2px; }
+
+.range { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; font: 500 12px var(--font-mono); color: var(--ink-2); }
+.range input { flex: 1 1 auto; min-width: 0; height: 40px; accent-color: var(--ink); }
+
+.hits { position: absolute; inset: 0; pointer-events: none; }
+.hits button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none;
+  background: transparent; border: 0; border-radius: 50%; }
+.hits button:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
+
+.timeline { list-style: none; margin: 0; padding: 12px 16px 14px; border-top: 1px solid rgba(255,255,255,0.12);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; background: var(--baize-2); }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 7px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--accent); margin-bottom: 2px; }
+
+@media (max-width: 960px) {
+  .scene { height: 620px; }
+  .s0 { height: auto; grid-template-rows: 400px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .timeline li { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .tab, .tool { padding: 6px 8px; font-size: 13px; }
+  .sw { width: 40px; height: 40px; }
+}
+
+.panel { background: var(--baize-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; }
+.panel h2 { margin: 0 0 12px; font: 400 26px/1.15 var(--font-display); color: var(--paper); letter-spacing: 0.01em; }
+.panel h3 { margin: 18px 0 6px; font: 700 16px/1.3 var(--font-body); color: var(--text); }
+.panel p { margin: 0 0 10px; }
+.panel .kicker { font: 500 12px var(--font-mono); color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 4px; }
+.eli5 { border-left: 4px solid var(--accent); background: var(--baize-3); padding: 10px 14px 4px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.eli5 p { font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--text); font-size: 14px; margin: 4px 0 10px; }
+.more-toggle::after { content: " +"; font-family: var(--font-mono); color: var(--accent); }
+.more-toggle[aria-expanded="true"]::after { content: " \2212"; }
+.more { border-top: 1px solid var(--rule); padding-top: 12px; }
+.more p, .more li { color: #dcd9cf; }
+.status { font: 500 14px/1.45 var(--font-mono); color: var(--text); background: var(--baize); border: 1px solid var(--rule); padding: 9px 11px; margin: 0 0 10px; min-height: 42px; }
+.status.good { border-color: var(--c2); }
+.status.bad { border-color: var(--clash); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.btn { min-height: 42px; padding: 8px 13px; border-radius: 2px; border: 1px solid var(--rule); background: var(--baize-3); color: var(--text); font-size: 15px; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--accent); }
+.small { font-size: 13.5px; color: var(--muted); }
+.panel ul, .panel ol { margin: 0 0 10px; padding-left: 20px; }
+.panel li { margin-bottom: 6px; }
+.sources li { font-size: 14px; color: var(--muted); }
+.sources i { color: var(--text); }
+.chip { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin: 0 2px; }
+.begin { margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of the Atlas</p>
+    <div class="masthead">
+      <h1>Four Colours<span class="dots" aria-hidden="true"><i style="background:var(--c0)"></i><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i></span></h1>
+      <p class="tagline">Colour any flat map so that neighbours never match. You will never need a fifth colour, and it took 124 years and a computer to be sure.</p>
+      <button class="pill" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Colour a map</button>
+      <button data-go="2"><span class="n">2</span>Maps are graphs</button>
+      <button data-go="3"><span class="n">3</span>Why not three, why not five</button>
+      <button data-go="4"><span class="n">4</span>The computer proof</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <div class="stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A surveyor's desk: a county map being tinted region by region with four colour pencils, beside a letter dated 1852."></canvas></div>
+      <ol class="timeline">
+        <li><b>1852</b>Francis Guthrie notices four colours suffice for England's counties. On 23 October De Morgan writes to Hamilton about it.</li>
+        <li><b>1879</b>Alfred Kempe publishes a proof in the American Journal of Mathematics.</li>
+        <li><b>1890</b>Percy Heawood finds the flaw, and proves that five colours always suffice.</li>
+        <li><b>1976</b>Kenneth Appel and Wolfgang Haken announce a proof checked by computer.</li>
+        <li><b>1997</b>Robertson, Sanders, Seymour and Thomas publish a simpler computer proof.</li>
+        <li><b>2005</b>Georges Gonthier completes a proof checked line by line in the Coq proof assistant.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene" data-scene="1" hidden>
+      <div class="bar" role="group" aria-label="Choose a map" id="mapTabs"></div>
+      <div class="cv"><canvas id="cv1" aria-hidden="true"></canvas><div class="hits" id="hits1"></div></div>
+      <div class="bar bottom">
+        <div class="palette" data-pal="1" role="group" aria-label="Colours"></div>
+        <span class="sep"></span>
+        <button class="tool" id="only3" aria-pressed="false">Only 3 colours</button>
+        <button class="tool" id="clear1">Clear</button>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene" data-scene="2" hidden>
+      <div class="bar" role="group" aria-label="Choose an example">
+        <button class="tab" data-ex="mine" aria-pressed="true">Your map</button>
+        <button class="tab" data-ex="corners" aria-pressed="false">Four corners</button>
+        <button class="tab" data-ex="k4" aria-pressed="false">Four neighbours</button>
+      </div>
+      <div class="cv"><canvas id="cv2" aria-hidden="true"></canvas><div class="hits" id="hits2"></div></div>
+      <div class="bar bottom">
+        <div class="palette" data-pal="2" role="group" aria-label="Colours"></div>
+        <label class="range"><span>Map</span><input type="range" id="morph" min="0" max="100" value="0" aria-label="Map to graph"><span>Graph</span></label>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene" data-scene="3" hidden>
+      <div class="bar" role="group" aria-label="Choose a demonstration">
+        <button class="tab" data-v3="ring" aria-pressed="true">The odd ring</button>
+        <button class="tab" data-v3="kempe" aria-pressed="false">Kempe chains</button>
+      </div>
+      <div class="cv"><canvas id="cv3" aria-hidden="true"></canvas></div>
+      <div class="bar bottom" id="bar3ring">
+        <span class="lbl">Ring of</span>
+        <button class="tool" id="ringMinus" aria-label="Fewer regions in the ring">&minus;</button>
+        <span class="lbl" id="ringN" aria-live="polite">5</span>
+        <button class="tool" id="ringPlus" aria-label="More regions in the ring">+</button>
+        <span class="sep"></span>
+        <button class="tool" id="ringTry">Try 3 colours</button>
+        <button class="tool" id="ringFour" disabled>Use a 4th</button>
+      </div>
+      <div class="bar bottom" id="bar3kempe" hidden>
+        <button class="tool" data-case="A" aria-pressed="true">Case 1</button>
+        <button class="tool" data-case="B" aria-pressed="false">Case 2</button>
+        <span class="sep"></span>
+        <button class="tool" id="kStep">Next step</button>
+        <button class="tool" id="kReset">Start over</button>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene" data-scene="4" hidden>
+      <div class="bar" role="group" aria-label="Choose a demonstration">
+        <button class="tab" data-v4="peel" aria-pressed="true">Peel and put back</button>
+        <button class="tab" data-v4="list" aria-pressed="false">The checklist</button>
+        <button class="tab" data-v4="torus" aria-pressed="false">On a doughnut</button>
+      </div>
+      <div class="cv"><canvas id="cv4" aria-hidden="true"></canvas><div class="hits" id="hits4"></div></div>
+      <div class="bar bottom" id="bar4peel">
+        <button class="tool" id="pStep">Step</button>
+        <button class="tool" id="pPlay" aria-pressed="false">Play</button>
+        <span class="sep"></span>
+        <button class="tool" id="pNew">New map</button>
+      </div>
+      <div class="bar bottom" id="bar4list" hidden>
+        <button class="tool" id="lReplay">Replay the search</button>
+      </div>
+      <div class="bar bottom" id="bar4torus" hidden>
+        <span class="lbl">Pick a region</span>
+        <span id="torusPick" style="display:flex;gap:5px;flex-wrap:wrap"></span>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene" data-scene="5" hidden>
+      <div class="bar"><span class="lbl" id="m5label">A new map</span></div>
+      <div class="cv"><canvas id="cv5" aria-hidden="true"></canvas></div>
+      <div class="bar bottom">
+        <button class="tool" id="m5new">Draw another map</button>
+        <button class="tool" id="m5three">Try 3 colours</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel" aria-live="off">
+    <!-- 0 -->
+    <section data-panel="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>In 1852 a young man colouring a map of England noticed he never needed more than four colours, as long as neighbouring counties got different ones. He wondered whether four is always enough, for any map at all. It took 124 years, and a computer, to prove that it is.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In October 1852 Francis Guthrie, a former student of Augustus De Morgan at University College London, was colouring a map of the counties of England. Four colours were enough to give every pair of neighbouring counties different colours, and he wondered whether that held for every map. His brother Frederick, then De Morgan's student, passed the question on.</p>
+        <p>De Morgan could not answer it. On 23 October 1852 he wrote about it to William Rowan Hamilton in Dublin, who was not interested. The question sat quietly until 1878, when Arthur Cayley asked the London Mathematical Society whether anyone had solved it.</p>
+        <p>A year later Alfred Kempe, a barrister and amateur mathematician, published a proof, and for eleven years people accepted it. In 1890 Percy Heawood found a gap. What survived of Kempe's idea proved that five colours always suffice. Four stayed open until 1976, when Kenneth Appel and Wolfgang Haken at the University of Illinois finished a proof that needed a computer to check more cases than any person could.</p>
+        <p class="small">The map on the desk is invented. Its colours were found by the same search you can use in chapter 1.</p>
+      </div>
+      <button class="btn primary begin" data-go="1">Begin: colour a map</button>
+    </section>
+    <!-- 1 -->
+    <section data-panel="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Colour a map</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pick a colour, then tap a region to paint it. Two regions that share a border must not match. Some maps can be done with three colours, and some cannot, however clever you are.</p></div>
+      <p class="status" id="st1" aria-live="polite">Pick a colour, then tap a region.</p>
+      <div class="ctrl">
+        <button class="btn" id="ask3">Is 3 enough?</button>
+        <button class="btn" id="solve1">Show a solution</button>
+      </div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Two regions are neighbours when they share a stretch of border. Neighbours need different colours. Regions that meet only at a single point are not neighbours, and the sea stays blank.</p>
+        <p>Tap a region with the colour it already has to clear it. Keys <b>1</b> to <b>4</b> pick a colour, and <b>Tab</b> moves between regions. A clash shows as a dashed vermilion border.</p>
+        <p>Turn on <b>Only 3 colours</b> and try <i>The Ring</i>. The middle region takes one colour. Its five neighbours form a ring, and each must differ from the middle, so the ring has only two colours left and has to alternate between them. Going round a ring of five, the fifth region meets the first, and both rules cannot hold at once.</p>
+        <p><b>Is 3 enough?</b> answers by trying every possible colouring in turn, abandoning each one as soon as it clashes. That is quick for a map this size. For big maps nobody knows a fast way to decide it.</p>
+        <p class="small">Every region here is one connected piece. Real maps have exclaves, parts of a county cut off from the rest that must share its colour, and with those a map can need more than four colours.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section data-panel="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Maps are graphs</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put a dot in every region, and draw a line between two dots when their regions share a border. Now colouring the map is the same as colouring the dots so that no line joins two dots of the same colour.</p></div>
+      <p class="status" id="st2" aria-live="polite"></p>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the slider to turn the map into dots and lines. Mathematicians call this a <i>graph</i>. The shapes of the regions no longer matter, only who touches whom. You can keep colouring in either view.</p>
+        <p>Because the map lies flat, its graph can be drawn with no lines crossing. Such a graph is called <i>planar</i>. Every planar graph comes from some map, so the theorem can be stated without maps at all: every planar graph can be coloured with four colours.</p>
+        <h3>Corners do not count</h3>
+        <p>Utah, Colorado, Arizona and New Mexico meet at a single point. If touching at a point counted, a pie cut into eight slices would need eight colours, and there would be no limit at all.</p>
+        <h3>Four is the least that could work</h3>
+        <p><i>Four neighbours</i> shows four regions that each touch the other three. They need four different colours, so no rule with fewer than four could be true.</p>
+        <p>Five regions that all touch each other cannot be drawn on flat paper. That fact alone does not prove the theorem: a map can need many colours without any five regions all touching. Chapter 3 shows how a map can be forced into four colours with no four regions all touching.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section data-panel="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Why not three, why not five</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Three colours fail when a region is wrapped in a ring of an odd number of neighbours: the ring has to take turns between two colours, and an odd ring cannot take turns all the way round. Five colours are always enough. The trick is to swap two colours along a chain of regions, which frees up a colour where you need it.</p></div>
+      <p class="status" id="st3" aria-live="polite"></p>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>The odd ring</h3>
+        <p>The middle region takes one colour, so its ring of neighbours must share the other two. Neighbours in the ring must differ, so the ring alternates. An even ring closes up neatly. An odd ring brings the last region next to the first with the same colour, and a fourth colour is needed.</p>
+        <h3>Five colours always suffice</h3>
+        <p>Every flat map has some region with at most five neighbours. This follows from Euler's formula linking the numbers of regions, borders and corners. Set that region aside, colour the rest of the map, then put it back.</p>
+        <p>If its neighbours use four colours or fewer, the fifth is free. If they use all five, pick two neighbours that are not next to each other, say the rose one and the sage one. A <i>Kempe chain</i> is every region you can reach from the rose neighbour by stepping only on rose and sage regions. Swapping rose and sage along that chain never creates a clash, because everything touching the chain from outside has some other colour.</p>
+        <p>In case 1 the chain never reaches the sage neighbour, so the swap turns the rose neighbour sage and rose is free for the middle. In case 2 it does reach it, and the chain plus the middle region make a closed loop. That loop shuts the ochre neighbour inside, away from the blue one, so the ochre and blue chain from it cannot reach the blue neighbour. Swapping that chain frees ochre. This is Heawood's 1890 argument.</p>
+        <h3>Where Kempe went wrong</h3>
+        <p>Kempe used the same chains to argue for four colours. For a region with five neighbours he made two swaps at once. The two chains can tangle, so the first swap can change where the second chain goes, and the second swap can bring a clash back. Heawood drew a map where exactly this happens. The idea of the chains survived and is still used in the proof today.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section data-panel="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>The computer proof</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The proof works like a checklist. First show that every map must contain at least one of the trouble spots on a list. Then show that each trouble spot on the list can always be coloured. The list had nearly two thousand entries, so a computer did the checking.</p></div>
+      <p class="status" id="st4" aria-live="polite"></p>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>Peel and put back</h3>
+        <p>Every flat map has a region with at most five neighbours. Peel it off, and the smaller map again has one. Peel all the way down, then put the regions back in reverse order. Each one comes back next to at most five coloured neighbours, so six colours always do. Chapter 3's chain trick gets this down to five. Getting to four needs much more.</p>
+        <h3>Unavoidable and reducible</h3>
+        <p>An <i>unavoidable set</i> is a list of patterns such that every map contains at least one of them. "A region with at most five neighbours" is one such list. A pattern is <i>reducible</i> if any colouring of the rest of the map can be adjusted to cover it. If every pattern in an unavoidable set is reducible, no map can need five colours.</p>
+        <p>Kempe's list fails because a region with five neighbours is not reducible by his argument. Appel and Haken built a much longer unavoidable set, 1,936 patterns in the 1976 proof and 1,482 in their later corrected version, using a method called discharging. A computer checked each pattern for reducibility in roughly 1,200 hours of machine time.</p>
+        <h3>Can you trust it?</h3>
+        <p>No person could check every case by hand, and some mathematicians felt that made it a different kind of proof. The philosopher Thomas Tymoczko argued in 1979 that accepting it changed what "proof" means. Small errors were later found in the hand-checked part and repaired.</p>
+        <p>In 1997 Robertson, Sanders, Seymour and Thomas gave a simpler proof with 633 patterns, still checked by computer, and a fast method for finding a four-colouring. In 2005 Georges Gonthier, with Benjamin Werner, finished a proof in the Coq proof assistant, where every step, including the case checks, is verified by a small program that is itself easy to inspect.</p>
+        <h3>On a doughnut</h3>
+        <p>The surface matters. On a doughnut shape, called a torus, seven regions can all touch each other, so seven colours can be needed, and seven always suffice. Heawood's 1890 paper gave a formula for surfaces with holes. It was proved correct for all of them, with one exception, in 1968.</p>
+        <p class="small">The shapes in <i>The checklist</i> are illustrations of what such patterns look like. They are not the real patterns from the proof.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section data-panel="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Four colours are always enough for any flat map, and some maps really do need all four. We know because people, helped by computers, checked every kind of trouble spot a map can contain. Telling whether three colours will do is, surprisingly, a much harder question.</p></div>
+      <p class="status" id="st5" aria-live="polite"></p>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Neighbours share a border of some length. Corners alone do not count.</li>
+          <li>Any map on flat paper or on a globe can be coloured with four colours. Some maps need all four.</li>
+          <li>A map becomes a planar graph: dots for regions, lines for borders. The theorem is a fact about those graphs.</li>
+          <li>Three colours fail around an odd ring. Five always suffice by Heawood's chain argument. Four needed a computer to check nearly two thousand cases.</li>
+          <li>On other surfaces the answer changes. A doughnut can need seven.</li>
+        </ul>
+        <p>Deciding whether a map can be done with <i>three</i> colours is one of the classic hard problems: no fast method is known, and finding one would answer the question in <a href="pnp.html">Easy to Check, Hard to Solve</a>. Turning a map into dots and lines goes back to Euler and the <a href="bridges.html">Seven Bridges</a> of Königsberg.</p>
+        <h3>Small print</h3>
+        <ul class="small">
+          <li>Every region is one connected piece. Exclaves can force more than four colours.</li>
+          <li>The maps here are built by splitting an island around scattered points. Real borders are messier, which changes nothing about the rule.</li>
+          <li>"Is 3 enough?" tries every colouring with early pruning. That works for a few dozen regions, and gets slow for big maps.</li>
+          <li>Chapter 4 explains the idea of the proof, not the proof. Its patterns are illustrations.</li>
+          <li>The dates and numbers follow the sources below. Counts of patterns differ between versions of the proof.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>K. Appel and W. Haken, "Every planar map is four colorable. Part I: Discharging", <i>Illinois Journal of Mathematics</i> 21 (1977). Part II, "Reducibility", with J. Koch, in the same volume.</li>
+          <li>P. J. Heawood, "Map-colour theorem", <i>Quarterly Journal of Pure and Applied Mathematics</i> 24 (1890).</li>
+          <li>A. B. Kempe, "On the geographical problem of the four colours", <i>American Journal of Mathematics</i> 2 (1879).</li>
+          <li>N. Robertson, D. Sanders, P. Seymour and R. Thomas, "The four-colour theorem", <i>Journal of Combinatorial Theory, Series B</i> 70 (1997).</li>
+          <li>G. Gonthier, "Formal proof: the four-color theorem", <i>Notices of the AMS</i> 55 (2008).</li>
+          <li>R. Wilson, <i>Four Colors Suffice: How the Map Problem Was Solved</i>, Princeton University Press (2002).</li>
+        </ul>
+      </div>
+      <div class="ctrl"><a class="btn" href="bridges.html" style="text-decoration:none;display:inline-flex;align-items:center">Seven Bridges</a><a class="btn" href="pnp.html" style="text-decoration:none;display:inline-flex;align-items:center">3-colouring is hard</a></div>
+    </section>
+  </aside>
+</main>
+<script id="logic">
+/* Pure logic: maps, graphs, colouring. No DOM and no unseeded randomness. */
+"use strict";
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- geometry ---------- */
+function hull(pts) {
+  const p = pts.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+function insideConvex(poly, x, y) {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (Math.abs(c) < 1e-9) continue;
+    const s = c > 0 ? 1 : -1;
+    if (!sign) sign = s; else if (s !== sign) return false;
+  }
+  return true;
+}
+function pointInPoly(poly, x, y) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/* Keep the side of the line a*x + b*y <= c. Each vertex carries the label of its outgoing edge. */
+function clipHalf(vs, a, b, c, lab) {
+  const out = [], n = vs.length;
+  for (let k = 0; k < n; k++) {
+    const P = vs[k], Q = vs[(k + 1) % n];
+    const dP = a * P.x + b * P.y - c, dQ = a * Q.x + b * Q.y - c;
+    const inP = dP <= 1e-9, inQ = dQ <= 1e-9;
+    if (inP && inQ) out.push(P);
+    else if (inP && !inQ) {
+      const t = dP / (dP - dQ);
+      out.push(P);
+      out.push({ x: P.x + t * (Q.x - P.x), y: P.y + t * (Q.y - P.y), lab });
+    } else if (!inP && inQ) {
+      const t = dP / (dP - dQ);
+      out.push({ x: P.x + t * (Q.x - P.x), y: P.y + t * (Q.y - P.y), lab: P.lab });
+    }
+  }
+  return out;
+}
+/* A map is a Voronoi diagram of seed points clipped to a convex coast. Regions are
+   neighbours only when they share a border of positive length: corners do not count. */
+function buildMap(def) {
+  const coast = hull(def.coast);
+  const seeds = def.seeds;
+  const raw = seeds.map((s, i) => {
+    let vs = coast.map(p => ({ x: p[0], y: p[1], lab: -1 }));
+    for (let j = 0; j < seeds.length; j++) {
+      if (j === i) continue;
+      const t = seeds[j];
+      const a = t[0] - s[0], b = t[1] - s[1];
+      const c = (t[0] * t[0] + t[1] * t[1] - s[0] * s[0] - s[1] * s[1]) / 2;
+      vs = clipHalf(vs, a, b, c, j);
+      if (!vs.length) break;
+    }
+    return vs;
+  });
+  const verts = [];
+  const snap = (x, y) => {
+    for (let k = 0; k < verts.length; k++) if (Math.abs(verts[k][0] - x) < 1e-6 && Math.abs(verts[k][1] - y) < 1e-6) return k;
+    verts.push([x, y]);
+    return verts.length - 1;
+  };
+  const cells = raw.map(vs => {
+    let ids = vs.map(v => snap(v.x, v.y)), labs = vs.map(v => v.lab);
+    const vi = [], li = [];
+    for (let k = 0; k < ids.length; k++) {
+      const nxt = ids[(k + 1) % ids.length];
+      if (nxt === ids[k]) continue; // zero-length edge: a mere corner
+      vi.push(ids[k]); li.push(labs[k]);
+    }
+    let A = 0, cx = 0, cy = 0;
+    for (let k = 0; k < vi.length; k++) {
+      const p = verts[vi[k]], q = verts[vi[(k + 1) % vi.length]];
+      const cr = p[0] * q[1] - q[0] * p[1];
+      A += cr; cx += (p[0] + q[0]) * cr; cy += (p[1] + q[1]) * cr;
+    }
+    A /= 2;
+    return { v: vi, lab: li, area: Math.abs(A), cx: cx / (6 * A), cy: cy / (6 * A) };
+  });
+  const n = seeds.length;
+  const adjSet = Array.from({ length: n }, () => new Set());
+  cells.forEach((c, i) => c.lab.forEach((j, k) => {
+    if (j < 0) return;
+    const p = verts[c.v[k]], q = verts[c.v[(k + 1) % c.v.length]];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6) { adjSet[i].add(j); adjSet[j].add(i); }
+  }));
+  const adj = adjSet.map(s => [...s].sort((a, b) => a - b));
+  return { name: def.name, seeds, coast, verts, cells, adj, n };
+}
+function edgesOf(adj) {
+  const e = [];
+  adj.forEach((ns, i) => ns.forEach(j => { if (i < j) e.push([i, j]); }));
+  return e;
+}
+
+/* ---------- colouring ---------- */
+/* Borders whose two sides carry the same colour. -1 means uncoloured. */
+function conflicts(adj, col) {
+  const out = [];
+  adj.forEach((ns, i) => ns.forEach(j => { if (i < j && col[i] >= 0 && col[i] === col[j]) out.push([i, j]); }));
+  return out;
+}
+function isProper(adj, col) {
+  return col.every(c => c >= 0) && conflicts(adj, col).length === 0;
+}
+/* Exhaustive backtracking: returns a colouring with colours 0..k-1, or null if none exists. */
+function solve(adj, k, pre) {
+  const n = adj.length, col = pre ? pre.slice() : new Array(n).fill(-1);
+  for (let i = 0; i < n; i++) if (col[i] >= 0 && adj[i].some(j => col[j] === col[i])) return null;
+  function pick() {
+    let best = -1, bs = -1, bd = -1;
+    for (let i = 0; i < n; i++) {
+      if (col[i] >= 0) continue;
+      const seen = new Set();
+      for (const j of adj[i]) if (col[j] >= 0) seen.add(col[j]);
+      if (seen.size > bs || (seen.size === bs && adj[i].length > bd)) { best = i; bs = seen.size; bd = adj[i].length; }
+    }
+    return best;
+  }
+  function rec() {
+    const v = pick();
+    if (v < 0) return true;
+    for (let c = 0; c < k; c++) {
+      if (adj[v].some(j => col[j] === c)) continue;
+      col[v] = c;
+      if (rec()) return true;
+    }
+    col[v] = -1;
+    return false;
+  }
+  return rec() ? col : null;
+}
+function chromatic(adj) {
+  if (!adj.length) return 0;
+  for (let k = 1; k <= adj.length; k++) if (solve(adj, k)) return k;
+  return adj.length;
+}
+/* A hub whose neighbours contain an odd loop: the hub takes one colour, an odd loop needs
+   three more, so the whole thing needs four. Returns {hub, cycle} or null. */
+function oddWheel(adj) {
+  let best = null;
+  for (let h = 0; h < adj.length; h++) {
+    const N = new Set(adj[h]);
+    const side = new Map(), par = new Map(), dep = new Map();
+    for (const s of adj[h]) {
+      if (side.has(s)) continue;
+      side.set(s, 0); par.set(s, -1); dep.set(s, 0);
+      const q = [s];
+      while (q.length) {
+        const x = q.shift();
+        for (const y of adj[x]) {
+          if (!N.has(y)) continue;
+          if (!side.has(y)) { side.set(y, 1 - side.get(x)); par.set(y, x); dep.set(y, dep.get(x) + 1); q.push(y); }
+          else if (side.get(y) === side.get(x)) {
+            let a = x, b = y; const pa = [a], pb = [b];
+            while (a !== b) {
+              if (dep.get(a) >= dep.get(b)) { a = par.get(a); pa.push(a); } else { b = par.get(b); pb.push(b); }
+            }
+            pb.pop();
+            const cycle = pa.concat(pb.reverse());
+            if (!best || cycle.length < best.cycle.length) best = { hub: h, cycle };
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+function wheel(n) { // hub 0, ring 1..n
+  const adj = Array.from({ length: n + 1 }, () => []);
+  for (let i = 1; i <= n; i++) {
+    const j = i % n + 1;
+    adj[0].push(i); adj[i].push(0);
+    adj[i].push(j); adj[j].push(i);
+  }
+  return adj.map(s => [...new Set(s)].sort((a, b) => a - b));
+}
+function complete(n) { return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => j).filter(j => j !== i)); }
+/* Try the ring with three colours, going round in order: hub gets colour 0, the ring
+   alternates 1 and 2. Returns the colours and the index of the ring region that gets stuck. */
+function ringAttempt(n) {
+  const ring = [];
+  let stuck = -1;
+  for (let i = 0; i < n; i++) {
+    let c = i % 2 === 0 ? 1 : 2;
+    if (i === n - 1 && n > 1 && c === ring[0]) {
+      const other = c === 1 ? 2 : 1;
+      if (other === ring[i - 1]) { stuck = i; c = -1; } else c = other;
+    }
+    ring.push(c);
+  }
+  return { hub: 0, ring, stuck };
+}
+
+/* ---------- Kempe chains ---------- */
+/* Every region you can reach from start by stepping only on colours a and b. */
+function kempeChain(adj, col, start, a, b) {
+  const seen = new Set([start]), q = [start];
+  if (col[start] !== a && col[start] !== b) return seen;
+  while (q.length) {
+    const x = q.shift();
+    for (const y of adj[x]) if (!seen.has(y) && (col[y] === a || col[y] === b)) { seen.add(y); q.push(y); }
+  }
+  return seen;
+}
+function kempeSwap(col, chain, a, b) {
+  const out = col.slice();
+  for (const v of chain) out[v] = col[v] === a ? b : col[v] === b ? a : col[v];
+  return out;
+}
+/* Heawood's five-colour step: v is uncoloured, ring lists its neighbours in order round v. */
+function fiveColourStep(adj, col, v, ring) {
+  const used = new Set(ring.map(u => col[u]));
+  for (let c = 0; c < 5; c++) if (!used.has(c)) { const out = col.slice(); out[v] = c; return { kind: "free", freed: c, col: out }; }
+  const a = col[ring[0]], b = col[ring[2]];
+  const ch1 = kempeChain(adj, col, ring[0], a, b);
+  if (!ch1.has(ring[2])) {
+    const out = kempeSwap(col, ch1, a, b); out[v] = a;
+    return { kind: "first", chain: [...ch1], pair: [a, b], freed: a, col: out };
+  }
+  const c = col[ring[1]], d = col[ring[3]];
+  const ch2 = kempeChain(adj, col, ring[1], c, d);
+  if (ch2.has(ring[3])) return { kind: "impossible" }; // cannot happen in a plane drawing
+  const out = kempeSwap(col, ch2, c, d); out[v] = c;
+  return { kind: "second", blocked: [...ch1], chain: [...ch2], pair: [c, d], firstPair: [a, b], freed: c, col: out };
+}
+/* The five-colour demo graph: centre 0, ring 1..5, outer vertices round the edge. */
+const KEMPE5 = (function () {
+  const pos = [[0, 0]], names = ["v", "n0", "n1", "n2", "n3", "n4"];
+  for (let i = 0; i < 5; i++) { const t = (-90 + 72 * i) * Math.PI / 180; pos.push([Math.cos(t), Math.sin(t)]); }
+  const outer = [["p0", 0], ["m0", 36], ["m1", 108], ["p2", 144], ["m2", 180], ["p3", 216], ["m3", 252], ["p4", 288], ["m4", 324]];
+  outer.forEach(([nm, ang]) => { const t = (-90 + ang) * Math.PI / 180; names.push(nm); pos.push([2.15 * Math.cos(t), 2.15 * Math.sin(t)]); });
+  const id = nm => names.indexOf(nm);
+  const E = [];
+  for (let i = 0; i < 5; i++) { E.push(["v", "n" + i]); E.push(["n" + i, "n" + ((i + 1) % 5)]); }
+  [["p0", "n0"], ["p0", "m4"], ["p0", "m0"], ["m0", "n0"], ["m0", "n1"], ["m0", "m1"], ["m1", "n1"], ["m1", "n2"], ["m1", "p2"],
+   ["p2", "n2"], ["p2", "m2"], ["m2", "n2"], ["m2", "n3"], ["m2", "p3"], ["p3", "n3"], ["p3", "m3"], ["m3", "n3"], ["m3", "n4"],
+   ["m3", "p4"], ["p4", "n4"], ["p4", "m4"], ["m4", "n4"], ["m4", "n0"]].forEach(e => E.push(e));
+  const adj = names.map(() => []);
+  E.forEach(([a, b]) => { adj[id(a)].push(id(b)); adj[id(b)].push(id(a)); });
+  const mk = o => names.map(nm => (nm === "v" ? -1 : o[nm]));
+  const base = { n0: 0, n1: 1, n2: 2, n3: 3, n4: 4 };
+  const A = mk(Object.assign({}, base, { p0: 2, m0: 3, m1: 0, p2: 1, m2: 0, p3: 1, m3: 0, p4: 1, m4: 3 }));
+  const B = mk(Object.assign({}, base, { p0: 3, m0: 2, m1: 0, p2: 1, m2: 4, p3: 0, m3: 1, p4: 2, m4: 1 }));
+  return { pos, names, adj: adj.map(s => s.sort((a, b) => a - b)), ring: [1, 2, 3, 4, 5], v: 0, scenarios: { A, B } };
+})();
+
+/* ---------- planar test graphs ---------- */
+/* A jittered grid, split into triangles, then shuffled by random edge flips. A flip only
+   happens across a convex quadrilateral, so the straight-line drawing stays crossing-free. */
+function triangulation(seed, R, C, flips) {
+  const r = rng(seed), pts = [];
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++)
+    pts.push([j + (j && j < C - 1 ? (r() - 0.5) * 0.36 : 0), i + (i && i < R - 1 ? (r() - 0.5) * 0.36 : 0)]);
+  const tris = [];
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < C - 1; j++) {
+    const a = i * C + j, b = a + 1, c = a + C, d = c + 1;
+    if (r() < 0.5) { tris.push([a, b, d]); tris.push([a, d, c]); } else { tris.push([a, b, c]); tris.push([b, d, c]); }
+  }
+  const key = (a, b) => (a < b ? a + "," + b : b + "," + a);
+  const edgeTris = () => {
+    const m = new Map();
+    tris.forEach((t, k) => { for (let e = 0; e < 3; e++) { const kk = key(t[e], t[(e + 1) % 3]); if (!m.has(kk)) m.set(kk, []); m.get(kk).push(k); } });
+    return m;
+  };
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  for (let f = 0; f < flips; f++) {
+    const m = edgeTris();
+    const interior = [...m.entries()].filter(([, ts]) => ts.length === 2);
+    const [kk, [t1, t2]] = interior[Math.floor(r() * interior.length)];
+    const [a, b] = kk.split(",").map(Number);
+    const c = tris[t1].find(x => x !== a && x !== b), d = tris[t2].find(x => x !== a && x !== b);
+    if (m.has(key(c, d))) continue;
+    const P = pts;
+    const s1 = cross(P[c], P[d], P[a]), s2 = cross(P[c], P[d], P[b]);
+    const s3 = cross(P[a], P[b], P[c]), s4 = cross(P[a], P[b], P[d]);
+    if (!(s1 * s2 < -1e-9 && s3 * s4 < -1e-9)) continue; // not convex
+    tris[t1] = [a, c, d]; tris[t2] = [b, d, c];
+  }
+  const adjS = pts.map(() => new Set());
+  tris.forEach(t => { for (let e = 0; e < 3; e++) { adjS[t[e]].add(t[(e + 1) % 3]); adjS[t[(e + 1) % 3]].add(t[e]); } });
+  return { pts, tris, adj: adjS.map(s => [...s].sort((a, b) => a - b)) };
+}
+/* Peel off a region with the fewest neighbours, again and again. Returns the order and how
+   many neighbours each one had left when it was peeled. */
+function peelOrder(adj) {
+  const n = adj.length, gone = new Array(n).fill(false), deg = adj.map(a => a.length);
+  const order = [], degAt = [];
+  for (let s = 0; s < n; s++) {
+    let best = -1;
+    for (let i = 0; i < n; i++) if (!gone[i] && (best < 0 || deg[i] < deg[best])) best = i;
+    order.push(best); degAt.push(deg[best]); gone[best] = true;
+    for (const j of adj[best]) if (!gone[j]) deg[j]--;
+  }
+  return { order, degAt };
+}
+/* Put them back in reverse order, each taking the first colour its neighbours do not use. */
+function greedyColour(adj, order) {
+  const col = new Array(adj.length).fill(-1);
+  for (let k = order.length - 1; k >= 0; k--) {
+    const v = order[k], used = new Set(adj[v].map(j => col[j]));
+    let c = 0; while (used.has(c)) c++;
+    col[v] = c;
+  }
+  return col;
+}
+
+/* ---------- the torus ---------- */
+/* Hexagons on a doughnut: colour (q + 3r) mod 7. Each hexagon's six neighbours get six
+   different colours, so seven regions all touch each other. */
+const HEX_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+function torusColour(q, r) { return (((q + 3 * r) % 7) + 7) % 7; }
+function torusAdjacency() {
+  const adj = Array.from({ length: 7 }, () => new Set());
+  for (let q = -7; q <= 7; q++) for (let r = -7; r <= 7; r++) {
+    const c = torusColour(q, r);
+    for (const [dq, dr] of HEX_DIRS) { const d = torusColour(q + dq, r + dr); if (d !== c) adj[c].add(d); }
+  }
+  return adj.map(s => [...s].sort((a, b) => a - b));
+}
+
+/* ---------- the maps ---------- */
+const COAST = [[110, 150], [300, 60], [540, 40], [770, 80], [920, 180], [965, 370], [905, 560], [720, 665], [440, 680], [200, 610], [70, 430]];
+function spreadSeeds(seed, n, coast) {
+  const r = rng(seed), h = hull(coast), pts = [];
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  h.forEach(p => { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); });
+  const shrink = h.map(p => [p[0] * 0.9 + 50, p[1] * 0.9 + 36]);
+  while (pts.length < n) {
+    let best = null, bd = -1;
+    for (let k = 0; k < 24; k++) {
+      const x = minx + r() * (maxx - minx), y = miny + r() * (maxy - miny);
+      if (!insideConvex(shrink, x, y)) { k--; continue; }
+      let d = 1e9; for (const p of pts) d = Math.min(d, Math.hypot(p[0] - x, p[1] - y));
+      if (d > bd) { bd = d; best = [Math.round(x), Math.round(y)]; }
+    }
+    pts.push(best);
+  }
+  return pts;
+}
+function ringSeeds() {
+  const s = [[500, 360]];
+  for (let k = 0; k < 5; k++) { const t = (-90 + 72 * k) * Math.PI / 180; s.push([Math.round(500 + 150 * Math.cos(t)), Math.round(360 + 150 * Math.sin(t))]); }
+  for (let k = 0; k < 7; k++) { const t = (-64 + 360 / 7 * k) * Math.PI / 180; s.push([Math.round(500 + 345 * Math.cos(t)), Math.round(360 + 240 * Math.sin(t))]); }
+  return s;
+}
+const MAP_DEFS = [
+  { name: "Five Parishes", coast: COAST, seeds: spreadSeeds(11, 6, COAST) },
+  { name: "The Vale", coast: COAST, seeds: spreadSeeds(2, 11, COAST) },
+  { name: "The Ring", coast: COAST, seeds: ringSeeds() },
+  { name: "The County", coast: COAST, seeds: spreadSeeds(57, 18, COAST) }
+];
+const SPECIAL_DEFS = {
+  corners: { name: "Four corners", coast: [[120, 70], [880, 70], [880, 630], [120, 630]], seeds: [[310, 210], [690, 210], [310, 490], [690, 490]] },
+  k4: { name: "Four neighbours", coast: [[500, 40], [760, 120], [900, 360], [800, 600], [500, 670], [200, 600], [100, 360], [240, 120]],
+    seeds: [[500, 390], [500, 160], [300, 500], [700, 500]] }
+};
+function randomMapDef(seed, n) { return { name: "Map " + seed, coast: COAST, seeds: spreadSeeds(seed, n, COAST) }; }
+const REGION_NAMES = ["Aldmere", "Brenholt", "Corrowby", "Dunwold", "Elstow", "Farrowdale", "Gillmoor", "Hesketh", "Ivelby", "Kirkwold",
+  "Lowmarsh", "Mardale", "Netherby", "Orwold", "Penhallow", "Quarnby", "Rushmere", "Saltfleet", "Thornby", "Ulverholm", "Wexcombe", "Yarrow", "Westerly", "Coldharbour"];
+</script>
+<script>
+"use strict";
+(function () {
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const css = getComputedStyle(document.documentElement);
+const tok = n => css.getPropertyValue(n).trim();
+const TINT = [0, 1, 2, 3, 4, 5, 6].map(i => tok("--c" + i));
+const CNAME = ["rose", "ochre", "sage", "blue", "violet", "teal", "umber"];
+const C = { paper: tok("--paper"), paper2: tok("--paper-2"), paper3: tok("--paper-3"), ink: tok("--ink"), ink2: tok("--ink-2"),
+  sea: tok("--sea"), clash: tok("--clash"), wood: tok("--wood"), wood2: tok("--wood-2"), leather: tok("--leather"), accent: tok("--accent"),
+  text: tok("--text"), muted: tok("--muted") };
+const FONT_BODY = tok("--font-body"), FONT_DISP = tok("--font-display"), FONT_MONO = tok("--font-mono");
+const mq = matchMedia("(prefers-reduced-motion: reduce)");
+let reduced = mq.matches;
+if (mq.addEventListener) mq.addEventListener("change", () => { reduced = mq.matches; });
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- canvas helpers ---------- */
+function makeCanvas(id) { const cv = document.getElementById(id); return { cv, ctx: cv.getContext("2d"), w: 0, h: 0 }; }
+function size(o) {
+  const r = o.cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+  if (o.cv.width !== W || o.cv.height !== H) { o.cv.width = W; o.cv.height = H; }
+  o.w = r.width; o.h = r.height;
+  o.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return o.ctx;
+}
+function fit(bb, w, h, pad) {
+  const s = Math.min((w - 2 * pad) / (bb.x1 - bb.x0), (h - 2 * pad) / (bb.y1 - bb.y0));
+  return { s, ox: (w - s * (bb.x1 - bb.x0)) / 2 - s * bb.x0, oy: (h - s * (bb.y1 - bb.y0)) / 2 - s * bb.y0 };
+}
+function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function wobble(A, B, seed, amp) {
+  let pts = [A, B]; const r = rng(seed); let a = amp;
+  for (let lev = 0; lev < 3; lev++) {
+    const np = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const P = pts[i], Q = pts[i + 1], dx = Q[0] - P[0], dy = Q[1] - P[1], l = Math.hypot(dx, dy) || 1, off = (r() - 0.5) * 2 * a;
+      np.push([(P[0] + Q[0]) / 2 - dy / l * off, (P[1] + Q[1]) / 2 + dx / l * off], Q);
+    }
+    pts = np; a *= 0.5;
+  }
+  return pts;
+}
+function polyPath(pts, close) { const p = new Path2D(); pts.forEach((q, k) => (k ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); if (close) p.closePath(); return p; }
+
+/* Geometry for drawing a map: wobbly hand-drawn borders shared exactly by both sides. */
+function prep(m) {
+  const edges = new Map(), pair = new Map();
+  const polys = m.cells.map((c, i) => {
+    const out = [];
+    c.v.forEach((va, k) => {
+      const vb = c.v[(k + 1) % c.v.length], lo = Math.min(va, vb), hi = Math.max(va, vb), key = lo + "-" + hi;
+      let e = edges.get(key);
+      if (!e) {
+        const A = m.verts[lo], B = m.verts[hi], len = Math.hypot(A[0] - B[0], A[1] - B[1]);
+        e = { pts: len > 14 ? wobble(A, B, hashStr(m.name + key), Math.min(len * 0.045, 13)) : [A, B], i, j: c.lab[k] };
+        e.path = polyPath(e.pts, false);
+        edges.set(key, e);
+        if (e.j >= 0) pair.set(Math.min(i, e.j) + "," + Math.max(i, e.j), e);
+      }
+      const seg = va === lo ? e.pts : e.pts.slice().reverse();
+      for (let s = 0; s < seg.length - 1; s++) out.push(seg[s]);
+    });
+    return out;
+  });
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  m.coast.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+  const coast = new Path2D(), inner = new Path2D();
+  edges.forEach(e => { (e.j < 0 ? coast : inner).addPath(e.path); });
+  return { m, polys, paths: polys.map(p => polyPath(p, true)), edges, pair, coast, inner, bb: { x0, y0, x1, y1 }, edgeList: edgesOf(m.adj) };
+}
+
+/* Draw a map (or its graph, as morph goes 0 to 1) in map units. */
+function drawMap(ctx, G, col, tf, o) {
+  o = o || {};
+  const morph = o.morph || 0, now = o.now || 0, px = 1 / tf.s, m = G.m;
+  ctx.save(); ctx.translate(tf.ox, tf.oy); ctx.scale(tf.s, tf.s);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  // engraved water lines round the coast
+  for (let k = 7; k >= 1; k--) {
+    ctx.strokeStyle = C.sea; ctx.globalAlpha = 0.16 + 0.5 * (1 - k / 8); ctx.lineWidth = k * 11 * px * Math.min(1.6, tf.s * 2.2);
+    ctx.stroke(G.coast);
+    ctx.strokeStyle = o.bg || C.paper; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(0, k * 11 * px * Math.min(1.6, tf.s * 2.2) - 2.2 * px);
+    ctx.stroke(G.coast);
+  }
+  const fade = 1 - 0.78 * morph;
+  for (let i = 0; i < m.n; i++) {
+    const p = G.paths[i], c = col[i];
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = C.paper; ctx.fill(p);
+    const amt = o.amount ? o.amount[i] : 1;
+    if (c >= 0 && amt > 0) {
+      ctx.save(); ctx.clip(p);
+      if (amt < 1 && o.wipe) { ctx.beginPath(); ctx.arc(o.wipe[i][0], o.wipe[i][1], amt * 420, 0, 7); ctx.clip(); }
+      ctx.globalAlpha = 0.42 * fade; ctx.fillStyle = TINT[c]; ctx.fill(p);
+      ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = TINT[c]; ctx.lineWidth = 15 * Math.min(1, px * 9); ctx.stroke(p);
+      ctx.restore();
+    }
+    if (o.flash && o.flash.i === i) {
+      const t = (now - o.flash.t) / 500;
+      if (t < 1) { ctx.globalAlpha = 0.35 * (1 - t); ctx.fillStyle = "#fff"; ctx.fill(p); }
+    }
+  }
+  ctx.globalAlpha = 1 - 0.6 * morph;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25 * px; ctx.stroke(G.inner);
+  ctx.lineWidth = 2.2 * px; ctx.stroke(G.coast);
+  ctx.globalAlpha = 1;
+  // highlights (odd-wheel witness, etc.)
+  if (o.ring && morph < 1) {
+    const pulse = reduced ? 1 : 0.6 + 0.4 * Math.sin(now / 220);
+    ctx.save(); ctx.setLineDash([7 * px, 5 * px]); ctx.lineWidth = 3.4 * px; ctx.strokeStyle = C.ink; ctx.globalAlpha = pulse * (1 - morph);
+    o.ring.forEach(i => ctx.stroke(G.paths[i])); ctx.restore();
+  }
+  // clashes
+  const clashes = conflicts(m.adj, col);
+  if (clashes.length) {
+    const pulse = reduced ? 1 : 0.55 + 0.45 * Math.sin(now / 160);
+    clashes.forEach(([i, j]) => {
+      const e = G.pair.get(i + "," + j);
+      if (!e || morph > 0.98) return;
+      ctx.globalAlpha = pulse * (1 - morph);
+      ctx.strokeStyle = C.clash; ctx.lineWidth = 6.5 * px; ctx.stroke(e.path);
+      ctx.save(); ctx.setLineDash([5 * px, 6 * px]); ctx.strokeStyle = C.paper; ctx.lineWidth = 2.4 * px; ctx.stroke(e.path); ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
+  // names
+  if (o.names && morph < 0.6) {
+    ctx.fillStyle = C.ink; ctx.globalAlpha = 0.72 * (1 - morph / 0.6);
+    ctx.font = `700 ${10.5 * px}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    m.cells.forEach((c, i) => {
+      const nm = REGION_NAMES[i % REGION_NAMES.length].toUpperCase();
+      const w = ctx.measureText(nm).width;
+      if (c.area * tf.s * tf.s < 3200 || w > Math.sqrt(c.area) * 1.1) return;
+      ctx.fillText(nm, c.cx, c.cy);
+    });
+    ctx.globalAlpha = 1;
+  }
+  // graph view
+  if (morph > 0) {
+    const S = m.seeds;
+    ctx.globalAlpha = morph;
+    G.edgeList.forEach(([i, j]) => {
+      const bad = col[i] >= 0 && col[i] === col[j];
+      ctx.strokeStyle = bad ? C.clash : C.ink; ctx.lineWidth = (bad ? 4 : 2) * px;
+      ctx.beginPath(); ctx.moveTo(S[i][0], S[i][1]); ctx.lineTo(S[j][0], S[j][1]); ctx.stroke();
+    });
+    for (let i = 0; i < m.n; i++) {
+      const pos = lerpPos(m, i, morph);
+      ctx.beginPath(); ctx.arc(pos[0], pos[1], 12 * px, 0, 7);
+      ctx.fillStyle = col[i] >= 0 ? TINT[col[i]] : C.paper; ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2 * px; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (o.focus != null && o.focus >= 0) {
+    const pos = morph > 0.5 ? m.seeds[o.focus] : [m.cells[o.focus].cx, m.cells[o.focus].cy];
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.arc(pos[0], pos[1], 20 * px, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+function lerpPos(m, i, t) { return m.seeds[i]; }
+function anchor(m, i, morph) { return morph > 0.5 ? m.seeds[i] : [m.cells[i].cx, m.cells[i].cy]; }
+function hitRegion(G, tf, x, y, morph) {
+  const mx = (x - tf.ox) / tf.s, my = (y - tf.oy) / tf.s, m = G.m;
+  if (morph > 0.5) {
+    let best = -1, bd = 26 / tf.s;
+    m.seeds.forEach((s, i) => { const d = Math.hypot(s[0] - mx, s[1] - my); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) return best;
+  }
+  for (let i = 0; i < m.n; i++) if (pointInPoly(G.polys[i], mx, my)) return i;
+  return -1;
+}
+
+/* ---------- palette ---------- */
+const pal = { sel: 0, only3: false };
+function buildPalettes() {
+  $$(".palette").forEach(el => {
+    el.innerHTML = "";
+    for (let c = 0; c < 4; c++) {
+      const b = document.createElement("button");
+      b.className = "sw"; b.dataset.c = c; b.style.setProperty("--swc", TINT[c]);
+      b.setAttribute("aria-label", cap(CNAME[c])); b.innerHTML = `<span class="kk">${c + 1}</span>`;
+      b.addEventListener("click", () => setSel(c));
+      el.appendChild(b);
+    }
+    const e = document.createElement("button");
+    e.className = "sw erase"; e.dataset.erase = "1"; e.setAttribute("aria-label", "Eraser");
+    e.addEventListener("click", () => setSel(-1));
+    el.appendChild(e);
+  });
+  syncPalettes();
+}
+function setSel(c) { if (c === 3 && pal.only3) return; pal.sel = c; syncPalettes(); }
+function syncPalettes() {
+  $$(".sw").forEach(b => {
+    const c = b.dataset.erase ? -1 : +b.dataset.c;
+    b.setAttribute("aria-pressed", String(c === pal.sel));
+    if (c === 3) b.disabled = pal.only3;
+  });
+}
+
+/* ---------- chapter switching ---------- */
+const N_CH = 6;
+let ch = 0;
+const scenes = $$("[data-scene]"), panels = $$("[data-panel]");
+function go(n, push) {
+  ch = (n + N_CH) % N_CH;
+  scenes.forEach(s => (s.hidden = +s.dataset.scene !== ch));
+  panels.forEach(s => (s.hidden = +s.dataset.panel !== ch));
+  $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === ch)));
+  if (push !== false) { try { history.replaceState(null, "", "#chapter-" + ch); } catch (e) { /* sandboxed */ } }
+  if (ch === 2) syncCh2();
+  if (ch === 5 && !m5.G) newMap5();
+  updateStatus();
+}
+$$("[data-go]").forEach(b => b.addEventListener("click", () => { go(+b.dataset.go); if (b.classList.contains("begin")) window.scrollTo(0, 0); }));
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if (e.key === "ArrowRight") { go(ch + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { go(ch - 1); e.preventDefault(); }
+  else if ((ch === 1 || ch === 2) && /^[1-4]$/.test(e.key)) setSel(+e.key - 1);
+  else if ((ch === 1 || ch === 2) && (e.key === "0" || e.key === "e")) setSel(-1);
+});
+
+/* ---------- full explanations ---------- */
+function setMore(btn, open) {
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+  btn.nextElementSibling.hidden = !open;
+}
+$$(".more-toggle").forEach(b => b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true")));
+const fullBtn = $("#fullAll");
+function setAll(on) {
+  fullBtn.setAttribute("aria-pressed", String(on));
+  fullBtn.textContent = "Full explanations: " + (on ? "on" : "off");
+  $$(".more-toggle").forEach(b => setMore(b, on));
+  store.set("fourcolour-full", on ? "1" : "0");
+}
+fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true"));
+setAll(store.get("fourcolour-full") === "1");
+
+/* ---------- chapter 0: the desk ---------- */
+const c0 = makeCanvas("cv0");
+const deskMap = prep(buildMap({ name: "desk", coast: [[180, 40], [520, 20], [800, 120], [880, 380], [800, 640], [560, 720], [300, 690], [130, 520], [90, 260]], seeds: spreadSeeds(5, 22, [[180, 40], [520, 20], [800, 120], [880, 380], [800, 640], [560, 720], [300, 690], [130, 520], [90, 260]]) }));
+const deskCol = solve(deskMap.m.adj, 4);
+const deskOrder = (function () { // breadth-first from the top region, like working across a sheet
+  const m = deskMap.m; let start = 0;
+  m.cells.forEach((c, i) => { if (c.cy < m.cells[start].cy) start = i; });
+  const seen = [start], q = [start];
+  while (q.length) { const x = q.shift(); m.adj[x].slice().sort((a, b) => m.cells[a].cy - m.cells[b].cy).forEach(y => { if (!seen.includes(y)) { seen.push(y); q.push(y); } }); }
+  return seen;
+})();
+const deskWipe = deskMap.m.cells.map(c => [c.cx, c.cy]);
+const T_REGION = 650, T_HOLD = 3200, T_FADE = 900;
+function drawPencil(ctx, x, y, ang, len, colr, lift) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const w = len * 0.085;
+  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(len * 0.18 + lift, -w / 2 + 4 + lift, len * 0.82, w);
+  ctx.fillStyle = colr; ctx.fillRect(len * 0.18, -w / 2, len * 0.82, w);
+  ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(len * 0.18, -w / 2, len * 0.82, w * 0.28);
+  ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(len * 0.18, w * 0.2, len * 0.82, w * 0.3);
+  ctx.fillStyle = "#e6c79a"; ctx.beginPath(); ctx.moveTo(len * 0.18, -w / 2); ctx.lineTo(len * 0.04, -w * 0.12); ctx.lineTo(len * 0.04, w * 0.12); ctx.lineTo(len * 0.18, w / 2); ctx.fill();
+  ctx.fillStyle = colr; ctx.beginPath(); ctx.moveTo(len * 0.07, -w * 0.2); ctx.lineTo(0, 0); ctx.lineTo(len * 0.07, w * 0.2); ctx.fill();
+  ctx.fillStyle = "#2a2a2a"; ctx.fillRect(len * 0.985, -w / 2, len * 0.015, w);
+  ctx.restore();
+}
+function drawDesk(now) {
+  const ctx = size(c0), W = c0.w, H = c0.h;
+  // leather desk with a tooled border
+  ctx.fillStyle = C.leather; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(226,185,85,0.35)"; ctx.lineWidth = 1.5; ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.strokeStyle = "rgba(226,185,85,0.18)"; ctx.strokeRect(16, 16, W - 32, H - 32);
+  const phone = W < 620;
+  // the letter
+  ctx.save();
+  const lw = phone ? W * 0.42 : Math.min(250, W * 0.24), lh = lw * 1.25;
+  const lx = phone ? W * 0.05 : W * 0.04, ly = phone ? H * 0.6 : H * 0.48;
+  ctx.translate(lx + lw / 2, ly + lh / 2); ctx.rotate(-0.12);
+  ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(-lw / 2 + 5, -lh / 2 + 6, lw, lh);
+  ctx.fillStyle = "#e8e2cf"; ctx.fillRect(-lw / 2, -lh / 2, lw, lh);
+  ctx.fillStyle = "#4a3f33"; ctx.font = `italic ${Math.max(10, lw * 0.065)}px ${FONT_BODY}`; ctx.textAlign = "right";
+  ctx.fillText("23 Oct. 1852", lw / 2 - lw * 0.08, -lh / 2 + lw * 0.13);
+  ctx.strokeStyle = "rgba(60,50,40,0.55)"; ctx.lineWidth = 1;
+  const rr = rng(9);
+  for (let k = 0; k < 11; k++) {
+    const yy = -lh / 2 + lw * 0.25 + k * lh * 0.065;
+    if (yy > lh / 2 - lw * 0.08) break;
+    ctx.beginPath(); let xx = -lw / 2 + lw * 0.1; ctx.moveTo(xx, yy);
+    const end = lw / 2 - lw * (0.1 + (k === 10 ? 0.4 : rr() * 0.1));
+    while (xx < end) { xx += 4; ctx.lineTo(xx, yy + Math.sin(xx * 0.7 + k) * 1.4); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  // the map sheet
+  const pw = phone ? W * 0.84 : Math.min(W * 0.58, (H - 40) * 1.05), ph = pw * 0.92;
+  const px0 = phone ? W * 0.08 : W * 0.33, py0 = phone ? H * 0.04 : (H - ph) / 2;
+  ctx.save();
+  ctx.translate(px0 + pw / 2, py0 + ph / 2); ctx.rotate(0.018); ctx.translate(-pw / 2, -ph / 2);
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(6, 8, pw, ph);
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, pw, ph);
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(10, 10, pw - 20, ph - 20); ctx.lineWidth = 0.6; ctx.strokeRect(14, 14, pw - 28, ph - 28);
+  // tint timing
+  const n = deskMap.m.n, cycle = n * T_REGION + T_HOLD + T_FADE;
+  const t = reduced ? n * T_REGION + 10 : now % cycle;
+  const amount = new Array(n).fill(0);
+  let active = -1;
+  deskOrder.forEach((r, k) => {
+    const a = (t - k * T_REGION) / T_REGION;
+    amount[r] = Math.max(0, Math.min(1, a));
+    if (a > -0.4 && a < 1) active = r;
+  });
+  let fadeAll = 1;
+  if (t > n * T_REGION + T_HOLD) fadeAll = 1 - (t - n * T_REGION - T_HOLD) / T_FADE;
+  for (let i = 0; i < n; i++) amount[i] *= fadeAll;
+  const tf = fit(deskMap.bb, pw, ph, Math.max(26, pw * 0.07));
+  drawMap(ctx, deskMap, deskCol, tf, { amount, wipe: deskWipe, now });
+  // cartouche and compass
+  ctx.fillStyle = C.ink; ctx.textAlign = "left";
+  ctx.font = `${Math.max(11, pw * 0.032)}px ${FONT_DISP}`; ctx.fillText("THE COUNTIES", 22, 22 + pw * 0.035);
+  ctx.font = `italic ${Math.max(9, pw * 0.019)}px ${FONT_BODY}`; ctx.fillText("tinted in four colours", 23, 26 + pw * 0.06);
+  const cx = pw - 36 - pw * 0.03, cy = ph - 36 - pw * 0.03, cr = Math.max(14, pw * 0.045);
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - cr * 1.35); ctx.lineTo(cx + cr * 0.22, cy); ctx.lineTo(cx, cy + cr * 1.35); ctx.lineTo(cx - cr * 0.22, cy); ctx.closePath();
+  ctx.fillStyle = C.ink; ctx.fill();
+  ctx.font = `700 ${Math.max(9, cr * 0.6)}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.fillText("N", cx, cy - cr * 1.5);
+  // where the working pencil is
+  let tip = null;
+  if (active >= 0 && fadeAll === 1) {
+    const c = deskMap.m.cells[active], wob = reduced ? 0 : Math.sin(now / 90) * 6;
+    tip = [tf.ox + tf.s * c.cx + wob, tf.oy + tf.s * c.cy + Math.cos(now / 130) * 4];
+  }
+  ctx.restore();
+  // pencils
+  const plen = phone ? W * 0.5 : Math.min(300, W * 0.26);
+  const restX = phone ? W * 0.47 : W * 0.06, restY = phone ? H * 0.66 : H * 0.12;
+  for (let k = 0; k < 4; k++) {
+    const working = tip && deskCol[active] === k;
+    if (working) {
+      // convert sheet coords (rotated slightly) to canvas coords
+      const a = 0.018, sx = tip[0] - pw / 2, sy = tip[1] - ph / 2;
+      const X = px0 + pw / 2 + sx * Math.cos(a) - sy * Math.sin(a), Y = py0 + ph / 2 + sx * Math.sin(a) + sy * Math.cos(a);
+      drawPencil(ctx, X, Y, -0.75 + (phone ? 0 : 0), plen, TINT[k], 10);
+    } else {
+      drawPencil(ctx, restX + k * 4, restY + k * plen * 0.11, 0.02 * k - 0.03, plen, TINT[k], 3);
+    }
+  }
+}
+
+/* ---------- chapter 1: colour a map ---------- */
+const c1 = makeCanvas("cv1");
+const maps1 = MAP_DEFS.map(d => prep(buildMap(d)));
+const chi1 = maps1.map(G => chromatic(G.m.adj));
+const st1 = { idx: 0, cols: maps1.map(G => new Array(G.m.n).fill(-1)), flash: null, ring: null, ringUntil: 0, focus: -1, tf: null, solved: maps1.map(() => false), msg: null };
+function buildTabs1() {
+  const el = $("#mapTabs"); el.innerHTML = "";
+  maps1.forEach((G, i) => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.dataset.map = i;
+    b.innerHTML = `<span class="k">${i + 1}</span>${G.m.name}<span class="done" hidden aria-label="done"> ✓</span>`;
+    b.addEventListener("click", () => { st1.idx = i; st1.ring = null; st1.msg = null; syncTabs1(); buildHits(1); updateStatus(); });
+    el.appendChild(b);
+  });
+  syncTabs1();
+}
+function syncTabs1() {
+  $$("#mapTabs .tab").forEach(b => {
+    const i = +b.dataset.map;
+    b.setAttribute("aria-pressed", String(i === st1.idx));
+    b.querySelector(".done").hidden = !st1.solved[i];
+  });
+}
+function paint(G, col, i) {
+  if (i < 0) return false;
+  const c = pal.sel;
+  col[i] = col[i] === c ? -1 : c;
+  return true;
+}
+function buildHits(n) {
+  const el = $("#hits" + n); el.innerHTML = "";
+  const G = n === 1 ? maps1[st1.idx] : cur2().G;
+  G.m.cells.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.dataset.i = i;
+    b.addEventListener("click", () => { tapRegion(n, i); });
+    b.addEventListener("focus", () => { (n === 1 ? st1 : st2).focus = i; });
+    b.addEventListener("blur", () => { (n === 1 ? st1 : st2).focus = -1; });
+    el.appendChild(b);
+  });
+  labelHits(n);
+}
+function labelHits(n) {
+  const G = n === 1 ? maps1[st1.idx] : cur2().G, col = n === 1 ? st1.cols[st1.idx] : cur2().col;
+  $$("#hits" + n + " button").forEach(b => {
+    const i = +b.dataset.i;
+    const nm = n === 2 && st2.ex === "corners" ? CORNER_NAMES[i] : REGION_NAMES[i % REGION_NAMES.length];
+    b.setAttribute("aria-label", `${nm}: ${col[i] >= 0 ? CNAME[col[i]] : "blank"}, ${G.m.adj[i].length} neighbours`);
+  });
+}
+function placeHits(n, G, tf, morph) {
+  $$("#hits" + n + " button").forEach(b => {
+    const i = +b.dataset.i, p = anchor(G.m, i, morph || 0);
+    b.style.left = (tf.ox + tf.s * p[0]) + "px"; b.style.top = (tf.oy + tf.s * p[1]) + "px";
+  });
+}
+function tapRegion(n, i) {
+  if (n === 1) {
+    const G = maps1[st1.idx], col = st1.cols[st1.idx];
+    if (paint(G, col, i)) { st1.flash = { i, t: performance.now() }; st1.msg = null; }
+    labelHits(1);
+  } else {
+    const E = cur2();
+    if (paint(E.G, E.col, i)) st2.flash = { i, t: performance.now() };
+    labelHits(2);
+  }
+  updateStatus();
+}
+c1.cv.addEventListener("pointerdown", e => {
+  if (!st1.tf) return;
+  const r = c1.cv.getBoundingClientRect();
+  tapRegion(1, hitRegion(maps1[st1.idx], st1.tf, e.clientX - r.left, e.clientY - r.top, 0));
+});
+function status1() {
+  const G = maps1[st1.idx], col = st1.cols[st1.idx], el = $("#st1");
+  const cl = conflicts(G.m.adj, col), blank = col.filter(c => c < 0).length, used = new Set(col.filter(c => c >= 0)).size;
+  el.className = "status";
+  if (st1.msg) { el.textContent = st1.msg.text; if (st1.msg.cls) el.classList.add(st1.msg.cls); return; }
+  if (cl.length) { el.classList.add("bad"); el.textContent = `${cl.length} border${cl.length > 1 ? "s" : ""} clash. Neighbours must differ.`; return; }
+  if (!blank) {
+    st1.solved[st1.idx] = true; syncTabs1(); el.classList.add("good");
+    let t = `Done: ${G.m.n} regions, ${used} colours, no clashes.`;
+    if (used === 4 && chi1[st1.idx] === 3) t += " This one can be done with 3. Try it?";
+    else if (used === 3) t += " Three is the fewest this map allows.";
+    else if (used === 4) t += " This map does need all 4.";
+    el.textContent = t; return;
+  }
+  el.textContent = `${G.m.n - blank} of ${G.m.n} regions coloured. ${pal.only3 ? "Three colours only." : "Pick a colour, tap a region."}`;
+}
+$("#only3").addEventListener("click", () => {
+  pal.only3 = !pal.only3;
+  $("#only3").setAttribute("aria-pressed", String(pal.only3));
+  if (pal.only3) {
+    if (pal.sel === 3) pal.sel = 0;
+    const col = st1.cols[st1.idx]; let cleared = 0;
+    col.forEach((c, i) => { if (c === 3) { col[i] = -1; cleared++; } });
+    st1.msg = { text: "Three colours only." + (cleared ? ` Cleared ${cleared} blue region${cleared > 1 ? "s" : ""}.` : "") };
+  } else st1.msg = { text: "All four colours available." };
+  syncPalettes(); labelHits(1); updateStatus();
+});
+$("#clear1").addEventListener("click", () => { st1.cols[st1.idx].fill(-1); st1.ring = null; st1.msg = null; labelHits(1); updateStatus(); });
+$("#ask3").addEventListener("click", () => {
+  const G = maps1[st1.idx], sol = solve(G.m.adj, 3);
+  if (sol) { st1.ring = null; st1.msg = { text: `Yes. Some way of using 3 colours works for ${G.m.name}. Keep looking.`, cls: "good" }; }
+  else {
+    const w = oddWheel(G.m.adj);
+    st1.ring = w ? [w.hub].concat(w.cycle) : null; st1.ringUntil = performance.now() + 6000;
+    st1.msg = { text: `No. Every way of using 3 colours was tried and each one clashes.` + (w ? ` Outlined: ${REGION_NAMES[w.hub]} sits inside a ring of ${w.cycle.length} neighbours.` : ""), cls: "bad" };
+  }
+  updateStatus();
+});
+$("#solve1").addEventListener("click", () => {
+  const G = maps1[st1.idx], k = pal.only3 ? 3 : 4;
+  let sol = solve(G.m.adj, k), note = "";
+  if (!sol) { sol = solve(G.m.adj, 4); note = " Three cannot work here, so this uses four."; }
+  st1.cols[st1.idx] = sol.slice(); st1.ring = null;
+  st1.msg = { text: `One solution with ${new Set(sol).size} colours.${note}`, cls: "good" };
+  labelHits(1); updateStatus();
+});
+function drawCh1(now) {
+  const ctx = size(c1), G = maps1[st1.idx];
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, c1.w, c1.h);
+  const tf = fit(G.bb, c1.w, c1.h, Math.min(46, c1.w * 0.06));
+  st1.tf = tf;
+  if (st1.ring && now > st1.ringUntil) st1.ring = null;
+  drawMap(ctx, G, st1.cols[st1.idx], tf, { now, flash: st1.flash, names: true, ring: st1.ring, focus: st1.focus });
+  placeHits(1, G, tf, 0);
+}
+
+/* ---------- chapter 2: maps are graphs ---------- */
+const c2 = makeCanvas("cv2");
+const CORNER_NAMES = ["Utah", "Colorado", "Arizona", "New Mexico"];
+const ex2 = {
+  corners: { G: prep(buildMap(SPECIAL_DEFS.corners)) },
+  k4: { G: prep(buildMap(SPECIAL_DEFS.k4)) }
+};
+ex2.corners.col = new Array(4).fill(-1); ex2.k4.col = new Array(4).fill(-1);
+const st2 = { ex: "mine", flash: null, focus: -1, tf: null, morph: 0, target: 0 };
+function cur2() { return st2.ex === "mine" ? { G: maps1[st1.idx], col: st1.cols[st1.idx] } : ex2[st2.ex]; }
+function syncCh2() {
+  $$("[data-ex]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ex === st2.ex)));
+  $$("[data-ex]")[0].textContent = "Your map: " + maps1[st1.idx].m.name;
+  buildHits(2);
+}
+$$("[data-ex]").forEach(b => b.addEventListener("click", () => { st2.ex = b.dataset.ex; syncCh2(); updateStatus(); }));
+$("#morph").addEventListener("input", e => { st2.morph = +e.target.value / 100; updateStatus(); });
+c2.cv.addEventListener("pointerdown", e => {
+  if (!st2.tf) return;
+  const r = c2.cv.getBoundingClientRect();
+  tapRegion(2, hitRegion(cur2().G, st2.tf, e.clientX - r.left, e.clientY - r.top, st2.morph));
+});
+function status2() {
+  const E = cur2(), m = E.G.m, el = $("#st2"), e = edgesOf(m.adj).length;
+  const cl = conflicts(m.adj, E.col).length, chi = chromatic(m.adj);
+  el.className = "status" + (cl ? " bad" : "");
+  let t = `${m.n} dots, ${e} lines. Needs ${chi} colours.`;
+  if (st2.ex === "corners") t = `4 dots, 4 lines. Utah and Colorado touch; Utah and New Mexico only meet at a corner, so no line. Needs ${chi} colours.`;
+  if (st2.ex === "k4") t = `4 dots, 6 lines: every pair touches. Needs 4 colours, so 4 is the least any rule could promise.`;
+  if (cl) t = `${cl} clash${cl > 1 ? "es" : ""}. ` + t;
+  el.textContent = t;
+}
+function drawCh2(now) {
+  const ctx = size(c2), E = cur2();
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, c2.w, c2.h);
+  const tf = fit(E.G.bb, c2.w, c2.h, Math.min(46, c2.w * 0.06));
+  st2.tf = tf;
+  drawMap(ctx, E.G, E.col, tf, { now, flash: st2.flash, morph: st2.morph, focus: st2.focus, names: st2.ex === "mine" });
+  if (st2.ex === "corners" && st2.morph < 0.6) {
+    ctx.save(); ctx.globalAlpha = 1 - st2.morph / 0.6;
+    ctx.fillStyle = C.ink; ctx.font = `700 ${Math.max(11, tf.s * 22)}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    E.G.m.cells.forEach((c, i) => ctx.fillText(CORNER_NAMES[i].toUpperCase(), tf.ox + tf.s * c.cx, tf.oy + tf.s * c.cy));
+    const p = [tf.ox + tf.s * 500, tf.oy + tf.s * 350];
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+  placeHits(2, E.G, tf, st2.morph);
+}
+
+/* ---------- chapter 3: odd ring and Kempe chains ---------- */
+const c3 = makeCanvas("cv3");
+const st3 = { view: "ring", n: 5, step: -1, t0: 0, res: null, four: false, kcase: "A", kstep: 0, kt: 0 };
+$$("[data-v3]").forEach(b => b.addEventListener("click", () => {
+  st3.view = b.dataset.v3;
+  $$("[data-v3]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("#bar3ring").hidden = st3.view !== "ring"; $("#bar3kempe").hidden = st3.view !== "kempe";
+  updateStatus();
+}));
+function ringReset() { st3.step = -1; st3.res = null; st3.four = false; $("#ringFour").disabled = true; $("#ringN").textContent = st3.n; updateStatus(); }
+$("#ringMinus").addEventListener("click", () => { st3.n = Math.max(3, st3.n - 1); ringReset(); });
+$("#ringPlus").addEventListener("click", () => { st3.n = Math.min(9, st3.n + 1); ringReset(); });
+$("#ringTry").addEventListener("click", () => { ringReset(); st3.res = ringAttempt(st3.n); st3.t0 = performance.now(); st3.step = 0; });
+$("#ringFour").addEventListener("click", () => { st3.four = true; $("#ringFour").disabled = true; updateStatus(); });
+const RING_DT = 520;
+function ringProgress(now) { // how many ring regions are coloured so far (hub counts as step 0)
+  if (!st3.res) return -1;
+  return reduced ? st3.n : Math.min(st3.n, Math.floor((now - st3.t0) / RING_DT));
+}
+function status3(now) {
+  const el = $("#st3"); el.className = "status";
+  if (st3.view === "ring") {
+    const k = ringProgress(now || performance.now());
+    if (!st3.res) { el.textContent = `A middle region inside a ring of ${st3.n}. Press "Try 3 colours".`; return; }
+    if (k < st3.n) { el.textContent = `Middle gets rose. The ring alternates ochre and sage...`; return; }
+    if (st3.res.stuck < 0) { el.classList.add("good"); el.textContent = `A ring of ${st3.n} is even: it closes up. Three colours are enough.`; return; }
+    if (st3.four) { el.classList.add("good"); el.textContent = `With a fourth colour (blue) the ring closes. Odd rings need 4.`; return; }
+    el.classList.add("bad");
+    el.textContent = st3.n === 3 ? `Stuck. With a ring of 3 every region touches every other, like chapter 2's four neighbours.` : `Stuck. A ring of ${st3.n} is odd: the last region touches ochre, sage and the rose middle.`;
+    return;
+  }
+  el.textContent = kempeText();
+}
+let lastRingDone = false;
+function ringCoords(W, H) { const R = Math.min(W, H) * 0.42; return { cx: W / 2, cy: H / 2, R, r0: R * 0.36 }; }
+function drawRing(ctx, now) {
+  const W = c3.w, H = c3.h, g = ringCoords(W, H), n = st3.n;
+  const k = ringProgress(now);
+  const ringCol = new Array(n).fill(-1);
+  let hub = -1;
+  if (st3.res) {
+    hub = 0;
+    for (let i = 0; i < Math.max(0, k); i++) ringCol[i] = st3.res.ring[i];
+    if (st3.four && st3.res.stuck >= 0) ringCol[st3.res.stuck] = 3;
+  }
+  // water rings
+  for (let j = 6; j >= 1; j--) { ctx.strokeStyle = C.sea; ctx.globalAlpha = 0.15 + 0.06 * (6 - j); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R + j * 7, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  const a0 = -Math.PI / 2 - Math.PI / n;
+  for (let i = 0; i < n; i++) {
+    const a1 = a0 + i * 2 * Math.PI / n, a2 = a1 + 2 * Math.PI / n;
+    const p = new Path2D(); p.arc(g.cx, g.cy, g.R, a1, a2); p.arc(g.cx, g.cy, g.r0, a2, a1, true); p.closePath();
+    ctx.fillStyle = C.paper; ctx.fill(p);
+    if (ringCol[i] >= 0) { ctx.save(); ctx.clip(p); ctx.globalAlpha = 0.45; ctx.fillStyle = TINT[ringCol[i]]; ctx.fill(p); ctx.globalAlpha = 0.9; ctx.strokeStyle = TINT[ringCol[i]]; ctx.lineWidth = 16; ctx.stroke(p); ctx.restore(); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.stroke(p);
+    const stuck = st3.res && st3.res.stuck === i && k >= n && !st3.four;
+    const am = (a1 + a2) / 2, lr = (g.R + g.r0) / 2;
+    if (stuck) {
+      const pulse = reduced ? 1 : 0.55 + 0.45 * Math.sin(now / 160);
+      ctx.save(); ctx.globalAlpha = pulse; ctx.strokeStyle = C.clash; ctx.lineWidth = 5; ctx.setLineDash([8, 6]); ctx.stroke(p); ctx.restore();
+      ctx.fillStyle = C.clash; ctx.font = `${Math.max(22, g.R * 0.2)}px ${FONT_DISP}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("?", g.cx + lr * Math.cos(am), g.cy + lr * Math.sin(am));
+    } else {
+      ctx.fillStyle = C.ink; ctx.font = `500 ${Math.max(12, g.R * 0.08)}px ${FONT_MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), g.cx + lr * Math.cos(am), g.cy + lr * Math.sin(am));
+    }
+  }
+  const hp = new Path2D(); hp.arc(g.cx, g.cy, g.r0, 0, 7);
+  ctx.fillStyle = C.paper; ctx.fill(hp);
+  if (hub >= 0) { ctx.save(); ctx.clip(hp); ctx.globalAlpha = 0.45; ctx.fillStyle = TINT[0]; ctx.fill(hp); ctx.globalAlpha = 0.9; ctx.strokeStyle = TINT[0]; ctx.lineWidth = 16; ctx.stroke(hp); ctx.restore(); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.stroke(hp);
+  ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.font = `700 ${Math.max(11, g.R * 0.075)}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("MIDDLE", g.cx, g.cy);
+  const done = st3.res && k >= n;
+  if (done !== lastRingDone) { lastRingDone = done; if (done) { $("#ringFour").disabled = !(st3.res.stuck >= 0 && !st3.four); updateStatus(); } }
+}
+/* Kempe chain demo */
+function kempePlan() {
+  const K = KEMPE5, col = K.scenarios[st3.kcase];
+  return { K, col, res: fiveColourStep(K.adj, col, K.v, K.ring) };
+}
+function kempeStages() {
+  const { res } = kempePlan();
+  return res.kind === "first" ? ["start", "chain1", "swap1", "centre"] : ["start", "chain1", "chain2", "swap2", "centre"];
+}
+function kempeText() {
+  const { res } = kempePlan(), stage = kempeStages()[st3.kstep];
+  const [a, b] = res.kind === "first" ? res.pair : res.firstPair;
+  const A = CNAME[a], B = CNAME[b];
+  switch (stage) {
+    case "start": return `The middle has five neighbours using all five colours. No colour is free yet.`;
+    case "chain1": return res.kind === "first"
+      ? `The ${A}-${B} chain from the ${A} neighbour (outlined) never reaches the ${B} neighbour.`
+      : `The ${A}-${B} chain from the ${A} neighbour reaches the ${B} neighbour, making a loop through the middle.`;
+    case "swap1": return `Swap ${A} and ${B} along the chain. No clash appears. The top neighbour is now ${B}.`;
+    case "chain2": { const [c, d] = res.pair; return `The loop fences in the ${CNAME[c]} neighbour, so its ${CNAME[c]}-${CNAME[d]} chain cannot reach the ${CNAME[d]} one outside.`; }
+    case "swap2": { const [c, d] = res.pair; return `Swap ${CNAME[c]} and ${CNAME[d]} along that trapped chain.`; }
+    case "centre": return `${cap(CNAME[res.freed])} is free now, so the middle takes it. Five colours were enough.`;
+  }
+  return "";
+}
+$$("[data-case]").forEach(b => b.addEventListener("click", () => {
+  st3.kcase = b.dataset.case; st3.kstep = 0; st3.kt = performance.now();
+  $$("[data-case]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("#kStep").disabled = false; updateStatus();
+}));
+$("#kStep").addEventListener("click", () => {
+  const S = kempeStages();
+  if (st3.kstep < S.length - 1) { st3.kstep++; st3.kt = performance.now(); }
+  $("#kStep").disabled = st3.kstep >= S.length - 1;
+  updateStatus();
+});
+$("#kReset").addEventListener("click", () => { st3.kstep = 0; st3.kt = performance.now(); $("#kStep").disabled = false; updateStatus(); });
+function drawKempe(ctx, now) {
+  const W = c3.w, H = c3.h, { K, col, res } = kempePlan(), stage = kempeStages()[st3.kstep];
+  const sc = Math.min(W, H) * 0.2, cx = W / 2, cy = H / 2 + 6;
+  const P = K.pos.map(p => [cx + p[0] * sc, cy + p[1] * sc]);
+  const st = kempeStages(), idx = st3.kstep;
+  const swapIdx = st.indexOf(res.kind === "first" ? "swap1" : "swap2");
+  const anim = reduced ? 1 : Math.min(1, (now - st3.kt) / 800);
+  // colours shown
+  let shown = col.slice(), prev = null;
+  if (idx >= swapIdx) { const swapped = res.col.slice(); swapped[K.v] = -1; if (idx === swapIdx) prev = shown; shown = swapped; }
+  if (stage === "centre") shown = res.col.slice();
+  const chain = stage === "chain1" ? (res.kind === "first" ? res.chain : res.blocked) : (stage === "chain2" || stage === "swap2") ? res.chain : stage === "swap1" ? res.chain : [];
+  const loop = res.kind === "second" && (stage === "chain2" || stage === "swap2") ? res.blocked : null;
+  // edges
+  const E = edgesOf(K.adj);
+  E.forEach(([i, j]) => {
+    ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  const pulse = reduced ? 1 : 0.6 + 0.4 * Math.sin(now / 200);
+  const onPath = (set, i, j) => set.includes(i) && set.includes(j);
+  if (loop) {
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = C.ink; ctx.lineWidth = 5;
+    const cyc = loop.concat([K.v]);
+    E.forEach(([i, j]) => { if (onPath(cyc, i, j) && !(i === K.v && !(j === K.ring[0] || j === K.ring[2])) && !(j === K.v && !(i === K.ring[0] || i === K.ring[2]))) { ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke(); } });
+    ctx.restore();
+  }
+  if (chain.length) {
+    ctx.save(); ctx.strokeStyle = C.ink; ctx.lineWidth = 7; ctx.globalAlpha = pulse;
+    E.forEach(([i, j]) => { if (onPath(chain, i, j)) { ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke(); } });
+    ctx.restore();
+  }
+  const R = Math.max(15, sc * 0.17);
+  K.pos.forEach((_, i) => {
+    const [x, y] = P[i];
+    const c = shown[i];
+    ctx.beginPath(); ctx.arc(x, y, R, 0, 7);
+    ctx.fillStyle = c >= 0 ? TINT[c] : C.paper; ctx.fill();
+    if (prev && prev[i] !== shown[i] && anim < 1) {
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, R * (1 - anim), 0, 7); ctx.fillStyle = TINT[prev[i]]; ctx.fill(); ctx.restore();
+    }
+    ctx.lineWidth = chain.includes(i) ? 4 : 2; ctx.strokeStyle = C.ink;
+    if (i === K.v && c < 0) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); }
+    if (c >= 0) { ctx.fillStyle = C.ink; ctx.font = `700 ${Math.round(R * 0.62)}px ${FONT_MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(CNAME[c][0].toUpperCase(), x, y + 1); }
+  });
+  // legend
+  ctx.font = `500 12px ${FONT_MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (let c = 0; c < 5; c++) {
+    const x = 14 + (c % 3) * 86, y = 18 + Math.floor(c / 3) * 22;
+    ctx.fillStyle = TINT[c]; ctx.beginPath(); ctx.arc(x + 7, y, 7, 0, 7); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.fillText(CNAME[c][0].toUpperCase() + " " + CNAME[c], x + 18, y);
+  }
+  ctx.fillStyle = C.ink2; ctx.textAlign = "right";
+  ctx.fillText(`Case ${st3.kcase === "A" ? 1 : 2} · step ${idx + 1} of ${st.length}`, W - 12, H - 14);
+}
+function drawCh3(now) {
+  const ctx = size(c3);
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, c3.w, c3.h);
+  if (st3.view === "ring") drawRing(ctx, now); else drawKempe(ctx, now);
+}
+
+/* ---------- chapter 4: peel, checklist, torus ---------- */
+const c4 = makeCanvas("cv4");
+const st4 = { view: "peel", seed: 3, T: null, peel: null, k: 0, play: false, last: 0, lt0: 0, pick: 0 };
+function newPeel() {
+  st4.T = triangulation(st4.seed, 5, 7, 140);
+  st4.peel = peelOrder(st4.T.adj);
+  st4.col = greedyColour(st4.T.adj, st4.peel.order);
+  st4.k = 0; updateStatus();
+}
+newPeel();
+$$("[data-v4]").forEach(b => b.addEventListener("click", () => {
+  st4.view = b.dataset.v4;
+  $$("[data-v4]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  ["peel", "list", "torus"].forEach(v => ($("#bar4" + v).hidden = v !== st4.view));
+  if (st4.view === "list") st4.lt0 = performance.now();
+  updateStatus();
+}));
+function peelStep() { const n = st4.T.pts.length; if (st4.k < 2 * n) st4.k++; else { st4.play = false; syncPlay(); } updateStatus(); }
+function syncPlay() { $("#pPlay").setAttribute("aria-pressed", String(st4.play)); $("#pPlay").textContent = st4.play ? "Pause" : "Play"; }
+$("#pStep").addEventListener("click", () => { st4.play = false; syncPlay(); peelStep(); });
+$("#pPlay").addEventListener("click", () => { if (st4.k >= 2 * st4.T.pts.length) st4.k = 0; st4.play = !st4.play; st4.last = 0; syncPlay(); });
+$("#pNew").addEventListener("click", () => { st4.seed++; st4.play = false; syncPlay(); newPeel(); });
+$("#lReplay").addEventListener("click", () => { st4.lt0 = performance.now(); });
+const torusBox = $("#torusPick");
+for (let c = 0; c < 7; c++) {
+  const b = document.createElement("button");
+  b.className = "tool"; b.textContent = String(c + 1); b.setAttribute("aria-label", "Region " + (c + 1) + ", " + CNAME[c]);
+  b.style.boxShadow = `inset 0 -5px 0 ${TINT[c]}`; b.style.minWidth = "40px";
+  b.addEventListener("click", () => { st4.pick = c; syncTorus(); updateStatus(); });
+  torusBox.appendChild(b);
+}
+function syncTorus() { $$("#torusPick button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === st4.pick))); }
+syncTorus();
+function status4() {
+  const el = $("#st4"); el.className = "status";
+  if (st4.view === "peel") {
+    const n = st4.T.pts.length, k = st4.k;
+    if (k === 0) { el.textContent = `${n} regions, shown as dots. Press Step or Play to peel off the one with fewest neighbours.`; return; }
+    if (k <= n) { const d = st4.peel.degAt[k - 1], mx = Math.max(...st4.peel.degAt.slice(0, k)); el.textContent = `Peeled ${k} of ${n}. That one had ${d} neighbour${d === 1 ? "" : "s"} left. Most so far: ${mx}, never more than 5.`; return; }
+    const back = k - n, used = new Set(st4.peel.order.slice(n - back).map(v => st4.col[v])).size;
+    el.classList.toggle("good", back === n);
+    el.textContent = back < n ? `Put back ${back} of ${n}, each with the first colour its neighbours lack. Colours so far: ${used}.` : `All back: ${used} colours used. The method promises at most 6. Reaching 4 needs the real proof.`;
+    return;
+  }
+  if (st4.view === "list") { el.textContent = `Unavoidable: every map has one of these. Reducible: each can always be coloured back.`; return; }
+  const nb = torusAdjacency()[st4.pick].map(x => x + 1).join(", ");
+  el.textContent = `Region ${st4.pick + 1} touches ${nb}: all six others. Seven colours are needed here.`;
+}
+function drawPeel(ctx, now) {
+  const W = c4.w, H = c4.h, T = st4.T, n = T.pts.length, k = st4.k;
+  if (st4.play && !reduced && now - st4.last > 420) { st4.last = now; peelStep(); }
+  if (st4.play && reduced) { st4.k = 2 * n; st4.play = false; syncPlay(); updateStatus(); }
+  const pad = 34, s = Math.min((W - 2 * pad) / 6, (H - 2 * pad - 30) / 4), ox = (W - 6 * s) / 2, oy = (H - 4 * s) / 2 + 10;
+  const P = T.pts.map(p => [ox + p[0] * s, oy + p[1] * s]);
+  const present = new Array(n).fill(true);
+  const peeled = Math.min(k, n);
+  for (let i = 0; i < peeled; i++) present[st4.peel.order[i]] = false;
+  const back = Math.max(0, k - n);
+  const coloured = new Array(n).fill(-1);
+  for (let i = 0; i < back; i++) { const v = st4.peel.order[n - 1 - i]; present[v] = true; coloured[v] = st4.col[v]; }
+  const curV = k === 0 ? -1 : k <= n ? st4.peel.order[k - 1] : st4.peel.order[n - back];
+  // edges
+  edgesOf(T.adj).forEach(([i, j]) => {
+    const on = present[i] && present[j];
+    const touch = (i === curV || j === curV) && (k <= n ? (present[i] || i === curV) && (present[j] || j === curV) : on);
+    ctx.strokeStyle = touch ? C.ink : C.ink2; ctx.globalAlpha = on ? 0.75 : touch ? 0.9 : 0.1; ctx.lineWidth = touch ? 3 : 1.4;
+    ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  const R = Math.max(8, s * 0.13);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = P[i];
+    ctx.beginPath(); ctx.arc(x, y, i === curV ? R * 1.35 : R, 0, 7);
+    if (!present[i] && i !== curV) { ctx.globalAlpha = 0.28; ctx.strokeStyle = C.ink2; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; continue; }
+    ctx.fillStyle = coloured[i] >= 0 ? TINT[coloured[i]] : C.paper; ctx.fill();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = i === curV ? 3 : 1.6; ctx.stroke();
+    if (i === curV) {
+      const label = k <= n ? String(st4.peel.degAt[k - 1]) : String(coloured[i] + 1);
+      ctx.fillStyle = C.ink; ctx.font = `700 ${Math.round(R * 1.1)}px ${FONT_MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, x, y + 1);
+    }
+  }
+  ctx.fillStyle = C.ink2; ctx.font = `500 12px ${FONT_MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(k <= n ? "Peeling: number = neighbours left" : "Putting back: number = colour", 12, 10);
+  // colour tally
+  if (k > n) {
+    const used = [...new Set(coloured.filter(c => c >= 0))].sort();
+    used.forEach((c, i) => { ctx.fillStyle = TINT[c]; ctx.beginPath(); ctx.arc(W - 16 - i * 22, 18, 8, 0, 7); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.stroke(); });
+  }
+}
+function drawStar(ctx, x, y, r, k, colr, mark, now) {
+  const P = [];
+  for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / k; P.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+  ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.4;
+  P.forEach((p, i) => { const q = P[(i + 1) % k]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p[0], p[1]); ctx.stroke(); if (k > 2) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } });
+  P.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], r * 0.17, 0, 7); ctx.fillStyle = C.paper2; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.stroke(); });
+  ctx.beginPath(); ctx.arc(x, y, r * 0.22, 0, 7); ctx.fillStyle = colr; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.stroke();
+}
+const miniShapes = (function () { // illustrative little clusters, deterministic
+  const out = [], r = rng(77);
+  for (let s = 0; s < 120; s++) {
+    const n = 5 + Math.floor(r() * 5), pts = [];
+    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = 0.25 + r() * 0.75; pts.push([Math.cos(a) * d, Math.sin(a) * d]); }
+    pts.push([0, 0]);
+    const e = [];
+    for (let i = 0; i < pts.length; i++) {
+      const ds = pts.map((q, j) => [Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), j]).sort((a, b) => a[0] - b[0]);
+      for (let t = 1; t <= 2; t++) e.push([i, ds[t][1]]);
+    }
+    out.push({ pts, e, hue: Math.floor(r() * 4) });
+  }
+  return out;
+})();
+function drawList(ctx, now) {
+  const W = c4.w, H = c4.h, narrow = W < 560;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = C.ink; ctx.font = `${narrow ? 15 : 18}px ${FONT_DISP}`; ctx.textAlign = "left";
+  ctx.fillText("Kempe's list", 16, 30);
+  ctx.font = `500 12px ${FONT_MONO}`; ctx.fillStyle = C.ink2;
+  ctx.fillText("A region with at most this many neighbours", 16, 48);
+  const top = 60, rowH = Math.min(150, H * 0.27), r = Math.min(rowH * 0.32, (W - 32) / 4 * 0.3);
+  for (let k = 2; k <= 5; k++) {
+    const x = 16 + (k - 2 + 0.5) * (W - 32) / 4, y = top + rowH * 0.45;
+    drawStar(ctx, x, y, r, k, k === 5 ? C.clash : TINT[2], null, now);
+    ctx.textAlign = "center"; ctx.fillStyle = C.ink; ctx.font = `700 13px ${FONT_BODY}`;
+    ctx.fillText(k + " neighbours", x, y + r + 22);
+    ctx.font = `500 12px ${FONT_MONO}`; ctx.fillStyle = k === 5 ? C.clash : C.ink2;
+    ctx.fillText(k === 5 ? "Kempe's step fails" : "fixable", x, y + r + 38);
+  }
+  const y2 = top + rowH + 34;
+  ctx.strokeStyle = C.paper3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(16, y2 - 22); ctx.lineTo(W - 16, y2 - 22); ctx.stroke();
+  ctx.textAlign = "left"; ctx.fillStyle = C.ink; ctx.font = `${narrow ? 15 : 18}px ${FONT_DISP}`;
+  ctx.fillText("Appel and Haken's list", 16, y2);
+  ctx.font = `500 12px ${FONT_MONO}`; ctx.fillStyle = C.ink2;
+  ctx.fillText(narrow ? "Bigger patterns, each checked by computer" : "Bigger patterns in place of the troublesome one, each checked by computer", 16, y2 + 18);
+  const gy = y2 + 32, gh = H - gy - 46, cols = narrow ? 8 : 15, cell = Math.min((W - 32) / cols, 52), rows = Math.max(1, Math.floor(gh / cell));
+  const total = Math.min(miniShapes.length, rows * cols);
+  const T = reduced ? 1 : Math.min(1, (now - st4.lt0) / 6000);
+  const shownN = Math.floor(T * total);
+  const gx = (W - cols * cell) / 2;
+  for (let i = 0; i < total; i++) {
+    const sh = miniShapes[i], cx = gx + (i % cols + 0.5) * cell, cy = gy + (Math.floor(i / cols) + 0.5) * cell, sc = cell * 0.36;
+    const done = i < shownN;
+    ctx.globalAlpha = done ? 1 : 0.22;
+    ctx.strokeStyle = C.ink2; ctx.lineWidth = 1;
+    sh.e.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(cx + sh.pts[a][0] * sc, cy + sh.pts[a][1] * sc); ctx.lineTo(cx + sh.pts[b][0] * sc, cy + sh.pts[b][1] * sc); ctx.stroke(); });
+    sh.pts.forEach((p, j) => { ctx.beginPath(); ctx.arc(cx + p[0] * sc, cy + p[1] * sc, Math.max(1.6, cell * 0.04), 0, 7); ctx.fillStyle = done ? TINT[(j + sh.hue) % 4] : C.paper3; ctx.fill(); });
+  }
+  ctx.globalAlpha = 1;
+  const count = Math.round(T * 1936);
+  ctx.fillStyle = C.ink; ctx.font = `${narrow ? 18 : 22}px ${FONT_DISP}`; ctx.textAlign = "right";
+  ctx.fillText(count.toLocaleString("en-GB") + " / 1,936", W - 16, H - 16);
+  ctx.textAlign = "left"; ctx.font = `500 11px ${FONT_MONO}`; ctx.fillStyle = C.ink2;
+  ctx.fillText("Illustrative shapes only", 16, H - 18);
+}
+function drawTorus(ctx, now) {
+  const W = c4.w, H = c4.h, R = Math.max(20, Math.min(W, H) / 13);
+  const cx = W / 2, cy = H / 2;
+  const hx = (q, r) => [cx + R * Math.sqrt(3) * (q + r / 2), cy + R * 1.5 * r];
+  // the region the user picked: centre a hexagon of that colour
+  let q0 = 0, r0 = 0;
+  outer: for (let r = -1; r <= 1; r++) for (let q = -3; q <= 3; q++) if (torusColour(q, r) === st4.pick) { q0 = q; r0 = r; break outer; }
+  const flower = new Set([q0 + "," + r0].concat(HEX_DIRS.map(([a, b]) => (q0 + a) + "," + (r0 + b))));
+  const hexPath = (x, y) => { const p = new Path2D(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; const X = x + R * Math.cos(a), Y = y + R * Math.sin(a); k ? p.lineTo(X, Y) : p.moveTo(X, Y); } p.closePath(); return p; };
+  const rmax = Math.ceil(H / (1.5 * R)) + 2, qmax = Math.ceil(W / (Math.sqrt(3) * R)) + rmax + 2;
+  for (let r = -rmax; r <= rmax; r++) for (let q = -qmax; q <= qmax; q++) {
+    const [x, y] = hx(q, r);
+    if (x < -R * 2 || x > W + R * 2 || y < -R * 2 || y > H + R * 2) continue;
+    const c = torusColour(q, r), inF = flower.has(q + "," + r), p = hexPath(x, y);
+    ctx.globalAlpha = inF ? 1 : 0.32;
+    ctx.fillStyle = C.paper; ctx.fill(p);
+    ctx.save(); ctx.clip(p); ctx.globalAlpha = (inF ? 0.5 : 0.18); ctx.fillStyle = TINT[c]; ctx.fill(p); ctx.globalAlpha = inF ? 0.9 : 0.3; ctx.strokeStyle = TINT[c]; ctx.lineWidth = R * 0.3; ctx.stroke(p); ctx.restore();
+    ctx.globalAlpha = inF ? 1 : 0.35; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.stroke(p);
+    ctx.fillStyle = C.ink; ctx.font = `${inF ? 700 : 500} ${Math.round(R * 0.5)}px ${FONT_MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(c + 1), x, y + 1);
+  }
+  ctx.globalAlpha = 1;
+  // outline the flower of seven
+  const [fx, fy] = hx(q0, r0);
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+  ctx.stroke(hexPath(fx, fy));
+  // a small doughnut sketch
+  const dx = W - 70, dy = H - 46;
+  ctx.fillStyle = "rgba(236,235,228,0.92)"; ctx.fillRect(dx - 58, dy - 34, 116, 70);
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(dx, dy, 46, 22, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(dx, dy - 2, 18, 6, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(dx, dy + 6, 14, 5, 0, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = C.ink2; ctx.font = `500 10px ${FONT_MONO}`; ctx.textAlign = "center"; ctx.fillText("torus", dx, dy + 31);
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, 30);
+  ctx.fillStyle = C.ink; ctx.font = `500 12px ${FONT_MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(W < 520 ? "The pattern repeats: wrap it on a doughnut." : "The pattern repeats forever. Glue its edges and it wraps a doughnut with 7 regions.", 12, 16);
+}
+c4.cv.addEventListener("pointerdown", e => {
+  if (st4.view !== "torus") return;
+  const r = c4.cv.getBoundingClientRect(), W = c4.w, H = c4.h, R = Math.max(20, Math.min(W, H) / 13);
+  const x = e.clientX - r.left - W / 2, y = e.clientY - r.top - H / 2;
+  const rr = y / (1.5 * R), qq = x / (Math.sqrt(3) * R) - rr / 2;
+  // round axial coordinates
+  let rx = qq, rz = rr, ry = -rx - rz;
+  let a = Math.round(rx), b = Math.round(ry), c = Math.round(rz);
+  const da = Math.abs(a - rx), db = Math.abs(b - ry), dc = Math.abs(c - rz);
+  if (da > db && da > dc) a = -b - c; else if (db <= dc) c = -a - b;
+  st4.pick = torusColour(a, c); syncTorus(); updateStatus();
+});
+function drawCh4(now) {
+  const ctx = size(c4);
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, c4.w, c4.h);
+  if (st4.view === "peel") drawPeel(ctx, now); else if (st4.view === "list") drawList(ctx, now); else drawTorus(ctx, now);
+}
+
+/* ---------- chapter 5: a new map ---------- */
+const c5 = makeCanvas("cv5");
+const m5 = { seed: 101, G: null, col: null, t0: 0, three: null };
+function newMap5() {
+  const r = rng(m5.seed);
+  const n = 16 + Math.floor(r() * 12);
+  m5.G = prep(buildMap(randomMapDef(m5.seed, n)));
+  m5.col = solve(m5.G.m.adj, 4);
+  m5.order = peelOrder(m5.G.m.adj).order.slice().reverse();
+  m5.t0 = performance.now(); m5.three = null;
+  $("#m5label").textContent = `Map ${m5.seed - 100}: ${n} regions, coloured with 4`;
+  updateStatus();
+}
+$("#m5new").addEventListener("click", () => { m5.seed++; newMap5(); });
+$("#m5three").addEventListener("click", () => {
+  const s = solve(m5.G.m.adj, 3);
+  m5.three = s ? "yes" : "no";
+  if (s) { m5.col = s; m5.t0 = performance.now(); }
+  updateStatus();
+});
+function status5() {
+  const el = $("#st5"); el.className = "status";
+  if (!m5.G) return;
+  if (m5.three === "yes") { el.classList.add("good"); el.textContent = `This map can be done with 3. Shown now in 3 colours.`; return; }
+  if (m5.three === "no") { el.textContent = `No 3-colouring exists for this map. Four it is, and four always works.`; return; }
+  el.textContent = `${m5.G.m.n} regions, ${edgesOf(m5.G.m.adj).length} borders. Four colours, no clashes.`;
+}
+function drawCh5(now) {
+  const ctx = size(c5), G = m5.G; if (!G) return;
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, c5.w, c5.h);
+  const tf = fit(G.bb, c5.w, c5.h, Math.min(46, c5.w * 0.06));
+  const amount = new Array(G.m.n).fill(1);
+  if (!reduced) m5.order.forEach((v, k) => { amount[v] = Math.max(0, Math.min(1, (now - m5.t0 - k * 140) / 500)); });
+  drawMap(ctx, G, m5.col, tf, { amount, wipe: G.m.cells.map(c => [c.cx, c.cy]), now, names: true });
+}
+
+/* ---------- status + loop ---------- */
+function updateStatus() {
+  if (ch === 1) status1(); else if (ch === 2) status2(); else if (ch === 3) status3(); else if (ch === 4) status4(); else if (ch === 5) status5();
+}
+function frame(now) {
+  try {
+    if (ch === 0) drawDesk(now); else if (ch === 1) drawCh1(now); else if (ch === 2) drawCh2(now);
+    else if (ch === 3) drawCh3(now); else if (ch === 4) drawCh4(now); else if (ch === 5) drawCh5(now);
+  } finally { requestAnimationFrame(frame); }
+}
+
+buildPalettes();
+buildTabs1();
+buildHits(1);
+const h = (location.hash || "").match(/^#(?:chapter-)?(\d)$/);
+go(h ? Math.min(5, +h[1]) : 0, false);
+requestAnimationFrame(frame);
+})();
+</script>
