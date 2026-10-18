@@ -1,0 +1,1433 @@
+<title>Triangles on a Ball</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A navigator's chart room: pale chart paper, shoal-water blue, buff land,
+   navy ink, and the magenta overprint that marine charts use for routes.
+   Magenta = straight (great circles). Amber = looks straight, is not.
+   Teal = the hyperbolic disc. Blue ink = a second line you steer. */
+:root {
+  --paper: #eef1ec;
+  --panel: #f9faf6;
+  --panel-2: #e4eae6;
+  --rule: #b5c1c0;
+  --grid: #d3dbd7;
+  --ink: #13283a;
+  --muted: #4b5b66;
+  --sea: #b6d2dc;
+  --sea-2: #8fb3c3;
+  --land: #e7d9ab;
+  --land-2: #a8925a;
+  --route: #a8235f;
+  --route-2: #e9bdd2;
+  --bend: #a65f06;
+  --bend-2: #f0d5a8;
+  --hyp: #146c62;
+  --hyp-2: #bfe0d9;
+  --line: #1f4f80;
+  --line-2: #c3d5ea;
+  --brass: #b48a3c;
+  --wood: #4a2e1a;
+  --wall: #22343f;
+  --font-display: "Cinzel", "Trajan Pro", "Optima", "Palatino Linotype", "Book Antiqua", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--route); text-underline-offset: 2px; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--panel);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--route); border-color: var(--route); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); position: relative; }
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; border-bottom: 1px solid var(--ink); }
+h1 { margin: 0; font: 700 clamp(34px, 5.6vw, 62px)/1.02 var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+.tagline { margin: 0; color: var(--muted); max-width: 58ch; font-size: 17px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 16px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--panel);
+  color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--route); }
+nav.chapters button:hover { color: var(--ink); border-color: var(--muted); }
+nav.chapters button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+nav.chapters button[aria-current="true"] .n { color: var(--route-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel); border: 1px solid var(--rule); min-width: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.cv canvas.static { touch-action: auto; }
+.s0 .cv { height: clamp(360px, 58vh, 560px); }
+.s1 .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.s1 .cv { height: clamp(380px, 54vh, 500px); }
+.s1 .cv + .cv { border-left: 1px solid var(--grid); }
+.s2 .cv, .s3 .cv, .s4 .cv { height: clamp(440px, 62vh, 600px); }
+.s5 .cv { height: clamp(320px, 44vh, 400px); }
+@media (max-width: 700px) {
+  .s1 .duo { grid-template-columns: minmax(0, 1fr); }
+  .s1 .cv { height: 330px; }
+  .s1 .cv + .cv { height: 210px; border-left: 0; border-top: 1px solid var(--grid); }
+}
+@media (max-width: 480px) {
+  .s0 .cv { height: 320px; }
+  .s2 .cv, .s3 .cv, .s4 .cv { height: 400px; }
+  .s5 .cv { height: 600px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn.primary:hover { background: #0a1a27; }
+.btn[aria-pressed="true"] { border-color: var(--route); color: var(--route); background: var(--panel); box-shadow: inset 0 -3px 0 var(--route); }
+.btn.small { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+select { min-height: 42px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); border-radius: 0; max-width: 100%; }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--route); background: transparent; }
+
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--grid); }
+.dials div { padding: 9px 14px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); min-width: 0; }
+.dials dt { font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+.dials dd { margin: 2px 0 0; font: 500 17px/1.25 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+.dials dd.big { color: var(--route); font-size: 23px; }
+.dials dd.hy { color: var(--hyp); font-size: 23px; }
+.readline { margin: 0; padding: 10px 14px; border-top: 1px solid var(--grid); font-size: 15px; min-height: 44px; }
+.key { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.k-route { background: var(--route); } .k-bend { background: repeating-linear-gradient(90deg, var(--bend) 0 5px, transparent 5px 8px); } .k-line { background: var(--line); } .k-hyp { background: var(--hyp); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 18px/1.1 var(--font-display); color: var(--route); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--route); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 14px; font: 700 27px/1.15 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief h3 { font: 700 17px/1.2 var(--font-display); margin: 16px 0 6px; letter-spacing: 0.02em; }
+.brief .small { color: var(--muted); font-size: 14px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--panel-2); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border: 1px solid var(--sea-2); border-left: 4px solid var(--route); background: #e6f0f2; padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--route); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--route); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px dashed var(--rule); padding-top: 12px; }
+.next { margin-top: 4px; }
+.sources { font-size: 14px; padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.trio-cap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--grid); }
+.trio-cap p { margin: 0; padding: 10px 14px; font-size: 14px; color: var(--muted); border-right: 1px solid var(--grid); }
+@media (max-width: 480px) { .trio-cap { grid-template-columns: minmax(0, 1fr); } .trio-cap p { border-right: 0; border-bottom: 1px solid var(--grid); } }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Triangles on a Ball</h1>
+      <p class="tagline">On a curved world, straight lines bend on maps, parallel lines meet, and a triangle's angles add up to more than 180°.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Straight lines on a ball</button>
+      <button data-go="2"><span class="n">2</span>A fat triangle</button>
+      <button data-go="3"><span class="n">3</span>No parallels</button>
+      <button data-go="4"><span class="n">4</span>Living on a curve</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" class="static" role="img" aria-label="A chart room at night: an old globe in a brass ring, rocking gently, with a red triangle drawn from the North Pole down two meridians to the equator, each corner marked 90 degrees. Beside it on the desk, a sheet with Euclid's fifth postulate diagram and a pair of dividers."></canvas></div>
+      <ol class="timeline">
+        <li><b>c. 300 BC</b><span>Euclid's <i>Elements</i> states five postulates; the fifth is about parallels.</span></li>
+        <li><b>c. 100 AD</b><span>Menelaus of Alexandria writes <i>Sphaerica</i>, on triangles drawn on a sphere.</span></li>
+        <li><b>1733</b><span>Saccheri tries to prove the fifth postulate by assuming it is false.</span></li>
+        <li><b>1829</b><span>Lobachevsky publishes a geometry with many parallels through a point.</span></li>
+        <li><b>1832</b><span>János Bolyai publishes the same idea as an appendix to his father's book.</span></li>
+        <li><b>1854</b><span>Riemann's lecture treats geometry as curvature you can measure.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="duo">
+        <div class="cv"><canvas id="cv1g" role="img" aria-label="A globe you can drag to turn, with the shortest route between the two chosen cities drawn in magenta."></canvas></div>
+        <div class="cv"><canvas id="cv1m" class="static" role="img" aria-label="A flat world map with the same shortest route, which now looks curved, and a dashed amber line that looks straight on the map."></canvas></div>
+      </div>
+      <div class="toolbar">
+        <div class="grp"><label class="lbl" for="from">From</label><select id="from"></select></div>
+        <div class="grp"><label class="lbl" for="to">To</label><select id="to"></select></div>
+        <button class="btn small" id="swap">Swap</button>
+        <button class="btn small" id="msToggle" aria-pressed="true">Map-straight line</button>
+        <div class="legend"><span><i class="key k-route"></i>shortest route (great circle)</span><span><i class="key k-bend"></i>straight on the flat map</span></div>
+      </div>
+      <dl class="dials" aria-live="polite">
+        <div><dt>Shortest route</dt><dd class="big" id="d1gc">-</dd></div>
+        <div><dt>Map-straight path</dt><dd id="d1ms">-</dd></div>
+        <div><dt>Extra distance</dt><dd id="d1x">-</dd></div>
+        <div><dt>Set off heading</dt><dd id="d1b">-</dd></div>
+      </dl>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A globe with a magenta triangle whose three corners you can drag. Each corner shows its angle."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Triangle presets">
+          <span class="lbl">Try</span>
+          <button class="btn small" data-tri="pole">Pole and equator</button>
+          <button class="btn small" data-tri="small">Small</button>
+          <button class="btn small" data-tri="big">Big</button>
+          <button class="btn small" id="triRand">Random</button>
+        </div>
+        <div class="grp" role="group" aria-label="Resize">
+          <button class="btn small" id="shrink">Shrink</button>
+          <button class="btn small" id="grow">Grow</button>
+        </div>
+      </div>
+      <dl class="dials" aria-live="polite">
+        <div><dt>Angle A</dt><dd id="d2a">-</dd></div>
+        <div><dt>Angle B</dt><dd id="d2b">-</dd></div>
+        <div><dt>Angle C</dt><dd id="d2c">-</dd></div>
+        <div><dt>Sum</dt><dd class="big" id="d2s">-</dd></div>
+        <div><dt>Extra, in radians</dt><dd id="d2e">-</dd></div>
+        <div><dt>Area / R²</dt><dd id="d2r">-</dd></div>
+        <div><dt>On Earth</dt><dd id="d2k">-</dd></div>
+      </dl>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="toolbar" style="border-top:0;border-bottom:1px solid var(--grid)">
+        <div class="grp" role="group" aria-label="Surface">
+          <button class="btn small" data-mode="ball" aria-pressed="true">On a ball</button>
+          <button class="btn small" data-mode="flat" aria-pressed="false">On a flat sheet</button>
+          <button class="btn small" data-mode="hpar" aria-pressed="false">Hyperbolic: parallels</button>
+          <button class="btn small" data-mode="htri" aria-pressed="false">Hyperbolic: triangle</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Line L and a point P beside it. A second straight line through P can be tilted to see whether it ever meets L."></canvas></div>
+      <div class="toolbar" id="tiltBar">
+        <div class="slider"><label for="tilt">Tilt of the line through P <b id="tiltO">0°</b></label><input type="range" id="tilt" min="-75" max="75" step="0.5" value="20"></div>
+        <button class="btn small" id="aimPar">Aim it parallel (0°)</button>
+      </div>
+      <div class="toolbar" id="htriBar" hidden>
+        <span class="lbl">Drag the three corners.</span>
+        <button class="btn small" id="htriReset">Reset</button>
+        <button class="btn small" id="htriBig">Spread out</button>
+      </div>
+      <p class="readline" id="r3" aria-live="polite"></p>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A globe with a triangular loop from the North Pole. An ant walks the loop carrying an arrow it never turns; at the end the arrow points a different way."></canvas></div>
+      <div class="toolbar">
+        <button class="btn primary" id="walk">Walk the loop</button>
+        <button class="btn small" id="walkReset">Reset</button>
+        <div class="slider"><label for="span">Width at the bottom <b id="spanO">90°</b></label><input type="range" id="span" min="10" max="170" step="1" value="90"></div>
+        <div class="slider"><label for="foot">Bottom corners at latitude <b id="footO">0°</b></label><input type="range" id="foot" min="-40" max="75" step="1" value="0"></div>
+      </div>
+      <dl class="dials" aria-live="polite">
+        <div><dt>Angle sum</dt><dd id="d4s">-</dd></div>
+        <div><dt>Extra over 180°</dt><dd id="d4e">-</dd></div>
+        <div><dt>Arrow turned by</dt><dd class="big" id="d4t">walk first</dd></div>
+      </dl>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" class="static" role="img" aria-label="Three triangles side by side: on a ball its angles add to more than 180 degrees, on a flat sheet exactly 180, on a hyperbolic disc less than 180."></canvas></div>
+      <div class="trio-cap">
+        <p><b>Ball</b>: positive curvature. No parallels. Angle sums above 180°.</p>
+        <p><b>Flat sheet</b>: zero curvature. One parallel. Exactly 180°.</p>
+        <p><b>Saddle</b>: negative curvature. Endless parallels. Below 180°.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>The postulate nobody could prove</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, people wrote down rules for drawing shapes on a flat page. One rule, about lines that never meet, seemed less obvious than the others, and for two thousand years nobody could prove it. In the end people found that you can drop it, and you get new kinds of geometry, like the geometry of a ball.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Around 300 BC Euclid gathered the geometry of his day into the <i>Elements</i>, built on a few starting assumptions. Four were short. The fifth, the parallel postulate, was long and awkward. In its familiar modern form it says: through a point beside a line, exactly one line never meets it.</p>
+        <p>For centuries mathematicians tried to prove the fifth from the other four. In 1733 Girolamo Saccheri assumed it was false and hunted for a contradiction. He disposed of one alternative, then dismissed the other with an argument that did not hold up.</p>
+        <p>Carl Friedrich Gauss came to believe a consistent alternative existed, but he did not publish it. Nikolai Lobachevsky (1829) and János Bolyai (1832) did, independently: a geometry where many lines through a point miss a given line, and triangles have angles adding to less than 180°. In 1854 Bernhard Riemann went further, treating geometry as something you measure, with curvature that can vary from place to place. In 1868 Eugenio Beltrami gave concrete models of the new geometry. Einstein later used Riemann's geometry in general relativity.</p>
+        <p>Navigators had worked on a curved surface all along. Menelaus of Alexandria studied spherical triangles around 100 AD, and spherical trigonometry guided astronomers and sailors for centuries.</p>
+      </div>
+      <button class="btn primary next" data-goto="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Straight lines on a ball</p>
+      <h2>The straightest path bends on a map</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>On a ball, the shortest way between two places follows a giant circle that cuts the ball exactly in half, like a rubber band pulled tight around an orange. On a flat map that path looks curved. On the globe it is as straight as a path can be.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>On a curved surface, "straight" means what it means for a walker: keep going forward and never turn left or right. On a sphere those paths are <b>great circles</b>, circles whose centre is the centre of the ball. The equator is one; every meridian through both poles is half of one. A short piece of a great circle is the shortest path between its ends.</p>
+        <p>Pick two cities. The magenta route is the great circle. Drag the globe and look at it edge on: it lies in a plane through the centre. On the flat map the same route arcs towards the pole. The dashed amber line looks straight on the map, but on the globe it bends, and it is longer.</p>
+        <p>The distance comes from the angle between the two cities as seen from Earth's centre, times Earth's radius. Navigators compute it with the haversine formula. Long-haul flights start from this route, then adjust for winds and airspace.</p>
+        <p class="small">Simplification: Earth is treated as a perfect sphere of radius 6,371 km. Its real flattening changes these distances by well under 1%. Coastlines are rough sketches. The map is the simple latitude-longitude grid (equirectangular); other projections bend lines differently, but no flat map can show every great circle as a straight line together with true distances.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · A fat triangle</p>
+      <h2>More than 180°</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>On a flat page, a triangle's three corners always add up to 180 degrees. On a ball they add up to more, and the bigger the triangle, the more extra you get. A tiny triangle on a big ball is almost flat, so its corners add up to almost exactly 180.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the corners. The sides are great-circle arcs, the straightest lines the ball allows. Try <b>Pole and equator</b>: walk from the North Pole down a meridian to the equator, turn 90°, walk a quarter of the way round, turn 90° again and head back up. Every corner is a right angle, so the angles add to 270°.</p>
+        <p>The extra is not random. Albert Girard published the rule in 1629: the excess over 180°, measured in radians, equals the triangle's area divided by the square of the radius. <span class="math">A + B + C − π = area / R²</span>. The pole-and-equator triangle covers one eighth of the ball, <span class="math">4πR²/8 = πR²/2</span>, so its excess is <span class="math">π/2</span>, which is 90°.</p>
+        <p>The page computes the area separately, from the three side lengths alone (L'Huilier's formula), and the two numbers agree. Press <b>Shrink</b> a few times: the sum creeps down to 180°. A triangle of one square kilometre on Earth has an excess of about 0.005 seconds of arc. That is why flat geometry works so well for gardens and buildings.</p>
+        <p class="small">Each side is the shorter of the two great-circle arcs between its corners. Angles are measured on the surface, between the two sides.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · No parallels</p>
+      <h2>Lines that always meet, and lines that never do</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>On a flat sheet, two lines can run side by side forever without touching. On a ball, any two straight lines cross, like two rubber bands around an orange. On a saddle-shaped surface it goes the other way: many lines through one point never reach the other line.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Euclid's fifth postulate, in its modern form: through a point P beside a line L, exactly one line never meets L. Tilt the line through P and watch each surface.</p>
+        <p><b>Ball.</b> Every great circle meets every other one, twice, at opposite points. There are no parallels at all. "Parallels" of latitude never meet the equator, but they are not straight: walk east along 40°N and you must keep turning left, towards the pole. Only the equator is a great circle.</p>
+        <p><b>Flat sheet.</b> Any tilt at all and the lines meet somewhere, maybe far away. Exactly one direction, tilt 0°, never meets.</p>
+        <p><b>Hyperbolic disc.</b> This is the geometry of Lobachevsky and Bolyai, drawn in the disc picture usually named after Henri Poincaré. The disc is a map of an endless surface: distances grow without limit towards the rim, so the rim is infinitely far away. Straight lines are arcs that meet the rim at right angles. A whole fan of tilts through P misses L. The two edge lines, which meet L only at the rim, are the limiting parallels.</p>
+        <p>Drag the corners in <b>Hyperbolic: triangle</b>. The angles add to less than 180°, and the shortfall, in radians, equals the area (on a surface of curvature −1). Spread the corners towards the rim and the angles shrink towards zero.</p>
+        <p class="small">On the ball other rules of Euclid bend too: two opposite points, like the poles, are joined by endless straight lines. The disc is distorted the way a flat map of Earth is: angles are shown truly, lengths are not.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Living on a curve</p>
+      <h2>An ant can tell the ball is round</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An ant that can never leave the ball can still find out it is round. It can draw big triangles and add up the corners, or walk around a loop carrying a stick it never turns. When it gets back, the stick points a different way.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1827 Gauss proved what he called a remarkable theorem, the <i>Theorema Egregium</i>: a surface's curvature can be found entirely from measurements made on the surface, lengths and angles, with no view from outside. A sheet of paper rolled into a tube has zero curvature in this sense, because you can unroll it flat without stretching. A ball does not, which is why every flat map of Earth stretches something.</p>
+        <p>One test is a triangle's angle sum (chapter 2). Another is the arrow. The ant walks a loop of straight sides and never turns the arrow it carries: at each step it keeps the arrow at the same angle to its own straight path. Back at the start, the arrow has rotated. For a ball of radius 1 the rotation, in radians, equals the area enclosed, the same as the triangle's excess. The pole-and-equator loop turns it by 90°. On a flat sheet it would come back unchanged.</p>
+        <p>Einstein's general relativity describes gravity as curvature of spacetime. That curvature is also defined from inside, from how measured lengths and times fit together, with no outer space for it to bend into. Spacetime includes time, so a ball is only a picture of the idea. See <a href="bentlight.html">Bent Light</a> for what this curvature does to clocks and light.</p>
+        <p class="small">This carrying rule is called parallel transport, and the rotation is the loop's holonomy.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Geometry is something you measure</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The rules you learned for flat paper are true for flat paper. On a ball, triangles get extra angle and parallel lines meet; on a saddle, triangles lose angle and lines spread apart. By measuring shapes where you stand, you can tell which kind of world you live in.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>On a curved surface, "straight" means not turning. On a sphere these are great circles, and they bend on flat maps.</li>
+          <li>Triangle angle sums tell you the curvature: above 180° on a sphere, exactly 180° on a plane, below 180° in hyperbolic geometry. The difference is proportional to the area.</li>
+          <li>Euclid's fifth postulate cannot be proved from the other four. Each answer to "how many parallels?" gives a consistent geometry.</li>
+          <li>Curvature can be measured from inside a space. Riemann's version of this idea became the language of general relativity.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="small">Earth is treated as a perfect sphere; coastlines are rough. The globe is drawn in orthographic projection, as seen from far away. The hyperbolic disc has curvature −1 and is drawn in the Poincaré disc picture, which shows angles truly and shrinks lengths near the rim. The ant's arrow is moved exactly along each straight side; the walk is an animation of that calculation. The page uses no randomness except a seeded generator for the Random button, so it behaves the same every time.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Euclid, <i>Elements</i>, Book I (c. 300 BC), postulate 5.</li>
+          <li>A. Girard, <i>Invention nouvelle en l'algèbre</i> (1629): area of a spherical triangle.</li>
+          <li>G. Saccheri, <i>Euclides ab omni naevo vindicatus</i> (1733).</li>
+          <li>C. F. Gauss, <i>Disquisitiones generales circa superficies curvas</i> (1827).</li>
+          <li>N. I. Lobachevsky, "On the principles of geometry", <i>Kazan Messenger</i> (1829).</li>
+          <li>J. Bolyai, Appendix to F. Bolyai's <i>Tentamen</i> (1832).</li>
+          <li>B. Riemann, "Über die Hypothesen, welche der Geometrie zu Grunde liegen", lecture 1854, published 1868.</li>
+          <li>E. Beltrami, "Saggio di interpretazione della geometria non-euclidea" (1868).</li>
+          <li>M. J. Greenberg, <i>Euclidean and Non-Euclidean Geometries: Development and History</i>, W. H. Freeman.</li>
+        </ul>
+        <p class="small">Related: <a href="bentlight.html">Bent Light</a>, curved spacetime and clocks.</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure geometry. No DOM, no clock, no unseeded randomness. */
+const DEG = Math.PI / 180;
+const EARTH_R_KM = 6371;
+const NORTH = [0, 0, 1];
+
+function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+function wrap180(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
+function wrapPi(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; }
+
+/* ---- 3D vectors ---- */
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function scale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+function len(a) { return Math.hypot(a[0], a[1], a[2]); }
+function norm(a) { const l = len(a); return l > 0 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; }
+
+function fromLatLon(lat, lon) {
+  const a = lat * DEG, b = lon * DEG;
+  return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)];
+}
+function toLatLon(p) { return [Math.asin(clamp(p[2], -1, 1)) / DEG, Math.atan2(p[1], p[0]) / DEG]; }
+
+/* angle at the centre between two unit vectors (robust for small and large angles) */
+function centralAngle(a, b) { return Math.atan2(len(cross(a, b)), dot(a, b)); }
+function haversine(lat1, lon1, lat2, lon2) {
+  const p1 = lat1 * DEG, p2 = lat2 * DEG, dp = p2 - p1, dl = (lon2 - lon1) * DEG;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function slerp(a, b, t) {
+  const w = centralAngle(a, b);
+  if (w < 1e-12) return a.slice();
+  const s = Math.sin(w);
+  return add(scale(a, Math.sin((1 - t) * w) / s), scale(b, Math.sin(t * w) / s));
+}
+function gcPath(a, b, n) { const out = []; for (let i = 0; i <= n; i++) out.push(slerp(a, b, i / n)); return out; }
+function initialBearing(lat1, lon1, lat2, lon2) {
+  const p1 = lat1 * DEG, p2 = lat2 * DEG, dl = (lon2 - lon1) * DEG;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / DEG + 360) % 360;
+}
+/* a line that is straight on the latitude-longitude (equirectangular) map */
+function mapStraightPath(lat1, lon1, lat2, lon2, n) {
+  const dl = wrap180(lon2 - lon1), out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n; out.push([lat1 + (lat2 - lat1) * t, wrap180(lon1 + dl * t)]); }
+  return out;
+}
+function pathLength(vecs) { let s = 0; for (let i = 1; i < vecs.length; i++) s += centralAngle(vecs[i - 1], vecs[i]); return s; }
+
+function eastAt(p) { const e = cross(NORTH, p); return len(e) < 1e-12 ? [0, 1, 0] : norm(e); }
+function northAt(p) { return cross(p, eastAt(p)); }
+function rotateAbout(v, k, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), kv = cross(k, v), kd = dot(k, v) * (1 - c);
+  return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd];
+}
+function tangentToward(A, B) { return norm(sub(B, scale(A, dot(A, B)))); }
+
+/* ---- spherical triangles ---- */
+function sphAngle(A, B, C) {            // angle at A between arcs AB and AC
+  const n1 = cross(A, B), n2 = cross(A, C);
+  return Math.atan2(len(cross(n1, n2)), dot(n1, n2));
+}
+function triAngles(A, B, C) { return [sphAngle(A, B, C), sphAngle(B, C, A), sphAngle(C, A, B)]; }
+function triSides(A, B, C) { return [centralAngle(B, C), centralAngle(C, A), centralAngle(A, B)]; }
+function angleSum(A, B, C) { const t = triAngles(A, B, C); return t[0] + t[1] + t[2]; }
+function lhuilierArea(a, b, c) {        // area on the unit sphere from the three sides
+  const s = (a + b + c) / 2;
+  const t = Math.tan(s / 2) * Math.tan((s - a) / 2) * Math.tan((s - b) / 2) * Math.tan((s - c) / 2);
+  return 4 * Math.atan(Math.sqrt(Math.max(0, t)));
+}
+function triArea(A, B, C) { const s = triSides(A, B, C); return lhuilierArea(s[0], s[1], s[2]); }
+function sphExcess(A, B, C) { return angleSum(A, B, C) - Math.PI; }
+function triInside(A, B, C) {           // returns a fast point-in-triangle test f(x,y,z)
+  const o = Math.sign(dot(A, cross(B, C))) || 1;
+  const n1 = scale(cross(A, B), o), n2 = scale(cross(B, C), o), n3 = scale(cross(C, A), o);
+  return (x, y, z) => n1[0] * x + n1[1] * y + n1[2] * z >= 0 && n2[0] * x + n2[1] * y + n2[2] * z >= 0 && n3[0] * x + n3[1] * y + n3[2] * z >= 0;
+}
+function centroid3(A, B, C) { return norm(add(add(A, B), C)); }
+function scaleTriangle(verts, k, maxAng) {
+  const G = norm(verts.reduce((s, v) => add(s, v), [0, 0, 0]));
+  return verts.map(V => {
+    const d = centralAngle(G, V); if (d < 1e-12) return V.slice();
+    const dir = tangentToward(G, V), nd = clamp(d * k, 0.003, maxAng);
+    return norm(add(scale(G, Math.cos(nd)), scale(dir, Math.sin(nd))));
+  });
+}
+
+/* ---- parallel transport ---- */
+function transportAlong(v, A, B, t) {   // carry tangent vector v from A along the great circle to B (fraction t)
+  const ax = cross(A, B), l = len(ax);
+  if (l < 1e-15) return v.slice();
+  return rotateAbout(v, scale(ax, 1 / l), centralAngle(A, B) * (t === undefined ? 1 : t));
+}
+function signedAngleAt(p, u, w) { return Math.atan2(dot(cross(u, w), p), dot(u, w)); }
+function holonomy(verts, v0) {
+  let v = v0;
+  for (let i = 0; i < verts.length; i++) v = transportAlong(v, verts[i], verts[(i + 1) % verts.length]);
+  return signedAngleAt(verts[0], v0, v);
+}
+/* sampled walk around a geodesic polygon: positions, carried arrow, walking direction */
+function transportWalk(verts, v0, perEdge) {
+  const pts = [], vecs = [], dirs = [];
+  let v = v0;
+  for (let i = 0; i < verts.length; i++) {
+    const A = verts[i], B = verts[(i + 1) % verts.length];
+    const startV = v;
+    for (let k = 0; k < perEdge; k++) {
+      const t = k / perEdge, p = slerp(A, B, t);
+      pts.push(p); vecs.push(transportAlong(startV, A, B, t));
+      dirs.push(transportAlong(tangentToward(A, B), A, B, t));
+    }
+    v = transportAlong(startV, A, B, 1);
+  }
+  pts.push(verts[0].slice()); vecs.push(v); dirs.push(dirs[dirs.length - 1]);
+  return { pts, vecs, dirs, final: v };
+}
+
+/* ---- lines on the ball (chapter 3) ---- */
+function greatCircleNormalAt(P, headingRad) {   // heading measured from east towards north
+  const t = add(scale(eastAt(P), Math.cos(headingRad)), scale(northAt(P), Math.sin(headingRad)));
+  return norm(cross(P, t));
+}
+function gcIntersections(n1, n2) { const x = cross(n1, n2), l = len(x); if (l < 1e-12) return null; const p = scale(x, 1 / l); return [p, scale(p, -1)]; }
+function greatCircle(nrm, N) {
+  const u = norm(cross(nrm, Math.abs(nrm[2]) < 0.9 ? NORTH : [1, 0, 0])), w = cross(nrm, u), out = [];
+  for (let i = 0; i <= N; i++) { const t = 2 * Math.PI * i / N; out.push(add(scale(u, Math.cos(t)), scale(w, Math.sin(t)))); }
+  return out;
+}
+function latitudeCircle(lat, N) { const out = []; for (let i = 0; i <= N; i++) out.push(fromLatLon(lat, -180 + 360 * i / N)); return out; }
+function flatMeetX(height, tiltDeg) {           // line through (0,height) tilted down-right meets y = 0 at x
+  if (Math.abs(tiltDeg) < 1e-9) return Infinity;
+  return height / Math.tan(tiltDeg * DEG);
+}
+
+/* ---- seeded randomness ---- */
+function mulberry32(a) {
+  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function randomUnit(rng) { const z = 2 * rng() - 1, th = 2 * Math.PI * rng(), r = Math.sqrt(1 - z * z); return [r * Math.cos(th), r * Math.sin(th), z]; }
+function randomTriangle(rng) { return [randomUnit(rng), randomUnit(rng), randomUnit(rng)]; }
+function randomTriangleNear(rng, center, maxAng) {
+  const e = eastAt(center), n = northAt(center), out = [];
+  for (let i = 0; i < 3; i++) {
+    const r = maxAng * Math.sqrt(0.15 + 0.85 * rng()), th = 2 * Math.PI * (i + 0.15 + 0.7 * rng()) / 3;
+    const dir = add(scale(e, Math.cos(th)), scale(n, Math.sin(th)));
+    out.push(norm(add(scale(center, Math.cos(r)), scale(dir, Math.sin(r)))));
+  }
+  return out;
+}
+
+/* ---- Poincaré disc (curvature -1). Complex numbers as [re, im]. ---- */
+function cadd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+function csub(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+function cmul(a, b) { return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; }
+function cdiv(a, b) { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }
+function cconj(a) { return [a[0], -a[1]]; }
+function cabs(a) { return Math.hypot(a[0], a[1]); }
+function carg(a) { return Math.atan2(a[1], a[0]); }
+function mobTo0(p, z) { return cdiv(csub(z, p), csub([1, 0], cmul(cconj(p), z))); }   // isometry sending p to 0
+function mobFrom0(p, w) { return cdiv(cadd(w, p), cadd([1, 0], cmul(cconj(p), w))); } // its inverse
+function hypDist(p, q) { return 2 * Math.atanh(Math.min(1 - 1e-16, cabs(mobTo0(p, q)))); }
+function hypDir(p, q) { return carg(mobTo0(p, q)); }   // direction at p of the straight line towards q (angles are true in this picture)
+function hypAngle(P, Q, R) { return Math.abs(wrapPi(hypDir(P, Q) - hypDir(P, R))); }
+function hypAngles(P, Q, R) { return [hypAngle(P, Q, R), hypAngle(Q, R, P), hypAngle(R, P, Q)]; }
+function hypAngleSum(P, Q, R) { const a = hypAngles(P, Q, R); return a[0] + a[1] + a[2]; }
+function hypArea(P, Q, R) { return Math.PI - hypAngleSum(P, Q, R); }
+function hypSegment(p, q, n) { const w = mobTo0(p, q), out = []; for (let i = 0; i <= n; i++) out.push(mobFrom0(p, [w[0] * i / n, w[1] * i / n])); return out; }
+function hypLine(p, theta, n) {       // whole straight line through p in direction theta
+  const u = [Math.cos(theta), Math.sin(theta)], out = [];
+  for (let i = 0; i <= n; i++) { const s = Math.tanh(-6 + 12 * i / n); out.push(mobFrom0(p, [u[0] * s, u[1] * s])); }
+  return { pts: out, ends: [mobFrom0(p, [-u[0], -u[1]]), mobFrom0(p, u)] };
+}
+function onArcCCW(x, a, b) { const d = (t) => ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); return d(x - a) > 1e-12 && d(x - a) < d(b - a) - 1e-12; }
+function hypLinesMeet(u1, u2, v1, v2) {   // two lines given by rim end points meet inside iff the ends interleave
+  const a = carg(u1), b = carg(u2), c = carg(v1), d = carg(v2);
+  return onArcCCW(c, a, b) !== onArcCCW(d, a, b);
+}
+function angleOfParallelism(d) { return 2 * Math.atan(Math.exp(-d)); }
+function randomDiscPoint(rng, rmax) { const r = rmax * Math.sqrt(rng()), t = 2 * Math.PI * rng(); return [r * Math.cos(t), r * Math.sin(t)]; }
+
+/* ---- data ---- */
+const CITIES = [
+  ["London", 51.507, -0.128], ["Tokyo", 35.676, 139.650], ["New York", 40.713, -74.006],
+  ["Los Angeles", 34.052, -118.244], ["Sydney", -33.869, 151.209], ["Cape Town", -33.925, 18.424],
+  ["Buenos Aires", -34.604, -58.382], ["Reykjavík", 64.147, -21.943], ["Singapore", 1.352, 103.820],
+  ["Cairo", 30.044, 31.236], ["Mumbai", 19.076, 72.878], ["Anchorage", 61.218, -149.900],
+  ["Honolulu", 21.307, -157.858], ["Moscow", 55.756, 37.617], ["São Paulo", -23.551, -46.633]
+];
+const POLE_TRIANGLE = [fromLatLon(90, 0), fromLatLon(0, 0), fromLatLon(0, 90)];
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  const reduce = () => RM.matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = k => css.getPropertyValue("--" + k).trim();
+  const C = {};
+  ["paper","panel","panel-2","rule","grid","ink","muted","sea","sea-2","land","land-2","route","route-2","bend","bend-2","hyp","hyp-2","line","line-2","brass","wood","wall"].forEach(k => C[k] = tok(k));
+  const rgb = h => { h = h.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Cinzel", Optima, "Palatino Linotype", serif';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  let dirty = true;
+  const fmt = (x, d) => x.toFixed(d === undefined ? 1 : d);
+  const deg = r => r / DEG;
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+  function pointer(cv, h) {
+    let active = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", e => {
+      const [x, y] = pos(e);
+      if (h.down(x, y) === false) return;
+      active = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      e.preventDefault();
+    });
+    cv.addEventListener("pointermove", e => {
+      const [x, y] = pos(e);
+      if (active === e.pointerId) { h.move(x, y); dirty = true; } else if (h.hover) h.hover(x, y);
+    });
+    const end = e => { if (active === e.pointerId) { active = null; if (h.up) h.up(); dirty = true; } };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  }
+  function label(ctx, text, x, y, color, opts) {
+    opts = opts || {};
+    ctx.save();
+    ctx.font = opts.font || `500 12px ${MONO}`;
+    ctx.textAlign = opts.align || "center"; ctx.textBaseline = opts.base || "middle";
+    ctx.lineWidth = 4; ctx.strokeStyle = opts.halo || "rgba(249,250,246,0.92)"; ctx.lineJoin = "round";
+    ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  /* ---------- rough coastlines (lon, lat) ---------- */
+  const LANDPOLY = [
+    [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-85,70],[-80,63],[-94,59],[-90,57],[-82,53],[-78,58],[-77,62],[-70,60],[-64,60],[-60,55],[-56,52],[-66,45],[-70,42],[-74,40],[-76,35],[-81,31],[-80,26],[-82,28],[-84,30],[-90,29],[-97,27],[-97,22],[-92,19],[-87,21],[-88,16],[-84,11],[-80,8],[-78,9],[-83,8],[-86,12],[-92,14],[-96,16],[-105,20],[-109,23],[-114,30],[-117,32],[-121,35],[-124,40],[-124,46],[-123,49],[-130,54],[-137,58],[-145,60],[-152,59],[-158,57],[-164,55],[-158,58],[-165,62]],
+    [[-73,78],[-60,82],[-30,83],[-20,80],[-20,72],[-25,68],[-40,65],[-43,60],[-50,62],[-53,67],[-56,72],[-66,76]],
+    [[-80,9],[-75,11],[-72,12],[-62,11],[-55,6],[-50,2],[-50,0],[-44,-2],[-35,-5],[-35,-9],[-39,-14],[-41,-22],[-48,-26],[-53,-34],[-58,-35],[-62,-39],[-65,-41],[-65,-46],[-68,-50],[-69,-55],[-74,-53],[-75,-47],[-73,-40],[-72,-30],[-70,-18],[-76,-14],[-81,-6],[-80,-2],[-78,2],[-77,7]],
+    [[-10,36],[-9,43],[-2,43.5],[-1,46],[-5,48],[2,51],[5,53],[8,54],[8,57],[10,59],[5,59],[5,62],[14,68],[20,70],[28,71],[40,67],[44,68],[60,69],[70,73],[80,73],[100,77],[112,74],[130,71],[140,72],[160,70],[170,70],[180,68],[180,65],[178,62],[165,60],[163,57],[156,51],[156,58],[150,59],[142,59],[135,55],[140,52],[141,48],[135,43],[130,42],[129,36],[126,35],[126,38],[121,40],[118,38],[122,37],[120,32],[122,30],[119,25],[114,22],[108,21],[106,18],[109,12],[105,9],[103,11],[100,13],[101,7],[103.5,4],[104,1.3],[101,3],[98,8],[98,16],[94,17],[92,22],[87,21],[80,15],[80,10],[77,8],[73,16],[70,21],[67,24],[62,25],[57,26],[56,24],[59,22],[55,17],[45,12.8],[43,17],[39,22],[35,28],[35,33],[36,36],[30,36.5],[27,37],[26,40],[23,38],[22,37],[21,40],[19,42],[14,45.5],[16,41.5],[18.5,40],[16.5,38.5],[15.6,38],[12,42],[9,44],[3,43],[-2,37],[-6,36]],
+    [[-6,36],[10,37],[11,33],[20,31],[30,31],[32,31],[34,28],[38,18],[43,12],[51,12],[50,8],[44,0],[40,-5],[40,-11],[35,-20],[33,-26],[28,-33],[20,-35],[18,-32],[14,-23],[12,-15],[13,-6],[9,-1],[9,4],[5,4],[-5,5],[-8,4],[-13,8],[-17,14],[-17,21],[-13,27],[-10,30],[-9,33]],
+    [[114,-22],[114,-26],[115,-34],[118,-35],[124,-34],[130,-32],[135,-35],[138,-35],[141,-38],[146,-39],[150,-37],[153,-31],[153,-25],[150,-22],[146,-19],[145,-15],[142,-11],[141,-15],[136,-15],[137,-12],[132,-11],[129,-15],[126,-14],[122,-18],[116,-20]],
+    [[-5,50],[1,51],[2,53],[0,54],[-2,56],[-2,58],[-5,58.5],[-6,57],[-5,55],[-3,54],[-5,52]],
+    [[-10,52],[-6,52],[-6,55],[-8,55],[-10,54]],
+    [[130,31],[132,34],[135,34],[140,35],[141,38],[142,41],[140,41],[139,38],[136,36],[132,35.5],[130,33]],
+    [[140,42],[145,43],[143,45],[141,45]],
+    [[44,-25],[47,-25],[50,-15],[49,-12],[44,-16]],
+    [[173,-35],[178,-38],[175,-41.5],[172,-40]], [[172,-41],[174,-42],[171,-45],[167,-46.5],[168,-44]],
+    [[109,1],[117,7],[119,5],[118,1],[116,-4],[110,-3]],
+    [[95,5],[98,4],[106,-6],[104,-5.5],[100,-1]], [[105,-6],[114,-7],[114,-8.5],[106,-7]],
+    [[131,-1],[141,-2.5],[150,-6],[147,-8],[143,-9],[138,-8],[134,-4]],
+    [[-24,65.5],[-18,66.5],[-14,65],[-19,63.4],[-22,64]],
+    [[-85,22],[-77,20],[-74,20],[-80,23]],
+    [[-180,-90],[-180,-78],[-150,-76],[-120,-73],[-90,-72],[-60,-64],[-58,-63],[-55,-66],[-40,-77],[-20,-73],[0,-70],[30,-69],[60,-67],[90,-66],[120,-66],[150,-69],[165,-72],[170,-77],[180,-78],[180,-90]]
+  ];
+  function drawLand(g, W, H, fill, stroke) {
+    g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 1; g.lineJoin = "round";
+    for (const poly of LANDPOLY) {
+      g.beginPath();
+      poly.forEach(([lo, la], i) => { const x = (lo + 180) / 360 * W, y = (90 - la) / 180 * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.closePath(); g.fill(); if (stroke) g.stroke();
+    }
+  }
+  const LAND = (() => {
+    const W = 720, H = 360, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); drawLand(g, W, H, "#000", null);
+    const d = g.getImageData(0, 0, W, H).data, mask = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) mask[i] = d[i * 4 + 3] > 120 ? 1 : 0;
+    const map = document.createElement("canvas"); map.width = 1440; map.height = 720;
+    const mg = map.getContext("2d"); mg.fillStyle = C.sea; mg.fillRect(0, 0, 1440, 720);
+    drawLand(mg, 1440, 720, C.land, C["land-2"]);
+    return { W, H, mask, map };
+  })();
+
+  /* ---------- orthographic globe ---------- */
+  class Globe {
+    constructor(theme) {
+      this.th = theme; this.lat0 = 20; this.lon0 = 0; this.roll = 0;
+      this.off = document.createElement("canvas"); this.octx = this.off.getContext("2d");
+      this.key = ""; this.fills = []; this.ver = 0; this.R = 100; this.cx = 0; this.cy = 0; this.aim = null;
+      this.upd();
+    }
+    upd() {
+      const c = fromLatLon(this.lat0, this.lon0), e0 = eastAt(c), n0 = cross(c, e0);
+      const cr = Math.cos(this.roll), sr = Math.sin(this.roll);
+      this.c = c; this.e = add(scale(e0, cr), scale(n0, sr)); this.n = add(scale(e0, -sr), scale(n0, cr));
+    }
+    view(lat, lon) { this.lat0 = clamp(lat, -88, 88); this.lon0 = wrap180(lon); this.upd(); }
+    aimAt(p) { const [la, lo] = toLatLon(p); if (reduce()) { this.view(la, lo); this.aim = null; } else this.aim = [clamp(la, -88, 88), lo]; dirty = true; }
+    step() {
+      if (!this.aim) return false;
+      const dl = this.aim[0] - this.lat0, dn = wrap180(this.aim[1] - this.lon0);
+      if (Math.abs(dl) < 0.05 && Math.abs(dn) < 0.05) { this.view(this.aim[0], this.aim[1]); this.aim = null; return true; }
+      this.view(this.lat0 + dl * 0.14, this.lon0 + dn * 0.14); return true;
+    }
+    place(w, h, pad) { this.R = Math.max(30, Math.min(w, h) / 2 - pad); this.cx = w / 2; this.cy = h / 2; }
+    P(p) { return { x: this.cx + this.R * dot(p, this.e), y: this.cy - this.R * dot(p, this.n), z: dot(p, this.c) }; }
+    U(x, y, clampLimb) {
+      let sx = (x - this.cx) / this.R, sy = -(y - this.cy) / this.R, r2 = sx * sx + sy * sy;
+      if (r2 > 1) { if (!clampLimb) return null; const r = Math.sqrt(r2); sx /= r; sy /= r; r2 = 1; }
+      const z = Math.sqrt(Math.max(0, 1 - r2));
+      return norm(add(add(scale(this.e, sx), scale(this.n, sy)), scale(this.c, z)));
+    }
+    raster(ctx, dpr, rsMax) {
+      const rs = Math.min(rsMax || 1.5, dpr), S = Math.ceil(2 * this.R * rs) + 2;
+      const key = [S, this.lat0.toFixed(3), this.lon0.toFixed(3), this.roll.toFixed(3), this.ver].join();
+      if (key !== this.key) { this.key = key; this.paint(S, rs); }
+      ctx.drawImage(this.off, this.cx - S / (2 * rs), this.cy - S / (2 * rs), S / rs, S / rs);
+    }
+    paint(S, rs) {
+      const off = this.off; if (off.width !== S) { off.width = S; off.height = S; }
+      const img = this.octx.createImageData(S, S), d = img.data;
+      const Rp = this.R * rs, h = S / 2, e = this.e, n = this.n, c = this.c, th = this.th, fills = this.fills;
+      const M = LAND.mask, W = LAND.W, H = LAND.H, land = th.land, sea = th.sea, amb = th.amb;
+      const L = norm([-0.45, 0.55, 0.7]), noLand = th.noLand;
+      for (let py = 0; py < S; py++) {
+        const sy = -(py + 0.5 - h) / Rp;
+        for (let px = 0; px < S; px++) {
+          const sx = (px + 0.5 - h) / Rp, r2 = sx * sx + sy * sy;
+          if (r2 > 1) continue;
+          const z = Math.sqrt(1 - r2);
+          const X = sx * e[0] + sy * n[0] + z * c[0], Y = sx * e[1] + sy * n[1] + z * c[1], Z = sx * e[2] + sy * n[2] + z * c[2];
+          let col = sea;
+          if (!noLand) {
+            const lat = Math.asin(Z > 1 ? 1 : Z < -1 ? -1 : Z), lon = Math.atan2(Y, X);
+            let ix = ((lon / Math.PI + 1) * 0.5 * W) | 0; if (ix >= W) ix = W - 1;
+            let iy = ((0.5 - lat / Math.PI) * H) | 0; if (iy >= H) iy = H - 1; if (iy < 0) iy = 0;
+            if (M[iy * W + ix]) col = land;
+          }
+          let r = col[0], g = col[1], b = col[2];
+          for (let k = 0; k < fills.length; k++) { const f = fills[k]; if (f.test(X, Y, Z)) { r += (f.c[0] - r) * f.a; g += (f.c[1] - g) * f.a; b += (f.c[2] - b) * f.a; } }
+          const lit = amb + (1 - amb) * Math.max(0, sx * L[0] + sy * L[1] + z * L[2]);
+          const i = (py * S + px) * 4, edge = (1 - Math.sqrt(r2)) * Rp;
+          d[i] = r * lit; d[i + 1] = g * lit; d[i + 2] = b * lit; d[i + 3] = edge < 1 ? 255 * edge : 255;
+        }
+      }
+      this.octx.putImageData(img, 0, 0);
+    }
+  }
+  const CHART = { sea: rgb(C.sea), land: rgb(C.land), amb: 0.74 };
+  const OLD = { sea: [214, 192, 140], land: [164, 122, 60], amb: 0.55 };
+  const PLAIN = { sea: rgb(C.sea), land: rgb(C.land), amb: 0.72, noLand: true };
+
+  const GRAT = (() => {
+    const lines = [];
+    for (let lon = -180; lon < 180; lon += 30) { const p = []; for (let la = -90; la <= 90; la += 3) p.push(fromLatLon(la, lon)); lines.push(p); }
+    for (let la = -60; la <= 60; la += 30) lines.push(latitudeCircle(la, 120));
+    return lines;
+  })();
+  function sphLine(ctx, G, pts, o) {
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const passes = o.back ? [0, 1] : [1];
+    for (const pass of passes) {
+      ctx.beginPath(); let pen = false;
+      for (let i = 0; i < pts.length; i++) {
+        const q = G.P(pts[i]), vis = pass ? q.z >= -0.002 : q.z < 0;
+        if (vis) { if (pen) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); pen = true; } else pen = false;
+      }
+      ctx.strokeStyle = o.color; ctx.lineWidth = pass ? o.width : Math.max(1, o.width * 0.55);
+      ctx.globalAlpha = pass ? (o.alpha || 1) : o.back; ctx.setLineDash(pass ? (o.dash || []) : [2, 5]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function grat(ctx, G, color) { for (const l of GRAT) sphLine(ctx, G, l, { color, width: 0.8 }); }
+  function limb(ctx, G, color, w) { ctx.beginPath(); ctx.arc(G.cx, G.cy, G.R, 0, 2 * Math.PI); ctx.strokeStyle = color; ctx.lineWidth = w || 1.2; ctx.stroke(); }
+  function sphDot(ctx, G, p, r, fill, stroke) {
+    const q = G.P(p); ctx.save(); ctx.globalAlpha = q.z >= 0 ? 1 : 0.3;
+    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+    ctx.restore(); return q;
+  }
+  function sphAngleArc(ctx, G, V, P1, P2, r, color) {
+    const t1 = tangentToward(V, P1), t2 = tangentToward(V, P2);
+    const ang = Math.acos(clamp(dot(t1, t2), -1, 1)), wv = sub(t2, scale(t1, dot(t1, t2)));
+    if (len(wv) < 1e-9) return;
+    const w = norm(wv), pts = [];
+    for (let i = 0; i <= 20; i++) { const th = ang * i / 20, dir = add(scale(t1, Math.cos(th)), scale(w, Math.sin(th))); pts.push(norm(add(scale(V, Math.cos(r)), scale(dir, Math.sin(r))))); }
+    sphLine(ctx, G, pts, { color, width: 1.8 });
+  }
+  function sphArrow(ctx, G, p, v, L, color, width, alpha) {
+    const tip = norm(add(scale(p, Math.cos(L)), scale(v, Math.sin(L))));
+    const a = G.P(p), b = G.P(tip);
+    if (a.z < 0 && b.z < 0) return;
+    ctx.save(); ctx.globalAlpha = (alpha || 1) * (a.z < 0 || b.z < 0 ? 0.35 : 1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    const ang = Math.atan2(b.y - a.y, b.x - a.x), hs = 5 + width * 2.2;
+    ctx.beginPath(); ctx.moveTo(b.x + Math.cos(ang) * 2, b.y + Math.sin(ang) * 2);
+    ctx.lineTo(b.x - Math.cos(ang - 0.45) * hs, b.y - Math.sin(ang - 0.45) * hs);
+    ctx.lineTo(b.x - Math.cos(ang + 0.45) * hs, b.y - Math.sin(ang + 0.45) * hs); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function globeDrag(G) {
+    let s = null;
+    return {
+      start(x, y) { s = { x, y, lat: G.lat0, lon: G.lon0 }; G.aim = null; },
+      move(x, y) { if (!s) return; G.view(s.lat + (y - s.y) / G.R / DEG, s.lon - (x - s.x) / G.R / DEG); },
+      end() { s = null; }
+    };
+  }
+  function globeKeys(cv, G) {
+    cv.tabIndex = 0;
+    cv.addEventListener("keydown", e => {
+      const k = { ArrowLeft: [0, -10], ArrowRight: [0, 10], ArrowUp: [10, 0], ArrowDown: [-10, 0] }[e.key];
+      if (!k) return; e.preventDefault(); e.stopPropagation(); G.aim = null; G.view(G.lat0 + k[0], G.lon0 + k[1]); dirty = true;
+    });
+  }
+
+  /* ================= Chapter 0: the chart room ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0"), G = new Globe(OLD);
+    const tri = POLE_TRIANGLE, edges = [gcPath(tri[0], tri[1], 60), gcPath(tri[1], tri[2], 60), gcPath(tri[2], tri[0], 60)];
+    let t = 0;
+    function draw() {
+      const { ctx, w, h, dpr } = fit(cv);
+      const narrow = w < 560;
+      // wall and lamp glow
+      const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#1b2a34"); bg.addColorStop(1, C.wall);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      const lx = w * 0.78, ly = h * 0.12, glow = ctx.createRadialGradient(lx, ly, 10, lx, ly, Math.max(w, h) * 0.75);
+      glow.addColorStop(0, "rgba(255,214,140,0.30)"); glow.addColorStop(1, "rgba(255,214,140,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      // wall chart lines
+      ctx.strokeStyle = "rgba(180,200,210,0.06)"; ctx.lineWidth = 1;
+      for (let x = 20; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h * 0.78); ctx.stroke(); }
+      // desk
+      const deskY = h * 0.8;
+      const dk = ctx.createLinearGradient(0, deskY, 0, h); dk.addColorStop(0, "#6a4326"); dk.addColorStop(1, "#3a2414");
+      ctx.fillStyle = dk; ctx.fillRect(0, deskY, w, h - deskY);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(0, deskY, w, 3);
+      ctx.strokeStyle = "rgba(255,220,180,0.06)";
+      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, deskY + 8 + i * (h - deskY) / 6); ctx.bezierCurveTo(w * 0.3, deskY + 4 + i * (h - deskY) / 6, w * 0.6, deskY + 14 + i * (h - deskY) / 6, w, deskY + 6 + i * (h - deskY) / 6); ctx.stroke(); }
+
+      // globe on stand
+      const gx = narrow ? w * 0.5 : w * 0.36, R = Math.min(narrow ? w * 0.3 : w * 0.2, deskY * (narrow ? 0.31 : 0.36));
+      const gy = deskY - R * 1.55 - 6;
+      G.roll = -23.5 * DEG;
+      const rock = reduce() ? 0 : Math.sin(t * 0.35) * 32;
+      G.view(26, 45 + rock);
+      G.R = R; G.cx = gx; G.cy = gy;
+      // stand
+      ctx.fillStyle = "#2b1a0e";
+      ctx.beginPath(); ctx.ellipse(gx, deskY + 2, R * 0.75, R * 0.12, 0, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#5b3920"; ctx.beginPath(); ctx.ellipse(gx, deskY - 2, R * 0.7, R * 0.1, 0, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#4a2e1a"; ctx.fillRect(gx - R * 0.07, gy + R * 1.08, R * 0.14, deskY - gy - R * 1.08);
+      ctx.beginPath(); ctx.moveTo(gx - R * 0.3, gy + R * 1.18); ctx.quadraticCurveTo(gx, gy + R * 1.0, gx + R * 0.3, gy + R * 1.18); ctx.lineTo(gx + R * 0.1, gy + R * 1.28); ctx.lineTo(gx - R * 0.1, gy + R * 1.28); ctx.fill();
+      // globe
+      G.raster(ctx, dpr, 1);
+      for (const l of GRAT) sphLine(ctx, G, l, { color: "rgba(80,50,20,0.35)", width: 0.7 });
+      ctx.save();
+      for (const ed of edges) sphLine(ctx, G, ed, { color: "#9b2318", width: 3 });
+      for (let i = 0; i < 3; i++) sphAngleArc(ctx, G, tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3], 0.2, "#9b2318");
+      for (let i = 0; i < 3; i++) {
+        const lp = slerp(tri[i], centroid3(tri[0], tri[1], tri[2]), 0.3), q = G.P(lp);
+        if (q.z > 0.1) label(ctx, "90°", q.x, q.y, "#7a1a10", { halo: "rgba(230,210,160,0.85)", font: `700 ${Math.max(11, R * 0.085)}px ${MONO}` });
+      }
+      ctx.restore();
+      // shading rim
+      const sh = ctx.createRadialGradient(gx - R * 0.3, gy - R * 0.35, R * 0.2, gx, gy, R);
+      sh.addColorStop(0, "rgba(255,240,200,0.10)"); sh.addColorStop(0.75, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(30,15,0,0.35)");
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(gx, gy, R, 0, 2 * Math.PI); ctx.fill();
+      // brass meridian ring and axis pins
+      ctx.strokeStyle = C.brass; ctx.lineWidth = Math.max(4, R * 0.05);
+      ctx.beginPath(); ctx.arc(gx, gy, R * 1.07, 0, 2 * Math.PI); ctx.stroke();
+      ctx.strokeStyle = "rgba(60,40,10,0.6)"; ctx.lineWidth = 1;
+      for (let a = 0; a < 360; a += 10) {
+        const r1 = R * 1.045, r2 = R * (a % 30 === 0 ? 1.1 : 1.085), ang = a * DEG;
+        ctx.beginPath(); ctx.moveTo(gx + r1 * Math.cos(ang), gy + r1 * Math.sin(ang)); ctx.lineTo(gx + r2 * Math.cos(ang), gy + r2 * Math.sin(ang)); ctx.stroke();
+      }
+      const np = G.P(NORTH), ax = norm3s(np.x - gx, np.y - gy);
+      ctx.fillStyle = "#d8b765";
+      for (const s of [1, -1]) { ctx.beginPath(); ctx.arc(gx + ax[0] * R * 1.07 * s, gy + ax[1] * R * 1.07 * s, Math.max(4, R * 0.04), 0, 2 * Math.PI); ctx.fill(); }
+
+      // the sheet with Euclid's diagram and dividers
+      if (!narrow || w > 360) {
+        const px = narrow ? w * 0.03 : w * 0.62, pw = narrow ? w * 0.36 : w * 0.3, ph = Math.min(h - deskY + 40, pw * 0.62);
+        const py = deskY + (h - deskY) * 0.18;
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.05);
+        ctx.fillStyle = "#ece0bf"; ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+        ctx.fillRect(-pw / 2, -ph / 2, pw, ph * 1.2); ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4;
+        const sx = pw / 2, sy = ph / 2;
+        ctx.beginPath(); ctx.moveTo(-sx * 0.8, -sy * 0.35); ctx.lineTo(sx * 0.8, -sy * 0.15); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-sx * 0.8, sy * 0.45); ctx.lineTo(sx * 0.8, sy * 0.05); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-sx * 0.2, -sy * 0.75); ctx.lineTo(sx * 0.05, sy * 0.85); ctx.stroke();
+        ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(sx * 0.8, -sy * 0.15); ctx.lineTo(sx * 1.1, -sy * 0.08); ctx.moveTo(sx * 0.8, sy * 0.05); ctx.lineTo(sx * 1.1, -sy * 0.02); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#3a2a18"; ctx.font = `600 ${Math.max(9, pw * 0.07)}px ${DISP}`; ctx.textAlign = "left";
+        ctx.fillText("Postulate V", -sx * 0.85, -sy * 0.62);
+        ctx.restore();
+        // dividers
+        const dx = px + pw * (narrow ? 0.75 : 0.85), dy = py - 8, dl = pw * 0.55;
+        ctx.save(); ctx.translate(dx, dy); ctx.rotate(0.5);
+        ctx.strokeStyle = "#c7c2b2"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-dl * 0.18, dl); ctx.moveTo(0, 0); ctx.lineTo(dl * 0.18, dl); ctx.stroke();
+        ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 2 * Math.PI); ctx.fill();
+        ctx.restore();
+      }
+      // caption
+      if (!narrow) {
+        ctx.fillStyle = "rgba(236,224,191,0.85)"; ctx.font = `500 13px ${MONO}`; ctx.textAlign = "left";
+        ctx.fillText("Pole to equator, a quarter turn,", w * 0.62, h * 0.14);
+        ctx.fillText("then back up to the pole:", w * 0.62, h * 0.14 + 20);
+        ctx.fillStyle = "#f2c9a0"; ctx.font = `700 ${Math.min(22, w * 0.024)}px ${DISP}`;
+        ctx.fillText("90° + 90° + 90° = 270°", w * 0.62, h * 0.14 + 52);
+      } else {
+        ctx.fillStyle = "#f2c9a0"; ctx.font = `700 16px ${DISP}`; ctx.textAlign = "center";
+        ctx.fillText("90° + 90° + 90° = 270°", w / 2, 22);
+      }
+    }
+    function norm3s(x, y) { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; }
+    return { draw, step(dt) { if (!reduce()) { t += dt; return true; } return false; } };
+  })();
+
+  /* ================= Chapter 1: straight lines ================= */
+  const ch1 = (() => {
+    const cvG = $("#cv1g"), cvM = $("#cv1m"), G = new Globe(CHART);
+    const selA = $("#from"), selB = $("#to");
+    CITIES.forEach((c, i) => { selA.add(new Option(c[0], i)); selB.add(new Option(c[0], i)); });
+    let a = 0, b = 1, showMS = true, t = 0, route = null;
+    selA.value = "0"; selB.value = "1";
+    function compute() {
+      const A = CITIES[a], B = CITIES[b], va = fromLatLon(A[1], A[2]), vb = fromLatLon(B[1], B[2]);
+      const gc = gcPath(va, vb, 300), ms = mapStraightPath(A[1], A[2], B[1], B[2], 300);
+      const msv = ms.map(([la, lo]) => fromLatLon(la, lo));
+      const dGC = centralAngle(va, vb) * EARTH_R_KM, dMS = pathLength(msv) * EARTH_R_KM;
+      route = { va, vb, gc, ms, msv, dGC, dMS };
+      $("#d1gc").textContent = Math.round(dGC).toLocaleString("en-GB") + " km";
+      $("#d1ms").textContent = Math.round(dMS).toLocaleString("en-GB") + " km";
+      $("#d1x").textContent = a === b ? "-" : "+" + Math.round(dMS - dGC).toLocaleString("en-GB") + " km (" + fmt(100 * (dMS / dGC - 1), 1) + "%)";
+      const br = initialBearing(A[1], A[2], B[1], B[2]);
+      const pts = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+      $("#d1b").textContent = a === b ? "-" : Math.round(br) + "° " + pts[Math.round(br / 22.5) % 16];
+      G.aimAt(len(add(va, vb)) > 1e-6 ? norm(add(va, vb)) : va);
+      t = 0; dirty = true;
+    }
+    selA.addEventListener("change", () => { a = +selA.value; compute(); });
+    selB.addEventListener("change", () => { b = +selB.value; compute(); });
+    $("#swap").addEventListener("click", () => { [a, b] = [b, a]; selA.value = a; selB.value = b; compute(); });
+    $("#msToggle").addEventListener("click", e => { showMS = !showMS; e.currentTarget.setAttribute("aria-pressed", String(showMS)); dirty = true; });
+    const drag = globeDrag(G);
+    pointer(cvG, { down: (x, y) => { drag.start(x, y); cvG.style.cursor = "grabbing"; }, move: (x, y) => drag.move(x, y), up: () => { drag.end(); cvG.style.cursor = "grab"; } });
+    cvG.style.cursor = "grab"; globeKeys(cvG, G);
+    G.view(45, 70);
+    compute();
+
+    function drawGlobe() {
+      const { ctx, w, h, dpr } = fit(cvG);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      G.place(w, h, 18);
+      G.raster(ctx, dpr);
+      grat(ctx, G, "rgba(19,40,58,0.16)");
+      if (showMS) sphLine(ctx, G, route.msv, { color: C.bend, width: 2.4, dash: [7, 5], back: 0.3 });
+      sphLine(ctx, G, route.gc, { color: C.route, width: 3.4, back: 0.35 });
+      CITIES.forEach((c, i) => { if (i !== a && i !== b) { const q = G.P(fromLatLon(c[1], c[2])); if (q.z > 0) { ctx.fillStyle = "rgba(19,40,58,0.45)"; ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 7); ctx.fill(); } } });
+      for (const i of [a, b]) {
+        const c = CITIES[i], q = sphDot(ctx, G, fromLatLon(c[1], c[2]), 5, C.panel, C.ink);
+        if (q.z > 0) label(ctx, c[0], q.x, q.y - 14, C.ink, { font: `700 13px ${BODY}` });
+      }
+      const k = Math.min(route.gc.length - 1, Math.floor(t * (route.gc.length - 1)));
+      const pq = G.P(route.gc[k]); if (pq.z > 0) { ctx.fillStyle = C.route; ctx.beginPath(); ctx.arc(pq.x, pq.y, 4.5, 0, 7); ctx.fill(); }
+      limb(ctx, G, "rgba(19,40,58,0.55)");
+      label(ctx, "drag to turn", w - 10, h - 12, C.muted, { align: "right", font: `500 11px ${MONO}` });
+    }
+    function drawMap() {
+      const { ctx, w, h } = fit(cvM);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      const pad = 10, mw = Math.min(w - 2 * pad, (h - 2 * pad) * 2), mh = mw / 2, x0 = (w - mw) / 2, y0 = (h - mh) / 2;
+      ctx.drawImage(LAND.map, x0, y0, mw, mh);
+      const X = lo => x0 + (lo + 180) / 360 * mw, Y = la => y0 + (90 - la) / 180 * mh;
+      ctx.strokeStyle = "rgba(19,40,58,0.16)"; ctx.lineWidth = 0.8;
+      for (let lo = -150; lo < 180; lo += 30) { ctx.beginPath(); ctx.moveTo(X(lo), y0); ctx.lineTo(X(lo), y0 + mh); ctx.stroke(); }
+      for (let la = -60; la <= 60; la += 30) { ctx.beginPath(); ctx.moveTo(x0, Y(la)); ctx.lineTo(x0 + mw, Y(la)); ctx.stroke(); }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, mw - 1, mh - 1);
+      const path = (pts, color, width, dash) => {
+        ctx.save(); ctx.beginPath(); let prev = null;
+        for (const [la, lo] of pts) { const x = X(lo), y = Y(la); if (prev === null || Math.abs(lo - prev) > 180) ctx.moveTo(x, y); else ctx.lineTo(x, y); prev = lo; }
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineCap = "round"; ctx.stroke(); ctx.restore();
+      };
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, mw, mh); ctx.clip();
+      if (showMS) path(route.ms, C.bend, 2.2, [7, 5]);
+      path(route.gc.map(toLatLon), C.route, 3);
+      for (const i of [a, b]) {
+        const c = CITIES[i], x = X(c[2]), y = Y(c[1]);
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke();
+        label(ctx, c[0], clamp(x, x0 + 40, x0 + mw - 40), y + (c[1] > 60 ? 14 : -13), C.ink, { font: `700 12px ${BODY}` });
+      }
+      const k = Math.min(route.gc.length - 1, Math.floor(t * (route.gc.length - 1)));
+      const [pl, po] = toLatLon(route.gc[k]); ctx.fillStyle = C.route; ctx.beginPath(); ctx.arc(X(po), Y(pl), 4, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    return {
+      draw() { drawGlobe(); drawMap(); },
+      step(dt) { const moved = G.step(); if (!reduce()) { t += dt / 5; if (t > 1.15) t = 0; return true; } t = 1; return moved; }
+    };
+  })();
+
+  /* ================= Chapter 2: the fat triangle ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2"), G = new Globe(CHART);
+    let V = [fromLatLon(62, -25), fromLatLon(4, -42), fromLatLon(12, 48)];
+    let drag = null, seed = 1;
+    const gd = globeDrag(G);
+    const routeRGB = rgb(C.route);
+    function update() {
+      G.fills = [{ test: triInside(V[0], V[1], V[2]), c: routeRGB, a: 0.28 }]; G.ver++;
+      const an = triAngles(V[0], V[1], V[2]), sum = an[0] + an[1] + an[2], area = triArea(V[0], V[1], V[2]);
+      const dp = sum - Math.PI < 1e-3 ? 3 : 1;
+      $("#d2a").textContent = fmt(deg(an[0]), dp) + "°"; $("#d2b").textContent = fmt(deg(an[1]), dp) + "°"; $("#d2c").textContent = fmt(deg(an[2]), dp) + "°";
+      $("#d2s").textContent = fmt(deg(sum), dp) + "°";
+      $("#d2e").textContent = fmt(sum - Math.PI, sum - Math.PI < 1e-3 ? 7 : 4);
+      $("#d2r").textContent = fmt(area, area < 1e-3 ? 7 : 4);
+      const km2 = area * EARTH_R_KM * EARTH_R_KM;
+      $("#d2k").textContent = km2 >= 1e6 ? fmt(km2 / 1e6, 1) + " million km²" : Math.round(km2).toLocaleString("en-GB") + " km²";
+      dirty = true;
+    }
+    function setTri(vs, aim) { V = vs; update(); if (aim) G.aimAt(centroid3(V[0], V[1], V[2])); }
+    $$("[data-tri]").forEach(bt => bt.addEventListener("click", () => {
+      const k = bt.dataset.tri;
+      if (k === "pole") setTri(POLE_TRIANGLE.map(v => v.slice()), true);
+      if (k === "small") setTri([fromLatLon(42, 8), fromLatLon(38, 4), fromLatLon(37.5, 11)], true);
+      if (k === "big") setTri([fromLatLon(70, -60), fromLatLon(-25, -20), fromLatLon(20, 95)], true);
+    }));
+    $("#triRand").addEventListener("click", () => { const rng = mulberry32(seed++); setTri(randomTriangleNear(rng, G.c, 1.1), true); });
+    $("#shrink").addEventListener("click", () => setTri(scaleTriangle(V, 0.6, 2.0), false));
+    $("#grow").addEventListener("click", () => setTri(scaleTriangle(V, 1.5, 2.0), false));
+    function hit(x, y) {
+      let best = -1, bd = 24;
+      V.forEach((v, i) => { const q = G.P(v); if (q.z > 0) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = i; } } });
+      return best;
+    }
+    pointer(cv, {
+      down(x, y) { const i = hit(x, y); if (i >= 0) { drag = i; G.aim = null; } else { drag = null; gd.start(x, y); cv.style.cursor = "grabbing"; } },
+      move(x, y) {
+        if (drag === null) { gd.move(x, y); return; }
+        const p = G.U(x, y, true);
+        const ok = V.every((v, j) => j === drag || (centralAngle(p, v) > 0.006 && centralAngle(p, v) < Math.PI - 0.02));
+        if (ok) { V[drag] = p; update(); }
+      },
+      up() { drag = null; gd.end(); cv.style.cursor = "grab"; },
+      hover(x, y) { cv.style.cursor = hit(x, y) >= 0 ? "pointer" : "grab"; }
+    });
+    globeKeys(cv, G);
+    G.view(30, 0); update();
+    function draw() {
+      const { ctx, w, h, dpr } = fit(cv);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      G.place(w, h, 18); G.raster(ctx, dpr);
+      grat(ctx, G, "rgba(19,40,58,0.15)");
+      for (let i = 0; i < 3; i++) sphLine(ctx, G, gcPath(V[i], V[(i + 1) % 3], 120), { color: C.route, width: 3.2, back: 0.35 });
+      const sides = triSides(V[0], V[1], V[2]), r = Math.min(0.16, 0.3 * Math.min(...sides));
+      const an = triAngles(V[0], V[1], V[2]), Gc = centroid3(V[0], V[1], V[2]);
+      for (let i = 0; i < 3; i++) sphAngleArc(ctx, G, V[i], V[(i + 1) % 3], V[(i + 2) % 3], r, C.ink);
+      const small = Math.min(...sides) < 0.12;
+      ["A", "B", "C"].forEach((nm, i) => {
+        const q = sphDot(ctx, G, V[i], 8, C.panel, C.route);
+        if (q.z > 0) {
+          const gq = G.P(Gc), dx = q.x - gq.x, dy = q.y - gq.y, dl = Math.hypot(dx, dy) || 1, off = small ? 26 : 22;
+          label(ctx, `${nm} ${fmt(deg(an[i]), 1)}°`, q.x + dx / dl * off, q.y + dy / dl * off, C.ink, { font: `600 13px ${MONO}` });
+        }
+      });
+      limb(ctx, G, "rgba(19,40,58,0.55)");
+      label(ctx, "drag a corner · drag the sea to turn", 10, h - 12, C.muted, { align: "left", font: `500 11px ${MONO}` });
+    }
+    return { draw, step() { return G.step(); } };
+  })();
+
+  /* ================= Chapter 3: parallels ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3"), G = new Globe(CHART);
+    let mode = "ball", tilt = 20;
+    const P = fromLatLon(40, 0), equator = latitudeCircle(0, 240), lat40 = latitudeCircle(40, 240);
+    const HP = [0, 0.45];
+    const HTRI0 = [[-0.5, -0.32], [0.55, -0.28], [0.06, 0.58]];
+    let HT = HTRI0.map(p => p.slice()), hdrag = null;
+    const gd = globeDrag(G);
+    G.view(22, 30);
+    const tiltIn = $("#tilt");
+    function readout() {
+      const r3 = $("#r3");
+      $("#tiltO").textContent = (tilt > 0 ? "+" : "") + fmt(tilt, 1) + "°";
+      if (mode === "ball") {
+        const n = greatCircleNormalAt(P, -tilt * DEG), xs = gcIntersections(n, NORTH);
+        const lons = xs.map(p => Math.round(toLatLon(p)[1]));
+        r3.textContent = `Tilt ${fmt(tilt, 1)}°: the straight line through P crosses the equator twice, at ${fmtLon(lons[0])} and ${fmtLon(lons[1])}, exactly opposite each other. Try any tilt: it always meets.`;
+      } else if (mode === "flat") {
+        const x = flatMeetX(1, tilt);
+        r3.textContent = isFinite(x) ? `Tilt ${fmt(tilt, 1)}°: the lines meet ${fmt(Math.abs(x), Math.abs(x) < 10 ? 2 : 0)} units ${x > 0 ? "right" : "left"} of P (P is 1 unit above L).` : "Tilt 0°: the lines never meet. On a flat sheet this is the only direction that misses.";
+      } else if (mode === "hpar") {
+        const lim = deg(2 * Math.atan(HP[1]));
+        const ln = hypLine(HP, -tilt * DEG, 8), meet = hypLinesMeet([-1, 0], [1, 0], ln.ends[0], ln.ends[1]);
+        r3.textContent = `Tilt ${fmt(tilt, 1)}°: ${meet ? "this line meets L." : "this line never meets L."} Every tilt between −${fmt(lim, 1)}° and +${fmt(lim, 1)}° misses: endless parallels through one point.`;
+      } else {
+        const an = hypAngles(HT[0], HT[1], HT[2]), s = an[0] + an[1] + an[2];
+        r3.textContent = `Angles ${an.map(a => fmt(deg(a), 1) + "°").join(" + ")} = ${fmt(deg(s), 1)}°, which is ${fmt(180 - deg(s), 1)}° short of 180°. Area = π − sum = ${fmt(Math.PI - s, 3)}.`;
+      }
+    }
+    function fmtLon(l) { return Math.abs(l) === 180 ? "180°" : Math.abs(l) + "°" + (l >= 0 ? "E" : "W"); }
+    $$("[data-mode]").forEach(bt => bt.addEventListener("click", () => {
+      mode = bt.dataset.mode;
+      $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === bt)));
+      $("#tiltBar").hidden = mode === "htri"; $("#htriBar").hidden = mode !== "htri";
+      cv.style.cursor = mode === "ball" ? "grab" : "default";
+      readout(); dirty = true;
+    }));
+    tiltIn.addEventListener("input", () => { tilt = +tiltIn.value; readout(); dirty = true; });
+    $("#aimPar").addEventListener("click", () => { tilt = 0; tiltIn.value = 0; readout(); dirty = true; });
+    $("#htriReset").addEventListener("click", () => { HT = HTRI0.map(p => p.slice()); readout(); dirty = true; });
+    $("#htriBig").addEventListener("click", () => { HT = [[-0.86, -0.3], [0.8, -0.42], [0.05, 0.9]]; readout(); dirty = true; });
+    let disc = { cx: 0, cy: 0, R: 1 };
+    const toDisc = (x, y) => [(x - disc.cx) / disc.R, -(y - disc.cy) / disc.R];
+    const toScr = z => [disc.cx + z[0] * disc.R, disc.cy - z[1] * disc.R];
+    function hhit(x, y) { let best = -1, bd = 24; HT.forEach((p, i) => { const [sx, sy] = toScr(p), d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = i; } }); return best; }
+    pointer(cv, {
+      down(x, y) {
+        if (mode === "ball") { gd.start(x, y); cv.style.cursor = "grabbing"; return; }
+        if (mode === "htri") { const i = hhit(x, y); if (i >= 0) { hdrag = i; return; } }
+        return false;
+      },
+      move(x, y) {
+        if (mode === "ball") gd.move(x, y);
+        else if (mode === "htri" && hdrag !== null) {
+          let z = toDisc(x, y); const r = cabs(z); if (r > 0.96) z = [z[0] * 0.96 / r, z[1] * 0.96 / r];
+          if (HT.every((p, j) => j === hdrag || cabs(csub(p, z)) > 0.02)) { HT[hdrag] = z; readout(); }
+        }
+      },
+      up() { hdrag = null; gd.end(); if (mode === "ball") cv.style.cursor = "grab"; },
+      hover(x, y) { if (mode === "htri") cv.style.cursor = hhit(x, y) >= 0 ? "pointer" : "default"; }
+    });
+    cv.style.cursor = "grab"; globeKeys(cv, G);
+    readout();
+
+    function drawBall(ctx, w, h, dpr) {
+      G.place(w, h, 20); G.raster(ctx, dpr);
+      grat(ctx, G, "rgba(19,40,58,0.12)");
+      sphLine(ctx, G, lat40, { color: C.bend, width: 2.4, dash: [7, 5], back: 0.3 });
+      sphLine(ctx, G, equator, { color: C.route, width: 3.4, back: 0.35 });
+      const n = greatCircleNormalAt(P, -tilt * DEG);
+      sphLine(ctx, G, greatCircle(n, 240), { color: C.line, width: 3, back: 0.35 });
+      const xs = gcIntersections(n, NORTH);
+      xs.forEach(p => { const q = sphDot(ctx, G, p, 7, C.panel, C.ink); if (q.z > 0) label(ctx, "meet", q.x, q.y + 17, C.ink, { font: `700 12px ${MONO}` }); });
+      const t = add(scale(eastAt(P), Math.cos(-tilt * DEG)), scale(northAt(P), Math.sin(-tilt * DEG)));
+      sphArrow(ctx, G, P, t, 0.22, C.line, 2.5);
+      const q = sphDot(ctx, G, P, 6, C.line, C.panel);
+      if (q.z > 0) label(ctx, "P", q.x - 12, q.y - 12, C.line, { font: `700 15px ${MONO}` });
+      const eqLab = G.P(fromLatLon(0, G.lon0 - 35)); if (eqLab.z > 0) label(ctx, "L: the equator", eqLab.x, eqLab.y + 16, C.route, { font: `700 12px ${MONO}` });
+      const latLab = G.P(fromLatLon(40, G.lon0 + 50)); if (latLab.z > 0) label(ctx, "40°N parallel: not straight", latLab.x, latLab.y - 14, C.bend, { font: `700 12px ${MONO}` });
+      limb(ctx, G, "rgba(19,40,58,0.55)");
+      label(ctx, "the second meeting point is often on the far side", 10, h - 12, C.muted, { align: "left", font: `500 11px ${MONO}` });
+    }
+    function drawFlat(ctx, w, h) {
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let x = (w / 2) % 30; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const Ly = h * 0.7, Py = h * 0.35, u = Ly - Py, px = w / 2;
+      ctx.strokeStyle = C.route; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(0, Ly); ctx.lineTo(w, Ly); ctx.stroke();
+      label(ctx, "L", 16, Ly - 14, C.route, { font: `700 15px ${MONO}` });
+      const a = tilt * DEG, dx = Math.cos(a), dy = Math.sin(a), Lx = 4000;
+      ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - dx * Lx, Py - dy * Lx); ctx.lineTo(px + dx * Lx, Py + dy * Lx); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, Py, 6, 0, 7); ctx.fillStyle = C.line; ctx.fill();
+      label(ctx, "P", px - 14, Py - 14, C.line, { font: `700 15px ${MONO}` });
+      const xm = flatMeetX(1, tilt);
+      if (isFinite(xm)) {
+        const sx = px + xm * u;
+        if (sx > 8 && sx < w - 8) { ctx.beginPath(); ctx.arc(sx, Ly, 7, 0, 7); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke(); label(ctx, "meet", sx, Ly + 20, C.ink, { font: `700 12px ${MONO}` }); }
+        else { const right = sx > 0; label(ctx, right ? `meets ${fmt(Math.abs(xm), 0)} units away →` : `← meets ${fmt(Math.abs(xm), 0)} units away`, right ? w - 10 : 10, Ly + 22, C.ink, { align: right ? "right" : "left", font: `700 12px ${MONO}` }); }
+      } else label(ctx, "never meets: the one parallel", w / 2, Ly + 22, C.ink, { font: `700 12px ${MONO}` });
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(px, Py); ctx.lineTo(px, Ly); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, "1 unit", px + 26, (Py + Ly) / 2, C.muted, { font: `500 11px ${MONO}` });
+    }
+    function discBase(ctx, w, h) {
+      disc = { cx: w / 2, cy: h / 2, R: Math.max(4, Math.min(w, h) / 2 - 16) };
+      ctx.beginPath(); ctx.arc(disc.cx, disc.cy, disc.R, 0, 7); ctx.fillStyle = "#e9f3ef"; ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(disc.cx, disc.cy, disc.R, 0, 7); ctx.clip();
+      ctx.strokeStyle = "rgba(20,108,98,0.14)"; ctx.lineWidth = 1;
+      for (let k = 1; k <= 5; k++) { ctx.beginPath(); ctx.arc(disc.cx, disc.cy, disc.R * Math.tanh(k * 0.6 / 2), 0, 7); ctx.stroke(); }
+      for (let a = 0; a < 180; a += 30) {
+        for (const off of [0.6, 1.6]) {
+          const ln = hypLine([Math.tanh(off / 2) * Math.cos(a * DEG), Math.tanh(off / 2) * Math.sin(a * DEG)], a * DEG + Math.PI / 2, 60);
+          ctx.beginPath(); ln.pts.forEach((z, i) => { const [x, y] = toScr(z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+        }
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(disc.cx, disc.cy, disc.R, 0, 7); ctx.strokeStyle = C.hyp; ctx.lineWidth = 2; ctx.stroke();
+    }
+    function polyline(ctx, pts, color, width, dash) {
+      ctx.save(); ctx.beginPath(); pts.forEach((z, i) => { const [x, y] = toScr(z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineCap = "round"; ctx.stroke(); ctx.restore();
+    }
+    function drawHpar(ctx, w, h) {
+      discBase(ctx, w, h);
+      polyline(ctx, [[-1, 0], [1, 0]], C.route, 3.4);
+      label(ctx, "L", disc.cx - disc.R * 0.82, disc.cy + 16, C.route, { font: `700 15px ${MONO}` });
+      const [px, py] = toScr(HP);
+      const dR = hypDir(HP, [1, 0]), dL = hypDir(HP, [-1, 0]);
+      // wedge of directions that miss L
+      ctx.save(); ctx.fillStyle = "rgba(20,108,98,0.16)";
+      const rw = Math.min(70, disc.R * 0.3);
+      for (const [s0, s1] of [[dR, dL + Math.PI], [dR + Math.PI, dL]]) {
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, rw, -s0, -s1, true); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      polyline(ctx, hypLine(HP, dR, 160).pts, C.hyp, 1.8, [6, 5]);
+      polyline(ctx, hypLine(HP, dL, 160).pts, C.hyp, 1.8, [6, 5]);
+      const ln = hypLine(HP, -tilt * DEG, 200), meet = hypLinesMeet([-1, 0], [1, 0], ln.ends[0], ln.ends[1]);
+      polyline(ctx, ln.pts, C.line, 3);
+      if (meet) {
+        // find the crossing with the real axis
+        let best = null; for (let i = 1; i < ln.pts.length; i++) { const a = ln.pts[i - 1], b = ln.pts[i]; if ((a[1] > 0) !== (b[1] > 0)) { const t = a[1] / (a[1] - b[1]); best = [a[0] + (b[0] - a[0]) * t, 0]; } }
+        if (best) { const [mx, my] = toScr(best); ctx.beginPath(); ctx.arc(mx, my, 7, 0, 7); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke(); label(ctx, "meet", mx, my + 20, C.ink, { font: `700 12px ${MONO}` }); }
+      }
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fillStyle = C.line; ctx.fill();
+      label(ctx, "P", px - 14, py - 14, C.line, { font: `700 15px ${MONO}` });
+      const [ex, ey] = toScr(hypLine(HP, dR, 4).ends[1]);
+      label(ctx, "limiting parallel", Math.min(ex, w - 70), ey - 14, C.hyp, { font: `700 11px ${MONO}` });
+      label(ctx, "shaded: tilts that never meet L", 10, h - 12, C.hyp, { align: "left", font: `500 11px ${MONO}` });
+    }
+    function drawHtri(ctx, w, h) {
+      discBase(ctx, w, h);
+      const edges = [0, 1, 2].map(i => hypSegment(HT[i], HT[(i + 1) % 3], 60));
+      ctx.beginPath(); edges.forEach(ed => ed.forEach((z, i) => { const [x, y] = toScr(z); (i === 0 && ed === edges[0]) ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }));
+      ctx.closePath(); ctx.fillStyle = "rgba(20,108,98,0.22)"; ctx.fill();
+      edges.forEach(ed => polyline(ctx, ed, C.hyp, 3));
+      const an = hypAngles(HT[0], HT[1], HT[2]);
+      ["A", "B", "C"].forEach((nm, i) => {
+        const P0 = HT[i], d1 = hypDir(P0, HT[(i + 1) % 3]), d2 = hypDir(P0, HT[(i + 2) % 3]);
+        const [x, y] = toScr(P0), s1 = -d1, del = wrapPi(-d2 - s1);
+        ctx.beginPath(); ctx.arc(x, y, 22, s1, s1 + del, del < 0); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = C.hyp; ctx.stroke();
+        const mid = -(d1 + wrapPi(d2 - d1) / 2) + Math.PI;
+        label(ctx, `${nm} ${fmt(deg(an[i]), 1)}°`, clamp(x + Math.cos(mid) * 34, 50, w - 50), clamp(y + Math.sin(mid) * 30, 14, h - 14), C.ink, { font: `600 13px ${MONO}` });
+      });
+      label(ctx, "the rim is infinitely far away", 10, h - 12, C.hyp, { align: "left", font: `500 11px ${MONO}` });
+    }
+    function draw() {
+      const { ctx, w, h, dpr } = fit(cv);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      if (mode === "ball") drawBall(ctx, w, h, dpr);
+      else if (mode === "flat") drawFlat(ctx, w, h);
+      else if (mode === "hpar") drawHpar(ctx, w, h);
+      else drawHtri(ctx, w, h);
+    }
+    return { draw, step() { return G.step(); } };
+  })();
+
+  /* ================= Chapter 4: the ant and the arrow ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4"), G = new Globe(CHART);
+    let span = 90, foot = 0, prog = 0, walking = false, walked = false, W = null, verts = null;
+    const gd = globeDrag(G), routeRGB = rgb(C.route);
+    function build() {
+      verts = [fromLatLon(90, 0), fromLatLon(foot, 0), fromLatLon(foot, span)];
+      W = transportWalk(verts, tangentToward(verts[0], verts[1]), 160);
+      G.fills = [{ test: triInside(verts[0], verts[1], verts[2]), c: routeRGB, a: 0.2 }]; G.ver++;
+      const s = angleSum(verts[0], verts[1], verts[2]);
+      $("#d4s").textContent = fmt(deg(s), 1) + "°";
+      $("#d4e").textContent = fmt(deg(s - Math.PI), 1) + "°";
+      $("#spanO").textContent = span + "°"; $("#footO").textContent = Math.abs(foot) + "°" + (foot > 0 ? "N" : foot < 0 ? "S" : "");
+      showTurn();
+      const c = centroid3(verts[0], verts[1], verts[2]); const [la, lo] = toLatLon(c);
+      G.aimAt(fromLatLon(clamp(la + 8, -60, 70), lo));
+      dirty = true;
+    }
+    function showTurn() {
+      if (!walked) { $("#d4t").textContent = "walk first"; return; }
+      const ang = holonomy(verts, tangentToward(verts[0], verts[1]));
+      $("#d4t").textContent = fmt(Math.abs(deg(ang)), 1) + "°";
+    }
+    function reset() { prog = 0; walking = false; walked = false; showTurn(); dirty = true; }
+    $("#span").addEventListener("input", e => { span = +e.target.value; reset(); build(); });
+    $("#foot").addEventListener("input", e => { foot = +e.target.value; reset(); build(); });
+    $("#walk").addEventListener("click", () => { prog = 0; walked = false; showTurn(); if (reduce()) { prog = 1; walked = true; showTurn(); } else walking = true; dirty = true; });
+    $("#walkReset").addEventListener("click", reset);
+    pointer(cv, { down: (x, y) => { gd.start(x, y); cv.style.cursor = "grabbing"; }, move: (x, y) => gd.move(x, y), up: () => { gd.end(); cv.style.cursor = "grab"; } });
+    cv.style.cursor = "grab"; globeKeys(cv, G);
+    G.view(40, 45); build();
+
+    function drawAnt(ctx, p, d) {
+      const q0 = G.P(p); if (q0.z < 0.05) return;
+      const side = cross(p, d), s = 0.028, k = G.R * s;
+      const at = (f, sd) => G.P(norm(add(add(p, scale(d, f * s)), scale(side, sd * s))));
+      ctx.save(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.3;
+      for (const f of [-0.5, 0, 0.5]) for (const sd of [-1, 1]) { const a = at(f * 0.6, 0), b = at(f * 0.6 + 0.3 * f, sd * 1.1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.fillStyle = "#1a1410";
+      [[-1.1, 0.5], [0, 0.36], [0.85, 0.32]].forEach(([f, r]) => { const c = at(f, 0); ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2, k * r * 1.4), 0, 7); ctx.fill(); });
+      ctx.restore();
+    }
+    function draw() {
+      const { ctx, w, h, dpr } = fit(cv);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      G.place(w, h, 18); G.raster(ctx, dpr);
+      grat(ctx, G, "rgba(19,40,58,0.13)");
+      for (let i = 0; i < 3; i++) sphLine(ctx, G, gcPath(verts[i], verts[(i + 1) % 3], 120), { color: C.route, width: 3, back: 0.3 });
+      const n = W.pts.length, k = Math.min(n - 1, Math.floor(prog * (n - 1)));
+      // trail of carried arrows
+      const step = Math.max(1, Math.floor((n - 1) / 18));
+      for (let i = 0; i < k; i += step) sphArrow(ctx, G, W.pts[i], W.vecs[i], 0.11, C.line, 1.6, 0.35);
+      const L = 0.26;
+      // the start arrow (ghost) and current arrow
+      sphArrow(ctx, G, W.pts[0], W.vecs[0], L, walked ? C.muted : C.line, 2.2, walked ? 0.7 : 0.9);
+      if (k > 0 || walking) { sphArrow(ctx, G, W.pts[k], W.vecs[k], L, C.line, 3); drawAnt(ctx, W.pts[k], W.dirs[k]); }
+      else drawAnt(ctx, W.pts[0], W.dirs[0]);
+      if (walked) {
+        sphAngleArc(ctx, G, verts[0], add(verts[0], scale(W.vecs[0], 0.5)), add(verts[0], scale(W.final, 0.5)), 0.16, C.ink);
+        const q = G.P(verts[0]);
+        if (q.z > 0) label(ctx, `turned ${fmt(Math.abs(deg(holonomy(verts, W.vecs[0]))), 1)}°`, q.x, q.y - 26, C.ink, { font: `700 14px ${MONO}` });
+      }
+      limb(ctx, G, "rgba(19,40,58,0.55)");
+      label(ctx, "the ant never turns its arrow", 10, h - 12, C.muted, { align: "left", font: `500 11px ${MONO}` });
+    }
+    return {
+      draw,
+      step(dt) {
+        const m = G.step();
+        if (walking) { prog += dt / 7; if (prog >= 1) { prog = 1; walking = false; walked = true; showTurn(); } return true; }
+        return m;
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: three triangles ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5"), G = new Globe(PLAIN);
+    const ST = [fromLatLon(70, -20), fromLatLon(-5, -30), fromLatLon(5, 55)];
+    G.fills = [{ test: triInside(ST[0], ST[1], ST[2]), c: rgb(C.route), a: 0.3 }]; G.view(25, 5);
+    const HTt = [[-0.75, -0.35], [0.72, -0.4], [0.02, 0.78]];
+    function draw() {
+      const { ctx, w, h, dpr } = fit(cv);
+      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+      const vert = w < 560, cw = vert ? w : w / 3, chh = vert ? h / 3 : h;
+      const sz = Math.max(4, Math.min(cw, chh - 40) / 2 - 12);
+      const cell = i => vert ? [w / 2, chh * i + (chh - 30) / 2 + 4] : [cw * i + cw / 2, (h - 30) / 2 + 4];
+      // ball
+      let [x, y] = cell(0); G.R = sz; G.cx = x; G.cy = y; G.raster(ctx, dpr);
+      for (let i = 0; i < 3; i++) sphLine(ctx, G, gcPath(ST[i], ST[(i + 1) % 3], 60), { color: C.route, width: 2.6 });
+      limb(ctx, G, "rgba(19,40,58,0.5)");
+      label(ctx, `Ball: ${Math.round(deg(angleSum(ST[0], ST[1], ST[2])))}°`, x, y + sz + 22, C.route, { font: `700 16px ${DISP}` });
+      // flat
+      [x, y] = cell(1);
+      ctx.fillStyle = C["panel-2"]; ctx.fillRect(x - sz, y - sz, 2 * sz, 2 * sz);
+      ctx.beginPath(); ctx.moveTo(x - sz * 0.75, y + sz * 0.55); ctx.lineTo(x + sz * 0.8, y + sz * 0.45); ctx.lineTo(x - sz * 0.05, y - sz * 0.7); ctx.closePath();
+      ctx.fillStyle = "rgba(19,40,58,0.12)"; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2.6; ctx.stroke();
+      label(ctx, "Flat: 180°", x, y + sz + 22, C.ink, { font: `700 16px ${DISP}` });
+      // hyperbolic
+      [x, y] = cell(2);
+      ctx.beginPath(); ctx.arc(x, y, sz, 0, 7); ctx.fillStyle = "#e9f3ef"; ctx.fill(); ctx.strokeStyle = C.hyp; ctx.lineWidth = 2; ctx.stroke();
+      const S = z => [x + z[0] * sz, y - z[1] * sz];
+      ctx.beginPath();
+      [0, 1, 2].forEach(i => hypSegment(HTt[i], HTt[(i + 1) % 3], 40).forEach((z, j) => { const [a, b] = S(z); (i === 0 && j === 0) ? ctx.moveTo(a, b) : ctx.lineTo(a, b); }));
+      ctx.closePath(); ctx.fillStyle = "rgba(20,108,98,0.22)"; ctx.fill(); ctx.strokeStyle = C.hyp; ctx.lineWidth = 2.6; ctx.stroke();
+      label(ctx, `Saddle: ${Math.round(deg(hypAngleSum(HTt[0], HTt[1], HTt[2])))}°`, x, y + sz + 22, C.hyp, { font: `700 16px ${DISP}` });
+    }
+    return { draw, step() { return false; } };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    try { history.replaceState(null, "", "#chapter-" + n); } catch (e) { /* ignore */ }
+    dirty = true;
+  }
+  $$("nav.chapters button").forEach(b => b.addEventListener("click", () => show(+b.dataset.go, false)));
+  $$("[data-goto]").forEach(b => b.addEventListener("click", () => {
+    show(+b.dataset.goto, true);
+    $(".stage").scrollIntoView({ block: "start", behavior: reduce() ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.tagName === "CANVAS" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null && n !== current) show(n, false); });
+  window.addEventListener("resize", () => { dirty = true; });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    const moving = sc.step(dt);
+    if (moving || dirty) { sc.draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>
