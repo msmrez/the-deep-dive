@@ -1,0 +1,1298 @@
+<title>Hamilton's Rule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: the inside of a hive. Dark propolis-brown comb, beeswax text, honey for the helping
+   gene and heather blue-violet for the non-helping one (they differ in lightness as well as hue).
+   Leaf green = the rule holds, sting red = the cost. One deliberate dark look. */
+:root {
+  color-scheme: dark;
+  --bg: #17110a;
+  --sheet: #211910;
+  --sheet-2: #2a2015;
+  --sheet-3: #35291b;
+  --ink: #f3e7c9;
+  --ink-2: #dccca6;
+  --muted: #ae9d7f;
+  --rule: #4d3c28;
+  --rule-2: #3a2d1e;
+  --honey: #f2aa2e;
+  --honey-deep: #b8720c;
+  --honey-wash: rgba(242, 170, 46, 0.13);
+  --heather: #7f8ee0;
+  --heather-deep: #4c579c;
+  --leaf: #a7cc7d;
+  --sting: #ec7552;
+  --wood: #5e3f22;
+  --wood-2: #84603a;
+  --wax: #e7d091;
+  --capped: #c59b5c;
+  --larva: #f7f1e3;
+  --cell: #3b2c1a;
+  --focus: #f6d76e;
+  --on-honey: #1a1108;
+  --font-display: "Young Serif", "Rockwell", "Georgia", "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); margin: 0; }
+body { font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mono, output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--honey); }
+a:hover { color: var(--wax); }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header.top { background: linear-gradient(180deg, #0f0b06, var(--bg)); border-bottom: 1px solid var(--rule); }
+header.top .wrap { padding-top: 22px; padding-bottom: 18px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 400 clamp(36px, 6vw, 60px)/1 var(--font-display); color: var(--honey); letter-spacing: 0.005em; }
+.tagline { margin: 8px 0 0; color: var(--ink-2); max-width: 60ch; }
+.rule-badge { font: 400 clamp(22px, 3vw, 30px)/1 var(--font-display); color: var(--wax); border: 1px solid var(--rule); padding: 10px 16px; background: var(--sheet); white-space: nowrap; }
+.rule-badge i { color: var(--honey); font-style: normal; }
+
+nav.chapters { background: var(--sheet); border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 5; }
+nav.chapters ol { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+nav.chapters button {
+  width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 0; background: transparent; color: var(--muted); text-align: left; font-size: 14px; line-height: 1.2;
+  border-bottom: 3px solid transparent;
+}
+nav.chapters .n {
+  flex: none; width: 28px; height: 32px; display: grid; place-items: center; font: 500 13px var(--font-mono);
+  background: var(--sheet-3); color: var(--ink-2);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+nav.chapters button[aria-current="step"] { color: var(--ink); border-bottom-color: var(--honey); font-weight: 700; }
+nav.chapters button[aria-current="step"] .n { background: var(--honey); color: var(--on-honey); }
+nav.chapters button:hover { color: var(--ink); }
+
+main { padding-top: 18px; padding-bottom: 36px; }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; }
+.stage { min-width: 0; background: var(--sheet); border: 1px solid var(--rule); padding: 14px 16px 16px; }
+.stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.stage-head h3 { margin: 0; font: 400 20px/1.15 var(--font-display); color: var(--wax); }
+.stage-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.cv { display: block; width: 100%; min-width: 0; }
+.cv canvas, .cv svg { display: block; touch-action: manipulation; }
+.gap { margin-top: 18px; }
+.sub-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.dot.h { background: var(--honey); }
+.dot.hh { background: linear-gradient(90deg, var(--honey) 50%, var(--heather-deep) 50%); }
+.dot.n { background: var(--heather-deep); border: 1px solid var(--heather); }
+.sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
+
+.panel { background: var(--sheet-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.panel h2 { margin: 0 0 10px; font: 400 29px/1.1 var(--font-display); color: var(--ink); }
+.panel h2 .n { font: 500 12px var(--font-mono); color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 0.12em; text-transform: uppercase; }
+.panel h3 { margin: 18px 0 6px; font: 400 19px/1.15 var(--font-display); color: var(--wax); }
+.panel p { margin: 0 0 10px; }
+.panel .lede { font-size: 17px; color: var(--ink); }
+q { quotes: "\201C" "\201D"; }
+
+.timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.timeline li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--rule-2); font-size: 15px; color: var(--ink-2); }
+.timeline b { color: var(--honey); font-weight: 500; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { min-height: 44px; padding: 9px 16px; border: 1px solid var(--wax); background: transparent; color: var(--ink); border-radius: 0; font-weight: 700; font-size: 15px; }
+.btn.primary { background: var(--honey); border-color: var(--honey); color: var(--on-honey); }
+.btn:hover { background: var(--sheet-3); }
+.btn.primary:hover { background: var(--wax); border-color: var(--wax); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.small { min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 400; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--rule); margin: 6px 0 4px; background: var(--sheet); }
+.seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 10px; border: 0; background: transparent; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--honey); color: var(--on-honey); }
+.seg.mono button { font-family: var(--font-mono); font-weight: 500; }
+
+.ctl { margin: 8px 0 2px; }
+.ctl label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--ink-2); }
+.ctl output { font-size: 14px; color: var(--ink); font-weight: 500; text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--honey); background: transparent; }
+.ctl-label { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
+
+.verdict { border-left: 4px solid var(--muted); background: var(--sheet); padding: 10px 12px; margin: 12px 0; min-height: 3.2em; }
+.verdict.yes { border-left-color: var(--leaf); }
+.verdict.no { border-left-color: var(--sting); }
+.verdict.tie { border-left-color: var(--wax); }
+.verdict p { margin: 0; }
+.verdict .big { font: 500 18px/1.3 var(--font-mono); margin-bottom: 4px; }
+
+.facts { margin: 12px 0; padding: 0; border-top: 1px solid var(--rule); }
+.facts div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule-2); align-items: baseline; }
+.facts dt { color: var(--ink-2); font-size: 15px; }
+.facts dd { margin: 0; font: 500 15px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chips button { min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--sheet-2); color: var(--ink-2); font-size: 14px; }
+.chips button[aria-pressed="true"] { border-color: var(--honey); background: var(--honey-wash); color: var(--ink); }
+.chips button.seen::after { content: " \2713"; color: var(--leaf); }
+
+.rbig { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+.rbig .val { font: 400 46px/1 var(--font-display); color: var(--honey); }
+.rbig .who { font-size: 17px; color: var(--ink); }
+.paths { list-style: none; padding: 0; margin: 6px 0 10px; font: 400 13.5px/1.5 var(--font-mono); color: var(--ink-2); }
+.paths li { padding: 5px 8px; border-left: 3px solid var(--honey); background: var(--sheet); margin-bottom: 4px; overflow-wrap: anywhere; }
+.genes { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+.genes i { width: 16px; height: 18px; background: var(--cell); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.genes i.on { background: var(--honey); }
+
+.formula { font: 500 14px/1.5 var(--font-mono); background: var(--sheet); border: 1px solid var(--rule-2); padding: 8px 10px; margin: 8px 0 10px; overflow-x: auto; }
+.box { border: 1px solid var(--rule); background: var(--sheet); padding: 10px 12px; margin: 12px 0; font-size: 14.5px; }
+.box p:last-child { margin-bottom: 0; }
+.note { font-size: 14px; color: var(--muted); }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 14px var(--font-mono); color: var(--ink-2); margin: 8px 0 0; }
+.readout b { color: var(--ink); font-weight: 500; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+.tabs button { min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 700; font-size: 15px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--honey); }
+
+.debate { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.debate > div { border: 1px solid var(--rule); background: var(--sheet-2); padding: 12px 14px; font-size: 14.5px; }
+.debate h4 { margin: 0 0 6px; font: 500 12px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--wax); }
+.debate p { margin: 0 0 8px; }
+.debate p:last-child { margin-bottom: 0; }
+
+.recap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.recap li { border: 1px solid var(--rule); background: var(--sheet-2); padding: 12px 14px; font-size: 14.5px; color: var(--ink-2); }
+.recap b { display: block; font: 400 20px/1.2 var(--font-display); color: var(--honey); margin-bottom: 6px; }
+ul.print, ol.src { padding-left: 20px; margin: 6px 0 10px; font-size: 14.5px; }
+ul.print li, ol.src li { margin-bottom: 6px; }
+.next { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule-2); }
+
+footer { color: var(--muted); font-size: 13px; padding-bottom: 28px; }
+
+@media (max-width: 1100px) { .chapter { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  nav.chapters .t { display: none; }
+  nav.chapters button { justify-content: center; }
+  .stage { padding: 12px 10px 14px; }
+  .panel { padding: 16px 14px 18px; }
+  header.top .wrap { padding-top: 16px; }
+  .rule-badge { display: none; }
+  .debate, .recap { grid-template-columns: minmax(0, 1fr); }
+  .timeline li { grid-template-columns: 64px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="atlas">Part of the Atlas</p>
+      <h1>Hamilton's Rule</h1>
+      <p class="tagline">Why a gene for helping others can spread, as long as the help goes to relatives and the arithmetic adds up.</p>
+    </div>
+    <p class="rule-badge" aria-label="r times B is greater than C"><i>r</i>&thinsp;B &gt; C</p>
+  </div>
+</header>
+
+<nav class="chapters" aria-label="Chapters">
+  <ol class="wrap" id="nav">
+    <li><button type="button" data-go="0"><span class="n">0</span><span class="t">Origins</span></button></li>
+    <li><button type="button" data-go="1"><span class="n">1</span><span class="t">Relatedness</span></button></li>
+    <li><button type="button" data-go="2"><span class="n">2</span><span class="t">The rule</span></button></li>
+    <li><button type="button" data-go="3"><span class="n">3</span><span class="t">A population</span></button></li>
+    <li><button type="button" data-go="4"><span class="n">4</span><span class="t">Real cases</span></button></li>
+    <li><button type="button" data-go="5"><span class="n">5</span><span class="t">What it means</span></button></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- 0 -->
+<section class="chapter" data-ch="0" aria-labelledby="h0c">
+  <div class="stage">
+    <div class="stage-head"><h3>A brood frame</h3><p>Illustration</p></div>
+    <div class="cv"><canvas id="c0-scene" role="img" aria-label="Illustration: a wooden hive frame filled with wax comb. In the centre, capped brood cells and open cells with curled white larvae; around them, cells of pollen and honey. Worker bees walk from cell to cell, stopping to tend the larvae."></canvas></div>
+    <div class="stage-head gap"><h3>How the idea grew</h3></div>
+    <ol class="timeline">
+      <li><b class="mono">1859</b><span>Darwin's <i>On the Origin of Species</i> names sterile worker insects as a special difficulty for his theory.</span></li>
+      <li><b class="mono">1955</b><span>A quip attributed to J. B. S. Haldane is reported: he would lay down his life for two brothers or eight cousins.</span></li>
+      <li><b class="mono">1964</b><span>W. D. Hamilton publishes "The genetical evolution of social behaviour I and II" in the <i>Journal of Theoretical Biology</i>.</span></li>
+      <li><b class="mono">1970</b><span>George Price publishes "Selection and covariance" in <i>Nature</i>, a general equation for selection that Hamilton went on to use.</span></li>
+      <li><b class="mono">1976</b><span>Richard Dawkins's <i>The Selfish Gene</i> brings the gene's-eye view to a wide audience.</span></li>
+      <li><b class="mono">2010&ndash;11</b><span>Nowak, Tarnita and Wilson challenge inclusive fitness theory in <i>Nature</i>; over 130 researchers reply. The debate goes on.</span></li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h2 id="h0c"><span class="n">Chapter 0</span>Origins</h2>
+    <p class="lede">How can a worker bee that never breeds be a product of natural selection?</p>
+    <p>Darwin saw the problem himself. In <i>On the Origin of Species</i> (1859) he called sterile worker insects <q>one special difficulty, which at first appeared to me insuperable, and actually fatal to my whole theory.</q> If selection favours whoever leaves the most offspring, how does a caste with no offspring keep evolving? He suggested selection could act on the family as well as on the individual.</p>
+    <p>For a century, many biologists explained self-sacrifice as being for the good of the group or the species. Geneticists looked for something sharper. A quip attributed to J. B. S. Haldane, reported in 1955, holds the seed: he would lay down his life for two brothers or eight cousins.</p>
+    <p>In 1964 W. D. Hamilton, a young graduate student in London, did the arithmetic in two papers. A gene for helping can spread when the benefit to the one helped, weighted by relatedness, beats the cost to the helper: <b>rB &gt; C</b>.</p>
+    <p>George Price's 1970 equation gave a general way to write such rules, and he and Hamilton worked together on it. Richard Dawkins's <i>The Selfish Gene</i> (1976) made this gene's-eye view famous.</p>
+    <div class="btns"><button type="button" class="btn primary" data-go="1">Begin</button></div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="chapter" data-ch="1" aria-labelledby="h1c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Your family</h3><p>Tap a relative</p></div>
+    <div class="cv" id="c1-box"><svg id="c1-tree" role="group" aria-label="Family tree. You are in the middle row. Tap any relative to see how related you are."></svg></div>
+    <div class="chips" id="c1-chips" aria-label="Relatives"></div>
+    <p class="sub-cap">Lines join each person to their parents. The honey line is the route a shared gene can travel, through a common ancestor.</p>
+  </div>
+  <div class="panel">
+    <h2 id="h1c"><span class="n">Chapter 1</span>Relatedness</h2>
+    <p class="lede">Pick a rare gene in you. What is the chance this relative carries a copy of the same gene, inherited from the same ancestor?</p>
+    <p>That chance is <b>r</b>, the coefficient of relatedness. Each step between parent and child passes a given gene on with probability 1/2, so you multiply 1/2 for every step along the route and add up the routes.</p>
+    <div class="rbig" aria-live="polite"><span class="val mono" id="c1-r">r = ?</span><span class="who" id="c1-who">Tap someone in the tree.</span></div>
+    <ul class="paths" id="c1-paths"></ul>
+    <p class="note" id="c1-genes-cap">Of 16 rare genes in you, how many will this relative carry by descent, on average?</p>
+    <div class="genes" id="c1-genes" aria-hidden="true"></div>
+    <p class="readout"><span>Relatives checked <b id="c1-count">0 of 13</b></span></p>
+    <div class="box"><p>"By descent" matters. You share most of your DNA with any stranger, because humans are all alike at most sites. Hamilton's r only counts copies inherited from a recent common ancestor, which is what a gene for helping would also be.</p></div>
+    <div class="btns"><button type="button" class="btn primary" data-go="2">Next: the rule</button></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" data-ch="2" aria-labelledby="h2c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>The gene's-eye balance</h3><p id="c2-sub">Left pan: cost. Right pan: benefit times r.</p></div>
+    <div class="cv"><canvas id="c2-scale" role="img" aria-label="A balance. The left pan holds the cost C to the helper. The right pan holds the benefit B to the relative, each unit filled in proportion to relatedness r."></canvas></div>
+    <ul class="legend">
+      <li><span class="dot" style="background:var(--sting)"></span>Cost to you, C</li>
+      <li><span class="dot h"></span>Benefit to them, filled to r</li>
+      <li><span class="dot" style="background:var(--cell);border:1px solid var(--wax)"></span>Benefit share that is not your gene</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2 id="h2c"><span class="n">Chapter 2</span>The rule</h2>
+    <p class="lede">A helping act costs the helper C (in offspring) and gives a relative B. From the gene's point of view, the relative's gain only counts r times.</p>
+    <p class="ctl-label" id="c2-rlab">Relatedness r</p>
+    <div class="seg mono" id="c2-r" role="group" aria-labelledby="c2-rlab"></div>
+    <div class="ctl"><label for="c2-B">Benefit to the relative, B <output id="c2-Bo">3</output></label><input type="range" id="c2-B" min="0" max="10" step="0.5" value="3"></div>
+    <div class="ctl"><label for="c2-C">Cost to the helper, C <output id="c2-Co">1</output></label><input type="range" id="c2-C" min="0.25" max="5" step="0.25" value="1"></div>
+    <div class="verdict" id="c2-verdict" aria-live="polite"><p class="big" id="c2-sum"></p><p id="c2-text"></p></div>
+    <h3>Haldane's arithmetic</h3>
+    <p>Say you can save drowning relatives at the cost of your own life (C = 1). Each life saved is worth 1, so B is the number saved.</p>
+    <div class="btns">
+      <button type="button" class="btn small" data-preset="2,0.5">Two brothers</button>
+      <button type="button" class="btn small" data-preset="8,0.125">Eight cousins</button>
+      <button type="button" class="btn small" data-preset="3,0.5">Three brothers</button>
+      <button type="button" class="btn small" data-preset="10,0">Ten strangers</button>
+    </div>
+    <p class="note" style="margin-top:10px">Two brothers: 2 &times; 1/2 = 1. Eight cousins: 8 &times; 1/8 = 1. Both exactly balance one life, which is the joke. A third brother tips the scale.</p>
+    <div class="btns"><button type="button" class="btn primary" data-go="3">Next: a population</button></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" data-ch="3" aria-labelledby="h3c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c3-title">Generation 0</h3><p id="c3-sub">100 families of 4 young</p></div>
+    <div class="cv"><canvas id="c3-pop" role="img" aria-label="The young of this generation, in families of four. Honey dots carry two helping genes, half-honey dots carry one, blue dots carry none. Faded dots did not survive to breed."></canvas></div>
+    <ul class="legend">
+      <li><span class="dot h"></span>Two helping genes</li>
+      <li><span class="dot hh"></span>One</li>
+      <li><span class="dot n"></span>None</li>
+      <li><span class="sw" style="border-color:var(--wax)"></span>A help given</li>
+      <li>Faded: did not survive</li>
+    </ul>
+    <div class="stage-head gap"><h3>Share of helping genes</h3><p>200 generations</p></div>
+    <div class="cv"><canvas id="c3-chart" role="img" aria-label="Line chart of the share of helping genes in the population over 200 generations."></canvas></div>
+    <p class="sub-cap" id="c3-chart-cap">Bright line: this run. Faint lines: earlier runs with these settings.</p>
+  </div>
+  <div class="panel">
+    <h2 id="h3c"><span class="n">Chapter 3</span>A population</h2>
+    <p class="lede">400 animals, each with two copies of a gene. The helping version makes its carrier give B to a random member of its group, at cost C.</p>
+    <p>Each generation, pairs breed and raise families of four. The young help, then survive in proportion to a score: 5, plus help received, minus help given. The survivors breed.</p>
+    <p class="ctl-label" id="c3-mlab">Who shares a group</p>
+    <div class="seg" id="c3-mode" role="group" aria-labelledby="c3-mlab">
+      <button type="button" data-mode="full" aria-pressed="true">Full siblings</button>
+      <button type="button" data-mode="half" aria-pressed="false">Half siblings</button>
+      <button type="button" data-mode="mixed" aria-pressed="false">Well mixed</button>
+    </div>
+    <div class="ctl"><label for="c3-B">Benefit B <output id="c3-Bo">3</output></label><input type="range" id="c3-B" min="0" max="6" step="0.5" value="3"></div>
+    <div class="ctl"><label for="c3-C">Cost C <output id="c3-Co">1</output></label><input type="range" id="c3-C" min="0" max="3" step="0.25" value="1"></div>
+    <div class="verdict" id="c3-pred" aria-live="polite"><p class="big" id="c3-sum"></p><p id="c3-text"></p></div>
+    <div class="btns">
+      <button type="button" class="btn primary" id="c3-play">Run</button>
+      <button type="button" class="btn small" id="c3-step">Step</button>
+      <button type="button" class="btn small" id="c3-new">New seed</button>
+      <button type="button" class="btn small" id="c3-many">Test 20 seeds</button>
+    </div>
+    <dl class="facts">
+      <div><dt>Generation</dt><dd id="c3-gen">0</dd></div>
+      <div><dt>Helping genes</dt><dd id="c3-p">50%</dd></div>
+      <div><dt>Seed</dt><dd id="c3-seed">1</dd></div>
+    </dl>
+    <p class="note" id="c3-many-out" aria-live="polite">Try full siblings with B = 3, then B = 1.5. Then switch to well mixed.</p>
+    <div class="btns"><button type="button" class="btn primary" data-go="4">Next: real cases</button></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" data-ch="4" aria-labelledby="h4c" hidden>
+  <div class="stage">
+    <div class="tabs" role="tablist" aria-label="Cases">
+      <button type="button" role="tab" id="t-bee" aria-controls="c4-panel" aria-selected="true" data-case="bee">Honeybees</button>
+      <button type="button" role="tab" id="t-sq" aria-controls="c4-panel" aria-selected="false" data-case="sq" tabindex="-1">Ground squirrels</button>
+      <button type="button" role="tab" id="t-bird" aria-controls="c4-panel" aria-selected="false" data-case="bird" tabindex="-1">Birds at the nest</button>
+    </div>
+    <div id="c4-panel" role="tabpanel" aria-labelledby="t-bee">
+      <div class="cv"><canvas id="c4-case" role="img" aria-label=""></canvas></div>
+      <div id="c4-bee-ctl">
+        <div class="ctl"><label for="c4-m">Drones the queen mated with <output id="c4-mo">1</output></label><input type="range" id="c4-m" min="1" max="20" step="1" value="1"></div>
+        <p class="readout" aria-live="polite"><span>Full sister <b>3/4</b></span><span>Half sister <b>1/4</b></span><span>Average sister <b id="c4-avg">0.75</b></span><span>Own son <b>1/2</b></span><span>Brother <b>1/4</b></span></p>
+      </div>
+      <p class="sub-cap" id="c4-cap"></p>
+    </div>
+    <div class="stage-head gap"><h3>An open debate</h3><p>Two positions, stated neutrally</p></div>
+    <div class="debate">
+      <div>
+        <h4>Nowak, Tarnita &amp; Wilson, 2010</h4>
+        <p>In "The evolution of eusociality" (<i>Nature</i> 466) they argued that inclusive fitness theory is of limited use, and that standard models of natural selection, with population structure built in, explain insect societies better.</p>
+        <p>They suggested close relatedness may be more a consequence of living in colonies than a cause.</p>
+      </div>
+      <div>
+        <h4>Abbot et al., 2011</h4>
+        <p>A reply in <i>Nature</i> 471, signed by over 130 researchers, defended inclusive fitness theory as sound and widely tested, and disputed the critics' reading of the evidence.</p>
+        <p>Other replies followed. Researchers still disagree about which way of doing the accounting is most useful.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 id="h4c"><span class="n">Chapter 4</span>Real cases</h2>
+    <div id="c4-text-bee">
+      <p class="lede">In bees, ants and wasps, males hatch from unfertilised eggs and carry one set of genes.</p>
+      <p>A father passes his whole single set to every daughter. So two sisters with the same father share a gene by descent with chance 3/4, more than the 1/2 a worker would share with her own daughter. Hamilton suggested this might help explain why these insects so often evolved sterile workers.</p>
+      <p>This was once seen as the main explanation. Today it is seen as only part of it. Honeybee queens usually mate with many drones, so most workers are half sisters. Termites are not haplodiploid yet live in colonies with workers. And many haplodiploid insects live alone.</p>
+      <p class="note">Move the slider to see how the average relatedness between sisters falls as the queen mates with more drones.</p>
+    </div>
+    <div id="c4-text-sq" hidden>
+      <p class="lede">Belding's ground squirrels give a sharp alarm call when a ground predator comes near.</p>
+      <p>Paul Sherman watched them for several seasons and reported in <i>Science</i> in 1977 that calling was risky: callers were stalked and chased more often than squirrels that kept quiet.</p>
+      <p>Females, who tend to settle near where they were born, called more than males, who move away. Females with relatives living nearby called more often than those without. He read this as nepotism: the call warns kin.</p>
+    </div>
+    <div id="c4-text-bird" hidden>
+      <p class="lede">In many bird species, young adults delay breeding and help raise someone else's chicks.</p>
+      <p>Often the helpers are grown offspring who stay home and feed their younger brothers and sisters, as in Florida scrub-jays. In long-tailed tits, birds whose own nest fails often go to help at a relative's nest.</p>
+      <p>Kinship is one reason among several. Helpers may also gain experience, a share of the territory or a future mate, so researchers weigh direct and indirect benefits together.</p>
+    </div>
+    <div class="btns"><button type="button" class="btn primary" data-go="5">Next: what it means</button></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" data-ch="5" aria-labelledby="h5c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Three ideas</h3><p>From this game</p></div>
+    <div class="cv"><canvas id="c5-recap" role="img" aria-label="Three hexagons: a family tree with r equals one half; a balance tipping towards r times B; and a line rising as the helping gene spreads."></canvas></div>
+    <ol class="recap gap">
+      <li><b>Relatedness</b>r is the chance a relative carries the same gene by descent: 1/2 for siblings, parents and children, 1/4 for half siblings, 1/8 for cousins.</li>
+      <li><b>The rule</b>A gene for helping is favoured when rB &gt; C: the benefit, discounted by r, beats the cost.</li>
+      <li><b>Structure</b>Helping spreads only when it lands on relatives. In a well-mixed crowd, helpers pay and others gain.</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h2 id="h5c"><span class="n">Chapter 5</span>What it means</h2>
+    <p class="lede">Self-sacrifice can evolve without any foresight, when the help falls on relatives who are likely to carry the same gene.</p>
+    <p>Hamilton's rule turns Darwin's special difficulty into accounting: count your own offspring, plus the extra offspring your help gives relatives, each weighted by r. This total is often called inclusive fitness. Whether it is the best way to do the accounting is still argued about.</p>
+    <h3>Small print</h3>
+    <ul class="print">
+      <li>The models here are idealised: one gene with additive effects, fixed B and C, random mating, no inbreeding, and helpers that cannot tell relatives apart beyond living with them.</li>
+      <li>The relatedness values assume outbred families. Inbreeding raises them.</li>
+      <li>Real behaviour has many causes. Kin selection is one force acting on it, alongside direct benefits, reciprocity, chance and more.</li>
+      <li>This game makes no claim about human morality. A gene's-eye account of why a trait spread says nothing about what anyone ought to do.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ol class="src">
+      <li>Darwin, C. (1859). <i>On the Origin of Species</i>. John Murray.</li>
+      <li>Hamilton, W. D. (1964). The genetical evolution of social behaviour I and II. <i>Journal of Theoretical Biology</i> 7.</li>
+      <li>Price, G. R. (1970). Selection and covariance. <i>Nature</i> 227.</li>
+      <li>Dawkins, R. (1976). <i>The Selfish Gene</i>. Oxford University Press.</li>
+      <li>Sherman, P. W. (1977). Nepotism and the evolution of alarm calls. <i>Science</i> 197.</li>
+      <li>Nowak, M. A., Tarnita, C. E. &amp; Wilson, E. O. (2010). The evolution of eusociality. <i>Nature</i> 466.</li>
+      <li>Abbot, P. et al. (2011). Inclusive fitness theory and eusociality. <i>Nature</i> 471.</li>
+    </ol>
+    <div class="next">
+      <h3>More from the Atlas</h3>
+      <p><a href="selection.html">Survival of the Fit Enough</a>: natural selection on a moth's colour.<br><a href="drift.html">Drift</a>: how chance alone changes gene frequencies.</p>
+    </div>
+    <div class="btns"><button type="button" class="btn small" data-go="0">Back to Origins</button></div>
+  </div>
+</section>
+
+</main>
+<footer class="wrap"><p>Hamilton's Rule, part of the Atlas. Simulations are seeded and repeatable. Arrow keys change chapter.</p></footer>
+
+<script id="logic">
+const Hamilton = (() => {
+  "use strict";
+  /* ---------- seeded randomness ---------- */
+  function xmur3(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return function () { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
+  }
+  function mulberry32(a) {
+    return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function rngFor(...parts) { return mulberry32(xmur3(parts.join("|"))()); }
+
+  /* ---------- relatedness by path counting ----------
+     A pedigree is a list of {id, parents:[...], ploidy (2 default, 1 for haploid males), twinOf}.
+     r(A,B) = sum over routes A -> common ancestor -> B that share no other individual of
+       product of "up" weights (chance a gene in the child came from that parent)
+       times product of "down" weights (chance a given gene in the parent reaches the child).
+     Diploid: up 1/2, down 1/2. Haploid son: up 1 (one parent). Haploid father: down 1. */
+  function makePedigree(list) {
+    const ped = {};
+    for (const p of list) ped[p.id] = { id: p.id, parents: (p.parents || []).slice(), ploidy: p.ploidy || 2, twinOf: p.twinOf || null, label: p.label || p.id };
+    return ped;
+  }
+  function zyg(ped, id) { let n = ped[id]; while (n.twinOf) n = ped[n.twinOf]; return n.id; }
+  function parentsOf(ped, id) { return ped[zyg(ped, id)].parents.map(p => zyg(ped, p)); }
+  function upW(ped, child) { return ped[zyg(ped, child)].ploidy === 1 ? 1 : 0.5; }
+  function downW(ped, parent) { return ped[zyg(ped, parent)].ploidy === 1 ? 1 : 0.5; }
+  function upPaths(ped, id) {
+    const out = [];
+    (function rec(node, chain, w, steps) {
+      out.push({ top: node, chain, w, steps });
+      for (const p of parentsOf(ped, node)) {
+        if (chain.includes(p)) continue;
+        const u = upW(ped, node);
+        rec(p, chain.concat(p), w * u, steps.concat(u));
+      }
+    })(zyg(ped, id), [zyg(ped, id)], 1, []);
+    return out;
+  }
+  function relatedness(ped, a, b) {
+    const za = zyg(ped, a), zb = zyg(ped, b);
+    if (za === zb) return { r: 1, paths: [{ nodes: [a, b], w: 1, steps: [], top: za, twin: a !== b }] };
+    const A = upPaths(ped, a), B = upPaths(ped, b);
+    let r = 0; const paths = [];
+    for (const pa of A) for (const pb of B) {
+      if (pa.top !== pb.top) continue;
+      const setA = new Set(pa.chain);
+      if (pb.chain.some(n => n !== pb.top && setA.has(n))) continue;
+      const down = [];
+      for (let i = pb.chain.length - 1; i > 0; i--) down.push(downW(ped, pb.chain[i]));
+      const w = down.reduce((x, y) => x * y, pa.w);
+      const nodes = pa.chain.concat(pb.chain.slice(0, -1).reverse());
+      nodes[0] = a; nodes[nodes.length - 1] = b;
+      r += w; paths.push({ nodes, w, steps: pa.steps.concat(down), top: pa.top });
+    }
+    return { r, paths };
+  }
+
+  const FAMILY = makePedigree([
+    { id: "gma", label: "Grandmother" }, { id: "gpa", label: "Grandfather" },
+    { id: "dad", label: "Father" }, { id: "mum", label: "Mother", parents: ["gma", "gpa"] },
+    { id: "step", label: "Stepfather" },
+    { id: "aunt", label: "Aunt", parents: ["gma", "gpa"] }, { id: "uncle", label: "Uncle by marriage" },
+    { id: "partner", label: "Partner" },
+    { id: "you", label: "You", parents: ["mum", "dad"] }, { id: "twin", label: "Identical twin", twinOf: "you" },
+    { id: "sis", label: "Sister", parents: ["mum", "dad"] }, { id: "half", label: "Half brother", parents: ["mum", "step"] },
+    { id: "cous", label: "Cousin", parents: ["aunt", "uncle"] },
+    { id: "kid", label: "Your child", parents: ["you", "partner"] },
+    { id: "sisP", label: "Sister's partner" }, { id: "niece", label: "Niece", parents: ["sis", "sisP"] }
+  ]);
+  const HIVE = makePedigree([
+    { id: "queen", label: "Queen" },
+    { id: "drone1", label: "Drone 1", ploidy: 1 }, { id: "drone2", label: "Drone 2", ploidy: 1 },
+    { id: "w1", label: "Worker", parents: ["queen", "drone1"] }, { id: "w2", label: "Full sister", parents: ["queen", "drone1"] },
+    { id: "w3", label: "Half sister", parents: ["queen", "drone2"] },
+    { id: "bro", label: "Brother", ploidy: 1, parents: ["queen"] },
+    { id: "son", label: "Worker's son", ploidy: 1, parents: ["w1"] },
+    { id: "dau", label: "Worker's daughter", parents: ["w1", "drone2"] }
+  ]);
+
+  function rule(r, B, C) { const lhs = r * B; const eps = 1e-9; return { lhs, rhs: C, favoured: lhs > C + eps, tie: Math.abs(lhs - C) <= eps, breakEvenB: r > 0 ? C / r : Infinity }; }
+  // average relatedness between worker sisters when the queen mated with m drones contributing equally
+  function sisterR(m) { return 0.25 + 0.5 / m; }
+
+  /* ---------- family-group simulation ----------
+     N diploid adults; each carries 0, 1 or 2 copies of the helping allele H.
+     Families: N/k mother-father pairs, each raising k young (half mode: each young has its own father).
+     Each young helps with intensity copies/2 (additive): pays C*h, gives B*h to a random groupmate
+     (a sibling in family modes, anyone in the mixed mode). Survival weight = base + benefit - cost.
+     The next N adults are drawn from the young in proportion to that weight. */
+  const MODES = { full: 0.5, half: 0.25, mixed: 0 };
+  function createSim(o) {
+    const N = o.N || 400, k = o.k || 4, p0 = o.p0 == null ? 0.5 : o.p0;
+    const s = {
+      N, k, mode: o.mode || "full", B: o.B, C: o.C, base: o.base || 5, seed: o.seed == null ? 1 : o.seed, gen: 0,
+      adults: new Uint8Array(N), juv: new Uint8Array(N), rec: new Int16Array(N), ben: new Float64Array(N), cost: new Float64Array(N),
+      surv: new Uint16Array(N), cum: new Float64Array(N), hist: [], fresh: true
+    };
+    s.rng = rngFor("hamilton-sim", s.seed);
+    const nH = Math.round(p0 * 2 * N), alle = new Uint8Array(2 * N);
+    for (let i = 0; i < nH; i++) alle[i] = 1;
+    for (let i = 2 * N - 1; i > 0; i--) { const j = Math.floor(s.rng() * (i + 1)); const t = alle[i]; alle[i] = alle[j]; alle[j] = t; }
+    for (let i = 0; i < N; i++) s.adults[i] = alle[2 * i] + alle[2 * i + 1];
+    s.hist.push(freq(s));
+    return s;
+  }
+  function freq(s) { let c = 0; for (let i = 0; i < s.N; i++) c += s.adults[i]; return c / (2 * s.N); }
+  function gamete(g, rng) { return g === 0 ? 0 : g === 2 ? 1 : (rng() < 0.5 ? 1 : 0); }
+  function step(s) {
+    const { N, k, rng, adults, juv, rec, ben, cost, surv, cum } = s;
+    const F = Math.floor(N / k);
+    const other = (m) => { let d = Math.floor(rng() * (N - 1)); if (d >= m) d++; return d; };
+    for (let f = 0; f < F; f++) {
+      const mum = Math.floor(rng() * N);
+      const dad = other(mum);
+      for (let j = 0; j < k; j++) {
+        const d = s.mode === "half" ? other(mum) : dad;
+        juv[f * k + j] = gamete(adults[mum], rng) + gamete(adults[d], rng);
+      }
+    }
+    ben.fill(0); cost.fill(0); surv.fill(0);
+    for (let i = 0; i < N; i++) {
+      let j;
+      if (s.mode === "mixed") { j = Math.floor(rng() * (N - 1)); if (j >= i) j++; }
+      else { const b0 = i - (i % k); let o = Math.floor(rng() * (k - 1)); if (o >= i - b0) o++; j = b0 + o; }
+      const h = juv[i] / 2;
+      if (h === 0) { rec[i] = -1; continue; }
+      rec[i] = j; cost[i] += s.C * h; ben[j] += s.B * h;
+    }
+    let tot = 0;
+    for (let i = 0; i < N; i++) { tot += Math.max(0.05, s.base + ben[i] - cost[i]); cum[i] = tot; }
+    for (let n = 0; n < N; n++) {
+      const x = rng() * tot; let lo = 0, hi = N - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] > x) hi = mid; else lo = mid + 1; }
+      adults[n] = juv[lo]; surv[lo]++;
+    }
+    s.gen++; s.fresh = false;
+    const p = freq(s); s.hist.push(p);
+    return p;
+  }
+  function run(o, gens) { const s = createSim(o); for (let g = 0; g < gens; g++) step(s); return s.hist; }
+  function meanFinal(o, gens, seeds) {
+    let sum = 0; const finals = [];
+    for (let i = 0; i < seeds; i++) { const h = run(Object.assign({}, o, { seed: i + 1 }), gens); finals.push(h[gens]); sum += h[gens]; }
+    return { mean: sum / seeds, finals };
+  }
+
+  return { rngFor, makePedigree, relatedness, FAMILY, HIVE, rule, sisterR, MODES, createSim, step, run, meanFinal, freq };
+})();
+</script>
+
+<script>
+(() => {
+"use strict";
+const H = Hamilton;
+const $ = (s) => document.querySelector(s);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const T = {};
+let current = 0;
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["bg", "sheet", "sheet-2", "sheet-3", "ink", "ink-2", "muted", "rule", "rule-2", "honey", "honey-deep", "heather", "heather-deep", "leaf", "sting", "wood", "wood-2", "wax", "capped", "larva", "cell"]) T[k] = cs.getPropertyValue("--" + k).trim();
+  T.display = cs.getPropertyValue("--font-display").trim(); T.mono = cs.getPropertyValue("--font-mono").trim(); T.body = cs.getPropertyValue("--font-body").trim();
+}
+readTokens();
+function fit(cv, aspect, minH, maxH) {
+  const w = Math.max(240, Math.floor(cv.parentElement.clientWidth));
+  const h = Math.round(Math.min(maxH, Math.max(minH, w * aspect)));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px";
+  }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function hexPath(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const px = x + r * Math.cos(a), py = y + r * Math.sin(a); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+  ctx.closePath();
+}
+function frac(r) {
+  if (r === 0) return "0"; if (r === 1) return "1";
+  for (const d of [2, 4, 8, 16, 32, 64]) { const n = r * d; if (Math.abs(n - Math.round(n)) < 1e-9) return Math.round(n) + "/" + d; }
+  return r.toFixed(3);
+}
+function num(x) { return (Math.round(x * 1000) / 1000).toString(); }
+function drawBee(ctx, x, y, ang, s, flap) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = "rgba(240,232,210,0.38)"; ctx.strokeStyle = "rgba(240,232,210,0.55)"; ctx.lineWidth = 0.6;
+  for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-s * 0.05, sgn * s * (0.42 + 0.06 * flap), s * 0.48, s * 0.2, sgn * (0.5 + 0.25 * flap), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = T.honey; ctx.beginPath(); ctx.ellipse(-s * 0.55, 0, s * 0.55, s * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = "#2a1a0b";
+  for (let i = 0; i < 3; i++) ctx.fillRect(-s * 0.95 + i * s * 0.28, -s, s * 0.12, s * 2);
+  ctx.restore();
+  ctx.fillStyle = "#5b3b1c"; ctx.beginPath(); ctx.arc(0, 0, s * 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#2a1a0b"; ctx.beginPath(); ctx.arc(s * 0.36, 0, s * 0.19, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#2a1a0b"; ctx.lineWidth = 1;
+  for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.48, sgn * s * 0.08); ctx.quadraticCurveTo(s * 0.7, sgn * s * 0.15, s * 0.78, sgn * s * 0.32); ctx.stroke(); }
+  ctx.restore();
+}
+
+/* ---------- chapter 0: the brood frame ---------- */
+const ch0 = (() => {
+  const cv = $("#c0-scene");
+  let cells = [], bees = [], key = "", t = 0;
+  function build(w, h) {
+    key = w + "x" + h; cells = []; bees = [];
+    const rng = H.rngFor("comb", w, h);
+    const fx = Math.max(12, w * 0.03), top = Math.max(26, h * 0.09), bot = Math.max(12, h * 0.04);
+    const ix0 = fx + 12, ix1 = w - fx - 12, iy0 = top + 8, iy1 = h - bot - 10;
+    const R = Math.max(8, Math.min(15, w / 46));
+    const dx = Math.sqrt(3) * R, dy = 1.5 * R;
+    const cx = (ix0 + ix1) / 2, cy = (iy0 + iy1) / 2, ax = (ix1 - ix0) / 2, ay = (iy1 - iy0) / 2;
+    for (let row = 0, y = iy0 + R; y < iy1 - R * 0.6; row++, y += dy) {
+      for (let x = ix0 + R + (row % 2 ? dx / 2 : 0); x < ix1 - R * 0.6; x += dx) {
+        const d = Math.hypot((x - cx) / ax, (y - cy) / ay) + (rng() - 0.5) * 0.12;
+        let type;
+        if (d < 0.66) { const u = rng(); type = u < 0.5 ? "capped" : u < 0.86 ? "larva" : u < 0.95 ? "egg" : "empty"; }
+        else if (d < 0.82) type = rng() < 0.8 ? "pollen" : "empty";
+        else type = rng() < 0.55 ? "honeycap" : "honey";
+        cells.push({ x, y, type, hue: rng(), fed: 0 });
+      }
+    }
+    const larvae = cells.filter(c => c.type === "larva");
+    const n = Math.max(6, Math.min(15, Math.round(w * h / 22000)));
+    for (let i = 0; i < n; i++) {
+      const c = larvae[Math.floor(rng() * larvae.length)] || cells[0];
+      bees.push({ x: c.x + (rng() - 0.5) * 40, y: c.y + (rng() - 0.5) * 40, ang: rng() * 6.28, target: c, wait: rng() * 2, rng: H.rngFor("bee", i), phase: rng() * 6.28 });
+    }
+    ch0.R = R; ch0.box = { fx, top, bot, ix0, ix1, iy0, iy1 };
+    ch0.larvae = larvae;
+  }
+  function tick(dt) {
+    if (reduceMotion.matches) return;
+    t += dt / 1000;
+    for (const b of bees) {
+      const tx = b.target.x, ty = b.target.y - ch0.R * 0.2;
+      const ddx = tx - b.x, ddy = ty - b.y, d = Math.hypot(ddx, ddy);
+      if (b.wait > 0) {
+        b.wait -= dt / 1000; b.target.fed = Math.min(1, b.target.fed + dt / 1500);
+        b.ang += Math.sin(t * 3 + b.phase) * 0.01;
+        if (b.wait <= 0) { const L = ch0.larvae; b.target = L[Math.floor(b.rng() * L.length)]; }
+      } else if (d < 2) { b.wait = 1.4 + b.rng() * 2.2; }
+      else {
+        const want = Math.atan2(ddy, ddx); let da = want - b.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        b.ang += da * Math.min(1, dt / 160);
+        const v = Math.min(d, 46 * dt / 1000 * (0.6 + 0.4 * Math.cos(da)));
+        b.x += Math.cos(b.ang) * v; b.y += Math.sin(b.ang) * v;
+      }
+    }
+    for (const c of cells) if (c.fed > 0) c.fed = Math.max(0, c.fed - dt / 6000);
+    draw();
+  }
+  function draw() {
+    const { ctx, w, h } = fit(cv, 0.6, 260, 520);
+    if (key !== w + "x" + h) build(w, h);
+    const { fx, top, bot } = ch0.box, R = ch0.R;
+    ctx.fillStyle = T.bg; ctx.fillRect(0, 0, w, h);
+    // frame
+    ctx.fillStyle = T.wood; ctx.fillRect(fx - 6, top - 22, w - 2 * fx + 12, 18);
+    ctx.fillRect(0, top - 22, fx + 4, 14); ctx.fillRect(w - fx - 4, top - 22, fx + 4, 14);
+    ctx.fillStyle = T.wood; ctx.fillRect(fx, top - 6, 12, h - top - bot + 6); ctx.fillRect(w - fx - 12, top - 6, 12, h - top - bot + 6);
+    ctx.fillRect(fx, h - bot - 10, w - 2 * fx, 10);
+    ctx.fillStyle = T["wood-2"]; ctx.fillRect(fx - 6, top - 22, w - 2 * fx + 12, 3);
+    ctx.fillStyle = "#2b1f12"; ctx.fillRect(fx + 12, top - 4, w - 2 * fx - 24, h - top - bot - 6);
+    // comb
+    for (const c of cells) {
+      hexPath(ctx, c.x, c.y, R * 0.98); ctx.fillStyle = T.wax; ctx.fill();
+      hexPath(ctx, c.x, c.y, R * 0.8);
+      if (c.type === "capped") { ctx.fillStyle = T.capped; ctx.fill(); ctx.fillStyle = "rgba(255,240,200,0.22)"; ctx.beginPath(); ctx.arc(c.x - R * 0.2, c.y - R * 0.2, R * 0.3, 0, 7); ctx.fill(); }
+      else if (c.type === "honeycap") { ctx.fillStyle = "#efe1b0"; ctx.fill(); }
+      else if (c.type === "honey") { ctx.fillStyle = T["honey-deep"]; ctx.fill(); ctx.fillStyle = "rgba(255,230,150,0.5)"; ctx.beginPath(); ctx.ellipse(c.x - R * 0.25, c.y - R * 0.25, R * 0.22, R * 0.12, -0.6, 0, 7); ctx.fill(); }
+      else if (c.type === "pollen") { ctx.fillStyle = c.hue < 0.33 ? "#d98b1f" : c.hue < 0.66 ? "#e6c33a" : "#b8a13a"; ctx.fill(); }
+      else {
+        ctx.fillStyle = T.cell; ctx.fill();
+        if (c.type === "larva") {
+          if (c.fed > 0) { ctx.fillStyle = `rgba(250,240,200,${0.5 * c.fed})`; ctx.beginPath(); ctx.arc(c.x, c.y, R * 0.62, 0, 7); ctx.fill(); }
+          ctx.strokeStyle = T.larva; ctx.lineWidth = R * 0.32; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(c.x, c.y, R * 0.36, 0.5 + c.hue * 6, 0.5 + c.hue * 6 + 4.6); ctx.stroke();
+        } else if (c.type === "egg") { ctx.fillStyle = T.larva; ctx.beginPath(); ctx.ellipse(c.x, c.y, R * 0.08, R * 0.22, c.hue * 3, 0, 7); ctx.fill(); }
+      }
+    }
+    for (const b of bees) drawBee(ctx, b.x, b.y, b.ang, R * 1.15, reduceMotion.matches ? 0 : Math.sin(t * 40 + b.phase));
+    ctx.fillStyle = T.wax; ctx.font = `500 11px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("BROOD FRAME", fx + 6, top - 13);
+  }
+  return { draw, tick };
+})();
+
+/* ---------- chapter 1: relatedness ---------- */
+const ch1 = (() => {
+  const svg = $("#c1-tree"), ped = H.FAMILY, NS = "http://www.w3.org/2000/svg";
+  const POS = {
+    gma: [470, 70], gpa: [600, 70],
+    dad: [180, 205], mum: [340, 205], step: [490, 205], aunt: [650, 205], uncle: [780, 205],
+    partner: [60, 345], you: [180, 345], twin: [295, 345], sis: [410, 345], half: [530, 345], cous: [715, 345],
+    kid: [120, 480], niece: [410, 480]
+  };
+  const SHOW = Object.keys(POS);
+  const REL = SHOW.filter(id => id !== "you");
+  const seen = new Set();
+  let sel = null;
+  const W = 840, Hh = 540;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("width", "100%");
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+  const gLines = el("g", {}), gHi = el("g", {}), gNodes = el("g", {});
+  const edges = {};
+  const ekey = (a, b) => a < b ? a + "|" + b : b + "|" + a;
+  for (const id of SHOW) {
+    const node = ped[id];
+    const parents = node.twinOf ? ped[node.twinOf].parents : node.parents;
+    for (const p of parents) {
+      if (!POS[p]) continue;
+      const [x1, y1] = POS[id], [x2, y2] = POS[p];
+      const my = (y1 + y2) / 2;
+      edges[ekey(id, p)] = `M${x1},${y1 - 30} C${x1},${my} ${x2},${my} ${x2},${y2 + 30}`;
+      el("path", { d: edges[ekey(id, p)], fill: "none", stroke: "var(--rule)", "stroke-width": 2.5 }, gLines);
+    }
+    if (id === "niece") el("path", { d: "M410,450 L410,450", stroke: "none" }, gLines);
+  }
+  el("path", { d: `M${POS.you[0] + 32},${POS.you[1]} L${POS.twin[0] - 32},${POS.twin[1]}`, stroke: "var(--rule)", "stroke-width": 2.5, "stroke-dasharray": "4 5" }, gLines);
+  edges[ekey("you", "twin")] = `M${POS.you[0] + 32},${POS.you[1]} L${POS.twin[0] - 32},${POS.twin[1]}`;
+  // partners
+  for (const [a, b] of [["dad", "mum"], ["mum", "step"], ["aunt", "uncle"], ["gma", "gpa"], ["partner", "you"]]) {
+    el("line", { x1: POS[a][0] + 32, y1: POS[a][1], x2: POS[b][0] - 32, y2: POS[b][1], stroke: "var(--rule-2)", "stroke-width": 2 }, gLines);
+  }
+  const nodeEls = {};
+  for (const id of SHOW) {
+    const [x, y] = POS[id];
+    const g = el("g", { class: "node", tabindex: id === "you" ? -1 : 0, role: id === "you" ? "img" : "button", "aria-label": ped[id].label, style: id === "you" ? "" : "cursor:pointer" }, gNodes);
+    el("rect", { x: x - 60, y: y - 34, width: 120, height: 92, fill: "transparent" }, g);
+    const hx = el("path", { d: hexD(x, y, 30), fill: id === "you" ? "var(--honey)" : "var(--sheet-3)", stroke: id === "you" ? "var(--honey)" : "var(--rule)", "stroke-width": 2.5 }, g);
+    const lab = el("text", { x, y: y + 52, "text-anchor": "middle", fill: "var(--ink-2)", "font-size": 19, "font-family": "var(--font-body)" }, g);
+    lab.textContent = ped[id].label.replace("Uncle by marriage", "Uncle (by marriage)");
+    const rt = el("text", { x, y: y + 7, "text-anchor": "middle", fill: id === "you" ? "var(--on-honey)" : "var(--muted)", "font-size": 19, "font-family": "var(--font-mono)" }, g);
+    rt.textContent = id === "you" ? "you" : "?";
+    nodeEls[id] = { g, hx, rt, lab };
+    if (id !== "you") {
+      g.addEventListener("click", () => select(id));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); } });
+    }
+  }
+  function hexD(x, y, r) { let d = ""; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; d += (i ? "L" : "M") + (x + r * Math.cos(a)).toFixed(1) + "," + (y + r * Math.sin(a)).toFixed(1); } return d + "Z"; }
+  // chips
+  const chips = $("#c1-chips"), chipEls = {};
+  for (const id of REL) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = ped[id].label; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => select(id)); chips.appendChild(b); chipEls[id] = b;
+  }
+  const genes = $("#c1-genes");
+  for (let i = 0; i < 16; i++) genes.appendChild(document.createElement("i"));
+  function select(id) {
+    sel = id; seen.add(id);
+    const res = H.relatedness(ped, "you", id);
+    while (gHi.firstChild) gHi.removeChild(gHi.firstChild);
+    for (const p of res.paths) for (let i = 0; i + 1 < p.nodes.length; i++) {
+      const d = edges[ekey(p.nodes[i], p.nodes[i + 1])];
+      if (d) el("path", { d, fill: "none", stroke: "var(--honey)", "stroke-width": 6, "stroke-linecap": "round" }, gHi);
+    }
+    for (const k of SHOW) {
+      const n = nodeEls[k];
+      if (k === "you") continue;
+      const isSel = k === id;
+      n.hx.setAttribute("stroke", isSel ? "var(--honey)" : "var(--rule)");
+      n.hx.setAttribute("stroke-width", isSel ? 5 : 2.5);
+      n.hx.setAttribute("fill", isSel ? "var(--honey-wash)" : seen.has(k) ? "var(--sheet-2)" : "var(--sheet-3)");
+      n.rt.textContent = seen.has(k) ? frac(H.relatedness(ped, "you", k).r) : "?";
+      n.rt.setAttribute("fill", isSel ? "var(--honey)" : seen.has(k) ? "var(--ink-2)" : "var(--muted)");
+      chipEls[k].setAttribute("aria-pressed", isSel ? "true" : "false");
+      chipEls[k].classList.toggle("seen", seen.has(k));
+    }
+    $("#c1-r").textContent = "r = " + frac(res.r);
+    const lab = ped[id].label;
+    let who;
+    if (res.r === 0) who = `Your ${lab.toLowerCase()} shares no recent ancestor with you.`;
+    else if (id === "twin") who = "One fertilised egg split in two. Every gene is shared.";
+    else who = `${lab}: ${res.paths.length === 1 ? "one route" : res.paths.length + " routes"} through a shared ancestor.`;
+    $("#c1-who").textContent = who;
+    const ul = $("#c1-paths"); ul.innerHTML = "";
+    if (res.r === 0) { const li = document.createElement("li"); li.textContent = "No shared ancestor in the tree, so r = 0."; ul.appendChild(li); }
+    else if (res.paths[0].twin) { const li = document.createElement("li"); li.textContent = "Same egg, same genes: r = 1"; ul.appendChild(li); }
+    else for (const p of res.paths) {
+      const li = document.createElement("li");
+      li.textContent = p.nodes.map(n => n === "you" ? "You" : ped[n].label).join(" → ") + ":  " + p.steps.map(frac).join(" × ") + " = " + frac(p.w);
+      ul.appendChild(li);
+    }
+    if (res.paths.length > 1 && res.r > 0) { const li = document.createElement("li"); li.textContent = "Add the routes: r = " + res.paths.map(p => frac(p.w)).join(" + ") + " = " + frac(res.r); ul.appendChild(li); }
+    const on = Math.round(res.r * 16);
+    [...genes.children].forEach((g, i) => g.classList.toggle("on", i < on));
+    $("#c1-genes-cap").textContent = `Of 16 rare genes in you, your ${lab.toLowerCase()} carries about ${on} by descent, on average.`;
+    $("#c1-count").textContent = `${seen.size} of ${REL.length}`;
+  }
+  return { draw() {}, select };
+})();
+
+/* ---------- chapter 2: the balance ---------- */
+const ch2 = (() => {
+  const cv = $("#c2-scale"), RS = [0, 0.125, 0.25, 0.5, 0.75, 1];
+  const st = { r: 0.5, B: 3, C: 1, ang: 0 };
+  const seg = $("#c2-r");
+  for (const r of RS) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.r = r; b.textContent = frac(r);
+    b.addEventListener("click", () => { st.r = r; update(); }); seg.appendChild(b);
+  }
+  const Bi = $("#c2-B"), Ci = $("#c2-C");
+  Bi.addEventListener("input", () => { st.B = +Bi.value; update(); });
+  Ci.addEventListener("input", () => { st.C = +Ci.value; update(); });
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+    const [B, r] = b.dataset.preset.split(",").map(Number); st.B = B; st.r = r; st.C = 1; Bi.value = B; Ci.value = 1; update();
+  }));
+  function target() { const d = st.r * st.B - st.C; return Math.max(-0.32, Math.min(0.32, d * 0.12)); }
+  function update() {
+    [...seg.children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === st.r ? "true" : "false"));
+    $("#c2-Bo").textContent = num(st.B); $("#c2-Co").textContent = num(st.C);
+    const R = H.rule(st.r, st.B, st.C);
+    const v = $("#c2-verdict");
+    v.className = "verdict " + (R.tie ? "tie" : R.favoured ? "yes" : "no");
+    $("#c2-sum").textContent = `r×B = ${frac(st.r)} × ${num(st.B)} = ${num(R.lhs)} ${R.tie ? "=" : R.favoured ? ">" : "<"} C = ${num(st.C)}`;
+    let t;
+    if (R.tie) t = "Exactly balanced. The gene neither gains nor loses on average.";
+    else if (R.favoured) t = "The helping gene gains. Copies saved in the relative outweigh copies lost in you.";
+    else t = st.r === 0 ? "With r = 0 the gene gains nothing from the help, so any cost loses." : `The helping gene loses. Here it would need B above ${num(R.breakEvenB)}.`;
+    $("#c2-text").textContent = t;
+    if (reduceMotion.matches || current !== 2) st.ang = target();
+    draw();
+  }
+  function tick(dt) {
+    const tg = target(); if (Math.abs(tg - st.ang) < 0.0005) return;
+    st.ang += (tg - st.ang) * Math.min(1, dt / 140); draw();
+  }
+  function draw() {
+    const { ctx, w, h } = fit(cv, 0.58, 280, 460);
+    ctx.fillStyle = T.sheet; ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, py = h * 0.24, L = Math.min(w * 0.36, 300), a = st.ang;
+    // stand: a hive stand
+    ctx.fillStyle = T.wood; ctx.beginPath(); ctx.moveTo(cx - 10, py); ctx.lineTo(cx + 10, py); ctx.lineTo(cx + 26, h - 30); ctx.lineTo(cx - 26, h - 30); ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx - 80, h - 30, 160, 12);
+    // beam
+    const lx = cx - L * Math.cos(a), ly = py - L * Math.sin(a), rx = cx + L * Math.cos(a), ry = py + L * Math.sin(a);
+    ctx.strokeStyle = T["wood-2"]; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+    ctx.fillStyle = T.wax; ctx.beginPath(); ctx.arc(cx, py, 7, 0, 7); ctx.fill();
+    const panW = Math.min(L * 0.95, 200), drop = h * 0.36;
+    const unit = Math.max(14, Math.min(24, panW / 6.2));
+    function pan(x, y, fillFn, label, sub, color) {
+      const by = y + drop;
+      ctx.strokeStyle = T.muted; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - panW / 2, by); ctx.moveTo(x, y); ctx.lineTo(x + panW / 2, by); ctx.stroke();
+      ctx.fillStyle = T["wood-2"]; ctx.beginPath(); ctx.moveTo(x - panW / 2 - 6, by); ctx.lineTo(x + panW / 2 + 6, by); ctx.lineTo(x + panW / 2 - 14, by + 10); ctx.lineTo(x - panW / 2 + 14, by + 10); ctx.closePath(); ctx.fill();
+      fillFn(x, by);
+      ctx.fillStyle = color; ctx.font = `400 ${w < 500 ? 15 : 18}px ${T.display}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(label, x, by + 18);
+      ctx.fillStyle = T.muted; ctx.font = `400 ${w < 500 ? 11 : 13}px ${T.mono}`; ctx.fillText(sub, x, by + 18 + (w < 500 ? 19 : 23));
+    }
+    function stack(x, by, n, fillOf) { // hex tokens stacked in rows on pan
+      const per = Math.max(1, Math.floor(panW / (unit * 1.8)));
+      const count = Math.ceil(n - 1e-9);
+      for (let i = 0; i < count; i++) {
+        const row = Math.floor(i / per), col = i % per, inRow = Math.min(per, count - row * per);
+        const tx = x + (col - (inRow - 1) / 2) * unit * 1.8, ty = by - unit * 0.95 - row * unit * 1.6;
+        const part = Math.min(1, n - i);
+        fillOf(tx, ty, part);
+      }
+    }
+    pan(lx, ly, (x, by) => stack(x, by, st.C, (tx, ty, part) => {
+      hexPath(ctx, tx, ty, unit * 0.86); ctx.fillStyle = T.cell; ctx.fill();
+      ctx.save(); hexPath(ctx, tx, ty, unit * 0.86); ctx.clip(); ctx.fillStyle = T.sting; ctx.fillRect(tx - unit, ty + unit - 2 * unit * part, 2 * unit, 2 * unit * part); ctx.restore();
+      hexPath(ctx, tx, ty, unit * 0.86); ctx.strokeStyle = T.sting; ctx.lineWidth = 1.5; ctx.stroke();
+    }), "Cost  C = " + num(st.C), "offspring you lose", T.sting);
+    pan(rx, ry, (x, by) => stack(x, by, st.B, (tx, ty, part) => {
+      // each unit of benefit outlined to its own size (part), filled to r
+      const rr = unit * 0.86 * Math.sqrt(part);
+      hexPath(ctx, tx, ty, rr); ctx.fillStyle = T.cell; ctx.fill();
+      ctx.save(); hexPath(ctx, tx, ty, rr); ctx.clip(); ctx.fillStyle = T.honey; ctx.fillRect(tx - unit, ty + rr - 2 * rr * st.r, 2 * unit, 2 * rr * st.r); ctx.restore();
+      hexPath(ctx, tx, ty, rr); ctx.strokeStyle = T.wax; ctx.lineWidth = 1.2; ctx.stroke();
+    }), "r×B = " + num(st.r * st.B), `${num(st.B)} offspring, each × ${frac(st.r)}`, T.honey);
+    if (st.B === 0) { ctx.fillStyle = T.muted; ctx.font = `400 13px ${T.body}`; ctx.textAlign = "center"; ctx.fillText("no benefit", rx, ry + drop - 26); }
+    const R = H.rule(st.r, st.B, st.C);
+    ctx.font = `400 ${w < 500 ? 20 : 26}px ${T.display}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = R.tie ? T.wax : R.favoured ? T.leaf : T.sting;
+    ctx.fillText(R.tie ? "rB = C  (balanced)" : R.favoured ? "rB > C  helping gene spreads" : "rB < C  helping gene shrinks", cx, 12);
+  }
+  update();
+  return { draw, tick, enter() { st.ang = target(); } };
+})();
+
+/* ---------- chapter 3: the population ---------- */
+const ch3 = (() => {
+  const pop = $("#c3-pop"), chart = $("#c3-chart");
+  const st = { mode: "full", B: 3, C: 1, seed: 1, playing: false, acc: 0, ghosts: [], started: false, many: null };
+  let sim = null;
+  const GENS = 200;
+  function reset(keepGhosts) {
+    if (!keepGhosts) st.ghosts = [];
+    else if (sim && sim.gen > 0) { st.ghosts.push(sim.hist.slice()); if (st.ghosts.length > 12) st.ghosts.shift(); }
+    sim = H.createSim({ mode: st.mode, B: st.B, C: st.C, seed: st.seed });
+    // show generation 0 young
+    st.many = null;
+    readout(); draw();
+  }
+  function readout() {
+    $("#c3-title").textContent = "Generation " + sim.gen;
+    $("#c3-gen").textContent = sim.gen;
+    $("#c3-p").textContent = (100 * sim.hist[sim.hist.length - 1]).toFixed(1) + "%";
+    $("#c3-seed").textContent = st.seed;
+    $("#c3-Bo").textContent = num(st.B); $("#c3-Co").textContent = num(st.C);
+    const r = H.MODES[st.mode], R = H.rule(r, st.B, st.C);
+    $("#c3-pred").className = "verdict " + (R.tie ? "tie" : R.favoured ? "yes" : "no");
+    $("#c3-sum").textContent = `r×B = ${frac(r)} × ${num(st.B)} = ${num(R.lhs)} ${R.tie ? "=" : R.favoured ? ">" : "<"} C = ${num(st.C)}`;
+    $("#c3-text").textContent = st.mode === "mixed"
+      ? "Help goes to a random member of the whole population, almost never a relative. The rule predicts helping declines whenever it costs anything."
+      : R.tie ? "The rule predicts no trend: only chance moves the gene." : R.favoured ? "The rule predicts the helping gene spreads." : "The rule predicts the helping gene declines.";
+    $("#c3-play").textContent = st.playing ? "Pause" : sim.gen >= GENS ? "Run again" : "Run";
+    $("#c3-sub").textContent = st.mode === "half" ? "100 broods of 4 half siblings" : st.mode === "mixed" ? "400 young, help goes to anyone" : "100 families of 4 full siblings";
+  }
+  function stepOnce() { if (sim.gen >= GENS) { st.playing = false; return; } H.step(sim); }
+  function tick(dt) {
+    if (!st.playing) return;
+    st.acc += dt;
+    const per = 1000 / 14;
+    let did = false;
+    while (st.acc >= per) { st.acc -= per; stepOnce(); did = true; if (!st.playing) break; }
+    if (did) { readout(); draw(); }
+  }
+  function play() {
+    if (sim.gen >= GENS) { st.seed++; reset(true); }
+    st.playing = !st.playing; st.acc = 0; st.started = true;
+    if (st.playing && reduceMotion.matches) { while (sim.gen < GENS) H.step(sim); st.playing = false; }
+    readout(); draw();
+  }
+  $("#c3-play").addEventListener("click", play);
+  $("#c3-step").addEventListener("click", () => { st.playing = false; stepOnce(); readout(); draw(); });
+  $("#c3-new").addEventListener("click", () => { const was = st.playing; st.seed++; reset(true); st.playing = was && !reduceMotion.matches; readout(); });
+  $("#c3-many").addEventListener("click", () => {
+    st.playing = false;
+    const runs = []; let sum = 0;
+    for (let s = 1; s <= 20; s++) { const h = H.run({ mode: st.mode, B: st.B, C: st.C, seed: s }, GENS); runs.push(h); sum += h[GENS]; }
+    st.many = { runs, mean: sum / 20 };
+    const up = runs.filter(h => h[GENS] > 0.5).length;
+    $("#c3-many-out").textContent = `20 seeds, 200 generations each: mean share of helping genes ${(100 * st.many.mean).toFixed(1)}% (started at 50%). Rose in ${up} of 20 runs.`;
+    readout(); draw();
+  });
+  document.querySelectorAll("#c3-mode button").forEach(b => b.addEventListener("click", () => {
+    st.mode = b.dataset.mode; document.querySelectorAll("#c3-mode button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    st.playing = false; reset(false);
+  }));
+  for (const [id, k] of [["#c3-B", "B"], ["#c3-C", "C"]]) {
+    $(id).addEventListener("input", (e) => { st[k] = +e.target.value; st.playing = false; reset(false); });
+  }
+  function draw() { drawPop(); drawChart(); }
+  function drawPop() {
+    const { ctx, w } = fit(pop, 0, 10, 10); // width probe
+    const famCols = w > 640 ? 20 : 10, famRows = 100 / famCols;
+    const pad = 8, gapF = w > 640 ? 8 : 6;
+    const cell = (w - 2 * pad - (famCols - 1) * gapF) / (famCols * 2);
+    const hNeed = Math.round(2 * pad + famRows * 2 * cell + (famRows - 1) * gapF);
+    const f2 = fit(pop, 0, hNeed, hNeed); const c = f2.ctx;
+    c.fillStyle = T.sheet; c.fillRect(0, 0, f2.w, f2.h);
+    const live = !sim.fresh;
+    const g = live ? sim.juv : sim.adults;
+    const pos = (i) => { const f = Math.floor(i / 4), j = i % 4, fc = f % famCols, fr = Math.floor(f / famCols); return [pad + fc * (2 * cell + gapF) + (j % 2 + 0.5) * cell, pad + fr * (2 * cell + gapF) + (Math.floor(j / 2) + 0.5) * cell]; };
+    if (st.mode !== "mixed") {
+      c.fillStyle = T["sheet-2"];
+      for (let f = 0; f < 100; f++) { const [x, y] = pos(f * 4); c.fillRect(x - cell / 2 - 2, y - cell / 2 - 2, 2 * cell + 4, 2 * cell + 4); }
+    }
+    const rad = cell * 0.36;
+    // help lines
+    if (live) {
+      c.strokeStyle = T.wax; c.lineWidth = Math.max(1, cell * 0.07); c.globalAlpha = st.mode === "mixed" ? 0.22 : 0.55;
+      c.beginPath();
+      let drawn = 0;
+      for (let i = 0; i < sim.N; i++) {
+        const j = sim.rec[i]; if (j < 0) continue;
+        if (st.mode === "mixed" && (drawn++ > 60)) continue;
+        const [x1, y1] = pos(i), [x2, y2] = pos(j); c.moveTo(x1, y1); c.lineTo(x2, y2);
+      }
+      c.stroke(); c.globalAlpha = 1;
+    }
+    for (let i = 0; i < sim.N; i++) {
+      const [x, y] = pos(i);
+      c.globalAlpha = live && sim.surv[i] === 0 ? 0.28 : 1;
+      if (g[i] === 2) { c.fillStyle = T.honey; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
+      else if (g[i] === 0) { c.fillStyle = T["heather-deep"]; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); c.strokeStyle = T.heather; c.lineWidth = 1; c.stroke(); }
+      else {
+        c.fillStyle = T["heather-deep"]; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+        c.fillStyle = T.honey; c.beginPath(); c.arc(x, y, rad, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  function drawChart() {
+    const { ctx, w, h } = fit(chart, 0.32, 190, 280);
+    ctx.fillStyle = T.sheet; ctx.fillRect(0, 0, w, h);
+    const l = 44, r = 12, t = 10, b = 30, pw = w - l - r, ph = h - t - b;
+    const X = (g) => l + g / GENS * pw, Y = (p) => t + (1 - p) * ph;
+    ctx.strokeStyle = T["rule-2"]; ctx.lineWidth = 1; ctx.font = `400 11px ${T.mono}`; ctx.fillStyle = T.muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) { ctx.beginPath(); ctx.moveTo(l, Y(p)); ctx.lineTo(l + pw, Y(p)); ctx.stroke(); ctx.fillText(Math.round(p * 100) + "%", l - 6, Y(p)); }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let g = 0; g <= GENS; g += 50) ctx.fillText(g, X(g), t + ph + 8);
+    ctx.strokeStyle = T.rule; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(l, Y(0.5)); ctx.lineTo(l + pw, Y(0.5)); ctx.stroke(); ctx.setLineDash([]);
+    const line = (hist, color, width, alpha) => { ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); hist.forEach((p, g) => g ? ctx.lineTo(X(g), Y(p)) : ctx.moveTo(X(g), Y(p))); ctx.stroke(); ctx.globalAlpha = 1; };
+    if (st.many) {
+      for (const hst of st.many.runs) line(hst, T.honey, 1, 0.25);
+      const mean = st.many.runs[0].map((_, g) => st.many.runs.reduce((s, hh) => s + hh[g], 0) / st.many.runs.length);
+      line(mean, T.wax, 3, 1);
+      ctx.fillStyle = T.wax; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.font = `500 12px ${T.mono}`;
+      ctx.fillText("mean of 20", l + pw - 4, Math.max(t + 16, Y(mean[GENS]) - 6));
+    } else {
+      for (const hst of st.ghosts) line(hst, T.honey, 1.2, 0.3);
+      line(sim.hist, T.honey, 2.6, 1);
+    }
+    $("#c3-chart-cap").textContent = st.many ? "Faint lines: 20 seeds. Thick line: their mean." : "Bright line: this run. Faint lines: earlier runs with these settings.";
+  }
+  reset(false);
+  return {
+    draw, tick,
+    enter() { if (!st.started && !reduceMotion.matches) { st.playing = true; st.started = true; readout(); } },
+    pause() { st.playing = false; readout(); }
+  };
+})();
+
+/* ---------- chapter 4: real cases ---------- */
+const ch4 = (() => {
+  const cv = $("#c4-case");
+  const st = { tab: "bee", m: 1, t: 0 };
+  const CAPS = {
+    bee: "One queen, the drones she mated with, and her workers. Each worker is coloured by her father. Sisters with the same father share r = 3/4; with different fathers, r = 1/4.",
+    sq: "Illustration, not data. A predator approaches; a female near her relatives calls, and the call marks her out.",
+    bird: "Illustration, not data. Two parents and two grown offspring from an earlier brood bring food to the nest."
+  };
+  const LABELS = {
+    bee: "Diagram of a honeybee colony's family: a queen, the drones she mated with, and a grid of workers coloured by which drone fathered them.",
+    sq: "Illustration of ground squirrels on a meadow. A predator approaches and one female stands and calls, rings spreading from her.",
+    bird: "Illustration of a nest with chicks. Two parents and two helpers fly in with food."
+  };
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function setTab(k, focus) {
+    st.tab = k;
+    for (const b of tabs) { const on = b.dataset.case === k; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; if (on) { $("#c4-panel").setAttribute("aria-labelledby", b.id); if (focus) b.focus(); } }
+    $("#c4-bee-ctl").hidden = k !== "bee";
+    for (const id of ["bee", "sq", "bird"]) $("#c4-text-" + id).hidden = id !== k;
+    $("#c4-cap").textContent = CAPS[k]; cv.setAttribute("aria-label", LABELS[k]);
+    draw();
+  }
+  tabs.forEach((b, i) => {
+    b.addEventListener("click", () => setTab(b.dataset.case));
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; setTab(n.dataset.case, true); }
+    });
+  });
+  $("#c4-m").addEventListener("input", (e) => { st.m = +e.target.value; $("#c4-mo").textContent = st.m; $("#c4-avg").textContent = H.sisterR(st.m).toFixed(3).replace(/0+$/, "").replace(/\.$/, ""); draw(); });
+  const PAL = ["#f2aa2e", "#7f8ee0", "#a7cc7d", "#ec7552", "#e7d091", "#5fb8b0", "#c98bd0", "#d9d2c0", "#b9853f", "#6c9bd8"];
+  function tick(dt) { if (st.tab === "bee" || reduceMotion.matches) return; st.t += dt / 1000; draw(); }
+  function draw() {
+    const { ctx, w, h } = fit(cv, 0.52, 270, 440);
+    ctx.fillStyle = T.sheet; ctx.fillRect(0, 0, w, h);
+    if (st.tab === "bee") drawBees(ctx, w, h); else if (st.tab === "sq") drawSq(ctx, w, h); else drawBird(ctx, w, h);
+  }
+  function drawBees(ctx, w, h) {
+    const m = st.m, small = w < 520;
+    const qx = w * (small ? 0.5 : 0.22), qy = small ? 48 : h * 0.5;
+    // drones
+    const dn = Math.min(m, small ? 10 : 20);
+    ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let i = 0; i < dn; i++) {
+      let dx, dy;
+      if (small) { dx = w * 0.5 + (i - (dn - 1) / 2) * Math.min(34, (w - 40) / dn); dy = 14; }
+      else { const cols = Math.ceil(dn / 5); dx = w * 0.06 + Math.floor(i / 5) * 26; dy = h * 0.2 + (i % 5) * 26 - (cols > 0 ? 0 : 0); }
+      hexPath(ctx, dx, dy + (small ? 0 : 0), 9); ctx.fillStyle = PAL[i % PAL.length]; ctx.fill();
+    }
+    // queen
+    ctx.save(); ctx.translate(qx, small ? 58 : qy);
+    ctx.fillStyle = T["honey-deep"]; ctx.beginPath(); ctx.ellipse(0, 0, 26, 14, 0, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = T.ink; ctx.font = `400 ${small ? 14 : 16}px ${T.display}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("Queen", qx, (small ? 58 : qy) + 18);
+    ctx.fillStyle = T.muted; ctx.font = `400 12px ${T.mono}`;
+    if (small) ctx.fillText(m > dn ? `${m} drones (${dn} shown)` : `${m} drone${m > 1 ? "s" : ""}`, w * 0.5, 0);
+    else ctx.fillText(`${m} drone${m > 1 ? "s" : ""}`, w * 0.06 + 20, h * 0.2 - 26);
+    // workers grid
+    const gx0 = small ? 16 : w * 0.4, gx1 = w - 16, gy0 = small ? 110 : 28, gy1 = h - 16;
+    const cols = small ? 12 : 12, rows = small ? 6 : 8, n = cols * rows;
+    const cw = (gx1 - gx0) / cols, chh = (gy1 - gy0) / rows, R = Math.min(cw, chh) * 0.42;
+    for (let i = 0; i < n; i++) {
+      const father = i === 0 ? 0 : (Math.floor((i * 7919) % (m * 1000) / 1000)) % m;
+      const x = gx0 + (i % cols + 0.5) * cw, y = gy0 + (Math.floor(i / cols) + 0.5) * chh;
+      hexPath(ctx, x, y, R); ctx.fillStyle = PAL[father % PAL.length]; ctx.globalAlpha = father === 0 ? 1 : 0.55; ctx.fill(); ctx.globalAlpha = 1;
+      if (i === 0) { hexPath(ctx, x, y, R + 3); ctx.strokeStyle = T.ink; ctx.lineWidth = 2.5; ctx.stroke(); }
+    }
+    const x0 = gx0 + 0.5 * cw, y0 = gy0 + 0.5 * chh;
+    ctx.fillStyle = T.ink; ctx.font = `500 11px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    if (!small) { ctx.fillText("you", x0 - R, y0 - R - 3); }
+    // average r bar
+    if (!small) {
+      const bx = w * 0.06, by = h - 46, bw = w * 0.28;
+      ctx.fillStyle = T.muted; ctx.textBaseline = "bottom"; ctx.font = `400 12px ${T.mono}`; ctx.fillText("average r to a sister", bx, by - 4);
+      ctx.fillStyle = T.cell; ctx.fillRect(bx, by, bw, 14); ctx.fillStyle = T.honey; ctx.fillRect(bx, by, bw * H.sisterR(m), 14);
+      ctx.strokeStyle = T.leaf; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, by - 4); ctx.lineTo(bx + bw * 0.5, by + 18); ctx.stroke();
+      ctx.fillStyle = T.leaf; ctx.textBaseline = "top"; ctx.fillText("1/2 = own daughter", bx + bw * 0.5 - 30, by + 20);
+    }
+  }
+  function drawSq(ctx, w, h) {
+    const t = st.t, gy = h * 0.72;
+    ctx.fillStyle = "#24301b"; ctx.fillRect(0, gy, w, h - gy);
+    ctx.fillStyle = "#1d2716"; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(w * (0.1 + i * 0.17), gy + 6, 34, 9, 0, Math.PI, 0); ctx.fill(); }
+    ctx.strokeStyle = "#3f5230"; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 70; i++) { const x = (i * 97) % w; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + 3, gy - 8 - (i % 5) * 2); ctx.stroke(); }
+    // squirrels: females left cluster (kin), males right
+    const cyc = reduceMotion.matches ? 0.55 : (t % 7) / 7;
+    const pred = cyc > 0.25 && cyc < 0.92;
+    const sqs = [[0.14, "F"], [0.22, "F"], [0.3, "F"], [0.38, "F"], [0.66, "M"], [0.84, "M"]];
+    sqs.forEach(([fx, sex], i) => {
+      const x = w * fx, caller = i === 2 && pred;
+      const up = caller ? 1 : pred ? 0.2 : 0.4 + 0.2 * Math.sin(t * 2 + i);
+      ctx.fillStyle = sex === "F" ? "#c79a62" : "#a98256";
+      ctx.beginPath(); ctx.ellipse(x, gy - 10 - up * 12, 9, 13 + up * 8, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, gy - 28 - up * 26, 7, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x - 11, gy - 6, 9, 4, -0.4, 0, 7); ctx.fill();
+      if (caller) {
+        const k = reduceMotion.matches ? 0.5 : (t * 1.4) % 1;
+        ctx.strokeStyle = T.honey; ctx.lineWidth = 2;
+        for (let j = 0; j < 3; j++) { const rr = 14 + ((k + j / 3) % 1) * 70; ctx.globalAlpha = 1 - ((k + j / 3) % 1); ctx.beginPath(); ctx.arc(x, gy - 54, rr, -2.6, -0.5); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+    });
+    // kin bracket
+    ctx.strokeStyle = T.honey; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(w * 0.12, gy + 22); ctx.lineTo(w * 0.12, gy + 28); ctx.lineTo(w * 0.4, gy + 28); ctx.lineTo(w * 0.4, gy + 22); ctx.stroke();
+    ctx.fillStyle = T.ink; ctx.font = `400 ${w < 500 ? 11 : 13}px ${T.mono}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("females, near kin", w * 0.26, gy + 34);
+    ctx.fillText("males, moved away", w * 0.75, gy + 34);
+    // predator: a low weasel-like shape slinking in from the right
+    if (pred) {
+      const px = w * (1.05 - (cyc - 0.25) / 0.67 * 0.5);
+      ctx.fillStyle = "#4a3b2a"; ctx.beginPath(); ctx.ellipse(px, gy - 9, 30, 8, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(px - 30, gy - 13, 10, 6, -0.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(px + 26, gy - 10); ctx.quadraticCurveTo(px + 50, gy - 22, px + 58, gy - 10); ctx.lineWidth = 5; ctx.strokeStyle = "#4a3b2a"; ctx.stroke();
+      ctx.fillStyle = T.sting; ctx.font = `400 12px ${T.mono}`; ctx.fillText("predator", px, gy + 4 - 40);
+    }
+    ctx.fillStyle = T.muted; ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Illustration", 10, 10);
+  }
+  function drawBird(ctx, w, h) {
+    const t = st.t, nx = w * 0.5, ny = h * 0.66;
+    ctx.strokeStyle = T.wood; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, ny + 26); ctx.quadraticCurveTo(w * 0.5, ny + 10, w, ny + 40); ctx.stroke();
+    // nest
+    ctx.fillStyle = "#6e4f2c"; ctx.beginPath(); ctx.ellipse(nx, ny + 8, 58, 22, 0, 0, Math.PI); ctx.fill();
+    ctx.strokeStyle = "#8a6a40"; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(nx, ny + 10, 56 - i * 2, 18 - i, 0, 0.2 + i * 0.1, Math.PI - 0.2); ctx.stroke(); }
+    // chicks: beaks open
+    for (let i = 0; i < 4; i++) {
+      const cx = nx - 30 + i * 20, cy = ny - 2 - 3 * Math.sin(t * 6 + i);
+      ctx.fillStyle = "#8c7a64"; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = T.honey; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 7); ctx.lineTo(cx, cy - 18); ctx.lineTo(cx + 4, cy - 7); ctx.closePath(); ctx.fill();
+    }
+    const fliers = [["parent", T.wax, 0], ["parent", T.wax, 0.25], ["helper", T.honey, 0.5], ["helper", T.honey, 0.75]];
+    for (const [role, col, off] of fliers) {
+      const k = reduceMotion.matches ? off : ((t / 5) + off) % 1;
+      const side = off < 0.5 ? -1 : 1, sx = nx + side * w * 0.42, sy = h * 0.2 + off * 40;
+      const e = k < 0.5 ? k * 2 : 2 - k * 2;
+      const x = sx + (nx + side * 30 - sx) * e, y = sy + (ny - 40 - sy) * e - Math.sin(e * Math.PI) * 30;
+      const flap = reduceMotion.matches ? 0 : Math.sin(t * 14 + off * 9);
+      ctx.save(); ctx.translate(x, y); ctx.scale(-side, 1);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 15, 8, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(-13, -4, 6, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(28, -3); ctx.lineTo(28, 4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(8, -16 * flap - 4); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = T.leaf; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-19, -3); ctx.lineTo(-26, 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = col; ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(role, x, y - 14);
+    }
+    ctx.fillStyle = T.muted; ctx.font = `400 12px ${T.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Illustration", 10, 10);
+  }
+  setTab("bee");
+  return { draw, tick };
+})();
+
+/* ---------- chapter 5: recap ---------- */
+const ch5 = (() => {
+  const cv = $("#c5-recap");
+  function draw() {
+    const { ctx, w, h } = fit(cv, 0.3, 180, 300);
+    ctx.fillStyle = T.sheet; ctx.fillRect(0, 0, w, h);
+    const R = Math.min(h * 0.46, w / 6.6);
+    const xs = [w / 6, w / 2, 5 * w / 6], y = h / 2;
+    xs.forEach((x) => { hexPath(ctx, x, y, R); ctx.fillStyle = T["sheet-2"]; ctx.fill(); ctx.strokeStyle = T.wax; ctx.lineWidth = 2; ctx.stroke(); });
+    const s = R / 70;
+    // 1: two nodes
+    let x = xs[0];
+    ctx.strokeStyle = T.honey; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.moveTo(x - 22 * s, y + 18 * s); ctx.lineTo(x, y - 18 * s); ctx.lineTo(x + 22 * s, y + 18 * s); ctx.stroke();
+    for (const [dx, dy, c] of [[0, -18, T.wax], [-22, 18, T.honey], [22, 18, T.honey]]) { hexPath(ctx, x + dx * s, y + dy * s, 10 * s); ctx.fillStyle = c; ctx.fill(); }
+    ctx.fillStyle = T.ink; ctx.font = `400 ${Math.round(15 * s + 4)}px ${T.mono}`; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText("r = 1/2", x, y + 34 * s);
+    // 2: balance
+    x = xs[1];
+    ctx.strokeStyle = T["wood-2"]; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.moveTo(x - 36 * s, y - 20 * s); ctx.lineTo(x + 36 * s, y - 4 * s); ctx.stroke();
+    ctx.fillStyle = T.wood; ctx.beginPath(); ctx.moveTo(x, y - 12 * s); ctx.lineTo(x + 9 * s, y + 24 * s); ctx.lineTo(x - 9 * s, y + 24 * s); ctx.closePath(); ctx.fill();
+    hexPath(ctx, x - 36 * s, y - 30 * s, 8 * s); ctx.fillStyle = T.sting; ctx.fill();
+    hexPath(ctx, x + 30 * s, y - 15 * s, 8 * s); ctx.fillStyle = T.honey; ctx.fill(); hexPath(ctx, x + 46 * s, y - 13 * s, 7 * s); ctx.fill();
+    ctx.fillStyle = T.ink; ctx.fillText("rB > C", x, y + 34 * s);
+    // 3: rising line
+    x = xs[2];
+    ctx.strokeStyle = T.honey; ctx.lineWidth = 3 * s; ctx.beginPath();
+    for (let i = 0; i <= 40; i++) { const u = i / 40, px = x - 34 * s + u * 68 * s, py = y + 18 * s - 42 * s / (1 + Math.exp(-10 * (u - 0.5))); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.stroke();
+    ctx.strokeStyle = T.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 34 * s, y - 28 * s); ctx.lineTo(x - 34 * s, y + 22 * s); ctx.lineTo(x + 36 * s, y + 22 * s); ctx.stroke();
+    ctx.fillStyle = T.ink; ctx.fillText("spreads", x, y + 34 * s);
+  }
+  return { draw };
+})();
+
+/* ---------- navigation and loop ---------- */
+const CH = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+function redraw() { CH[current].draw(); }
+function go(n, push) {
+  n = ((n | 0) % 6 + 6) % 6;
+  if (current !== n && CH[current].pause) CH[current].pause();
+  current = n;
+  document.querySelectorAll(".chapter").forEach(s => { s.hidden = +s.dataset.ch !== n; });
+  document.querySelectorAll("#nav button").forEach(b => { if (+b.dataset.go === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  if (push) { try { history.replaceState(null, "", "#" + n); } catch (e) { /* sandboxed */ } }
+  if (CH[n].enter) CH[n].enter();
+  redraw();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  go(+b.dataset.go, true);
+  if (!b.closest("nav")) window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+}));
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+  const tg = e.target;
+  if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+  if (e.key === "ArrowRight") { go(current + 1, true); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { go(current - 1, true); e.preventDefault(); }
+});
+function fromHash() {
+  const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || "");
+  return m ? +m[1] : 0;
+}
+window.addEventListener("hashchange", () => go(fromHash(), false));
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now;
+  const c = CH[current];
+  if (c.tick) { try { c.tick(dt); } catch (err) { console.error(err); } }
+  requestAnimationFrame(loop);
+}
+let rq = 0;
+new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(redraw); }).observe(document.querySelector("main"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTokens(); redraw(); });
+go(fromHash(), false);
+requestAnimationFrame(loop);
+})();
+</script>
