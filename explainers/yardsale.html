@@ -16,6 +16,7 @@
   --muted: #565d5c;
   --accent: #b83a12;
   --accent-ink: #ffffff;
+  --on-tag: #ffffff;
   --sticker: #f3c522;
   --tag: #d9481c;
   --pink: #d63a7c;
@@ -60,6 +61,7 @@
     --muted: #a5abae;
     --accent: #f08a54;
     --accent-ink: #1a1208;
+    --on-tag: #1a1208;
     --sticker: #e7bd2a;
     --tag: #ef7444;
     --pink: #e86a9f;
@@ -93,7 +95,7 @@
 }
 :root[data-theme="dark"] {
   --paper: #13171c; --sheet: #1a1f25; --sheet-2: #232930; --rule: #2f363e; --rule-strong: #5b6670;
-  --ink: #ebe8e0; --muted: #a5abae; --accent: #f08a54; --accent-ink: #1a1208; --sticker: #e7bd2a;
+  --ink: #ebe8e0; --muted: #a5abae; --accent: #f08a54; --accent-ink: #1a1208; --on-tag: #1a1208; --sticker: #e7bd2a;
   --tag: #ef7444; --pink: #e86a9f; --you: #6eaee8; --nb: #c98bd3; --coin: #e2b53a; --coin-hi: #f6dc84;
   --coin-edge: #9d7a1a; --kraft: #a98257; --kraft-deep: #765632; --table: #cfc8b8; --table-leg: #8a8378;
   --lawn: #35552c; --lawn-deep: #263f21; --walk: #50555a; --street: #2b2f33; --sky-top: #141d33;
@@ -172,7 +174,7 @@ canvas { display: block; width: 100%; }
   font-weight: 700; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
 .btn:hover { background: var(--sheet-2); }
-.btn.primary { background: var(--tag); border-color: var(--ink); color: #fff; box-shadow: 2px 2px 0 var(--ink); }
+.btn.primary { background: var(--tag); border-color: var(--ink); color: var(--on-tag); box-shadow: 2px 2px 0 var(--ink); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.primary:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -927,13 +929,14 @@ function pathMedian(paths, t) { const v = paths.map(p => p[t]).sort((a, b) => a 
   function drawS0(t) {
     const cv = $('c0');
     const w = Math.max(240, cv.parentElement.clientWidth);
-    const h = Math.round(clamp(w * 0.46, 250, 400));
+    const narrow = w < 560;
+    const h = narrow ? 330 : Math.round(clamp(w * 0.46, 250, 400));
     if (!c0 || c0.w !== w) c0 = prepCanvas(cv, h); else c0.ctx.setTransform(Math.min(window.devicePixelRatio || 1, 2), 0, 0, Math.min(window.devicePixelRatio || 1, 2), 0, 0);
     const ctx = c0.ctx;
     const y0 = Math.round(h * 0.42);
     street(ctx, w, h, y0, t);
     // the sign
-    const sw = clamp(w * 0.2, 96, 170), sh = sw * 0.42, sx = w * 0.015 + 4, sy = h * 0.86 - sh - 26;
+    const sw = clamp(w * 0.2, 96, 170), sh = sw * 0.42, sx = w * 0.015 + 4, sy = narrow ? y0 - sh * 0.6 : h * 0.86 - sh - 26;
     ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(-0.05);
     ctx.fillStyle = PAL['kraft-deep']; ctx.fillRect(-3, sh / 2 - 2, 6, 34);
     ctx.fillStyle = PAL.kraft; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
@@ -942,12 +945,13 @@ function pathMedian(paths, t) { const v = paths.map(p => p[t]).sort((a, b) => a 
     ctx.fillStyle = PAL.tag; ctx.fillRect(-sw * 0.36, sh * 0.3, sw * 0.72, 2);
     ctx.restore();
     // six tables
-    const n = 6, left = sx + sw + 14, span = w - left - 10;
-    const step = span / n, tw = Math.min(110, step * 0.84), legH = Math.min(30, h * 0.08);
-    const ty = h * 0.84 - legH - 6;
+    const n = 6, perRow = narrow ? 3 : 6, left = narrow ? 8 : sx + sw + 14, span = w - left - 10;
+    const step = span / perRow, tw = Math.min(110, step * 0.84), legH = Math.min(30, h * 0.08);
     const pos = [];
     for (let i = 0; i < n; i++) {
-      const x = left + i * step + (step - tw) / 2;
+      const row = narrow ? (i < 3 ? 0 : 1) : 0, col = narrow ? i % 3 : i;
+      const ty = narrow ? (row ? h * 0.84 - legH - 6 : h * 0.65 - legH) : h * 0.84 - legH - 6;
+      const x = left + col * step + (step - tw) / 2 + (narrow && row ? step * 0.12 * (col - 1) : 0);
       pos.push([x + tw / 2, ty]);
       table(ctx, x, ty, tw, legH);
       item(ctx, i % 5, x + tw * 0.05, ty, Math.min(tw * 0.34, 30));
@@ -1039,7 +1043,7 @@ function pathMedian(paths, t) { const v = paths.map(p => p[t]).sort((a, b) => a 
       pile(ctx, xs[k] + tw / 2, ty - 1, Math.round(shown[k] / coinVal), rw, rw * 0.5, Math.floor(tw * 0.92 / (rw * 2.1)));
       // name card
       ctx.fillStyle = cols[k]; ctx.fillRect(xs[k] + tw * 0.08, ty + 9, tw * 0.84, 24);
-      ctx.fillStyle = '#ffffff'; ctx.font = '700 14px ' + PAL.mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = PAL.dark ? '#14181d' : '#ffffff'; ctx.font = '700 14px ' + PAL.mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(names[k] + ' ' + cents(shown[k]), xs[k] + tw / 2, ty + 21);
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -1261,7 +1265,7 @@ function pathMedian(paths, t) { const v = paths.map(p => p[t]).sort((a, b) => a 
       $('t5Towns').innerHTML = T5_TOWNS.map((d, i) => '<div class="town"><h3>' + d.name + '</h3><canvas id="t5c' + i + '" role="img" aria-label="' + d.name + ': the town after 1,500 days"></canvas><p>Gini <span class="g" id="t5g' + i + '"></span> · richest 10 hold <span id="t5s' + i + '"></span></p></div>').join('');
     }
     T5.runs.forEach((t, i) => {
-      drawTown($('t5c' + i), t.w, t.start, { cols: 25, maxR: 4.5 });
+      drawTown($('t5c' + i), t.w, t.start, { cols: 40, maxR: 4.5 });
       $('t5g' + i).textContent = gini(t.w).toFixed(2);
       $('t5s' + i).textContent = pct(topShare(t.w, 10), 0);
     });
