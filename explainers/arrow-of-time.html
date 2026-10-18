@@ -88,7 +88,9 @@ nav.chapters button[aria-current="true"] .n { color: var(--mark); }
   .s0 { height: auto; grid-template-rows: 400px auto; }
   .s1, .s2, .s4 { grid-template-rows: minmax(0, 1fr) 150px; }
   .s5 { grid-template-rows: minmax(0, 1fr) 120px; }
-  .s3 { height: 500px; }
+  .s3 { height: 520px; }
+  .s1, .s2, .s4 { height: 400px; }
+  .s5 { height: 380px; }
 }
 
 .readout {
@@ -705,7 +707,7 @@ function allLeftOdds(n) {
       // plate border and title block
       ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.strokeRect(10.5, 10.5, w - 21, h - 21);
       ctx.lineWidth = 0.75; ctx.strokeRect(15.5, 15.5, w - 31, h - 31);
-      const tbW = Math.min(230, w - 60), tbH = 40;
+      ctx.font = MONO; const tbW = Math.min(Math.ceil(ctx.measureText("not to scale · drawn for the Atlas").width) + 24, w - 60), tbH = 40;
       ctx.fillStyle = COL.bg; ctx.fillRect(w - 16 - tbW, h - 16 - tbH, tbW, tbH);
       ctx.strokeRect(w - 16 - tbW + 0.5, h - 16 - tbH + 0.5, tbW, tbH);
       ctx.fillStyle = COL.ink; ctx.font = DISPLAY; ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -739,7 +741,7 @@ function allLeftOdds(n) {
     },
     engine(ctx, A) {
       ctx.font = MONO_B; ctx.fillStyle = COL.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-      ctx.fillText("FIG. 1   CYLINDER, CRANK AND FLYWHEEL", A.x, A.y);
+      ctx.fillText(A.w < 420 ? "FIG. 1   ENGINE" : "FIG. 1   CYLINDER, CRANK AND FLYWHEEL", A.x, A.y);
       const top = A.y + 26, H = A.h - 30;
       const s = Math.min(A.w / 520, H / 230);
       if (!(s > 0.05)) return;
@@ -872,7 +874,7 @@ function allLeftOdds(n) {
     },
     draw() {
       const { ctx, w, h } = ctxOf($("#box1"));
-      const b = boxRect(w, h, 44);
+      const b = boxRect(w, h, 62);
       const L = countLeft(this.g);
       drawVessel(ctx, b, this.g, { lift: this.lifted ? this.lift : 0 });
       leftRightLabels(ctx, b, L, N1 - L, N1);
@@ -953,7 +955,7 @@ function allLeftOdds(n) {
     },
     draw() {
       const { ctx, w, h } = ctxOf($("#box2"));
-      const b = boxRect(w, h, 44);
+      const b = boxRect(w, h, 62);
       const L = countLeft(this.g);
       drawVessel(ctx, b, this.g, { lift: this.phase === "held" ? 0 : this.lift, highlight: this.nudged });
       leftRightLabels(ctx, b, L, N1 - L, N1);
@@ -992,7 +994,7 @@ function allLeftOdds(n) {
       const { ctx, w, h } = ctxOf($("#chart3"));
       const { N, L, log } = this;
       const narrow = w < 520;
-      const r = { x: narrow ? 46 : 64, y: 92, w: w - (narrow ? 60 : 84), h: h - 92 - 46 };
+      const r = { x: narrow ? 46 : 64, y: 112, w: w - (narrow ? 60 : 84), h: h - 112 - 46 };
       const vals = []; let max = 0;
       for (let k = 0; k <= N; k++) { const v = log ? log10Choose(N, k) : splitProb(N, k); vals.push(v); max = Math.max(max, v); }
       const ymax = log ? Math.max(1, Math.ceil(max * 1.05)) : max * 1.08;
@@ -1003,7 +1005,7 @@ function allLeftOdds(n) {
       else if (N === 4) yt = [0, 1, 2, 3, 4, 5, 6].map(c => [c / 16, String(c)]);
       else {
         const mW = Number(binomBig(Math.min(N, 60), Math.min(N, 60) >> 1));
-        yt = ticks(0, ymax, 4, v => N <= 10 ? String(Math.round(v * Math.pow(2, N))) : (v * 100).toFixed(0) + "%");
+        yt = ticks(0, ymax, 4, v => N <= 10 ? String(Math.round(v * Math.pow(2, N))) : (v * 100).toFixed(ymax < 0.05 ? 1 : 0) + "%");
         void mW;
       }
       // x ticks
@@ -1016,7 +1018,7 @@ function allLeftOdds(n) {
       ctx.font = MONO; ctx.fillStyle = COL.muted; ctx.textAlign = "left"; ctx.textBaseline = "top";
       ctx.fillText(log ? "ways W, log scale" : (N <= 10 ? "ways W" : "share of all arrangements"), r.x + 5, r.y + 5);
       ctx.textAlign = "center"; ctx.fillText("discs on the left, L", r.x + r.w / 2, r.y + r.h + 22);
-      ctx.fillStyle = COL.hot; ctx.textBaseline = "bottom"; ctx.fillText("45–55%", (b0 + b1) / 2, r.y - 4);
+      ctx.fillStyle = COL.hot; ctx.textBaseline = "top"; ctx.fillText("45–55%", (b0 + b1) / 2, r.y + r.h + 22 - (N >= 100 ? 0 : 0) + 14);
       // bars
       const bw = r.w / (N + 1);
       if (N === 4 && !log) this.drawStacks(ctx, f, bw);
@@ -1036,9 +1038,9 @@ function allLeftOdds(n) {
       // headline numbers
       ctx.font = DISPLAY; ctx.fillStyle = COL.ink; ctx.textAlign = "right"; ctx.textBaseline = "top";
       const big = '800 30px "Big Shoulders Display", "Arial Narrow", sans-serif';
-      ctx.font = big; ctx.fillText(`${fromLog10(log10Choose(N, N >> 1))} : 1`, w - 16, 12);
+      ctx.font = big; ctx.fillText(`${fromLog10(log10Choose(N, N >> 1))} : 1`, w - 16, 56);
       ctx.font = MONO; ctx.fillStyle = COL.muted;
-      ctx.fillText(`half-and-half vs all-left, N = ${N}`, w - 16, 48);
+      ctx.fillText(`half-and-half vs all-left, N = ${N}`, w - 16, 90);
     },
     drawStacks(ctx, f, bw) {
       // N = 4: each bar is a stack of the actual arrangements, one small box each.
@@ -1101,7 +1103,7 @@ function allLeftOdds(n) {
     },
     draw() {
       const { ctx, w, h } = ctxOf($("#box4"));
-      const b = boxRect(w, h, 44);
+      const b = boxRect(w, h, 62);
       const grid = GRIDS[this.gi];
       drawVessel(ctx, b, this.g, { lift: this.lifted ? this.lift : 0, cells: grid, colors: [COL.hot, COL.cool] });
       const a = countLeft(this.g, 0), c = countLeft(this.g, 1);

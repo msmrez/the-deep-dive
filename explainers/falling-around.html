@@ -254,7 +254,7 @@ sup { line-height: 0; }
         <button type="button" class="btn small" data-e="1">e 1</button>
       </div>
       <p class="verdict" id="ellipseVerdict" aria-live="polite"></p>
-      <p class="note">Eccentricity <i>e</i> measures how stretched the ellipse is: 0 is a circle, close to 1 is long and thin. At 1 and above the path opens out and the planet never comes back. Earth's orbit has <i>e</i> ≈ 0.017; Mars about 0.093, which is why Mars gave the game away.</p>
+      <p class="note">Eccentricity <i>e</i> measures how stretched the ellipse is: 0 is a circle, close to 1 is long and thin. At 1 and above the path opens out and the planet never comes back. Earth's orbit has <i>e</i> ≈ 0.017. Mars has about 0.093, enough for Tycho's measurements to show that its orbit is not a circle.</p>
       <button type="button" class="btn primary next" data-go="3">Next: equal areas</button>
     </article>
 
@@ -284,7 +284,7 @@ sup { line-height: 0; }
       </table>
       <p>Launch your own planet. The page times its year and adds it to the plot.</p>
       <div class="ctl">
-        <label for="aRange">Your planet's <i>a</i> <output id="aOut" for="aRange"></output></label>
+        <label for="aRange"><span>Your planet's size <i>a</i></span> <output id="aOut" for="aRange"></output></label>
         <input type="range" id="aRange" min="0.3" max="12" step="0.01" value="3">
       </div>
       <div class="ctl">
@@ -560,6 +560,12 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
       ctx.strokeStyle = rgba(C.text, 0.35); ctx.lineWidth = 0.8; ctx.beginPath();
       for (let k = -top; k <= top; k += Math.max(2.5, R / 30)) { ctx.moveTo(x + k, y - top); ctx.lineTo(x + k + top * 0.6, y - R * 0.9); }
       ctx.stroke(); ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(x + R * Math.sin(-a), y - R * Math.cos(-a));
+      ctx.lineTo(x - R * 0.05, y - top + R * 0.02);
+      ctx.lineTo(x + R * 0.02, y - top);
+      ctx.lineTo(x + R * 0.06, y - top + R * 0.025);
+      ctx.lineTo(x + R * Math.sin(a), y - R * Math.cos(a));
       ctx.strokeStyle = rgba(C.text, 0.9); ctx.lineWidth = 1.3; ctx.stroke();
       // the cannon
       const cx = x + R * 0.01, cy = y - top - 2;
@@ -853,7 +859,6 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
       const [sx0, sy0] = map(0, 0);
       ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
       for (let k = 1; k <= 8; k++) { ctx.beginPath(); ctx.arc(sx0, sy0, k * sc, 0, Math.PI * 2); ctx.stroke(); }
-      label(ctx, "1", sx0 + sc + 3, sy0 - 8, C.muted);
       // predicted path
       const pts = conicPoints(el.p, el.e, el.w, 40, 720);
       ctx.strokeStyle = rgba(C.text, 0.7); ctx.lineWidth = 1.4;
@@ -1085,7 +1090,7 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
         const th = PHASE[i] + 2 * Math.PI * this.t / p.T, R = Math.sqrt(p.a) * K;
         const x = cx + R * Math.cos(th), y = cy - R * Math.sin(th);
         dot(ctx, x, y, i >= 4 ? 5 : 3.5, C.brass);
-        label(ctx, p.name, x + 7, y - 8, C.text);
+        if (i >= 2) label(ctx, p.name, x + 12 * Math.cos(th), y - 12 * Math.sin(th), C.text, Math.cos(th) >= 0 ? "left" : "right");
       });
       const [ux, uy] = map(this.m.b.x, this.m.b.y);
       dot(ctx, ux, uy, 5.5, C.rust, C.plate);
@@ -1121,7 +1126,8 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
       PLANETS.forEach((p, i) => {
         const x = X(p.a ** 3), y = Y(p.T * p.T);
         dot(ctx, x, y, 4.5, C.brass, C.plate);
-        label(ctx, p.name, x + 8, y + (i % 2 ? 10 : -2) + 4, C.text);
+        const right = x + 70 > w;
+        label(ctx, p.name, right ? x - 8 : x + 8, y + (right ? -10 : (i % 2 ? 14 : 2)), C.text, right ? "right" : "left");
       });
       this.points.forEach((p, i) => {
         const latest = i === this.points.length - 1;
@@ -1139,7 +1145,7 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
   const EXAG_DEG = 6; // degrees of perihelion turn per drawn orbit
   const EXAG = Math.round(EXAG_DEG * 3600 / (MERCURY.extraArcsecPerCentury / MERCURY.orbitsPerCentury));
   const ch5 = {
-    th: 0.3, u: 0, M: 0, CH: 2.2, OM: 2 * Math.PI / 16,
+    th: 0.3, u: 0, M: 2 * Math.PI * 14.2, CH: 2.2, OM: 2 * Math.PI / 16,
     step(dt) {
       this.u += dt;
       if (this.u > this.CH + 0.6) { this.th += this.OM * this.CH; this.u = 0; }
@@ -1149,7 +1155,7 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
       { // Moon
         const { ctx, w, h } = ctxOf($("#moonCanvas"));
         ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
-        const Ro = Math.min(w, h - 60) * 0.38, cx = w / 2, cy = h / 2 + 6;
+        const Ro = Math.min(w, h - 90) * 0.38, cx = w / 2, cy = h / 2 + 6;
         label(ctx, "The Moon is falling", 16, 22, C.text, "left", FELL(18, true));
         ctx.strokeStyle = rgba(C.text, 0.3); ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, Math.PI * 2); ctx.stroke();
@@ -1172,18 +1178,23 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
         dot(ctx, real[0], real[1], 5, C.text, C.plate);
         const gEnd = [p0[0] + tang[0] * endAlong, p0[1] + tang[1] * endAlong];
         const side = gEnd[0] < cx ? "right" : "left";
-        label(ctx, "no gravity: straight on", gEnd[0] + (side === "left" ? 8 : -8), gEnd[1], C.muted, side);
+        ctx.font = MONO;
+        const tw = ctx.measureText("no gravity: straight on").width;
+        let lx = gEnd[0] + (side === "left" ? 8 : -8 - tw);
+        lx = Math.max(8, Math.min(w - 8 - tw, lx));
+        label(ctx, "no gravity: straight on", lx, gEnd[1] + (lx !== gEnd[0] + (side === "left" ? 8 : -8 - tw) ? 14 : 0), C.muted, "left");
         if (u > 0.4) {
           const mid = [(ghost[0] + real[0]) / 2, (ghost[1] + real[1]) / 2];
           label(ctx, "fall", mid[0] + (mid[0] < cx ? -8 : 8), mid[1], C.rust, mid[0] < cx ? "right" : "left");
         }
-        label(ctx, `each second: ${fmt(MF.alongKm, 2)} km along, ${fmt(MF.dropMm, 2)} mm down`, 16, h - 34, C.text);
-        label(ctx, "distance to scale · Moon enlarged · fall shown over ~3 days", 16, h - 16, C.muted);
+        label(ctx, `each second: ${fmt(MF.alongKm, 2)} km along, ${fmt(MF.dropMm, 2)} mm down`, 16, h - 52, C.text);
+        label(ctx, "distance to scale, Moon enlarged", 16, h - 34, C.muted);
+        label(ctx, "fall drawn over about 4 days of orbit", 16, h - 16, C.muted);
       }
       { // Mercury
         const { ctx, w, h } = ctxOf($("#mercuryCanvas"));
         ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
-        const e = MERCURY.e, A = Math.min(w, h - 70) * 0.36, Bm = A * Math.sqrt(1 - e * e), cx = w / 2, cy = h / 2 + 4;
+        const e = MERCURY.e, A = Math.min(w, h - 120) * 0.34, Bm = A * Math.sqrt(1 - e * e), cx = w / 2, cy = h / 2 + 4;
         label(ctx, "Mercury's turning orbit", 16, 22, C.text, "left", FELL(18, true));
         const orbits = this.M / (2 * Math.PI), om = orbits * EXAG_DEG * Math.PI / 180;
         const nGhost = Math.min(Math.floor(orbits), 40);
@@ -1201,7 +1212,7 @@ const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 
         const mx = cx + xo * Math.cos(om) - yo * Math.sin(om), my = cy - (xo * Math.sin(om) + yo * Math.cos(om));
         dot(ctx, mx, my, 5, C.rust, C.plate);
         label(ctx, "• perihelion, orbit by orbit", 16, h - 52, C.brass);
-        label(ctx, `turn exaggerated about ${fmt(Math.round(EXAG / 1000) * 1000, 0)}×`, 16, h - 34, C.text);
+        label(ctx, `turn exaggerated about ${fmt(Math.round(EXAG / 100000) * 100000, 0)}×`, 16, h - 34, C.text);
         label(ctx, `unexplained by Newton: ${MERCURY.extraArcsecPerCentury}″ per century`, 16, h - 16, C.muted);
       }
     }
