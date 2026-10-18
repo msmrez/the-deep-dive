@@ -1106,7 +1106,7 @@ function naschStats(s) {
       draw() {
         const { ctx, w, h } = ctxOf(cv);
         const narrow = w < 620;
-        const pad = { l: narrow ? 50 : 70, r: 18, t: narrow ? 150 : 40, b: 52 };
+        const pad = { l: narrow ? 50 : 70, r: 18, t: narrow ? 172 : 40, b: 52 };
         const X = k => pad.l + k / KMAX * (w - pad.l - pad.r);
         const ymax = view === "flow" ? QMAX : VMAX;
         const Y = q => h - pad.b - q / ymax * (h - pad.t - pad.b);
@@ -1149,7 +1149,7 @@ function naschStats(s) {
             text(ctx, `capacity ≈ ${fmtInt(Math.round(pk.flow / 10) * 10)} cars/h`, px, py - 32, `700 13px ${BODY}`, C.ink, "center");
             text(ctx, "free flow", X(26), Y(2350), `700 13px ${BODY}`, C.fast, "center");
             text(ctx, "jammed", X(125), Y(900) - 22, `700 13px ${BODY}`, C.brake, "center");
-            text(ctx, "if traffic stayed even", X(118), Y(equilibriumFlow(118)) - 14, `500 11px ${MONO}`, C.muted, "left");
+            text(ctx, narrow ? "if even" : "if traffic stayed even", X(118), Y(equilibriumFlow(118)) - 14, `500 11px ${MONO}`, C.muted, "left");
           } else {
             text(ctx, "free flow", X(30), Y(52) - 14, `700 13px ${BODY}`, C.fast, "center");
             text(ctx, "jammed", X(125), Y(4) - 22, `700 13px ${BODY}`, C.brake, "center");
@@ -1342,7 +1342,8 @@ function naschStats(s) {
     const cv = $("#cv5");
     // a fixed run: the 22-car ring from chapter 1, three minutes after the jam formed
     const s = makeRing(22), hist = makeHist(22, 320, 5);
-    for (let k = 0; k < 3600; k++) { seededStep(s); if (s.steps % 5 === 0) record(hist, s, s.t, i => posOf(s, i), i => s.v[i]); }
+    const jams = [];
+    for (let k = 0; k < 3600; k++) { seededStep(s); if (s.steps % 5 === 0) record(hist, s, s.t, i => posOf(s, i), i => s.v[i]); if (s.steps % 10 === 0) jams.push([s.t, jamCentre(s)]); }
     let pts = null;
     return {
       enter() { if (!pts) { pts = []; for (let n = 2; n <= 38; n += 2) pts.push(fdPoint(n, { warm: 2000, measure: 1500 })); } },
@@ -1369,11 +1370,23 @@ function naschStats(s) {
           ctx.fillStyle = rgba(C.panel, 0.9); ctx.fillRect(lx - 3, ly - 13, tw + 6, 18);
           text(ctx, label, lx, ly, `700 13px ${BODY}`, col);
         };
-        // car moves ~ mean speed; jam moves ~ -14 km/h. Slopes in chart units:
-        const mps = ringStats(s).mean, sx = A.w / 150, sy = A.h / s.L, dtA = 26;
-        arrow(ax, ay, ax + dtA * sx, ay - Math.max(30, mps * dtA * sy * 2), C.ink, "a car", "left");
-        const jx = A.x + A.w * 0.55, jy = A.y + A.h * 0.12;
-        arrow(jx, jy, jx + 40 * sx, jy + 3.9 * 40 * sy, C.brake, "the jam", "left");
+        // a car climbs at the average speed; the jam's path is traced from the run itself
+        const mps = ringStats(s).mean, sx = A.w / 150, sy = A.h / s.L, dtA = 50;
+        arrow(ax, ay, ax + dtA * sx, ay - mps * dtA * sy, C.ink, "a car", "left");
+        {
+          // find a 40 s stretch where the jam's path stays inside the chart without wrapping
+          let iA = -1, iB = -1, p = 0, drop = 0, tA = 0;
+          for (let ts = 15; ts <= 105 && iA < 0; ts += 5) {
+            const a = jams.findIndex(j => j[0] >= t0 + ts), b = jams.findIndex(j => j[0] >= t0 + ts + 40);
+            if (a < 0 || b < 0) break;
+            let dsum = 0;
+            for (let k = a + 1; k <= b; k++) { let d = jams[k][1] - jams[k - 1][1]; if (d > s.L / 2) d -= s.L; if (d < -s.L / 2) d += s.L; dsum += d; }
+            if (jams[a][1] + dsum > 8 && jams[a][1] < s.L - 8) { iA = a; iB = b; p = jams[a][1]; drop = dsum; tA = ts; }
+          }
+          const y0p = p;
+          const jx0 = A.x + tA * sx, jx1 = A.x + (tA + 40) * sx;
+          if (iA >= 0) arrow(jx0, A.y + A.h - y0p * sy, jx1, A.y + A.h - (y0p + drop) * sy, C.brake, "the jam", "left");
+        }
         // FD mini
         const KM = 170, QM = 3200;
         const X = k => B.x + k / KM * B.w, Y = q => B.y + B.h - q / QM * B.h;
@@ -1393,8 +1406,8 @@ function naschStats(s) {
         }
         if (!narrow) {
           const ky = B.y + B.h + 50;
-          text(ctx, "In the chart on the left, each dot is a car", B.x, ky, `400 13px ${BODY}`, C.muted);
-          text(ctx, "at one moment; red is slow, blue is fast.", B.x, ky + 18, `400 13px ${BODY}`, C.muted);
+          text(ctx, "In the chart on the left, each line is one car's trail;", B.x, ky, `400 13px ${BODY}`, C.muted);
+          text(ctx, "red where it is slow, blue where it is fast.", B.x, ky + 18, `400 13px ${BODY}`, C.muted);
         }
       }
     };
