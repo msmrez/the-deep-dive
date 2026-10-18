@@ -142,7 +142,7 @@ canvas.drag { touch-action: none; cursor: crosshair; }
 .begin { margin-top: 6px; min-width: 160px; }
 .verdict { font: 400 24px/1.2 var(--font-display); color: var(--star-b); margin: 4px 0 10px; min-height: 1.2em; }
 .verdict.bad { color: var(--star-c); }
-.preset-text { min-height: 9em; }
+.preset-text { min-height: 9em; margin-top: 12px; }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
 .key.ring { background: transparent; border: 2px solid var(--chalk); }
 .key.dot { background: var(--chalk); }
@@ -176,12 +176,12 @@ canvas.drag { touch-action: none; cursor: crosshair; }
     <div class="scene s0" data-ch="0">
       <div class="cv"><canvas id="cv0" role="img" aria-label="An observatory dome at night with its slit open. Above it three bright points move under each other's gravity and draw tangled paths."></canvas></div>
       <ol class="timeline" aria-label="Timeline">
-        <li><b>1687</b>Newton's <i>Principia</i>: one law of gravity; two bodies solved exactly.</li>
-        <li><b>1772</b>Lagrange finds the equilateral solutions, today's Lagrange points.</li>
-        <li><b>1889</b>Poincaré wins King Oscar II's prize; corrected memoir 1890.</li>
-        <li><b>1906</b>Achilles, the first Trojan asteroid, found near Jupiter's L4 point.</li>
-        <li><b>1912</b>Sundman's series: a solution in principle, useless in practice.</li>
-        <li><b>1993</b>Moore finds the figure-eight by computer; proved in 2000.</li>
+        <li><b>1687</b><span>Newton's <i>Principia</i>: one law of gravity; two bodies solved exactly.</span></li>
+        <li><b>1772</b><span>Lagrange finds the equilateral solutions, today's Lagrange points.</span></li>
+        <li><b>1889</b><span>Poincaré wins King Oscar II's prize; corrected memoir 1890.</span></li>
+        <li><b>1906</b><span>Achilles, the first Trojan asteroid, found near Jupiter's L4 point.</span></li>
+        <li><b>1912</b><span>Sundman's series: a solution in principle, useless in practice.</span></li>
+        <li><b>1993</b><span>Moore finds the figure-eight by computer; proved in 2000.</span></li>
       </ol>
     </div>
     <div class="scene s1" data-ch="1" hidden>
@@ -523,17 +523,20 @@ const SANDBOX = { eps: 0.01, eta: 0.02, dtMax: 0.004 };
 function spun(list, k, w) { return list.map(([x, y, vx, vy]) => ({ m: 1, x, y, vx: k * vx - w * y, vy: k * vy + w * x })); }
 const SANDBOX_START = spun([[-1, -0.4, 0.1, -0.35], [1.1, -0.25, 0.05, 0.4], [-0.1, 0.85, -0.4, -0.05]], 0.6, 0.15);
 function sandboxSystem(bodies) { return toCentreFrame(makeSystem(bodies, SANDBOX.eps)); }
-/* A body has left for good if it is far out, moving away, and has positive energy relative
-   to the other two (treated as one mass at their centre). */
+/* A body has left for good if it is far from the other two, moving away, has positive energy
+   relative to them (treated as one mass at their centre), and those two are bound to each other. */
 function escaped(s, i) {
-  let M = 0, cx = 0, cy = 0, vx = 0, vy = 0;
-  for (let j = 0; j < s.n; j++) if (j !== i) { M += s.m[j]; cx += s.m[j] * s.x[2 * j]; cy += s.m[j] * s.x[2 * j + 1]; vx += s.m[j] * s.v[2 * j]; vy += s.m[j] * s.v[2 * j + 1]; }
+  const [j, k] = [0, 1, 2].filter(n => n !== i);
+  const M = s.m[j] + s.m[k];
   if (M <= 0) return false;
-  cx /= M; cy /= M; vx /= M; vy /= M;
+  const cx = (s.m[j] * s.x[2 * j] + s.m[k] * s.x[2 * k]) / M, cy = (s.m[j] * s.x[2 * j + 1] + s.m[k] * s.x[2 * k + 1]) / M;
+  const vx = (s.m[j] * s.v[2 * j] + s.m[k] * s.v[2 * k]) / M, vy = (s.m[j] * s.v[2 * j + 1] + s.m[k] * s.v[2 * k + 1]) / M;
   const dx = s.x[2 * i] - cx, dy = s.x[2 * i + 1] - cy, dvx = s.v[2 * i] - vx, dvy = s.v[2 * i + 1] - vy;
   const r = Math.hypot(dx, dy), mu = M * s.m[i] / (M + s.m[i]);
   const e = 0.5 * mu * (dvx * dvx + dvy * dvy) - M * s.m[i] / r;
-  return r > 4 && dx * dvx + dy * dvy > 0 && e > 0;
+  const bx = s.x[2 * k] - s.x[2 * j], by = s.x[2 * k + 1] - s.x[2 * j + 1], bvx = s.v[2 * k] - s.v[2 * j], bvy = s.v[2 * k + 1] - s.v[2 * j + 1];
+  const eb = 0.5 * (bvx * bvx + bvy * bvy) - M / Math.sqrt(bx * bx + by * by + s.eps * s.eps);
+  return r > 4 && dx * dvx + dy * dvy > 0 && e > 0 && eb < 0;
 }
 
 /* ---------- Chapter 4: chaos ----------
@@ -659,7 +662,7 @@ function drawStar(ctx, X, Y, r, col, ring) {
   }
 }
 /* Arrow at the edge pointing to a body that has left the view. */
-function edgeMarker(ctx, s, X, Y, col, label) {
+function edgeMarker(ctx, s, X, Y, col, label, slot = 0) {
   const m = 14;
   if (X >= m && X <= s.w - m && Y >= m && Y <= s.h - m) return;
   const cx = s.w / 2, cy = s.h / 2, dx = X - cx, dy = Y - cy;
@@ -671,7 +674,7 @@ function edgeMarker(ctx, s, X, Y, col, label) {
   if (label) {
     ctx.fillStyle = col; ctx.font = `400 11px ${MONO}`;
     ctx.textAlign = ex > s.w / 2 ? "right" : "left"; ctx.textBaseline = ey > s.h / 2 ? "bottom" : "top";
-    ctx.fillText(label, ex + (ex > s.w / 2 ? -12 : 12), ey + (ey > s.h / 2 ? -8 : 8));
+    ctx.fillText(label, ex + (ex > s.w / 2 ? -12 : 12), ey + (ey > s.h / 2 ? -8 - 15 * slot : 8 + 15 * slot));
   }
 }
 function arrow(ctx, X0, Y0, X1, Y1, col) {
@@ -782,7 +785,7 @@ const ch0 = (() => {
     drawField(ctx, s, field, time);
     const sx = s.w > 700 ? 0.38 : 0.44;
     const v = view(s, 1, 0, 0, sx, 0.4);
-    const k = Math.min(s.w * 0.17, s.h * 0.17);
+    const k = Math.min(s.w * 0.15, s.h * 0.14);
     const vv = { X: x => sx * s.w + x * k, Y: y => 0.4 * s.h - y * k };
     for (let i = 0; i < 3; i++) drawTrail(ctx, vv, trails[i], STAR[i], 1.6, 0.9);
     for (let i = 0; i < 3; i++) drawStar(ctx, vv.X(sys.x[2 * i]), vv.Y(sys.x[2 * i + 1]), 3.6, STAR[i]);
@@ -953,7 +956,7 @@ const ch2 = (() => {
     for (let i = 0; i < 3; i++) {
       const X = V.X(sys.x[2 * i]), Y = V.Y(sys.x[2 * i + 1]);
       drawStar(ctx, X, Y, 6, STAR[i]);
-      edgeMarker(ctx, s, X, Y, STAR[i], "star " + (i + 1) + " · " + Math.hypot(sys.x[2 * i], sys.x[2 * i + 1]).toFixed(0) + " away");
+      edgeMarker(ctx, s, X, Y, STAR[i], "star " + (i + 1) + " · " + Math.hypot(sys.x[2 * i], sys.x[2 * i + 1]).toFixed(0) + " away", i);
     }
     if (aim) {
       const [vx, vy] = aimVel();
