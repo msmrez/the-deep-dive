@@ -130,6 +130,22 @@ nav.chapters button[aria-current="true"] .n { border-color: var(--ink); backgrou
 .brief .note { color: var(--muted); font-size: 14px; }
 .brief ul { margin: 0 0 12px; padding-left: 20px; }
 .brief li { margin-bottom: 6px; }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { background: var(--sign); border-color: var(--sign-2); color: var(--sign-ink); }
+.eli5 { border-left: 4px solid var(--sign); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; border-radius: 0 4px 4px 0; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sign); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); }
+.more-toggle::before { content: "+ "; color: var(--sign); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; margin-bottom: 12px; }
 .next { margin-top: 16px; width: 100%; }
 .status { min-height: 3.1em; font-weight: 700; }
 .mono { font-family: var(--font-mono); font-size: 14px; }
@@ -162,7 +178,10 @@ input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--sign); 
 
 <header>
   <div class="wrap">
-    <p class="atlas">Part of the Atlas</p>
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
     <div class="sign"><div class="sign-in">
       <h1><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L4 12 Q4 6 10 6 L17 6 M13 2 L18 6 L13 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>The Road That Slowed Everyone</h1>
       <p class="tagline">Build a new road, and every driver can end up arriving later. This is Braess's paradox.</p>
@@ -544,6 +563,30 @@ function hang(p, cut) {
     const a = hexRgb(h1), b = hexRgb(h2);
     return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",")})`;
   }
+
+  /* ---- "Simply put" toggles ---- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
 
   /* ---- canvas sizing ---- */
   const sizes = new Map();
