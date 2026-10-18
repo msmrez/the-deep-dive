@@ -130,12 +130,31 @@ canvas#fitplot { height: 210px; }
 .sources li { font-size: 14px; }
 .headline { font: italic 700 19px/1.25 var(--font-display); margin: 4px 0 10px; }
 
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: var(--panel);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.eli5 { border-left: 3px solid var(--ray); background: var(--ray-soft); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ray); margin-bottom: 4px; }
+.panel .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--ink); border-radius: 2px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { background: var(--panel-2); }
+.more-toggle::before { content: "+ "; color: var(--ray); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule-2); padding-top: 12px; }
+
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 </style>
 
 <header>
   <div class="wrap">
-    <p class="atlas">Part of the Atlas</p>
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
     <div class="masthead">
       <h1>Bent <em>Light</em></h1>
       <p class="tagline">Mass bends the paths of light and slows the ticking of clocks. See how, then test Einstein the way the 1919 eclipse teams did.</p>
@@ -203,14 +222,14 @@ canvas#fitplot { height: 210px; }
         <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
         <div class="more" hidden>
           <div data-sub="sheet">
-              <p>A heavy ball sinks into a stretched sheet. Marbles rolled past curve towards it, and some spiral in. Tap the sheet to roll a marble from the left edge at that height.</p>
-              <p><span class="sw ray"></span> Light takes the quickest route. Near a mass, the quickest route bends towards it, and rays that pass closer bend more: the bend goes as 1/distance.</p>
-              <div class="note">Treat the sheet as a picture only. It shows curved <i>space</i>, but for slow things like marbles and planets most of gravity comes from curved <i>time</i>: clocks lower down run slower (chapter 3). The sheet also cheats: its marbles roll into the dip because Earth's gravity pulls them down.</div>
+            <p>A heavy ball sinks into a stretched sheet. Marbles rolled past curve towards it, and some spiral in. Tap the sheet to roll a marble from the left edge at that height.</p>
+            <p><span class="sw ray"></span> Light takes the quickest route. Near a mass, the quickest route bends towards it, and rays that pass closer bend more: the bend goes as 1/distance.</p>
+            <div class="note">Treat the sheet as a picture only. It shows curved <i>space</i>, but for slow things like marbles and planets most of gravity comes from curved <i>time</i>: clocks lower down run slower (chapter 3). The sheet also cheats: its marbles roll into the dip because Earth's gravity pulls them down.</div>
           </div>
           <div data-sub="lens" hidden>
-              <p>A galaxy sits far behind a massive cluster or galaxy. Light from it bends around the mass on the way to you, so you see it shifted, stretched into arcs, or split into two images. Drag the lens mass across the stage.</p>
-              <p>When the galaxy sits exactly behind the mass, light comes round every side equally and you see a ring: an <b>Einstein ring</b>. Telescopes have photographed many, along with arcs and doubled quasars.</p>
-              <p class="small">Every pixel here is traced back through the lens to the galaxy (a point mass, thin lens, weak field). The dashed oval shows where the galaxy really is. Colours and brightness are schematic.</p>
+            <p>A galaxy sits far behind a massive cluster or galaxy. Light from it bends around the mass on the way to you, so you see it shifted, stretched into arcs, or split into two images. Drag the lens mass across the stage.</p>
+            <p>When the galaxy sits exactly behind the mass, light comes round every side equally and you see a ring: an <b>Einstein ring</b>. Telescopes have photographed many, along with arcs and doubled quasars.</p>
+            <p class="small">Every pixel here is traced back through the lens to the galaxy (a point mass, thin lens, weak field). The dashed oval shows where the galaxy really is. Colours and brightness are schematic.</p>
           </div>
         </div>
         <div class="seg" role="group" aria-label="Picture">
@@ -1200,6 +1219,30 @@ function verdict(fit) {
     requestAnimationFrame(frame);
   }
   const redraw = () => { S.dirtyFrame = true; };
+
+  /* ---------- "Simply put" toggles ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+    const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+  }
+  document.querySelectorAll('.more-toggle').forEach((b, i) => {
+    const id = 'more' + i; b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => setMore(b, b.getAttribute('aria-expanded') !== 'true'));
+  });
+  const fullBtn = $('fullAll');
+  function setAll(open, save) {
+    fullBtn.setAttribute('aria-pressed', String(open));
+    fullBtn.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+    document.querySelectorAll('.more-toggle').forEach((b) => setMore(b, open));
+    if (save) store.set('atlas-full-explanations', open ? '1' : '0');
+  }
+  fullBtn.addEventListener('click', () => setAll(fullBtn.getAttribute('aria-pressed') !== 'true', true));
+  setAll(store.get('atlas-full-explanations') === '1', false);
 
   /* ---------- chapters & controls ---------- */
   const nav = $('chapters');
