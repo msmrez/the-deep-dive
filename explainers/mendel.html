@@ -416,7 +416,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--flower); 
         <p>Karl Pearson's chi-square (1900) measures how far counts sit from what a rule predicts: <span class="math">&chi;&sup2; = &Sigma; (observed &minus; expected)&sup2; / expected</span>. With <i>k</i> classes it has <i>k</i> &minus; 1 degrees of freedom. The <b>p-value</b> is the share of honest experiments that would land at least this far from the rule. A tiny p-value suggests the rule is wrong. A p-value very close to 1 means the data sit closer to the rule than chance usually allows.</p>
         <p>Enter your own counts, or load Mendel's. Shape gives &chi;&sup2; &asymp; 0.26 (p &asymp; 0.61); the 9 : 3 : 3 : 1 cross gives &chi;&sup2; &asymp; 0.47 (p &asymp; 0.93). Alone, neither is odd. Press <b>Simulate</b> to see.</p>
         <h3>Fisher's argument</h3>
-        <p>In 1936 the statistician R. A. Fisher added up the chi-square values of Mendel's experiments. Taken together they sat so close to expectation that, on his calculation, honest experiments would fit that well only very rarely. You can see the effect in miniature: each single result looks ordinary, but a long run of results that all land in the closest-fitting tenth would not. He also pointed to experiments where Mendel classified a plant by sowing ten of its seeds. A true Rr plant would show no recessive offspring among ten with chance (3/4)<sup>10</sup> &asymp; 5.6%, so the expected split of Rr to RR plants would be about 1.7 : 1, yet Mendel's counts fit 2 : 1. Fisher suggested that someone, perhaps an assistant who knew what was expected, had shaded the results.</p>
+        <p>In 1936 the statistician R. A. Fisher added up the chi-square values of Mendel's experiments. Taken together they sat so close to expectation that, on his calculation, honest experiments would fit that well only very rarely. You can see the effect in miniature: each single result looks ordinary, but when nearly every result in a long series lands on the close side, chance becomes a strained explanation. He also pointed to experiments where Mendel classified a plant by sowing ten of its seeds. A true Rr plant would show no recessive offspring among ten with chance (3/4)<sup>10</sup> &asymp; 5.6%, so the expected split of Rr to RR plants would be about 1.7 : 1, yet Mendel's counts fit 2 : 1. Fisher suggested that someone, perhaps an assistant who knew what was expected, had shaded the results.</p>
         <h3>Replies</h3>
         <p>Many later writers have argued over the analysis. Proposed explanations include unconscious bias when sorting borderline seeds, Mendel stopping a count once a ratio looked clear, choosing which experiments to report, and Fisher's assumptions about how the experiments were run. Daniel Hartl and Daniel Fairbanks (2007) argued that Fisher misread parts of the experimental design and found no evidence of deliberate falsification. The 2008 book <i>Ending the Mendel-Fisher Controversy</i> by Allan Franklin and colleagues collects the main papers and assessments. Its authors do not all agree, and the closeness of the fit is still discussed.</p>
         <p class="note">This page gives no verdict on Mendel's honesty. The surviving evidence is the published paper, and the question it leaves cannot be settled by statistics alone.</p>
@@ -1229,7 +1229,7 @@ function dominantShareSD(n) { return Math.sqrt(0.75 * 0.25 / n); }
 
   /* ================= Chapter 5: chi-square ================= */
   const ch5 = (() => {
-    let ratioKey = "3:1", fisher = false, sims = null, simSeed = 1;
+    let ratioKey = "3:1", sims = null, simSeed = 1;
     const ins = [0, 1, 2, 3].map(i => $("#o" + i));
     const CLASS = { "3:1": ["Dominant", "Recessive"], "1:1": ["Class A", "Class B"], "9:3:3:1": ["Round yellow", "Round green", "Wrinkled yellow", "Wrinkled green"] };
     function obs() { return RATIOS[ratioKey].map((_, i) => Math.max(0, Math.floor(+ins[i].value || 0))); }
@@ -1242,29 +1242,23 @@ function dominantShareSD(n) { return Math.sqrt(0.75 * 0.25 / n); }
       });
     }
     function load(k) {
-      fisher = false; sims = null;
+      sims = null;
       if (k === "shape") { setRatio("3:1"); ins[0].value = MENDEL.shape.dom; ins[1].value = MENDEL.shape.rec; }
       else if (k === "colour") { setRatio("3:1"); ins[0].value = MENDEL.colour.dom; ins[1].value = MENDEL.colour.rec; }
       else if (k === "di") { setRatio("9:3:3:1"); MENDEL.dihybrid.forEach((v, i) => ins[i].value = v); }
-      else if (k === "fisher") { fisher = true; }
       else if (k === "you1" && S.ch1) { setRatio("3:1"); ins[0].value = S.ch1.dom; ins[1].value = S.ch1.rec; }
       else if (k === "you3" && S.ch3) { setRatio("9:3:3:1"); S.ch3.forEach((v, i) => ins[i].value = v); }
       sync();
     }
     function result() {
-      if (fisher) { const { chi2, df } = MENDEL.fisherTotal; return { chi2, df, p: chiSquareP(chi2, df), expected: null, total: null }; }
       return chiSquare(obs(), RATIOS[ratioKey]);
     }
     function sync() {
-      ins.forEach(i => i.disabled = fisher);
-      $$("[data-ratio]").forEach(b => b.disabled = fisher);
       $('[data-load="you1"]').disabled = !S.ch1; $('[data-load="you3"]').disabled = !S.ch3;
-      $("#sim5").disabled = fisher;
       $("#seed5o").textContent = "seed " + simSeed;
       const r = result();
       let s;
-      if (fisher) s = `<span class="big">&chi;&sup2; = 41.6, 84 df</span><br>Fisher's total for Mendel's experiments.<br>p = ${r.p.toFixed(5)}: a fit at least this close happens about <b>${Math.round((1 - r.p) * 1e5)} times in 100,000</b>.`;
-      else if (!r.total) s = `Enter some counts.`;
+      if (!r.total) s = `Enter some counts.`;
       else {
         s = `<span class="big">&chi;&sup2; = ${r.chi2.toFixed(3)}</span>, ${r.df} df<br>Expected: ${r.expected.map(v => v.toFixed(1)).join(" : ")}<br>p = <b>${r.p.toFixed(3)}</b>: ${pct(r.p, 0)} of honest experiments would deviate this much or more; ${pct(1 - r.p, 0)} would fit better.`;
         if (r.p < 0.05) s += `<br><span class="warn">Unusually far from ${ratioKey}.</span>`;
