@@ -1,0 +1,1359 @@
+<title>The Heat Engine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An engine house at night: soot-black iron, riveted plate, polished brass,
+   the firebox glow (hot reservoir) and the condenser's cold water (cold reservoir).
+   Brass = work. Fire orange = heat from the hot side. Condenser teal = heat to the cold side.
+   Verdigris green = entropy. */
+:root {
+  --iron: #111315;
+  --iron-2: #181b1e;
+  --iron-3: #22262a;
+  --plate: #2c3136;
+  --rule: #3b4147;
+  --grid: #272c31;
+  --text: #ebe5d8;
+  --muted: #a39d92;
+  --brass: #d9aa4c;
+  --brass-2: #997634;
+  --fire: #f2753a;
+  --fire-2: #a9452a;
+  --ember: #ffcf7a;
+  --cold: #5dbccb;
+  --cold-2: #2c6e7a;
+  --steam: #d8dde1;
+  --verd: #86c79a;
+  --verd-2: #3f7a52;
+  --brick: #3a2420;
+  --brick-2: #2a1a17;
+  --font-display: "Alfa Slab One", "Rockwell Extra Bold", "Rockwell", "Clarendon", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--iron); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--brass); }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 64px)/1.02 var(--font-display); color: var(--brass); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--brass-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--brass-2); border-bottom-color: var(--iron-2); background: var(--iron-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--iron-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(380px, 56vh, 540px); }
+.s1 .cv, .s2 .cv, .s3 .cv { height: clamp(420px, 60vh, 580px); }
+.s4 .cv { height: 300px; }
+#cv3 { touch-action: none; }
+@media (max-width: 480px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 600px; }
+  .s2 .cv { height: 440px; }
+  .s3 .cv { height: 440px; }
+  .s4 .cv { height: 300px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--iron-3);
+  color: var(--text); font-size: 15px; border-radius: 0; text-decoration: none; display: inline-flex; align-items: center;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--brass); color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: var(--iron); color: var(--brass); }
+.btn.hot[aria-pressed="true"] { border-color: var(--fire); color: var(--fire); }
+.btn.cold[aria-pressed="true"] { border-color: var(--cold); color: var(--cold); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(220px, 100%); flex: 1 1 200px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; height: 40px; accent-color: var(--brass); background: transparent; margin: 0; }
+
+.meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 1px; background: var(--grid); border-top: 1px solid var(--grid); }
+.meter { background: var(--iron-2); padding: 9px 12px 10px; min-width: 0; }
+.meter .k { display: block; font: 500 10.5px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.meter .v { display: block; font: 500 19px/1.3 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.meter .v.hot { color: var(--fire); } .meter .v.cold { color: var(--cold); } .meter .v.work { color: var(--brass); } .meter .v.ent { color: var(--verd); }
+.meter.big .v { font: 400 26px/1.15 var(--font-display); }
+.msg { margin: 0; padding: 8px 14px 10px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--grid); min-height: 2.6em; }
+.msg b { color: var(--text); }
+
+/* heat flow bar */
+.flow { padding: 10px 14px 14px; border-top: 1px solid var(--grid); }
+.flow .k { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 6px; }
+.flowbar { display: flex; height: 26px; border: 1px solid var(--rule); }
+.flowbar span { display: block; height: 100%; min-width: 0; }
+.flowbar .w { background: var(--brass); }
+.flowbar .c { background: var(--cold-2); }
+.flowkey { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 12px var(--font-mono); color: var(--muted); margin-top: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+
+/* entropy ledger */
+.ent { padding: 10px 14px 14px; border-top: 1px solid var(--grid); }
+.ent .k { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 8px; }
+.erow { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 6.5em; gap: 8px; align-items: center; font: 500 13px var(--font-mono); margin-bottom: 6px; }
+.erow .track { position: relative; height: 16px; background: var(--iron); border: 1px solid var(--grid); }
+.erow .track i { position: absolute; top: 0; bottom: 0; }
+.erow .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.erow .num { text-align: right; }
+@media (max-width: 480px) { .erow { grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 5.6em; font-size: 12px; } }
+
+/* timeline */
+.timeline { list-style: none; margin: 0; padding: 12px 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; border-top: 1px solid var(--grid); }
+.timeline li { font-size: 14px; line-height: 1.4; color: var(--muted); border-left: 2px solid var(--brass-2); padding-left: 10px; }
+.timeline b { display: block; font: 400 20px/1.1 var(--font-display); color: var(--brass); margin-bottom: 2px; }
+
+/* real engines */
+.engines { padding: 16px 16px 6px; }
+.engines h3 { margin: 0 0 4px; font: 400 20px/1.2 var(--font-display); color: var(--text); }
+.engines .sub { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.eng { margin-bottom: 14px; }
+.eng .name { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; margin-bottom: 4px; }
+.eng .name small { font: 500 12px var(--font-mono); color: var(--muted); }
+.ebar { position: relative; height: 28px; background: var(--iron); border: 1px solid var(--grid); }
+.ebar .real { position: absolute; top: 3px; bottom: 3px; background: var(--brass); }
+.ebar .lim { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--fire); }
+.ebar .gap { position: absolute; top: 12px; height: 2px; background: repeating-linear-gradient(90deg, var(--fire-2) 0 5px, transparent 5px 9px); }
+.eng .lab { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: 500 12px var(--font-mono); color: var(--muted); margin-top: 3px; }
+.eng .lab .r { color: var(--brass); } .eng .lab .l { color: var(--fire); }
+.scale { display: flex; justify-content: space-between; font: 500 11px var(--font-mono); color: var(--muted); margin: -4px 0 10px; }
+.sectionrule { border-top: 1px solid var(--grid); padding: 14px 16px 0; }
+.sectionrule h3 { margin: 0 0 2px; font: 400 20px/1.2 var(--font-display); }
+.sectionrule p { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 34px/1.1 var(--font-display); color: var(--brass); margin: 6px 0 4px; }
+.ledger .entry .fig.hot { color: var(--fire); } .ledger .entry .fig.cold { color: var(--cold); } .ledger .entry .fig.ent { color: var(--verd); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry .btn { margin-top: 10px; }
+.ledger .entry.wide { grid-column: 1 / -1; border-right: 0; }
+.ledger .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+
+/* briefs */
+.briefs { min-width: 0; }
+.brief { background: var(--iron-2); border: 1px solid var(--rule); padding: 16px 18px 18px; }
+.kicker { margin: 0 0 4px; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--brass-2); }
+.brief h2 { margin: 0 0 12px; font: 400 26px/1.15 var(--font-display); color: var(--text); }
+.brief p { margin: 0 0 12px; }
+.brief p:last-child { margin-bottom: 0; }
+.math { font-family: var(--font-mono); font-size: 0.94em; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--iron); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; margin-bottom: 12px; }
+.next { margin-top: 6px; }
+.small { font-size: 14px; color: var(--muted); }
+.sources { font-size: 14px; padding-left: 18px; margin: 0; }
+.sources li { margin-bottom: 8px; }
+.hot-t { color: var(--fire); } .cold-t { color: var(--cold); } .work-t { color: var(--brass); } .ent-t { color: var(--verd); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Heat Engine</h1>
+      <p class="tagline">Why no engine can turn all of its heat into work, and how the two temperatures it runs between set the limit.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Piston and gas</button>
+      <button data-go="2"><span class="n">2</span>The Carnot cycle</button>
+      <button data-go="3"><span class="n">3</span>Try to beat it</button>
+      <button data-go="4"><span class="n">4</span>Real engines</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="An eighteenth-century engine house at night: a boiler fire glows under a tall cylinder, a great wooden beam rocks on the wall and works a pump rod down a mine shaft, while steam drifts up. In front lies an open copy of Carnot's 1824 book."></canvas></div>
+      <ol class="timeline">
+        <li><b>1712</b>Newcomen's steam engine pumps water from a coal mine near Dudley, England.</li>
+        <li><b>1769</b>James Watt patents the separate condenser, saving much of the fuel.</li>
+        <li><b>1824</b>Sadi Carnot publishes <i>Réflexions sur la puissance motrice du feu</i>.</li>
+        <li><b>1834</b>Émile Clapeyron redraws Carnot's cycle on a pressure&ndash;volume diagram.</li>
+        <li><b>1850&ndash;54</b>Clausius and William Thomson (Kelvin) rebuild the theory on energy conservation.</li>
+        <li><b>1865</b>Clausius coins the word &ldquo;entropy&rdquo;.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Left: a cylinder of gas with a piston, standing on the fire, on insulation, or on cold water. Right: the pressure-volume diagram, traced live as you move the piston."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="What the cylinder touches">
+          <span class="lbl">Cylinder on</span>
+          <button class="btn small hot" data-contact="hot" aria-pressed="true">Fire 600 K</button>
+          <button class="btn small" data-contact="none" aria-pressed="false">Insulation</button>
+          <button class="btn small cold" data-contact="cold" aria-pressed="false">Cold water 300 K</button>
+        </div>
+        <div class="slider">
+          <label for="vol">Piston: gas volume <b id="volO">8.0 L</b></label>
+          <input type="range" id="vol" min="5" max="44" step="0.1" value="8">
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="auto1">Run a Carnot cycle for me</button>
+          <button class="btn" id="reset1">Start again</button>
+        </div>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="k">Gas temperature</span><span class="v" id="m1T">600 K</span></div>
+        <div class="meter"><span class="k">Pressure</span><span class="v" id="m1P">624 kPa</span></div>
+        <div class="meter"><span class="k">Heat from fire</span><span class="v hot" id="m1Qh">0 J</span></div>
+        <div class="meter"><span class="k">Heat to cold water</span><span class="v cold" id="m1Qc">0 J</span></div>
+        <div class="meter"><span class="k">Work done by gas</span><span class="v work" id="m1W">0 J</span></div>
+        <div class="meter"><span class="k">Work / heat from fire</span><span class="v work" id="m1E">&ndash;</span></div>
+        <div class="meter"><span class="k">Entropy made</span><span class="v ent" id="m1S">0.00 J/K</span></div>
+      </div>
+      <p class="msg" id="m1msg" aria-live="polite">The gas sits on the fire at 600 K. Drag the piston out and watch the diagram.</p>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="The Carnot cycle on a pressure-volume diagram: two isotherms and two adiabats enclosing a shaded area equal to the work. A small piston beside it shows which reservoir the gas touches."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="th2">Fire (hot side) <b id="th2o">600 K</b></label><input type="range" id="th2" min="350" max="1000" step="10" value="600"></div>
+        <div class="slider"><label for="tc2">Cold side <b id="tc2o">300 K</b></label><input type="range" id="tc2" min="200" max="600" step="10" value="300"></div>
+        <div class="slider"><label for="r2">Hot stroke expands by <b id="r2o">&times;1.75</b></label><input type="range" id="r2" min="1.2" max="3" step="0.05" value="1.75"></div>
+        <button class="btn small" id="play2" aria-pressed="true">Pause</button>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="k">Heat in, Q<sub>h</sub></span><span class="v hot" id="m2Qh"></span></div>
+        <div class="meter"><span class="k">Heat out, Q<sub>c</sub></span><span class="v cold" id="m2Qc"></span></div>
+        <div class="meter"><span class="k">Net work = area</span><span class="v work" id="m2W"></span></div>
+        <div class="meter big"><span class="k">W / Q<sub>h</sub></span><span class="v work" id="m2E"></span></div>
+        <div class="meter big"><span class="k">1 &minus; T<sub>c</sub>/T<sub>h</sub></span><span class="v" id="m2C"></span></div>
+      </div>
+      <div class="flow">
+        <span class="k">Where the fire's heat goes, per cycle</span>
+        <div class="flowbar" aria-hidden="true"><span class="w" id="f2w"></span><span class="c" id="f2c"></span></div>
+        <div class="flowkey"><span><i class="sw" style="background:var(--brass)"></i>work <b id="f2wo"></b></span><span><i class="sw" style="background:var(--cold-2)"></i>passed on to the cold side <b id="f2co"></b></span></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" tabindex="0" role="img" aria-label="A pressure-volume diagram with your own cycle drawn on it. Drag the round corner handles to reshape it. With the diagram focused, keys 1 to 8 pick a corner and arrow keys move it. Orange stretches take in heat, teal stretches give heat out."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Cycle shape" id="presets">
+          <span class="lbl">Shape</span>
+          <button class="btn small" data-preset="rect" aria-pressed="true">Rectangle</button>
+          <button class="btn small" data-preset="tri" aria-pressed="false">Triangle</button>
+          <button class="btn small" data-preset="otto" aria-pressed="false">Otto</button>
+          <button class="btn small" data-preset="stirling" aria-pressed="false">Stirling</button>
+          <button class="btn small" data-preset="carnot" aria-pressed="false">Carnot</button>
+          <button class="btn small" data-preset="random" aria-pressed="false">Random</button>
+        </div>
+      </div>
+      <div class="meters">
+        <div class="meter big"><span class="k">Your cycle W / Q<sub>in</sub></span><span class="v work" id="m3E"></span></div>
+        <div class="meter big"><span class="k">Carnot, same extremes</span><span class="v" id="m3C"></span></div>
+        <div class="meter"><span class="k">Hottest, coldest point</span><span class="v" id="m3T"></span></div>
+        <div class="meter"><span class="k">Heat in / out</span><span class="v" id="m3Q"></span></div>
+        <div class="meter"><span class="k">Net work</span><span class="v work" id="m3W"></span></div>
+      </div>
+      <div class="ent">
+        <span class="k">Entropy bookkeeping for one cycle (J/K)</span>
+        <div class="erow"><span>Hot reservoir</span><span class="track"><i id="e3h"></i></span><span class="num hot-t" id="e3ho"></span></div>
+        <div class="erow"><span>Cold reservoir</span><span class="track"><i id="e3c"></i></span><span class="num cold-t" id="e3co"></span></div>
+        <div class="erow"><span>Gas (back to start)</span><span class="track"><i></i></span><span class="num">0.00</span></div>
+        <div class="erow"><span><b>Total &Delta;S</b></span><span class="track"><i id="e3t"></i></span><span class="num ent-t" id="e3to"></span></div>
+      </div>
+      <p class="msg" id="m3msg" aria-live="polite"></p>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="engines" id="engines">
+        <h3>Real engines against their Carnot limits</h3>
+        <p class="sub">Bars show typical real efficiencies. The orange mark is the Carnot limit for rough, typical temperatures. All figures are typical ranges, not precise claims.</p>
+        <div class="scale" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      </div>
+      <div class="sectionrule">
+        <h3>Running it backwards</h3>
+        <p>Put work in and the cycle carries heat from cold to warm: a fridge or a heat pump.</p>
+      </div>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A heat pump: heat taken from the cold side plus work in, delivered as heat to the warm side, with arrow widths to scale."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Machine">
+          <button class="btn small" data-mode="hp" aria-pressed="true">Heat pump</button>
+          <button class="btn small" data-mode="fr" aria-pressed="false">Fridge</button>
+        </div>
+        <div class="slider"><label for="warm4"><span id="warm4l">Room</span> <b id="warm4o">20 &deg;C</b></label><input type="range" id="warm4" min="10" max="40" step="1" value="20"></div>
+        <div class="slider"><label for="cold4"><span id="cold4l">Outdoors</span> <b id="cold4o">0 &deg;C</b></label><input type="range" id="cold4" min="-20" max="15" step="1" value="0"></div>
+      </div>
+      <div class="meters">
+        <div class="meter big"><span class="k" id="m4k">Best heat delivered per unit of work</span><span class="v work" id="m4cop"></span></div>
+        <div class="meter"><span class="k">Formula</span><span class="v" id="m4f"></span></div>
+        <div class="meter"><span class="k">Typical real machine</span><span class="v" id="m4real"></span></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Plate 1 &middot; The limit</span><div class="fig">1 &minus; T<sub>c</sub>/T<sub>h</sub></div><p>The largest share of heat any engine can turn into work, with temperatures in kelvin.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Plate 2 &middot; An example</span><div class="fig hot">50%</div><p>Between 600 K and 300 K, at least half the heat must go to the cold side, even in a perfect engine.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Plate 3 &middot; The bookkeeping</span><div class="fig ent">&Delta;S &ge; 0</div><p>Every cycle leaves the total entropy of the reservoirs the same or higher. Only the Carnot cycle leaves it unchanged.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Plate 4 &middot; Backwards</span><div class="fig cold">T<sub>h</sub>/(T<sub>h</sub>&minus;T<sub>c</sub>)</div><p>The most heat a heat pump can deliver per unit of work. Small temperature gaps make it large.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry wide"><span class="no">Elsewhere in the Atlas</span>
+          <p>Why does heat only flow downhill, and what would it cost to cheat? These two take up the question where this one stops.</p>
+          <div class="links"><a class="btn" href="demon.html">Maxwell's Demon</a><a class="btn" href="arrow-of-time.html">The Arrow of Time</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 &middot; Origins</p>
+      <h2>Fire, water and a falling stream, 1824</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Early steam engines burned mountains of coal to pump water out of mines. A young French engineer asked how good an engine could ever get. His answer: heat does work only while it flows from something hot to something cold, like water falling onto a mill wheel, and the size of the drop sets the limit.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1712 Thomas Newcomen's engine began pumping water from a coal mine near Dudley in England. Steam filled a cylinder, a spray of cold water condensed it, and the air pressed the piston down. It worked, and it burned enormous amounts of coal. In 1769 James Watt patented a separate condenser, so the cylinder could stay hot. That saved much of the fuel.</p>
+        <p>Nobody could say how far such improvements could go. In 1824 a young French engineer, Sadi Carnot, published a short book, <i>Reflections on the Motive Power of Fire</i>. Like most people then, he thought heat was a fluid called caloric. He compared an engine to a water wheel: power comes from heat falling from a hot body to a cold one, and the height of the fall sets the limit. The book drew little notice, and Carnot died of cholera in 1832, aged 36.</p>
+        <p>In 1834 Émile Clapeyron redrew the argument as a loop on a pressure&ndash;volume diagram. Between 1850 and 1854 Rudolf Clausius and William Thomson, later Lord Kelvin, rebuilt it on the new idea that heat is a form of energy. Carnot's limit survived the change. In 1865 Clausius named the quantity behind it: entropy.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 &middot; Piston and gas</p>
+      <h2>Drive the strokes yourself</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Hot gas pushes a piston out, and that push is useful work. To go again you have to push the piston back in, which costs work too. Push it back while the gas is cold, when it pushes back more weakly, and you come out ahead.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The cylinder holds one mole of a monatomic ideal gas, such as helium. Choose what it stands on, then drag the piston slider. The right-hand diagram plots pressure against volume as you go. Work done by the gas is the area under the path as it expands; you pay back the area under the path as you compress.</p>
+        <p><b class="hot-t">On the fire</b>, the gas stays at 600 K while it expands, so the fire feeds it heat. <b>On insulation</b>, no heat flows; expanding cools the gas and compressing heats it. <b class="cold-t">On cold water</b>, the gas stays at 300 K and gives its heat away as you compress it.</p>
+        <p>A recipe for a loop that does net work: expand on the fire; move to insulation and keep expanding until the gas reaches 300 K; compress on cold water; move to insulation and compress until it is back at 600 K. Then compare work with heat from the fire.</p>
+        <p>If you set the gas on a reservoir at a different temperature, heat rushes across the gap at once. The diagram shows a vertical jump and the entropy meter rises. That heat was moved without doing any work, and the chance is gone.</p>
+      </div>
+      <p class="small">Fire and cold water are fixed at 600 K and 300 K here.</p>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 &middot; The Carnot cycle</p>
+      <h2>Two isotherms and two adiabats</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>This loop is the best engine there can be. The gas takes in heat from the fire while hot, hands some heat to the cold side while cold, and the difference becomes work. Even this perfect engine must give heat away, and the share it keeps depends only on the two temperatures.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Carnot's cycle has four strokes. <b class="hot-t">1.</b> Expand at T<sub>h</sub> touching the fire, taking in heat Q<sub>h</sub> = RT<sub>h</sub> ln(V<sub>B</sub>/V<sub>A</sub>). <b>2.</b> Expand with no heat flow until the gas cools to T<sub>c</sub>. <b class="cold-t">3.</b> Compress at T<sub>c</sub>, giving out Q<sub>c</sub> = RT<sub>c</sub> ln(V<sub>C</sub>/V<sub>D</sub>). <b>4.</b> Compress with no heat flow back to T<sub>h</sub>.</p>
+        <p>The strokes with no heat flow are adiabats. For a monatomic ideal gas they follow <span class="math">PV<sup>&gamma;</sup> = constant</span> with &gamma; = 5/3. Because both adiabats span the same two temperatures, they shrink both isotherms by the same volume ratio, so Q<sub>c</sub>/Q<sub>h</sub> = T<sub>c</sub>/T<sub>h</sub>.</p>
+        <p>The net work is the area inside the loop, and energy is conserved: W = Q<sub>h</sub> &minus; Q<sub>c</sub>. So the efficiency is W/Q<sub>h</sub> = 1 &minus; T<sub>c</sub>/T<sub>h</sub>. The page computes both sides separately from the heat flows; they agree.</p>
+        <p>Change the stroke length and the loop grows or shrinks, and so does the work. The efficiency does not move. Only the temperatures matter.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 &middot; Try to beat it</p>
+      <h2>Draw a better engine</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Draw any loop you like and run it between the same hottest and coldest temperatures. It never turns a bigger share of its heat into work than Carnot's loop. Whenever heat crosses a temperature gap, some of its power to do work is lost for good.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag the corners of the rectangle or triangle, or pick a famous cycle. The page finds the hottest and coldest points on your loop and compares you with a Carnot engine running between those two temperatures. Orange stretches take in heat; teal stretches give heat out.</p>
+        <p>Your loop takes in some heat while the gas is cooler than its hottest point. The fire is at the hottest temperature, so that heat crosses a gap. Likewise it gives out heat while warmer than the cold side.</p>
+        <p>The ledger shows the cost. The hot reservoir loses entropy Q<sub>in</sub>/T<sub>h</sub>, the cold one gains Q<sub>out</sub>/T<sub>c</sub>, and the gas returns to where it started. Clausius showed the total can never fall: <span class="math">&Delta;S &ge; 0</span>. Rearranged, that is exactly W/Q<sub>in</sub> &le; 1 &minus; T<sub>c</sub>/T<sub>h</sub>.</p>
+        <p>The Otto cycle is the idealised petrol engine; Stirling's uses two isotherms joined at constant volume (shown here without a regenerator). The Carnot preset is drawn with 1,600 short straight lines, so it lands a fraction of a percent under the limit.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 &middot; Real engines</p>
+      <h2>Far below the line, for good reasons</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Real engines get well under the perfect limit, because of friction, leaks and heat moving too quickly. Run an engine backwards and it becomes a fridge or a heat pump: it spends work to move heat from cold to warm. The smaller the temperature gap, the more heat each unit of work can move.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A petrol car engine typically turns about 25&ndash;35% of its fuel's energy into work at its best. A modern combined-cycle gas power station, which feeds a gas turbine's hot exhaust to a steam turbine, reaches about 60%. A coal-fired steam station typically manages about a third.</p>
+        <p>The Carnot marks use rough temperatures, so treat them as a guide. Real engines fall short because heat enters across large temperature gaps, hot exhaust leaves before it has cooled, and friction and fast strokes waste more. Raising the hot temperature is the main lever, which is why turbine makers fight for heat-proof metals.</p>
+        <p>Run the cycle backwards and it moves heat uphill. For a heat pump the best possible ratio of heat delivered to work put in is T<sub>h</sub>/(T<sub>h</sub>&minus;T<sub>c</sub>). For a fridge, the heat removed per unit of work is at best T<sub>c</sub>/(T<sub>h</sub>&minus;T<sub>c</sub>). Real machines reach a fraction of these.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 &middot; What it means</p>
+      <h2>Heat is worth what its temperature says</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You can never turn all of a fire's heat into work. Some must always flow on to something colder, and how much you can keep depends on how hot the fire is compared with the cold side. That one rule limits every engine, power station and fridge.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Carnot's limit is a statement of the second law of thermodynamics. Energy is never lost, yet heat at a high temperature can do more work than the same amount at a low one. Every real process that lets heat cross a gap, or rubs, or mixes, makes entropy and wastes some of that ability.</p>
+        <p>Small print: the gas here is one mole of an ideal monatomic gas. Strokes are frictionless and slow enough to stay in balance, insulation is perfect, and the reservoirs never change temperature. In chapter 1 heat across a gap flows instantly. Real-engine figures are typical ranges, and their Carnot marks use rough temperatures. Temperatures are in kelvin throughout.</p>
+        <p>Sources:</p>
+        <ul class="sources">
+          <li>Sadi Carnot, <i>Réflexions sur la puissance motrice du feu et sur les machines propres à développer cette puissance</i>, Paris, 1824.</li>
+          <li>Émile Clapeyron, &ldquo;Mémoire sur la puissance motrice de la chaleur&rdquo;, <i>Journal de l'École polytechnique</i>, 1834.</li>
+          <li>Rudolf Clausius, &ldquo;Über die bewegende Kraft der Wärme&rdquo;, <i>Annalen der Physik</i>, 1850; and his 1865 paper introducing entropy in the same journal.</li>
+          <li>William Thomson, &ldquo;On the Dynamical Theory of Heat&rdquo;, <i>Transactions of the Royal Society of Edinburgh</i>, 1851.</li>
+          <li>Enrico Fermi, <i>Thermodynamics</i>, 1937 (Dover reprint).</li>
+          <li>Richard Feynman, <i>The Feynman Lectures on Physics</i>, Vol. I, chapter 44, &ldquo;The Laws of Thermodynamics&rdquo;.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure model: no DOM. Units: 1 mole of monatomic ideal gas, V in litres, P in kPa,
+   so P*V comes out in joules. T in kelvin. */
+const R_GAS = 8.314;            // J/(mol K)
+const GAMMA = 5 / 3;            // monatomic ideal gas
+const K_CV = 1 / (GAMMA - 1);   // Cv / R = 3/2
+
+function pressureOf(T, V) { return R_GAS * T / V; }
+function tempOf(P, V) { return P * V / R_GAS; }
+/* Adiabat: T V^(gamma-1) constant (equivalently P V^gamma constant). */
+function adiabatT(T1, V1, V2) { return T1 * Math.pow(V1 / V2, GAMMA - 1); }
+function adiabatV(V1, T1, T2) { return V1 * Math.pow(T1 / T2, K_CV); }
+function carnotEfficiency(Th, Tc) { return 1 - Tc / Th; }
+function copHeatPump(Th, Tc) { return Th / (Th - Tc); }
+function copFridge(Th, Tc) { return Tc / (Th - Tc); }
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Carnot cycle A->B hot isotherm, B->C adiabat, C->D cold isotherm, D->A adiabat.
+   Heat and work for each leg come from the leg's own formula, never from 1 - Tc/Th. */
+function carnotCycle(Th, Tc, VA, ratio) {
+  const VB = VA * ratio, VC = adiabatV(VB, Th, Tc), VD = adiabatV(VA, Th, Tc);
+  const legs = [
+    { id: "hot", kind: "iso", Ta: Th, Tb: Th, Va: VA, Vb: VB },
+    { id: "expand", kind: "adiabat", Ta: Th, Tb: Tc, Va: VB, Vb: VC },
+    { id: "cold", kind: "iso", Ta: Tc, Tb: Tc, Va: VC, Vb: VD },
+    { id: "compress", kind: "adiabat", Ta: Tc, Tb: Th, Va: VD, Vb: VA }
+  ];
+  for (const L of legs) {
+    if (L.kind === "iso") { L.W = R_GAS * L.Ta * Math.log(L.Vb / L.Va); L.Q = L.W; }
+    else { L.W = K_CV * R_GAS * (L.Ta - L.Tb); L.Q = 0; }
+    L.dU = L.Q - L.W;
+  }
+  const Qh = legs[0].Q, Qc = -legs[2].Q;
+  const W = legs.reduce((s, L) => s + L.W, 0);
+  return { Th, Tc, VA, VB, VC, VD, legs, Qh, Qc, W, eta: W / Qh, dS: -Qh / Th + Qc / Tc };
+}
+/* Point a fraction f along a leg (volume interpolated geometrically). */
+function legPoint(L, f) {
+  const V = L.Va * Math.pow(L.Vb / L.Va, f);
+  const T = L.kind === "iso" ? L.Ta : adiabatT(L.Ta, L.Va, V);
+  return { V, T, P: pressureOf(T, V) };
+}
+
+/* Chapter 1 piston. Ledger: Qh = heat taken from the fire, Qc = heat given to the cold water,
+   W = work done by the gas, Sgen = entropy created by heat crossing a temperature gap. */
+function pistonInit(T, V) { return { V, T, Qh: 0, Qc: 0, W: 0, Sgen: 0 }; }
+function pistonTouch(s, which, Th, Tc) {
+  if (which !== "hot" && which !== "cold") return { ...s };
+  const Tr = which === "hot" ? Th : Tc;
+  if (s.T === Tr) return { ...s };
+  const Q = K_CV * R_GAS * (Tr - s.T);                       // into the gas, constant volume
+  const dS = K_CV * R_GAS * Math.log(Tr / s.T) - Q / Tr;     // gas gain + reservoir change
+  return { ...s, T: Tr, Qh: s.Qh + (which === "hot" ? Q : 0), Qc: s.Qc - (which === "cold" ? Q : 0), Sgen: s.Sgen + dS };
+}
+/* Quasi-static move. Touching a reservoir means the gas is already at its temperature. */
+function pistonMove(s, Vn, which) {
+  if (which === "hot" || which === "cold") {
+    const W = R_GAS * s.T * Math.log(Vn / s.V);
+    return { ...s, V: Vn, W: s.W + W, Qh: s.Qh + (which === "hot" ? W : 0), Qc: s.Qc - (which === "cold" ? W : 0) };
+  }
+  const T2 = adiabatT(s.T, s.V, Vn);
+  return { ...s, V: Vn, T: T2, W: s.W + K_CV * R_GAS * (s.T - T2) };
+}
+function internalEnergy(T) { return K_CV * R_GAS * T; }
+
+/* Exact analysis of a cycle made of straight lines in the P-V plane.
+   Along a segment, P = P1 + a s, V = V1 + b s, and dQ/ds = (1+k) b P + k a V is linear in s,
+   so heat in and heat out split exactly at its zero. */
+function segmentHeat(V1, P1, V2, P2) {
+  const a = P2 - P1, b = V2 - V1, k = K_CV;
+  const q0 = (1 + k) * b * P1 + k * a * V1;
+  const q1 = (1 + k) * b * P2 + k * a * V2;
+  let qin = 0, qout = 0, split = null;
+  if (q0 >= 0 && q1 >= 0) qin = (q0 + q1) / 2;
+  else if (q0 <= 0 && q1 <= 0) qout = -(q0 + q1) / 2;
+  else {
+    split = q0 / (q0 - q1);
+    if (q0 > 0) { qin = q0 * split / 2; qout = -q1 * (1 - split) / 2; }
+    else { qout = -q0 * split / 2; qin = q1 * (1 - split) / 2; }
+  }
+  return { W: (P1 + P2) / 2 * b, Qin: qin, Qout: qout, q0, q1, split };
+}
+function segmentTempRange(V1, P1, V2, P2) {
+  const a = P2 - P1, b = V2 - V1;
+  const T = s => (P1 + a * s) * (V1 + b * s) / R_GAS;
+  let lo = Math.min(T(0), T(1)), hi = Math.max(T(0), T(1));
+  if (a * b !== 0) {
+    const s = -(P1 * b + a * V1) / (2 * a * b);
+    if (s > 0 && s < 1) { const t = T(s); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  }
+  return { lo, hi };
+}
+function analyzeCycle(points) {
+  const n = points.length;
+  let W = 0, Qin = 0, Qout = 0, Tmax = -Infinity, Tmin = Infinity;
+  const segs = [];
+  for (let i = 0; i < n; i++) {
+    const [V1, P1] = points[i], [V2, P2] = points[(i + 1) % n];
+    const h = segmentHeat(V1, P1, V2, P2);
+    const t = segmentTempRange(V1, P1, V2, P2);
+    W += h.W; Qin += h.Qin; Qout += h.Qout;
+    Tmax = Math.max(Tmax, t.hi); Tmin = Math.min(Tmin, t.lo);
+    segs.push(h);
+  }
+  const reversed = W < 0;
+  if (reversed) { const r = analyzeCycle(points.slice().reverse()); r.reversed = true; return r; }
+  const eta = Qin > 0 ? W / Qin : 0;
+  const etaC = carnotEfficiency(Tmax, Tmin);
+  const dSh = -Qin / Tmax, dSc = Qout / Tmin;
+  return { points, segs, W, Qin, Qout, Tmax, Tmin, eta, etaC, dSh, dSc, dS: dSh + dSc, reversed: false };
+}
+
+/* Preset cycles (lists of [V, P] corners; curved strokes become many short lines). */
+function rectCycle(V1, V2, P1, P2) { return [[V1, P1], [V1, P2], [V2, P2], [V2, P1]]; }
+function curvePts(T1, V1, V2, kind, n, withEnd) {
+  const out = [];
+  for (let i = 0; i <= (withEnd ? n : n - 1); i++) {
+    const V = V1 * Math.pow(V2 / V1, i / n);
+    const T = kind === "iso" ? T1 : adiabatT(T1, V1, V);
+    out.push([V, pressureOf(T, V)]);
+  }
+  return out;
+}
+function carnotPolyline(Th, Tc, VA, ratio, n) {
+  const c = carnotCycle(Th, Tc, VA, ratio);
+  return [].concat(...c.legs.map(L => curvePts(L.Ta, L.Va, L.Vb, L.kind, n)));
+}
+/* Otto: compress with no heat, heat at constant volume up to Th, expand with no heat,
+   cool at constant volume (the closing line) back to Tc. */
+function ottoPolyline(Th, Tc, Vmin, ratio, n) {
+  const Vmax = Vmin * ratio;
+  return [].concat(curvePts(Tc, Vmax, Vmin, "adiabat", n, true), curvePts(Th, Vmin, Vmax, "adiabat", n, true));
+}
+/* Stirling (no regenerator): hot isotherm out, constant-volume cooling, cold isotherm in,
+   constant-volume heating (the closing line). */
+function stirlingPolyline(Th, Tc, Vmin, ratio, n) {
+  const Vmax = Vmin * ratio;
+  return [].concat(curvePts(Th, Vmin, Vmax, "iso", n, true), curvePts(Tc, Vmax, Vmin, "iso", n, true));
+}
+/* A random star-shaped polygon (never self-crossing) inside the given box. */
+function randomCycle(seed, box) {
+  const rnd = mulberry32(seed);
+  const n = 3 + Math.floor(rnd() * 5);
+  const cV = box.V0 + (box.V1 - box.V0) * (0.35 + 0.3 * rnd());
+  const cP = box.P0 + (box.P1 - box.P0) * (0.35 + 0.3 * rnd());
+  const angs = [];
+  for (let i = 0; i < n; i++) angs.push((i + 0.15 + 0.7 * rnd()) / n * 2 * Math.PI);
+  return angs.map(a => {
+    const r = 0.25 + 0.75 * rnd();
+    const V = cV + Math.cos(a) * r * Math.min(cV - box.V0, box.V1 - cV);
+    const P = cP - Math.sin(a) * r * Math.min(cP - box.P0, box.P1 - cP);
+    return [V, P];
+  });
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["iron", "iron-2", "iron-3", "plate", "rule", "grid", "text", "muted", "brass", "brass-2", "fire", "fire-2", "ember", "cold", "cold-2", "steam", "verd", "verd-2", "brick", "brick-2"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Alfa Slab One", Rockwell, serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function mix(h1, h2, t) { const a = hex2rgb(h1), b = hex2rgb(h2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], clamp(t, 0, 1)))).join(",")})`; }
+  const fmtJ = v => (Math.abs(v) < 0.5 ? "0" : (v < 0 ? "−" : "") + Math.round(Math.abs(v)).toLocaleString("en-US")) + " J";
+  const pct = v => (v * 100).toFixed(1) + "%";
+  function ticks(a, b, n) {
+    const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+    const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(8));
+    return out;
+  }
+  /* P-V axes inside a box. Returns mapping helpers. */
+  function pvAxes(ctx, bx, view, small) {
+    const pad = small ? { l: 44, r: 10, t: 12, b: 34 } : { l: 56, r: 14, t: 14, b: 40 };
+    const x0 = bx.x + pad.l, x1 = bx.x + bx.w - pad.r, y0 = bx.y + pad.t, y1 = bx.y + bx.h - pad.b;
+    const X = V => x0 + (V - view.V0) / (view.V1 - view.V0) * (x1 - x0);
+    const Y = P => y1 - (P - view.P0) / (view.P1 - view.P0) * (y1 - y0);
+    ctx.fillStyle = C.iron; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.lineWidth = 1; ctx.strokeStyle = C.grid;
+    const fs = small ? 10 : 11;
+    for (const v of ticks(view.V0, view.V1, small ? 4 : 7)) {
+      const x = Math.round(X(v)) + 0.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      txt(ctx, String(v), x, y1 + 14, `500 ${fs}px ${MONO}`, C.muted, "center");
+    }
+    for (const p of ticks(view.P0, view.P1, small ? 5 : 6)) {
+      const y = Math.round(Y(p)) + 0.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+      txt(ctx, String(p), x0 - 6, y, `500 ${fs}px ${MONO}`, C.muted, "right", "middle");
+    }
+    ctx.strokeStyle = C.rule; ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+    txt(ctx, "Volume (litres)", (x0 + x1) / 2, y1 + (small ? 29 : 33), `500 ${fs}px ${MONO}`, C.muted, "center");
+    ctx.save(); ctx.translate(bx.x + (small ? 10 : 13), (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
+    txt(ctx, "Pressure (kPa)", 0, 0, `500 ${fs}px ${MONO}`, C.muted, "center", "middle"); ctx.restore();
+    return { X, Y, x0, x1, y0, y1,
+      invV: x => view.V0 + (x - x0) / (x1 - x0) * (view.V1 - view.V0),
+      invP: y => view.P0 + (y1 - y) / (y1 - y0) * (view.P1 - view.P0) };
+  }
+  function clipBox(ctx, ax) { ctx.save(); ctx.beginPath(); ctx.rect(ax.x0, ax.y0, ax.x1 - ax.x0, ax.y1 - ax.y0); ctx.clip(); }
+  function isotherm(ctx, ax, view, T, col, label, dash) {
+    clipBox(ctx, ax);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash(dash || [4, 4]);
+    ctx.beginPath();
+    const Vs = Math.max(view.V0, pressureOf(T, 1) / view.P1);
+    for (let i = 0; i <= 80; i++) { const V = lerp(Vs, view.V1, i / 80); const x = ax.X(V), y = ax.Y(pressureOf(T, V)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    if (label) {
+      const V = view.V1 - (view.V1 - view.V0) * 0.02, y = ax.Y(pressureOf(T, V));
+      txt(ctx, label, ax.X(V), y - 5, `500 11px ${MONO}`, col, "right");
+    }
+    ctx.restore();
+  }
+
+  /* ================= Chapter 0: the engine house ================= */
+  const ch0 = (() => {
+    let t = 0;
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const s = Math.min(w / 900, h / 520);
+        const floor = h * 0.8;
+        // wall of the engine house
+        const g = ctx.createLinearGradient(0, 0, 0, floor);
+        g.addColorStop(0, "#15100f"); g.addColorStop(1, C.brick);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, floor);
+        ctx.strokeStyle = "rgba(0,0,0,0.28)"; ctx.lineWidth = 1;
+        const bh = 14 * s + 4;
+        for (let y = floor - bh, row = 0; y > 0; y -= bh, row++) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          for (let x = (row % 2) * bh * 1.5; x < w; x += bh * 3) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + bh); ctx.stroke(); }
+        }
+        // floor
+        ctx.fillStyle = "#0d0b0a"; ctx.fillRect(0, floor, w, h - floor);
+        // tall window with night sky
+        const wx = w * 0.64, wy = h * 0.08, ww = 70 * s, wh = 120 * s;
+        ctx.fillStyle = "#0e1a26"; ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx, wy + ww / 2); ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); ctx.lineTo(wx + ww, wy + wh); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#3b2a22"; ctx.lineWidth = 3 * s; ctx.stroke();
+        ctx.fillStyle = "rgba(216,221,225,0.7)";
+        [[0.3, 0.35], [0.7, 0.55], [0.5, 0.8]].forEach(([a, b], i) => { const tw = 0.6 + 0.4 * Math.sin(t * 1.3 + i * 2); ctx.globalAlpha = tw; ctx.fillRect(wx + ww * a, wy + wh * b, 2, 2); });
+        ctx.globalAlpha = 1;
+
+        const cx = w * 0.27;               // cylinder centre
+        const fireY = floor;
+        // boiler (haystack) with firebox
+        const bw = 150 * s, bht = 110 * s, by = fireY - bht;
+        ctx.fillStyle = "#3d3a37";
+        ctx.beginPath(); ctx.moveTo(cx - bw / 2, fireY); ctx.lineTo(cx - bw / 2, by + bht * 0.45);
+        ctx.quadraticCurveTo(cx - bw / 2, by, cx, by); ctx.quadraticCurveTo(cx + bw / 2, by, cx + bw / 2, by + bht * 0.45); ctx.lineTo(cx + bw / 2, fireY); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#57524c"; ctx.lineWidth = 1.5; ctx.stroke();
+        // rivets
+        ctx.fillStyle = "#6b655d";
+        for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(cx - bw * 0.42 + i * bw * 0.105, by + bht * 0.5, 1.6 * s + 0.6, 0, 7); ctx.fill(); }
+        // firebox glow
+        const fl = 0.75 + 0.25 * Math.sin(t * 7) * Math.sin(t * 3.1 + 1);
+        const fx = cx - 32 * s, fy = fireY - 46 * s, fw = 64 * s, fh = 36 * s;
+        const fg = ctx.createRadialGradient(cx, fireY - 20 * s, 2, cx, fireY - 20 * s, 120 * s);
+        fg.addColorStop(0, `rgba(255,170,80,${0.35 * fl})`); fg.addColorStop(1, "rgba(255,120,40,0)");
+        ctx.fillStyle = fg; ctx.fillRect(cx - 160 * s, fireY - 160 * s, 320 * s, 200 * s);
+        ctx.fillStyle = "#120806"; ctx.fillRect(fx, fy, fw, fh);
+        for (let i = 0; i < 6; i++) {
+          const ph = t * (5 + i) + i * 1.7, fh2 = fh * (0.45 + 0.35 * (0.5 + 0.5 * Math.sin(ph)));
+          ctx.fillStyle = i % 2 ? C.fire : C.ember;
+          ctx.beginPath(); const x = fx + fw * (0.1 + i * 0.16);
+          ctx.moveTo(x - fw * 0.08, fy + fh); ctx.quadraticCurveTo(x, fy + fh - fh2 * 1.3, x + fw * 0.08, fy + fh); ctx.fill();
+        }
+        // beam geometry
+        const pivX = w * 0.47, pivY = h * 0.2, half = Math.min(w * 0.24, 230 * s + 40);
+        const ang = reduceMotion ? 0.05 : 0.11 * Math.sin(t * 1.5);
+        const lx = pivX - Math.cos(ang) * half, ly = pivY - Math.sin(ang) * half;
+        const rx = pivX + Math.cos(ang) * half, ry = pivY + Math.sin(ang) * half;
+        // cylinder above boiler
+        const cyW = 54 * s, cyTop = h * 0.36, cyBot = by + 6;
+        ctx.fillStyle = "#4a4640"; ctx.fillRect(cx - cyW / 2, cyTop, cyW, cyBot - cyTop);
+        ctx.strokeStyle = "#6a655d"; ctx.strokeRect(cx - cyW / 2 + 0.5, cyTop + 0.5, cyW - 1, cyBot - cyTop - 1);
+        ctx.fillStyle = C.brass2; ctx.fillRect(cx - cyW / 2 - 4, cyTop - 4, cyW + 8, 6);
+        // piston rod from cylinder to left beam end (chain to arch head)
+        const lxA = cx; // beam left end hangs above cylinder
+        ctx.strokeStyle = "#8a847a"; ctx.lineWidth = 3 * s + 1;
+        ctx.beginPath(); ctx.moveTo(lxA, cyTop); ctx.lineTo(lxA, ly + 10 * s); ctx.stroke();
+        // wall pillar for pivot
+        ctx.fillStyle = "#2b1c18"; ctx.fillRect(pivX - 22 * s, pivY, 44 * s, floor - pivY);
+        ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.strokeRect(pivX - 22 * s, pivY, 44 * s, floor - pivY);
+        // beam (oak)
+        ctx.save(); ctx.translate(pivX, pivY); ctx.rotate(ang);
+        ctx.fillStyle = "#6b4a2c"; ctx.fillRect(-half - 8 * s, -9 * s, 2 * half + 16 * s, 18 * s);
+        ctx.strokeStyle = "#3d2817"; ctx.lineWidth = 1; ctx.strokeRect(-half - 8 * s, -9 * s, 2 * half + 16 * s, 18 * s);
+        ctx.strokeStyle = "rgba(0,0,0,0.25)"; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(-half, i * 2.2 * s); ctx.lineTo(half, i * 2.2 * s + 0.6); ctx.stroke(); }
+        // arch heads
+        ctx.strokeStyle = "#6b4a2c"; ctx.lineWidth = 6 * s;
+        ctx.beginPath(); ctx.arc(-half, 0, 14 * s, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(half, 0, 14 * s, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(pivX, pivY, 5 * s + 1, 0, 7); ctx.fill();
+        // pump rod into mine shaft on the right
+        const shaftX = rx, shaftTop = floor;
+        ctx.fillStyle = "#050404"; ctx.fillRect(shaftX - 20 * s, shaftTop, 40 * s, h - shaftTop);
+        ctx.strokeStyle = "#8a847a"; ctx.lineWidth = 3 * s + 1;
+        ctx.beginPath(); ctx.moveTo(rx, ry + 10 * s); ctx.lineTo(rx, h); ctx.stroke();
+        // water spout from pump outlet
+        const sx = shaftX + 22 * s, sy = floor - 30 * s;
+        ctx.fillStyle = "#4a4640"; ctx.fillRect(shaftX + 4 * s, sy - 4 * s, 26 * s, 8 * s);
+        const pumping = Math.sin(t * 1.5) > 0.2 || reduceMotion;
+        if (pumping) {
+          ctx.strokeStyle = "rgba(93,188,203,0.75)"; ctx.lineWidth = 3 * s;
+          ctx.beginPath(); ctx.moveTo(sx + 6 * s, sy); ctx.quadraticCurveTo(sx + 18 * s, sy + 6 * s, sx + 20 * s, floor); ctx.stroke();
+        }
+        // steam puffs above cylinder valve
+        for (let i = 0; i < 6; i++) {
+          const ph = ((t * 0.25 + i / 6) % 1);
+          const px = cx + cyW / 2 + 8 * s + Math.sin(ph * 6 + i) * 10 * s + ph * 40 * s;
+          const py = cyTop - ph * 140 * s;
+          ctx.fillStyle = `rgba(216,221,225,${0.22 * (1 - ph)})`;
+          ctx.beginPath(); ctx.arc(px, py, (6 + ph * 22) * s, 0, 7); ctx.fill();
+        }
+        // the book in the foreground
+        const bkW = Math.min(250 * s + 30, w * 0.4), bkH = bkW * 0.62;
+        const bx = w - bkW - Math.max(16, w * 0.04), byy = h - bkH - 10 * s;
+        ctx.save(); ctx.translate(bx + bkW / 2, byy + bkH / 2); ctx.rotate(-0.04);
+        ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(-bkW / 2 + 6, -bkH / 2 + 8, bkW, bkH);
+        ctx.fillStyle = "#4a2a1c"; ctx.fillRect(-bkW / 2 - 5, -bkH / 2 - 5, bkW + 10, bkH + 10);
+        const pg = ctx.createLinearGradient(-bkW / 2, 0, bkW / 2, 0);
+        pg.addColorStop(0, "#e2d6b8"); pg.addColorStop(0.48, "#cdbf9c"); pg.addColorStop(0.52, "#cdbf9c"); pg.addColorStop(1, "#e2d6b8");
+        ctx.fillStyle = pg; ctx.fillRect(-bkW / 2, -bkH / 2, bkW, bkH);
+        const ink = "rgba(40,28,20,0.85)";
+        const rp = bkW / 4;
+        const f1 = Math.max(7, Math.round(bkW * 0.04));
+        txt(ctx, "RÉFLEXIONS", rp, -bkH * 0.3, `700 ${f1 + 2}px Georgia, serif`, ink, "center");
+        txt(ctx, "SUR LA PUISSANCE", rp, -bkH * 0.18, `400 ${f1}px Georgia, serif`, ink, "center");
+        txt(ctx, "MOTRICE DU FEU", rp, -bkH * 0.07, `400 ${f1}px Georgia, serif`, ink, "center");
+        ctx.strokeStyle = ink; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(rp - bkW * 0.1, bkH * 0.04); ctx.lineTo(rp + bkW * 0.1, bkH * 0.04); ctx.stroke();
+        txt(ctx, "PARIS", rp, bkH * 0.27, `400 ${f1}px Georgia, serif`, ink, "center");
+        txt(ctx, "1824", rp, bkH * 0.38, `400 ${f1}px Georgia, serif`, ink, "center");
+        // left page: lines of text and a waterfall sketch
+        ctx.strokeStyle = "rgba(40,28,20,0.4)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 9; i++) { const yy = -bkH * 0.38 + i * bkH * 0.085; ctx.beginPath(); ctx.moveTo(-bkW * 0.45, yy); ctx.lineTo(-bkW * 0.06 - (i % 4) * 4, yy); ctx.stroke(); }
+        ctx.restore();
+        // candle glow near the book
+        const cgx = bx - 10 * s, cgy = byy + bkH * 0.2;
+        const cf = 0.85 + 0.15 * Math.sin(t * 9);
+        const cg = ctx.createRadialGradient(cgx, cgy, 1, cgx, cgy, 70 * s);
+        cg.addColorStop(0, `rgba(255,207,122,${0.28 * cf})`); cg.addColorStop(1, "rgba(255,207,122,0)");
+        ctx.fillStyle = cg; ctx.fillRect(cgx - 80 * s, cgy - 80 * s, 160 * s, 160 * s);
+        ctx.fillStyle = "#d9cfb8"; ctx.fillRect(cgx - 4 * s, cgy, 8 * s, 30 * s);
+        ctx.fillStyle = C.ember; ctx.beginPath(); ctx.ellipse(cgx, cgy - 5 * s, 3 * s, 7 * s * cf, 0, 0, 7); ctx.fill();
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: piston and gas ================= */
+  const TH1 = 600, TC1 = 300, V_START = 8;
+  const view1 = { V0: 0, V1: 46, P0: 0, P1: 760 };
+  const ch1 = (() => {
+    let st = pistonInit(TH1, V_START), contact = "hot", trace = [], auto = null, flash = 0;
+    const rnd = mulberry32(7);
+    const parts = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), a: rnd() * Math.PI * 2 }));
+    const volIn = $("#vol");
+    function push(type) { trace.push({ V: st.V, P: pressureOf(st.T, st.V), c: type }); if (trace.length > 6000) trace.splice(0, 1000); }
+    function reset() { st = pistonInit(TH1, V_START); contact = "hot"; trace = []; push("hot"); auto = null; sync(); msg("The gas sits on the fire at 600 K. Drag the piston out and watch the diagram."); }
+    function msg(s) { $("#m1msg").innerHTML = s; }
+    function setContact(c, quiet) {
+      contact = c;
+      $$("[data-contact]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.contact === c)));
+      const before = st.T;
+      if (c !== "none") {
+        const Tr = c === "hot" ? TH1 : TC1;
+        if (Math.abs(st.T - Tr) > 0.5) {
+          st = pistonTouch(st, c, TH1, TC1); push(c); flash = 1;
+          if (!quiet) msg(`Heat rushed ${Tr > before ? "into" : "out of"} the gas across a gap from <b>${Math.round(before)} K</b> to <b>${Tr} K</b>, doing no work. Entropy went up.`);
+        } else { st = { ...st, T: Tr }; if (!quiet) msg(c === "hot" ? "On the fire: expanding now takes heat from the fire and keeps the gas at 600 K." : "On cold water: compressing now pushes heat into the water and keeps the gas at 300 K."); }
+      } else if (!quiet) msg("Insulated: no heat flows. Expanding cools the gas; compressing heats it.");
+      sync();
+    }
+    function moveTo(Vn) {
+      Vn = clamp(Vn, 5, 44);
+      const steps = Math.max(1, Math.ceil(Math.abs(Vn - st.V) / 0.15));
+      const V0 = st.V;
+      for (let i = 1; i <= steps; i++) {
+        let Vi = lerp(V0, Vn, i / steps);
+        const nxt = pistonMove(st, Vi, contact);
+        if (contact === "none" && (nxt.T > 1400 || nxt.T < 120)) break;
+        st = nxt; push(contact);
+      }
+      sync();
+    }
+    function sync() {
+      volIn.value = st.V.toFixed(1);
+      $("#volO").textContent = st.V.toFixed(1) + " L";
+      $("#m1T").textContent = Math.round(st.T) + " K";
+      $("#m1P").textContent = Math.round(pressureOf(st.T, st.V)) + " kPa";
+      $("#m1Qh").textContent = fmtJ(st.Qh);
+      $("#m1Qc").textContent = fmtJ(st.Qc);
+      $("#m1W").textContent = fmtJ(st.W);
+      $("#m1E").textContent = st.Qh > 1 ? pct(st.W / st.Qh) : "–";
+      $("#m1S").textContent = st.Sgen.toFixed(2) + " J/K";
+    }
+    $$("[data-contact]").forEach(b => b.addEventListener("click", () => { auto = null; setContact(b.dataset.contact); }));
+    volIn.addEventListener("input", () => { auto = null; moveTo(+volIn.value); });
+    $("#reset1").addEventListener("click", reset);
+    $("#auto1").addEventListener("click", () => {
+      reset();
+      const c = carnotCycle(TH1, TC1, V_START, 1.75);
+      auto = { q: [{ c: "hot" }, { v: c.VB }, { c: "none" }, { v: c.VC }, { c: "cold" }, { v: c.VD }, { c: "none" }, { v: c.VA }], i: 0, wait: 0.4 };
+      msg("Running Carnot's four strokes. Watch the loop close.");
+    });
+    reset();
+    return {
+      step(dt) {
+        flash = Math.max(0, flash - dt * 1.5);
+        if (auto) {
+          if (auto.wait > 0) { auto.wait -= dt; }
+          else {
+            const a = auto.q[auto.i];
+            if (!a) {
+              auto = null;
+              msg(`Loop closed. Work out was <b>${pct(st.W / st.Qh)}</b> of the heat from the fire, exactly 1 &minus; 300/600. No entropy was made.`);
+            }
+            else if (a.c) { setContact(a.c, true); auto.i++; auto.wait = 0.5; }
+            else {
+              const sp = reduceMotion ? 1e9 : 9;
+              const d = a.v - st.V, stepV = Math.sign(d) * Math.min(Math.abs(d), sp * dt);
+              moveTo(st.V + stepV);
+              if (Math.abs(a.v - st.V) < 1e-6) { auto.i++; auto.wait = 0.3; }
+            }
+          }
+        }
+        const sp = Math.sqrt(st.T / 300) * (reduceMotion ? 0 : 0.5);
+        for (const p of parts) {
+          p.x += Math.cos(p.a) * sp * dt; p.y += Math.sin(p.a) * sp * dt * 0.8;
+          if (p.x < 0) { p.x = -p.x; p.a = Math.PI - p.a; } if (p.x > 1) { p.x = 2 - p.x; p.a = Math.PI - p.a; }
+          if (p.y < 0) { p.y = -p.y; p.a = -p.a; } if (p.y > 1) { p.y = 2 - p.y; p.a = -p.a; }
+        }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.iron2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 640;
+        const sr = wide ? { x: 0, y: 0, w: Math.min(300, w * 0.34), h } : { x: 0, y: 0, w, h: Math.round(h * 0.44) };
+        const pr = wide ? { x: sr.w, y: 0, w: w - sr.w, h } : { x: 0, y: sr.h, w, h: h - sr.h };
+        // ---- cylinder scene ----
+        const baseH = Math.min(70, sr.h * 0.16);
+        const cw = Math.min(sr.w * 0.46, 150);
+        const cx = sr.x + sr.w / 2;
+        const top = sr.y + 26, bottom = sr.y + sr.h - baseH - 12;
+        const Hmax = bottom - top - 20;
+        const gasH = Hmax * st.V / 46;
+        const pistonY = bottom - gasH;
+        // base / reservoir
+        const bx = cx - cw / 2 - 26, bw = cw + 52, by = bottom;
+        if (contact === "hot") {
+          ctx.fillStyle = "#1c0d08"; ctx.fillRect(bx, by, bw, baseH);
+          for (let i = 0; i < 7; i++) {
+            const ph = performance.now() / 1000 * (reduceMotion ? 0 : 4 + i) + i;
+            const fh = baseH * (0.5 + 0.3 * Math.sin(ph));
+            ctx.fillStyle = i % 2 ? C.fire : C.ember;
+            const x = bx + bw * (0.08 + i * 0.14);
+            ctx.beginPath(); ctx.moveTo(x - 9, by + baseH); ctx.quadraticCurveTo(x, by + baseH - fh * 1.3, x + 9, by + baseH); ctx.fill();
+          }
+          txt(ctx, "FIRE 600 K", cx, by + baseH + 0 - 4, `500 11px ${MONO}`, C.ember, "center");
+        } else if (contact === "cold") {
+          ctx.fillStyle = C.cold2; ctx.fillRect(bx, by, bw, baseH);
+          ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.2;
+          for (let r = 0; r < 3; r++) { ctx.beginPath(); for (let x = 0; x <= bw; x += 4) { const y = by + 14 + r * 14 + Math.sin(x / 9 + performance.now() / (reduceMotion ? 1e12 : 600) + r) * 2; x ? ctx.lineTo(bx + x, y) : ctx.moveTo(bx + x, y); } ctx.stroke(); }
+          txt(ctx, "COLD WATER 300 K", cx, by + baseH - 4, `500 11px ${MONO}`, C.text, "center");
+        } else {
+          ctx.fillStyle = "#3a352d"; ctx.fillRect(bx, by, bw, baseH);
+          ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, baseH); ctx.clip();
+          ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2;
+          for (let x = -baseH; x < bw; x += 10) { ctx.beginPath(); ctx.moveTo(bx + x, by + baseH); ctx.lineTo(bx + x + baseH, by); ctx.stroke(); }
+          ctx.restore();
+          txt(ctx, "INSULATION", cx, by + baseH - 4, `500 11px ${MONO}`, C.text, "center");
+        }
+        // cylinder walls
+        const gx = cx - cw / 2;
+        const tFrac = (st.T - 250) / 450;
+        const gasCol = mix(C.cold2, C.fire2, tFrac);
+        ctx.fillStyle = gasCol; ctx.globalAlpha = 0.55; ctx.fillRect(gx, pistonY, cw, gasH); ctx.globalAlpha = 1;
+        if (flash > 0) { ctx.fillStyle = `rgba(134,199,154,${0.35 * flash})`; ctx.fillRect(gx, pistonY, cw, gasH); }
+        // particles
+        const dotCol = mix(C.cold, C.ember, tFrac);
+        ctx.fillStyle = dotCol;
+        for (const p of parts) { ctx.beginPath(); ctx.arc(gx + 4 + p.x * (cw - 8), pistonY + 4 + p.y * Math.max(1, gasH - 8), 2.4, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = "#7b756b"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(gx - 2.5, top); ctx.lineTo(gx - 2.5, bottom); ctx.lineTo(gx + cw + 2.5, bottom); ctx.lineTo(gx + cw + 2.5, top); ctx.stroke();
+        // piston and rod
+        ctx.fillStyle = C.brass; ctx.fillRect(gx, pistonY - 14, cw, 14);
+        ctx.fillStyle = C.brass2; ctx.fillRect(gx, pistonY - 3, cw, 3);
+        ctx.fillStyle = "#8a847a"; ctx.fillRect(cx - 4, sr.y + 4, 8, Math.max(0, pistonY - 14 - sr.y - 4));
+        txt(ctx, Math.round(st.T) + " K", gx + cw + 12, clamp(pistonY + gasH / 2, top + 10, bottom - 6), `500 13px ${MONO}`, dotCol, "left", "middle");
+        // ---- P-V plot ----
+        const ax = pvAxes(ctx, { x: pr.x + 6, y: pr.y + 4, w: pr.w - 12, h: pr.h - 8 }, view1, !wide && w < 480);
+        isotherm(ctx, ax, view1, TH1, C.fire2, "600 K", [5, 4]);
+        isotherm(ctx, ax, view1, TC1, C.cold2, "300 K", [5, 4]);
+        clipBox(ctx, ax);
+        ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+        for (let i = 1; i < trace.length; i++) {
+          const a = trace[i - 1], b = trace[i];
+          ctx.strokeStyle = b.c === "hot" ? C.fire : b.c === "cold" ? C.cold : C.brass;
+          ctx.beginPath(); ctx.moveTo(ax.X(a.V), ax.Y(a.P)); ctx.lineTo(ax.X(b.V), ax.Y(b.P)); ctx.stroke();
+        }
+        const P = pressureOf(st.T, st.V);
+        ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(ax.X(st.V), ax.Y(P), 5.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = C.iron; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+        // legend
+        const lx = ax.x0 + 10; let ly = ax.y0 + 16;
+        [["on fire", C.fire], ["insulated", C.brass], ["on cold water", C.cold]].forEach(([s2, col]) => {
+          ctx.fillStyle = col; ctx.fillRect(lx, ly - 5, 14, 3); txt(ctx, s2, lx + 20, ly, `500 11px ${MONO}`, C.muted); ly += 16;
+        });
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the Carnot cycle ================= */
+  const ch2 = (() => {
+    let Th = 600, Tc = 300, r = 1.75, u = 0, playing = !reduceMotion, cyc = null;
+    const VA = 6;
+    const th = $("#th2"), tc = $("#tc2"), rr = $("#r2"), playB = $("#play2");
+    function recompute() {
+      Th = +th.value; Tc = Math.min(+tc.value, Th - 50); tc.value = Tc; r = +rr.value;
+      $("#th2o").textContent = Th + " K"; $("#tc2o").textContent = Tc + " K"; $("#r2o").textContent = "×" + r.toFixed(2);
+      cyc = carnotCycle(Th, Tc, VA, r);
+      $("#m2Qh").textContent = fmtJ(cyc.Qh); $("#m2Qc").textContent = fmtJ(cyc.Qc); $("#m2W").textContent = fmtJ(cyc.W);
+      $("#m2E").textContent = pct(cyc.W / cyc.Qh); $("#m2C").textContent = pct(carnotEfficiency(Th, Tc));
+      const fw = cyc.W / cyc.Qh;
+      $("#f2w").style.width = (fw * 100) + "%"; $("#f2c").style.width = ((1 - fw) * 100) + "%";
+      $("#f2wo").textContent = pct(fw); $("#f2co").textContent = pct(1 - fw);
+    }
+    [th, tc, rr].forEach(el => el.addEventListener("input", recompute));
+    function setPlay(p) { playing = p; playB.textContent = p ? "Pause" : "Play"; playB.setAttribute("aria-pressed", String(p)); }
+    playB.addEventListener("click", () => setPlay(!playing));
+    setPlay(playing);
+    recompute();
+    const legNames = ["1 hot isotherm: heat in", "2 adiabat: cools", "3 cold isotherm: heat out", "4 adiabat: warms"];
+    return {
+      step(dt) { if (playing) u = (u + dt * 0.45) % 4; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.iron2; ctx.fillRect(0, 0, w, h);
+        const small = w < 520;
+        const c = cyc;
+        const view = { V0: 0, V1: c.VC * 1.1, P0: 0, P1: pressureOf(Th, VA) * 1.12 };
+        const ax = pvAxes(ctx, { x: 6, y: 4, w: w - 12, h: h - 8 }, view, small);
+        isotherm(ctx, ax, view, Th, C.fire2, Th + " K", [3, 5]);
+        isotherm(ctx, ax, view, Tc, C.cold2, Tc + " K", [3, 5]);
+        clipBox(ctx, ax);
+        // area
+        ctx.beginPath();
+        c.legs.forEach((L, li) => { for (let i = 0; i <= 60; i++) { const p = legPoint(L, i / 60); (li === 0 && i === 0) ? ctx.moveTo(ax.X(p.V), ax.Y(p.P)) : ctx.lineTo(ax.X(p.V), ax.Y(p.P)); } });
+        ctx.closePath(); ctx.fillStyle = "rgba(217,170,76,0.18)"; ctx.fill();
+        // legs
+        const cols = [C.fire, C.brass, C.cold, C.brass];
+        const cur = Math.floor(u);
+        c.legs.forEach((L, li) => {
+          ctx.strokeStyle = cols[li]; ctx.lineWidth = li === cur ? 4 : 2.4;
+          ctx.beginPath(); for (let i = 0; i <= 60; i++) { const p = legPoint(L, i / 60); i ? ctx.lineTo(ax.X(p.V), ax.Y(p.P)) : ctx.moveTo(ax.X(p.V), ax.Y(p.P)); } ctx.stroke();
+        });
+        // corner labels
+        const corners = [["A", c.VA, Th], ["B", c.VB, Th], ["C", c.VC, Tc], ["D", c.VD, Tc]];
+        corners.forEach(([n, V, T], i) => {
+          const x = ax.X(V), y = ax.Y(pressureOf(T, V));
+          ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+          txt(ctx, n, x + (i === 0 ? -8 : 8), y + (i < 2 ? -8 : 14), `700 13px ${BODY}`, C.text, i === 0 ? "right" : "left");
+        });
+        // moving dot
+        const p = legPoint(c.legs[cur], u - cur);
+        ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(ax.X(p.V), ax.Y(p.P), 7, 0, 7); ctx.fill();
+        ctx.strokeStyle = cols[cur]; ctx.lineWidth = 3; ctx.stroke();
+        ctx.restore();
+        // stroke label and area label
+        const midV = (c.VB + c.VD) / 2, midT = Math.sqrt(Th * Tc);
+        const ay = ax.Y(pressureOf(midT, midV) * 0.98);
+        txt(ctx, "area = net work", ax.X(midV), ay, `500 ${small ? 11 : 12}px ${MONO}`, C.brass, "center", "middle");
+        txt(ctx, legNames[cur], ax.x1 - 10, ax.y0 + 18, `700 ${small ? 13 : 15}px ${BODY}`, cols[cur], "right");
+        txt(ctx, "PVʸ = const on adiabats, γ = 5/3".replace("ʸ", "^γ"), ax.x1 - 10, ax.y0 + (small ? 34 : 38), `500 11px ${MONO}`, C.muted, "right");
+        // mini piston inset
+        const iw = small ? 46 : 64, ih = small ? 86 : 120;
+        const ix = ax.x1 - iw - 14, iy = ax.y0 + (small ? 48 : 56);
+        if (iy + ih + 20 < ax.y1) {
+          const contactCol = cur === 0 ? C.fire : cur === 2 ? C.cold : "#3a352d";
+          ctx.fillStyle = contactCol; ctx.fillRect(ix - 6, iy + ih, iw + 12, 10);
+          const vf = p.V / c.VC;
+          const gh = (ih - 14) * vf;
+          ctx.fillStyle = mix(C.cold2, C.fire2, (p.T - Tc) / Math.max(1, Th - Tc)); ctx.globalAlpha = 0.7;
+          ctx.fillRect(ix, iy + ih - gh, iw, gh); ctx.globalAlpha = 1;
+          ctx.fillStyle = C.brass; ctx.fillRect(ix, iy + ih - gh - 7, iw, 7);
+          ctx.strokeStyle = "#7b756b"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(ix - 1.5, iy); ctx.lineTo(ix - 1.5, iy + ih); ctx.lineTo(ix + iw + 1.5, iy + ih); ctx.lineTo(ix + iw + 1.5, iy); ctx.stroke();
+          txt(ctx, Math.round(p.T) + " K", ix + iw / 2, iy + ih + 24, `500 11px ${MONO}`, C.text, "center");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: try to beat it ================= */
+  const view3 = { V0: 4, V1: 40, P0: 0, P1: 760 };
+  const ch3 = (() => {
+    let pts = [], draggable = false, sel = 0, drag = -1, res = null, preset = "rect", seed = 1;
+    const cv = $("#cv3");
+    let axCache = null;
+    const presets = {
+      rect: () => rectCycle(9, 13, pressureOf(300, 9), pressureOf(600, 13)),
+      tri: () => [[9, pressureOf(300, 9)], [9, pressureOf(600, 9)], [18, pressureOf(300, 18)]],
+      otto: () => ottoPolyline(600, 300, 12, 2, 400),
+      stirling: () => stirlingPolyline(600, 300, 12, 2, 400),
+      carnot: () => carnotPolyline(600, 300, 8, 1.5, 400),
+      random: () => randomCycle(seed++, { V0: 7, V1: 36, P0: 60, P1: 620 })
+    };
+    const notes = {
+      rect: "A rectangle squeezed between 300 K and 600 K. Drag its corners to try to do better.",
+      tri: "A triangle between the same two temperatures. Drag its corners.",
+      otto: "The ideal Otto cycle, the petrol engine's textbook loop: heat goes in at constant volume while the gas is still warming up.",
+      stirling: "Stirling's cycle without a regenerator: the constant-volume strokes take in heat well below the top temperature.",
+      carnot: "Carnot's loop, drawn with short straight lines. Heat enters only at the top temperature and leaves only at the bottom one.",
+      random: "A random loop. Drag its corners, or press Random again."
+    };
+    function setPreset(p) {
+      preset = p; pts = presets[p](); draggable = ["rect", "tri", "random"].includes(p); sel = 0;
+      $$("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === p)));
+      recompute(); $("#m3msg").textContent = notes[p];
+    }
+    function recompute() {
+      res = analyzeCycle(pts);
+      $("#m3E").textContent = pct(res.eta);
+      $("#m3C").textContent = pct(res.etaC);
+      $("#m3T").textContent = Math.round(res.Tmax) + " K, " + Math.round(res.Tmin) + " K";
+      $("#m3Q").textContent = Math.round(res.Qin) + " / " + Math.round(res.Qout) + " J";
+      $("#m3W").textContent = fmtJ(res.W);
+      const scale = Math.max(1, Math.abs(res.dSh), res.dSc) * 1.05;
+      const bar = (el, v, col) => { const f = v / scale * 50; el.style.left = (f < 0 ? 50 + f : 50) + "%"; el.style.width = Math.abs(f) + "%"; el.style.background = col; };
+      bar($("#e3h"), res.dSh, C.fire); bar($("#e3c"), res.dSc, C.cold); bar($("#e3t"), res.dS, C.verd);
+      $("#e3ho").textContent = (res.dSh < 0 ? "−" : "+") + Math.abs(res.dSh).toFixed(2);
+      $("#e3co").textContent = "+" + res.dSc.toFixed(2);
+      $("#e3to").textContent = (res.dS < 0 ? "−" : "+") + Math.abs(res.dS).toFixed(2);
+    }
+    $$("[data-preset]").forEach(b => b.addEventListener("click", () => setPreset(b.dataset.preset)));
+    function local(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function setPt(i, V, P) {
+      pts[i] = [clamp(V, view3.V0 + 0.4, view3.V1 - 0.4), clamp(P, view3.P0 + 8, view3.P1 - 8)];
+      recompute();
+    }
+    cv.addEventListener("pointerdown", e => {
+      if (!draggable || !axCache) return;
+      const m = local(e); let best = -1, bd = 26;
+      pts.forEach(([V, P], i) => { const d = Math.hypot(axCache.X(V) - m.x, axCache.Y(P) - m.y); if (d < bd) { bd = d; best = i; } });
+      if (best >= 0) { drag = best; sel = best; cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+    });
+    cv.addEventListener("pointermove", e => { if (drag < 0) return; const m = local(e); setPt(drag, axCache.invV(m.x), axCache.invP(m.y)); });
+    const end = () => { drag = -1; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("keydown", e => {
+      if (!draggable) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= pts.length) { sel = n - 1; e.preventDefault(); return; }
+      const dV = e.key === "ArrowRight" ? 0.5 : e.key === "ArrowLeft" ? -0.5 : 0;
+      const dP = e.key === "ArrowUp" ? 10 : e.key === "ArrowDown" ? -10 : 0;
+      if (dV || dP) { e.preventDefault(); e.stopPropagation(); setPt(sel, pts[sel][0] + dV, pts[sel][1] + dP); }
+    });
+    setPreset("rect");
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.iron2; ctx.fillRect(0, 0, w, h);
+        const small = w < 520;
+        const ax = pvAxes(ctx, { x: 6, y: 4, w: w - 12, h: h - 8 }, view3, small);
+        axCache = ax;
+        isotherm(ctx, ax, view3, 600, C.fire2, "600 K", [3, 5]);
+        isotherm(ctx, ax, view3, 300, C.cold2, "300 K", [3, 5]);
+        if (Math.abs(res.Tmax - 600) > 2) isotherm(ctx, ax, view3, res.Tmax, C.fire, "hottest " + Math.round(res.Tmax) + " K", [1, 3]);
+        if (Math.abs(res.Tmin - 300) > 2) isotherm(ctx, ax, view3, res.Tmin, C.cold, "coldest " + Math.round(res.Tmin) + " K", [1, 3]);
+        clipBox(ctx, ax);
+        const P = res.points;
+        ctx.beginPath(); P.forEach(([V, Pp], i) => i ? ctx.lineTo(ax.X(V), ax.Y(Pp)) : ctx.moveTo(ax.X(V), ax.Y(Pp))); ctx.closePath();
+        ctx.fillStyle = "rgba(217,170,76,0.16)"; ctx.fill();
+        // colour each piece by heat flow
+        const dens = res.segs.map((s, i) => { const a = P[i], b = P[(i + 1) % P.length]; const len = Math.hypot(ax.X(b[0]) - ax.X(a[0]), ax.Y(b[1]) - ax.Y(a[1])) || 1; return Math.max(Math.abs(s.q0), Math.abs(s.q1)) / len; });
+        const maxD = Math.max(...dens, 1e-9);
+        ctx.lineWidth = 3.2; ctx.lineCap = "round";
+        res.segs.forEach((s, i) => {
+          const a = P[i], b = P[(i + 1) % P.length];
+          const pieces = s.split === null ? [[0, 1, s.q0 + s.q1]] : [[0, s.split, s.q0], [s.split, 1, s.q1]];
+          for (const [f0, f1, q] of pieces) {
+            const weak = dens[i] / maxD < 0.04;
+            ctx.strokeStyle = weak ? C.brass : q > 0 ? C.fire : C.cold;
+            ctx.beginPath();
+            ctx.moveTo(ax.X(lerp(a[0], b[0], f0)), ax.Y(lerp(a[1], b[1], f0)));
+            ctx.lineTo(ax.X(lerp(a[0], b[0], f1)), ax.Y(lerp(a[1], b[1], f1)));
+            ctx.stroke();
+          }
+          // direction arrow in middle of longer segments
+          const x0 = ax.X(a[0]), y0 = ax.Y(a[1]), x1 = ax.X(b[0]), y1 = ax.Y(b[1]);
+          const L = Math.hypot(x1 - x0, y1 - y0);
+          if (L > 40 && (P.length < 12)) {
+            const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, an = Math.atan2(y1 - y0, x1 - x0);
+            ctx.fillStyle = C.text; ctx.beginPath();
+            ctx.moveTo(mx + Math.cos(an) * 7, my + Math.sin(an) * 7);
+            ctx.lineTo(mx + Math.cos(an + 2.5) * 7, my + Math.sin(an + 2.5) * 7);
+            ctx.lineTo(mx + Math.cos(an - 2.5) * 7, my + Math.sin(an - 2.5) * 7); ctx.fill();
+          }
+        });
+        ctx.restore();
+        if (draggable) {
+          pts.forEach(([V, Pp], i) => {
+            const x = ax.X(V), y = ax.Y(Pp);
+            ctx.fillStyle = C.iron; ctx.strokeStyle = i === sel && document.activeElement === cv ? C.text : C.brass; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); ctx.stroke();
+            txt(ctx, String(i + 1), x, y + 0.5, `500 11px ${MONO}`, C.text, "center", "middle");
+          });
+        }
+        // headline in plot
+        const better = res.eta <= res.etaC + 1e-12;
+        txt(ctx, `yours ${pct(res.eta)}  ≤  Carnot ${pct(res.etaC)}`, ax.x1 - 10, ax.y0 + 20, `700 ${small ? 13 : 16}px ${BODY}`, better ? C.text : C.fire, "right");
+        const lx = ax.x1 - 10; let ly = ax.y0 + (small ? 38 : 42);
+        [["heat in", C.fire], ["heat out", C.cold], ["no heat", C.brass]].forEach(([s, col]) => {
+          txt(ctx, s, lx - 20, ly, `500 11px ${MONO}`, C.muted, "right"); ctx.fillStyle = col; ctx.fillRect(lx - 14, ly - 5, 14, 3); ly += 15;
+        });
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: real engines and running backwards ================= */
+  const ch4 = (() => {
+    const ENG = [
+      { name: "Petrol car engine", real: [25, 35], rl: "typical 25–35% of fuel energy", Th: 2300, Tc: 300, tl: "burning gas ~2,300 K, air ~300 K" },
+      { name: "Coal-fired steam power station", real: [33, 40], rl: "typical ~33–40%", Th: 840, Tc: 300, tl: "steam ~840 K, river water ~300 K" },
+      { name: "Combined-cycle gas power station", real: [58, 62], rl: "typical ~60%", Th: 1700, Tc: 300, tl: "turbine gas ~1,700 K, ~300 K" }
+    ];
+    const host = $("#engines");
+    ENG.forEach(e => {
+      const lim = carnotEfficiency(e.Th, e.Tc) * 100;
+      const d = document.createElement("div"); d.className = "eng";
+      d.innerHTML = `<div class="name"><span>${e.name}</span><small>${e.tl}</small></div>
+        <div class="ebar" role="img" aria-label="${e.name}: ${e.rl}; Carnot limit about ${Math.round(lim)}%">
+          <span class="gap" style="left:${e.real[1]}%;width:${lim - e.real[1]}%"></span>
+          <span class="real" style="left:${e.real[0]}%;width:${e.real[1] - e.real[0]}%"></span>
+          <span class="lim" style="left:calc(${lim}% - 1.5px)"></span></div>
+        <div class="lab"><span class="r">${e.rl}</span><span class="l">Carnot limit ~${Math.round(lim)}%</span></div>`;
+      host.appendChild(d);
+    });
+    let mode = "hp", t = 0;
+    const warm = $("#warm4"), cold = $("#cold4");
+    function sync() {
+      let W = +warm.value, Cc = +cold.value;
+      if (Cc >= W) { Cc = W - 1; cold.value = Cc; }
+      $("#warm4o").textContent = W + " °C"; $("#cold4o").textContent = Cc + " °C";
+      $("#warm4l").textContent = mode === "hp" ? "Room" : "Kitchen";
+      $("#cold4l").textContent = mode === "hp" ? "Outdoors" : "Inside the fridge";
+      const Th = W + 273.15, Tc = Cc + 273.15;
+      const cop = mode === "hp" ? copHeatPump(Th, Tc) : copFridge(Th, Tc);
+      $("#m4k").textContent = mode === "hp" ? "Best heat delivered per unit of work" : "Best heat removed per unit of work";
+      $("#m4cop").textContent = cop.toFixed(1);
+      $("#m4f").textContent = mode === "hp" ? `${Th.toFixed(0)}/(${Th.toFixed(0)}−${Tc.toFixed(0)})` : `${Tc.toFixed(0)}/(${Th.toFixed(0)}−${Tc.toFixed(0)})`;
+      $("#m4real").textContent = mode === "hp" ? "often ~2–4" : "a few";
+      return { Th, Tc, cop };
+    }
+    $$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.mode;
+      $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      if (mode === "fr") { warm.value = 20; cold.value = 4; } else { warm.value = 20; cold.value = 0; }
+      sync();
+    }));
+    [warm, cold].forEach(el => el.addEventListener("input", sync));
+    sync();
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        const { Th, Tc, cop } = sync();
+        ctx.fillStyle = C.iron2; ctx.fillRect(0, 0, w, h);
+        const small = w < 520;
+        // warm box on top, cold box on bottom, machine in middle
+        const bw = Math.min(w - 32, 520), bx = (w - bw) / 2;
+        const warmY = 14, boxH = 54, coldY = h - boxH - 14;
+        ctx.fillStyle = "#2a1712"; ctx.fillRect(bx, warmY, bw, boxH);
+        ctx.strokeStyle = C.fire2; ctx.strokeRect(bx + 0.5, warmY + 0.5, bw - 1, boxH - 1);
+        txt(ctx, (mode === "hp" ? "ROOM " : "KITCHEN ") + (Th - 273.15).toFixed(0) + " °C  (" + Th.toFixed(0) + " K)", bx + 12, warmY + 22, `500 ${small ? 11 : 13}px ${MONO}`, C.fire);
+        ctx.fillStyle = "#0f2226"; ctx.fillRect(bx, coldY, bw, boxH);
+        ctx.strokeStyle = C.cold2; ctx.strokeRect(bx + 0.5, coldY + 0.5, bw - 1, boxH - 1);
+        txt(ctx, (mode === "hp" ? "OUTDOORS " : "FRIDGE ") + (Tc - 273.15).toFixed(0) + " °C  (" + Tc.toFixed(0) + " K)", bx + 12, coldY + boxH - 14, `500 ${small ? 11 : 13}px ${MONO}`, C.cold);
+        const my = (warmY + boxH + coldY) / 2, mw = Math.min(150, bw * 0.34), mh = 46;
+        const mx = w / 2 - mw / 2;
+        ctx.fillStyle = C.plate; ctx.fillRect(mx, my - mh / 2, mw, mh);
+        ctx.strokeStyle = C.brass2; ctx.strokeRect(mx + 0.5, my - mh / 2 + 0.5, mw - 1, mh - 1);
+        txt(ctx, "cycle run backwards", w / 2, my + 4, `500 11px ${MONO}`, C.text, "center", "middle");
+        // arrows: Qc from cold up into machine, W from right into machine, Qh from machine up into warm
+        // normalise: W = 1 unit. Heat pump: Qh = cop, Qc = cop - 1. Fridge: Qc = cop, Qh = cop + 1.
+        const Qh = mode === "hp" ? cop : cop + 1, Qc = Qh - 1;
+        const unit = Math.min(bw * 0.5, 240) / Math.max(Qh, 1);
+        const wq = Math.max(3, unit * Qh), wc = Math.max(2, unit * Qc), ww = Math.max(3, unit);
+        const pulse = reduceMotion ? 0 : (t * 30) % 16;
+        function vArrow(x, y0, y1, width, col) {
+          ctx.fillStyle = col; ctx.globalAlpha = 0.85;
+          ctx.fillRect(x - width / 2, y1 + 10, width, y0 - y1 - 10);
+          ctx.beginPath(); ctx.moveTo(x - width / 2 - 6, y1 + 10); ctx.lineTo(x + width / 2 + 6, y1 + 10); ctx.lineTo(x, y1); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1;
+          for (let y = y0 - pulse; y > y1 + 12; y -= 16) { ctx.beginPath(); ctx.moveTo(x - width / 2, y); ctx.lineTo(x + width / 2, y); ctx.stroke(); }
+        }
+        const ax = w / 2 - Math.min(mw * 0.25, 30);
+        vArrow(ax, coldY, my + mh / 2, wc, C.cold);
+        vArrow(w / 2, my - mh / 2, warmY + boxH, wq, C.fire);
+        // work arrow from the right
+        const wx1 = mx + mw, wx0 = Math.min(w - 8, mx + mw + 70);
+        ctx.fillStyle = C.brass; ctx.fillRect(wx1 + 10, my + mh / 2 - 4 - ww, wx0 - wx1 - 10, ww);
+        ctx.beginPath(); ctx.moveTo(wx1 + 10, my + mh / 2 - 4 - ww - 6); ctx.lineTo(wx1 + 10, my + mh / 2 - 4 + 6); ctx.lineTo(wx1, my + mh / 2 - 4 - ww / 2); ctx.fill();
+        txt(ctx, "work 1", wx1 + 10, my + mh / 2 + 12, `500 11px ${MONO}`, C.brass);
+        txt(ctx, "heat " + Qc.toFixed(1), ax - wc / 2 - 8, (coldY + my + mh / 2) / 2, `500 11px ${MONO}`, C.cold, "right", "middle");
+        txt(ctx, "heat " + Qh.toFixed(1), w / 2 + wq / 2 + 8, (warmY + boxH + my - mh / 2) / 2, `500 11px ${MONO}`, C.fire, "left", "middle");
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable || tg.id === "cv3")) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
