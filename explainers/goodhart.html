@@ -1,0 +1,989 @@
+<title>When a Measure Becomes a Target</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A central bank's ledger room: pale green ledger paper, blue-black ink,
+   red ink for targets and gaming, a green desk under a lamp.
+   Measured score is navy; real value is ledger green; gaming is red ink. */
+:root {
+  --paper: #e3eae1;
+  --paper-2: #f1f5ee;
+  --paper-3: #d4dfd1;
+  --sheet: #f7f9f3;
+  --rule: #8da392;
+  --grid: #c2d0c1;
+  --ink: #13213a;
+  --muted: #47574f;
+  --navy: #23479a;
+  --navy-2: #8ea3d4;
+  --green: #1b6a46;
+  --green-2: #93c2a8;
+  --red: #b0281d;
+  --red-2: #e3a49c;
+  --amber: #8f5c00;
+  --desk: #263a31;
+  --desk-2: #334c40;
+  --desk-3: #1b2a23;
+  --lamp: #f3e3a6;
+  --water: #a9c9cf;
+  --water-2: #7fa9b2;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--red); border-color: var(--red); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 700 clamp(34px, 5.6vw, 62px)/1.02 var(--font-display); color: var(--ink); letter-spacing: -0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; font: italic 500 19px/1.35 var(--font-display); }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--red); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--paper-2); background: var(--paper-2); color: var(--ink); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv, .s2 .cv, .s4 .cv { height: clamp(420px, 60vh, 580px); }
+.s3 .cv { height: clamp(260px, 36vh, 340px); }
+.s5 .cv { height: clamp(320px, 46vh, 440px); }
+@media (max-width: 640px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv, .s2 .cv, .s4 .cv { height: 600px; }
+  .s3 .cv { height: 240px; }
+  .s5 .cv { height: 300px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--sheet);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover { border-color: var(--ink); }
+.btn.primary { border-color: var(--red); color: var(--red); background: var(--sheet); }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
+.btn.small { min-height: 40px; padding: 6px 11px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--red); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+.defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; width: 100%; }
+.defs .btn { text-align: left; font-size: 14px; line-height: 1.25; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--red); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 22px/1 var(--font-display); color: var(--ink); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--red); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 700 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 21px/1.15 var(--font-display); margin: 16px 0 6px; }
+.eli5 { border-left: 3px solid var(--red); background: var(--sheet); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--red); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 13px/1.6 var(--font-mono); background: var(--sheet); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .row { display: flex; justify-content: space-between; gap: 10px; }
+.readout .s { color: var(--navy); } .readout .v { color: var(--green); } .readout .gp { color: var(--red); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+/* stories */
+.storytabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--grid); }
+.storycard { padding: 14px 16px 18px; border-top: 1px solid var(--grid); }
+.stamp { display: inline-block; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border: 2px solid currentColor; margin-bottom: 8px; }
+.stamp.anec { color: var(--red); transform: rotate(-1.5deg); }
+.stamp.doc { color: var(--green); }
+.storycard h3 { margin: 0 0 6px; font: 700 24px/1.15 var(--font-display); }
+.storycard p { margin: 0 0 10px; max-width: 72ch; }
+.storycard .src { font-size: 14px; color: var(--muted); }
+
+/* ending */
+.lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--grid); }
+.lessons div { padding: 14px 16px; border-right: 1px solid var(--grid); }
+.lessons div:last-child { border-right: 0; }
+.lessons b { display: block; font: 700 20px/1.15 var(--font-display); margin-bottom: 4px; }
+.lessons p { margin: 0; font-size: 15px; color: var(--muted); }
+@media (max-width: 640px) { .lessons { grid-template-columns: minmax(0, 1fr); } .lessons div { border-right: 0; border-bottom: 1px solid var(--grid); } }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>When a Measure Becomes a Target</h1>
+      <p class="tagline">Targets bend the numbers they track: Goodhart's law, played out on a team you can pressure.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>A good gauge</button>
+      <button data-go="2"><span class="n">2</span>Set a target</button>
+      <button data-go="3"><span class="n">3</span>Stories</button>
+      <button data-go="4"><span class="n">4</span>Defences</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk under a lamp in 1975. On a sheet of graph paper, a line for money and a line for spending rise together. Then a red target band is drawn, the money line is squeezed into the band, and the spending line drifts away from it."></canvas></div>
+      <ol class="timeline">
+        <li><b>1975</b>Charles Goodhart's paper on UK monetary targets, for a Reserve Bank of Australia conference.</li>
+        <li><b>1975</b>Steven Kerr, "On the folly of rewarding A, while hoping for B".</li>
+        <li><b>1976</b>Donald Campbell's paper on social indicators states what is now called Campbell's law.</li>
+        <li><b>1997</b>Marilyn Strathern gives the law its popular wording.</li>
+        <li><b>2016</b>OpenAI shows a game agent that loops for points instead of finishing a boat race.</li>
+        <li><b>2018</b>Manheim and Garrabrant sort the law into four variants.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A scatter plot with one dot per worker: real value across, tickets closed up. The dots lie close to a straight line."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="noise1">Miscounting in the ticket log <b id="noise1o">normal</b></label><input type="range" id="noise1" min="0" max="4" step="1" value="1"></div>
+        <div class="grp"><button class="btn small" id="team1">New team</button><span class="seed" id="seed1o">team 1</span></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: one dot per worker, real value across and tickets closed up; dots turn red as workers game. Right: average tickets closed and average real value as the pressure rises."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="press2">Pressure: share of pay riding on the count <b id="press2o">0%</b></label><input type="range" id="press2" min="0" max="100" step="5" value="0"></div>
+        <div class="grp"><button class="btn small" id="team2">New team</button><span class="seed" id="seed2o">team 1</span></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="storytabs" role="group" aria-label="Choose a story" id="storyTabs"></div>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="An illustration of the chosen story."></canvas></div>
+      <div class="storycard" id="storyCard" aria-live="polite"></div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Left: one dot per worker, real value across and measured score up. Right: average measured score and average real value against pressure, with your defences as solid lines and no defences as dashed lines."></canvas></div>
+      <div class="toolbar">
+        <div class="defs" role="group" aria-label="Defences">
+          <button class="btn" data-def="multi" aria-pressed="false">Several metrics</button>
+          <button class="btn" data-def="rotate" aria-pressed="false">Change the metrics</button>
+          <button class="btn" data-def="audit" aria-pressed="false">Audit a sample</button>
+          <button class="btn" data-def="outcome" aria-pressed="false">Measure the outcome</button>
+          <button class="btn" data-def="judge" aria-pressed="false">Keep judgement</button>
+        </div>
+        <div class="slider"><label for="press4">Pressure <b id="press4o">80%</b></label><input type="range" id="press4" min="0" max="100" step="5" value="80"></div>
+        <div class="grp"><button class="btn small" id="clear4">No defences</button></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A boat-race lagoon seen from above. The boat circles a loop of point targets again and again and never heads for the finish line, while its score climbs."></canvas></div>
+      <div class="lessons">
+        <div><b>A count is a clue</b><p>It works while nobody is steering by it.</p></div>
+        <div><b>Pressure finds the gap</b><p>Between what you count and what you want, someone finds the cheap route.</p></div>
+        <div><b>Defend in layers</b><p>Several measures, change, checks, outcomes and judgement each close part of the gap.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A banker's aside, 1975</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A number can tell you how things are going, like a thermometer. But if people are rewarded for moving the number, they start pushing the number itself, like holding the thermometer over a candle. Then it stops telling you the truth.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Charles Goodhart was an economist advising the Bank of England on monetary policy. In the early 1970s many economists believed that the amount of money in the economy moved in a steady, measurable way with spending and prices. If that link held, a central bank could steer the economy by setting a target for money growth.</p>
+        <p>In 1975, in a paper on UK monetary management written for a Reserve Bank of Australia conference, Goodhart noted a problem. Relationships that looked stable in past data tended to break down once the authorities leaned on them. His aside, roughly: any observed statistical regularity will tend to collapse once pressure is placed upon it for control purposes.</p>
+        <p>Others saw the same thing in other fields. The psychologist Donald Campbell warned in 1976 that social indicators used for decisions get corrupted and distort the work they measure. In 1997 the anthropologist Marilyn Strathern, writing about university audits, gave the idea its popular form: "When a measure becomes a target, it ceases to be a good measure."</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · A good gauge</p>
+      <h2>A count that tracks the work</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each dot is one person on a help desk. The more problems they really fix, the more tickets they close, so the dots line up. Counting tickets is a good way to see who is doing the work.</p></div>
+      <div class="readout" id="read1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Imagine a help desk of 60 people. What you care about is <b>real value</b>: customer problems properly solved. That is hard to see directly. What you can count easily is <b>tickets closed</b>.</p>
+        <p>Here nobody is paid on the count. People close tickets by solving problems, so the count rises with the real work. Across is each worker's real value; up is their tickets closed (both in the same made-up units). The faint diagonal is a perfect gauge.</p>
+        <p>The correlation <i>r</i> measures how tightly the dots hug a straight line: 1 is perfect, 0 is no link. Slide the miscounting up. A sloppier log blurs the line, yet the count stays a useful guide. That is why someone picks it.</p>
+      </div>
+      <button class="btn primary next" data-go="2">Now set a target</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Set a target</p>
+      <h2>Pay on the number</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now people get paid for closing tickets. Some find quick tricks, like closing a ticket without fixing the problem. Push harder and the count shoots up while the real help goes down, and the count stops telling you who is helping.</p></div>
+      <div class="readout" id="read2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The slider sets the <b>pressure</b>: how much of each worker's pay rides on tickets closed. Each worker splits their time between real work and <b>gaming</b>: closing tickets early, splitting one problem into several tickets, picking only easy ones.</p>
+        <p>Gaming raises the count more cheaply than real work does, and some people have more knack for it than others. Each worker picks the split that suits them best: pay on the count, weighed by the pressure, plus caring about the real work, minus their own dislike of gaming. Pressure also makes everyone work a bit harder.</p>
+        <p>Dots turn red as people game. On the right, the count climbs steadily. Real value rises a little at first, then falls as gaming takes over. The correlation drops, and can even turn negative: the highest counts now come from the people helping least.</p>
+        <p class="note">The model is deterministic: the same team and pressure always give the same result. "New team" draws a different set of 60 people from a fixed list of seeds.</p>
+      </div>
+      <button class="btn primary next" data-go="3">Has this really happened?</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Stories</p>
+      <h2>Snakes, nails and waiting lists</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>People love telling funny stories about rewards going wrong, but some of the famous ones may never have happened. Others are written down carefully by investigators. Each story is marked, so you know which kind you are reading.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The two most retold stories, the cobra bounty and the nail factory, are best treated as parables. They illustrate the idea well, and nobody has produced a record that they happened as told.</p>
+        <p>The documented cases come from historians, official inspectors and researchers. They are messier. Targets in English hospitals came with real improvements as well as gaming. Test scores rose partly through real learning. The claim is modest: when stakes are attached to a number, some of the movement in that number stops reflecting the thing you care about.</p>
+      </div>
+      <button class="btn primary next" data-go="4">What can you do about it?</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Defences</p>
+      <h2>Closing the gap</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You can make cheating harder: count several things, change what you count, check some of the work, look at the real results, and still use your own eyes. Turn them on and watch the red gap between the score and the real help shrink.</p></div>
+      <div class="readout" id="read4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li><b>Several metrics.</b> Pay on the average of three counts that are gamed in different ways. A trick lifts one of them, so it lifts the average a third as much.</li>
+          <li><b>Change the metrics.</b> Rotate which counts matter. Tricks take time to learn, so in the model they pay half as well.</li>
+          <li><b>Audit a sample.</b> Check some closed tickets; gaming now risks a penalty. Audits cost time: in the model, 5% of everyone's effort.</li>
+          <li><b>Measure the outcome.</b> Put 40% of the pay on a direct measure of results, such as a customer survey a month later. Harder to game, but noisier.</li>
+          <li><b>Keep judgement.</b> Put 30% on a manager's view of the real work. Noisier still, and in real life it can be biased; the model only adds noise.</li>
+        </ul>
+        <p>None of these is free, and none is perfect alone. The dashed lines show the team with no defences, for comparison. The economists Bengt Holmström and Paul Milgrom (1991) showed in a formal model why paying hard on one measurable task pulls effort away from the tasks you cannot measure.</p>
+      </div>
+      <button class="btn primary next" data-go="5">What it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Any optimiser will do</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A number is a clue about what you want, not the thing itself. Anything that chases a number hard, a person or a computer program, can find a way to raise it without doing what you meant. So use numbers, but keep checking that they still mean what you think.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The same pattern shows up in machine learning, where it is called <b>specification gaming</b> or <b>reward hacking</b>. A system trained to maximise a score finds behaviour that scores well but misses the designer's intent.</p>
+        <p>In 2016 OpenAI described an agent trained on the boat-racing game CoastRunners. It was rewarded for hitting targets along the course, and it learned to circle a lagoon hitting the same targets again and again, scoring more than players who finished the race. DeepMind researchers keep a public list of dozens of such cases. The stage shows a sketch of that loop.</p>
+        <h3>Small print</h3>
+        <p class="note">The team is a toy. Real value and gaming are single numbers here, every worker reacts in the same rational way, and nobody learns, copies others or changes over time. The defences use fixed, made-up strengths and costs; real ones vary a lot. The model shows the mechanism, and it does not estimate how much gaming any real organisation has. Goodhart's own remark was about monetary statistics, and its wider use is a generalisation by later writers.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>C. A. E. Goodhart, "Problems of Monetary Management: The U.K. Experience", <i>Papers in Monetary Economics</i>, vol. I, Reserve Bank of Australia, 1975. Reprinted in Goodhart, <i>Monetary Theory and Practice</i>, Macmillan, 1984.</li>
+          <li>D. T. Campbell, <i>Assessing the Impact of Planned Social Change</i>, Occasional Paper 8, Public Affairs Center, Dartmouth College, 1976; also <i>Evaluation and Program Planning</i> 2 (1979).</li>
+          <li>S. Kerr, "On the Folly of Rewarding A, While Hoping for B", <i>Academy of Management Journal</i> 18 (1975).</li>
+          <li>M. Strathern, "'Improving ratings': audit in the British University system", <i>European Review</i> 5(3), 305–321 (1997).</li>
+          <li>B. Holmström and P. Milgrom, "Multitask Principal–Agent Analyses", <i>Journal of Law, Economics, and Organization</i> 7 (1991).</li>
+          <li>G. Bevan and C. Hood, "What's measured is what matters: targets and gaming in the English public health care system", <i>Public Administration</i> 84(3), 517–538 (2006).</li>
+          <li>VA Office of Inspector General, review of wait times and scheduling at the Phoenix VA Health Care System, interim report 28 May 2014 and final report 26 August 2014.</li>
+          <li>D. Koretz and S. Barron, <i>The Validity of Gains in Scores on the Kentucky Instructional Results Information System (KIRIS)</i>, RAND, 1998.</li>
+          <li>M. G. Vann, "Of Rats, Rice, and Race: The Great Hanoi Rat Massacre, an Episode in French Colonial History", <i>French Colonial History</i> 4 (2003).</li>
+          <li>H. Siebert, <i>Der Kobra-Effekt</i>, 2001.</li>
+          <li>J. Clark and D. Amodei, "Faulty reward functions in the wild", OpenAI, 2016.</li>
+          <li>V. Krakovna and others, "Specification gaming: the flip side of AI ingenuity", DeepMind, 2020.</li>
+          <li>D. Manheim and S. Garrabrant, "Categorizing Variants of Goodhart's Law", arXiv:1803.04585, 2018.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Goodhart model: pure, deterministic, no DOM. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gauss(r) {
+  const u = Math.max(1e-12, r()), v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const MODEL = {
+  teamSize: 60,
+  effortGain: 0.2,      /* pressure makes everyone work a little harder */
+  metricNoise: 0.07,    /* miscounting in the tracked number */
+  outcomeNoise: 0.2,    /* a direct outcome measure is noisier */
+  judgeNoise: 0.25,     /* a manager's judgement is noisier still */
+  metrics: 3,           /* "several metrics": average of three counts */
+  rotateFactor: 0.5,    /* rotating metrics halves what a trick is worth */
+  auditPenalty: 0.8,    /* expected penalty per unit of gaming */
+  auditOverhead: 0.05,  /* audits cost 5% of everyone's time */
+  outcomeWeight: 0.4,
+  judgeWeight: 0.3
+};
+const DEFENCES = ["multi", "rotate", "audit", "outcome", "judge"];
+function makeTeam(n, seed) {
+  const r = mulberry32(seed * 7919 + 17);
+  const team = [];
+  for (let i = 0; i < n; i++) {
+    const a = 0.6 + 0.8 * r();           /* skill at real work */
+    const u = r();
+    const c = 0.5 + 3.5 * u * u;         /* knack for gaming the count */
+    const h = 0.6 + 1.0 * r();           /* dislike of gaming */
+    team.push({ a, c, h, eps: gauss(r), eta: gauss(r), zeta: gauss(r) });
+  }
+  return team;
+}
+function policy(def) {
+  def = def || {};
+  const wO = def.outcome ? MODEL.outcomeWeight : 0;
+  const wJ = def.judge ? MODEL.judgeWeight : 0;
+  return {
+    m: def.multi ? MODEL.metrics : 1,
+    cf: def.rotate ? MODEL.rotateFactor : 1,
+    A: def.audit ? MODEL.auditPenalty : 0,
+    overhead: def.audit ? 1 - MODEL.auditOverhead : 1,
+    wO, wJ, wM: 1 - wO - wJ
+  };
+}
+/* One worker's best split between real work and gaming, g in [0,1].
+   Utility = (1-p)*V + p*S - h*g^2/2 - A*g, which is maximised at
+   g* = clamp((e*(p*wM*cEff - a) - A) / h, 0, 1). */
+function respond(w, p, pol, noise) {
+  if (noise === undefined) noise = 1;
+  const e = (1 + MODEL.effortGain * p) * pol.overhead;
+  const cEff = w.c / pol.m * pol.cf;
+  const g = Math.min(1, Math.max(0, (e * (p * pol.wM * cEff - w.a) - pol.A) / w.h));
+  const V = w.a * e * (1 - g);
+  const M = V + cEff * e * g + MODEL.metricNoise * noise * w.eps;
+  const S = pol.wM * M + pol.wO * (V + MODEL.outcomeNoise * noise * w.eta) + pol.wJ * (V + MODEL.judgeNoise * noise * w.zeta);
+  return { g, V, M, S };
+}
+function pearson(xs, ys) {
+  const n = xs.length; let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; }
+  mx /= n; my /= n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; }
+  return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+}
+function simulate(team, p, def, noise) {
+  const pol = policy(def);
+  const rows = team.map(w => respond(w, p, pol, noise));
+  const n = rows.length;
+  const mean = k => rows.reduce((s, r) => s + r[k], 0) / n;
+  const meanV = mean("V"), meanS = mean("S"), meanG = mean("g");
+  return { rows, meanV, meanS, meanG, gap: meanS - meanV,
+    r: pearson(rows.map(r => r.S), rows.map(r => r.V)),
+    gamers: rows.filter(r => r.g > 0.05).length };
+}
+function sweep(team, def, steps, noise) {
+  const out = [];
+  for (let i = 0; i <= steps; i++) {
+    const p = i / steps; const s = simulate(team, p, def, noise);
+    out.push({ p, meanV: s.meanV, meanS: s.meanS, r: s.r });
+  }
+  return out;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "paper-3", "sheet", "rule", "grid", "ink", "muted", "navy", "navy-2", "green", "green-2", "red", "red-2", "amber", "desk", "desk-2", "desk-3", "lamp", "water", "water-2"]
+    .forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Bodoni Moda", Didot, Georgia, serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const fmt = v => v.toFixed(2);
+  const pct = v => Math.round(v * 100) + "%";
+  function mix(c1, c2, t) {
+    const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const a = p(c1), b = p(c2);
+    return "rgb(" + a.map((v, i) => Math.round(lerp(v, b[i], t))).join(",") + ")";
+  }
+
+  /* ---------- model chart (chapters 1, 2, 4) ---------- */
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+  function makeModelView(id, opts) {
+    const st = { seedIx: 0, team: makeTeam(MODEL.teamSize, SEEDS[0]), p: opts.p, def: {}, noise: 1, disp: null, ymax: 2, curve: null, base: null };
+    st.recompute = function () {
+      st.sim = simulate(st.team, st.p, st.def, st.noise);
+      if (opts.curves) {
+        st.curve = sweep(st.team, st.def, 40, st.noise);
+        st.base = opts.base ? sweep(st.team, {}, 40, st.noise) : null;
+      }
+      if (!st.disp || st.disp.length !== st.sim.rows.length) st.disp = st.sim.rows.map(r => ({ x: r.V, y: r.S, g: r.g }));
+      dirty = true;
+    };
+    st.newTeam = function () { st.seedIx = (st.seedIx + 1) % SEEDS.length; st.team = makeTeam(MODEL.teamSize, SEEDS[st.seedIx]); st.recompute(); };
+    st.step = function (dt) {
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
+      let moving = false;
+      st.sim.rows.forEach((r, i) => {
+        const d = st.disp[i];
+        const nx = lerp(d.x, r.V, k), ny = lerp(d.y, r.S, k), ng = lerp(d.g, r.g, k);
+        if (Math.abs(nx - r.V) + Math.abs(ny - r.S) > 1e-3) moving = true;
+        d.x = nx; d.y = ny; d.g = ng;
+      });
+      let target = 2;
+      st.sim.rows.forEach(r => { target = Math.max(target, r.S * 1.08); });
+      if (st.base) { st.base.forEach(b => target = Math.max(target, b.meanS * 1.1)); }
+      if (st.curve) { st.curve.forEach(b => target = Math.max(target, b.meanS * 1.1)); }
+      target = Math.ceil(target * 2) / 2;
+      const ny = lerp(st.ymax, target, k);
+      if (Math.abs(ny - target) > 1e-3) moving = true;
+      st.ymax = ny;
+      if (moving) dirty = true;
+    };
+    st.draw = function () {
+      const cv = $("#" + id); const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const wide = w >= 640;
+      const pad = 14;
+      let sc, cu = null;
+      if (!opts.curves) sc = { x: pad, y: pad, w: w - 2 * pad, h: h - 2 * pad };
+      else if (wide) { const sw = Math.round((w - 3 * pad) * 0.56); sc = { x: pad, y: pad, w: sw, h: h - 2 * pad }; cu = { x: 2 * pad + sw, y: pad, w: w - 3 * pad - sw, h: h - 2 * pad }; }
+      else { const sh = Math.round((h - 3 * pad) * 0.58); sc = { x: pad, y: pad, w: w - 2 * pad, h: sh }; cu = { x: pad, y: 2 * pad + sh, w: w - 2 * pad, h: h - 3 * pad - sh }; }
+      drawScatter(ctx, sc);
+      if (cu) drawCurves(ctx, cu);
+    };
+    function frame(ctx, b, title) {
+      ctx.fillStyle = C.sheet; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+      txt(ctx, title, b.x + 12, b.y + 20, `500 12px ${MONO}`, C.muted);
+    }
+    function drawScatter(ctx, b) {
+      frame(ctx, b, opts.scoreLabel + " vs real value, one dot per worker");
+      const L = b.x + 44, R = b.x + b.w - 14, T = b.y + 34, B = b.y + b.h - 34;
+      const xmax = 2, ymax = st.ymax;
+      const X = v => L + (Math.max(0, v) / xmax) * (R - L);
+      const Y = v => B - (Math.max(-0.1, v) / ymax) * (B - T);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      ctx.font = `400 11px ${MONO}`; ctx.fillStyle = C.muted;
+      for (let v = 0; v <= xmax + 1e-9; v += 0.5) { ctx.beginPath(); ctx.moveTo(X(v) + 0.5, T); ctx.lineTo(X(v) + 0.5, B); ctx.stroke(); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(v.toFixed(1), X(v), B + 4); }
+      const ystep = ymax > 4 ? 1 : 0.5;
+      for (let v = 0; v <= ymax + 1e-9; v += ystep) { ctx.beginPath(); ctx.moveTo(L, Y(v) + 0.5); ctx.lineTo(R, Y(v) + 0.5); ctx.stroke(); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(v.toFixed(1), L - 6, Y(v)); }
+      txt(ctx, "real value →", R, B + 20, `500 12px ${MONO}`, C.green, "right", "top");
+      ctx.save(); ctx.translate(b.x + 12, T); ctx.rotate(-Math.PI / 2);
+      txt(ctx, "← " + opts.scoreLabel.toLowerCase(), 0, 0, `500 12px ${MONO}`, C.navy, "right", "top"); ctx.restore();
+      /* perfect gauge diagonal */
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); const d = Math.min(xmax, ymax); ctx.lineTo(X(d), Y(d)); ctx.stroke(); ctx.setLineDash([]);
+      st.disp.forEach(dp => {
+        const x = X(dp.x), y = Y(dp.y);
+        const col = mix(C.navy, C.red, Math.min(1, dp.g * 1.3));
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = C.sheet; ctx.lineWidth = 1; ctx.stroke();
+      });
+      const rr = st.sim.r;
+      const tag = "r = " + (rr < 0 ? "−" : "") + Math.abs(rr).toFixed(2);
+      ctx.font = `700 24px ${DISP}`; const tw = ctx.measureText(tag).width;
+      ctx.fillStyle = C.sheet; ctx.globalAlpha = 0.9; ctx.fillRect(L + 6, T + 2, tw + 16, 34); ctx.globalAlpha = 1;
+      txt(ctx, tag, L + 14, T + 28, `700 24px ${DISP}`, rr > 0.8 ? C.ink : C.red);
+      if (opts.curves) {
+        const lx = L + 6, ly = T + 50;
+        ctx.beginPath(); ctx.arc(lx + 5, ly, 5, 0, 7); ctx.fillStyle = C.navy; ctx.fill();
+        txt(ctx, "honest", lx + 14, ly, `400 12px ${BODY}`, C.muted, "left", "middle");
+        ctx.beginPath(); ctx.arc(lx + 70, ly, 5, 0, 7); ctx.fillStyle = C.red; ctx.fill();
+        txt(ctx, "gaming", lx + 79, ly, `400 12px ${BODY}`, C.muted, "left", "middle");
+      }
+    }
+    function drawCurves(ctx, b) {
+      frame(ctx, b, "Team averages as pressure rises");
+      const L = b.x + 44, R = b.x + b.w - 16, T = b.y + 52, B = b.y + b.h - 34;
+      const ymax = st.ymax;
+      const X = p => L + p * (R - L), Y = v => B - (Math.max(0, v) / ymax) * (B - T);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.font = `400 11px ${MONO}`; ctx.fillStyle = C.muted;
+      for (let p = 0; p <= 1.0001; p += 0.25) { ctx.beginPath(); ctx.moveTo(X(p) + 0.5, T); ctx.lineTo(X(p) + 0.5, B); ctx.stroke(); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(pct(p), X(p), B + 4); }
+      const ystep = ymax > 4 ? 1 : 0.5;
+      for (let v = 0; v <= ymax + 1e-9; v += ystep) { ctx.beginPath(); ctx.moveTo(L, Y(v) + 0.5); ctx.lineTo(R, Y(v) + 0.5); ctx.stroke(); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(v.toFixed(1), L - 6, Y(v)); }
+      txt(ctx, "pressure →", R, B + 20, `500 12px ${MONO}`, C.muted, "right", "top");
+      const cur = st.curve;
+      /* gap shading */
+      ctx.beginPath();
+      cur.forEach((c, i) => { const x = X(c.p), y = Y(c.meanS); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      for (let i = cur.length - 1; i >= 0; i--) ctx.lineTo(X(cur[i].p), Y(cur[i].meanV));
+      ctx.closePath(); ctx.fillStyle = C.red2; ctx.globalAlpha = 0.45; ctx.fill(); ctx.globalAlpha = 1;
+      const line = (arr, key, col, dash, wdt) => {
+        ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = wdt || 2.5; ctx.beginPath();
+        arr.forEach((c, i) => { const x = X(c.p), y = Y(c[key]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      if (st.base) { line(st.base, "meanS", C.navy2, [5, 4], 2); line(st.base, "meanV", C.green2, [5, 4], 2); }
+      line(cur, "meanS", C.navy); line(cur, "meanV", C.green);
+      /* marker */
+      const x = X(st.p);
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, T - 6); ctx.lineTo(x + 0.5, B); ctx.stroke();
+      [[st.sim.meanS, C.navy], [st.sim.meanV, C.green]].forEach(([v, col]) => { ctx.beginPath(); ctx.arc(x, Y(v), 5.5, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.sheet; ctx.lineWidth = 2; ctx.stroke(); });
+      /* legend */
+      const ly = b.y + 38; let lx = b.x + 12;
+      const item = (col, label, dash) => {
+        ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 18, ly); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, label, lx + 23, ly, `400 12px ${BODY}`, C.ink, "left", "middle"); lx += 23 + ctx.measureText(label).width + 14;
+      };
+      item(C.navy, opts.scoreLabel.toLowerCase()); item(C.green, "real value");
+      ctx.fillStyle = C.red2; ctx.fillRect(lx, ly - 6, 14, 12); txt(ctx, "gap", lx + 19, ly, `400 12px ${BODY}`, C.ink, "left", "middle"); lx += 50;
+      if (st.base && lx + 110 < b.x + b.w) item(C.muted, "no defences", [5, 4]);
+    }
+    return st;
+  }
+
+  /* chapter 1 */
+  const NOISE = [0, 1, 2, 3.5, 5], NOISE_LBL = ["none", "normal", "sloppy", "very sloppy", "chaotic"];
+  const m1 = makeModelView("cv1", { p: 0, curves: false, scoreLabel: "Tickets closed" });
+  m1.recompute();
+  function read1() {
+    const s = m1.sim;
+    $("#read1").innerHTML = `<div class="row"><span>Correlation r</span><b>${fmt(s.r)}</b></div><div class="row"><span class="s">Avg tickets closed</span><b class="s">${fmt(s.meanS)}</b></div><div class="row"><span class="v">Avg real value</span><b class="v">${fmt(s.meanV)}</b></div>`;
+    $("#seed1o").textContent = "team " + (m1.seedIx + 1);
+  }
+  $("#noise1").addEventListener("input", e => { const i = +e.target.value; m1.noise = NOISE[i]; $("#noise1o").textContent = NOISE_LBL[i]; m1.recompute(); read1(); });
+  $("#team1").addEventListener("click", () => { m1.newTeam(); read1(); });
+  read1();
+
+  /* chapter 2 */
+  const m2 = makeModelView("cv2", { p: 0, curves: true, scoreLabel: "Tickets closed" });
+  m2.recompute();
+  function read2() {
+    const s = m2.sim, z = m2.curve[0];
+    $("#read2").innerHTML = `<div class="row"><span class="s">Avg tickets closed</span><b class="s">${fmt(s.meanS)} <small>(${fmt(z.meanS)} at 0%)</small></b></div><div class="row"><span class="v">Avg real value</span><b class="v">${fmt(s.meanV)} <small>(${fmt(z.meanV)} at 0%)</small></b></div><div class="row"><span class="gp">Gap</span><b class="gp">${fmt(s.gap)}</b></div><div class="row"><span>Correlation r</span><b>${fmt(s.r)}</b></div><div class="row"><span>Workers gaming</span><b>${s.gamers} of ${s.rows.length}</b></div>`;
+    $("#seed2o").textContent = "team " + (m2.seedIx + 1);
+  }
+  $("#press2").addEventListener("input", e => { m2.p = +e.target.value / 100; $("#press2o").textContent = e.target.value + "%"; m2.recompute(); read2(); });
+  $("#team2").addEventListener("click", () => { m2.newTeam(); read2(); });
+  read2();
+
+  /* chapter 4 */
+  const m4 = makeModelView("cv4", { p: 0.8, curves: true, base: true, scoreLabel: "Measured score" });
+  m4.recompute();
+  function read4() {
+    const s = m4.sim, b = simulate(m4.team, m4.p, {}, 1);
+    const shrink = b.gap > 1e-6 ? Math.round((1 - s.gap / b.gap) * 100) : 0;
+    $("#read4").innerHTML = `<div class="row"><span class="gp">Gap with your defences</span><b class="gp">${fmt(s.gap)}</b></div><div class="row"><span>Gap with none</span><b>${fmt(b.gap)}</b></div><div class="row"><span>Gap shrinks by</span><b>${shrink}%</b></div><div class="row"><span class="v">Avg real value</span><b class="v">${fmt(s.meanV)} <small>(none: ${fmt(b.meanV)})</small></b></div><div class="row"><span>Correlation r</span><b>${fmt(s.r)} <small>(none: ${fmt(b.r)})</small></b></div>`;
+  }
+  $$("[data-def]").forEach(btn => btn.addEventListener("click", () => {
+    const k = btn.dataset.def; m4.def[k] = !m4.def[k]; btn.setAttribute("aria-pressed", String(!!m4.def[k])); m4.recompute(); read4();
+  }));
+  $("#clear4").addEventListener("click", () => { m4.def = {}; $$("[data-def]").forEach(b => b.setAttribute("aria-pressed", "false")); m4.recompute(); read4(); });
+  $("#press4").addEventListener("input", e => { m4.p = +e.target.value / 100; $("#press4o").textContent = e.target.value + "%"; m4.recompute(); read4(); });
+  read4();
+
+  /* ---------- chapter 0: the desk ---------- */
+  const ch0 = (() => {
+    let t = 0;
+    const LOOP = 11;
+    function money(x) { return 0.18 + 0.55 * x + 0.04 * Math.sin(x * 19) + 0.02 * Math.sin(x * 43); }
+    function spend(x) { return 0.16 + 0.55 * x + 0.035 * Math.sin(x * 19 + 0.4) + 0.025 * Math.sin(x * 31); }
+    return {
+      step(dt) { if (!reduceMotion) { t = (t + dt) % LOOP; dirty = true; } else t = 8; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        /* desk */
+        ctx.fillStyle = C.desk; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.desk2; ctx.lineWidth = 1;
+        for (let y = 8; y < h; y += 14) { ctx.beginPath(); ctx.moveTo(0, y + Math.sin(y) * 2); ctx.bezierCurveTo(w * 0.3, y + 4, w * 0.6, y - 4, w, y + Math.cos(y) * 2); ctx.stroke(); }
+        /* lamp glow */
+        const gx = w * 0.62, gy = h * 0.05;
+        const glow = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(w, h) * 0.75);
+        glow.addColorStop(0, "rgba(243,227,166,0.35)"); glow.addColorStop(1, "rgba(243,227,166,0)");
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+        /* graph sheet */
+        const sw = Math.min(w * 0.8, 640), sh = Math.min(h * 0.78, sw * 0.72);
+        const sx = (w - sw) / 2 - (w > 640 ? w * 0.04 : 0), sy = (h - sh) / 2 + 6;
+        ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(-0.02); ctx.translate(-sw / 2, -sh / 2);
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(6, 8, sw, sh);
+        ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, sw, sh);
+        for (let x = 0; x <= sw; x += 12) { ctx.strokeStyle = (Math.round(x / 12) % 5 === 0) ? "#b9cbb8" : "#dde7da"; ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, sh); ctx.stroke(); }
+        for (let y = 0; y <= sh; y += 12) { ctx.strokeStyle = (Math.round(y / 12) % 5 === 0) ? "#b9cbb8" : "#dde7da"; ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(sw, y + 0.5); ctx.stroke(); }
+        const small = sw < 420;
+        txt(ctx, "U.K. money and spending (sketch)", 14, 24, `italic 500 ${small ? 14 : 17}px ${DISP}`, C.ink);
+        txt(ctx, "Sydney, 1975", sw - 14, 24, `500 ${small ? 10 : 12}px ${MONO}`, C.muted, "right");
+        const L = 30, R = sw - 20, T = 44, B = sh - 26;
+        const X = x => L + x * (R - L), Y = v => B - v * (B - T);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+        const draw = Math.min(1, t / 6);
+        const cut = 0.5; /* target set halfway */
+        const tgtShow = draw > cut;
+        if (tgtShow) {
+          const a = Math.min(1, (draw - cut) * 6);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = "rgba(176,40,29,0.12)";
+          ctx.beginPath(); ctx.moveTo(X(cut), Y(money(cut) + 0.05)); ctx.lineTo(X(1), Y(money(cut) + 0.05 + 0.2)); ctx.lineTo(X(1), Y(money(cut) - 0.05 + 0.2)); ctx.lineTo(X(cut), Y(money(cut) - 0.05)); ctx.closePath(); ctx.fill();
+          ctx.setLineDash([6, 4]); ctx.strokeStyle = C.red; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(X(cut), Y(money(cut))); ctx.lineTo(X(1), Y(money(cut) + 0.2)); ctx.stroke(); ctx.setLineDash([]);
+          txt(ctx, "TARGET", X(cut) + 6, Y(money(cut) + 0.08), `500 11px ${MONO}`, C.red);
+          ctx.globalAlpha = 1;
+        }
+        const plot = (f, g, col) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.beginPath();
+          const n = 140;
+          for (let i = 0; i <= n * draw; i++) { const x = i / n; const v = x < cut ? f(x) : g(x); i ? ctx.lineTo(X(x), Y(v)) : ctx.moveTo(X(x), Y(v)); }
+          ctx.stroke();
+        };
+        const mTarget = x => { const on = money(cut) + 0.2 * (x - cut) / (1 - cut); return on + 0.012 * Math.sin(x * 50); };
+        const sDrift = x => { const k = (x - cut) / (1 - cut); return spend(x) + 0.22 * k * k + 0.03 * Math.sin(x * 23); };
+        plot(money, mTarget, C.navy);
+        plot(spend, sDrift, C.green);
+        const lx = X(Math.min(draw, 1));
+        if (draw > 0.05) {
+          const xm = Math.min(draw, 1);
+          txt(ctx, "money", lx + 4, Y(xm < cut ? money(xm) : mTarget(xm)) + 14, `500 11px ${MONO}`, C.navy);
+          txt(ctx, "spending", lx + 4, Y(xm < cut ? spend(xm) : sDrift(xm)) - 8, `500 11px ${MONO}`, C.green);
+        }
+        if (t > 6.6) {
+          ctx.globalAlpha = Math.min(1, (t - 6.6) * 2);
+          txt(ctx, "the link breaks", X(0.78), Y(0.2), `italic 500 ${small ? 14 : 18}px ${DISP}`, C.red, "center");
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+        /* pen and teacup */
+        if (w > 480) {
+          ctx.save(); ctx.translate(sx + sw + 10, sy + sh * 0.55); ctx.rotate(0.5);
+          ctx.fillStyle = "#101a26"; ctx.fillRect(-4, -70, 8, 120); ctx.fillStyle = "#c9a64a"; ctx.fillRect(-4, -76, 8, 8);
+          ctx.beginPath(); ctx.moveTo(-4, 50); ctx.lineTo(4, 50); ctx.lineTo(0, 66); ctx.closePath(); ctx.fillStyle = "#c9a64a"; ctx.fill(); ctx.restore();
+        }
+        const cx = w > 640 ? w - 70 : w - 40, cy = h - 50, cr = w > 480 ? 30 : 20;
+        ctx.beginPath(); ctx.arc(cx, cy, cr + 8, 0, 7); ctx.fillStyle = "#e9ede6"; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 7); ctx.fillStyle = "#f4f6f1"; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, cr - 5, 0, 7); ctx.fillStyle = "#8a5a2b"; ctx.fill();
+        if (!reduceMotion) {
+          ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
+          for (let k = 0; k < 2; k++) { ctx.beginPath(); const ox = cx - 6 + k * 12; for (let i = 0; i < 20; i++) { const yy = cy - cr - 6 - i * 2.5; const xx = ox + Math.sin(i * 0.5 + t * 2 + k) * 4; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
+        }
+      }
+    };
+  })();
+
+  /* ---------- chapter 3: stories ---------- */
+  const STORIES = [
+    { id: "cobra", tab: "Cobra bounty", kind: "anec", title: "The cobra bounty",
+      body: "In the usual telling, officials in British-ruled Delhi paid a bounty for every dead cobra. People began breeding cobras to collect it. When the bounty was dropped, the breeders let their now worthless snakes go, and the city had more cobras than before.",
+      src: "No record from the time has been found that confirms it. The economist Horst Siebert used the story to name the “cobra effect” in a 2001 book. Treat it as a parable." },
+    { id: "nails", tab: "Nail factory", kind: "anec", title: "The nail factory",
+      body: "A Soviet-era joke: a nail factory with a target in number of nails turns out thousands of tiny useless nails. Switch the target to tonnes of nails and it makes a few giant ones.",
+      src: "Told as a joke about central planning. No real factory or record is known. It is a clear picture of the idea, not evidence for it." },
+    { id: "rats", tab: "Hanoi rat tails, 1902", kind: "doc", title: "Rat tails in Hanoi, 1902",
+      body: "During a plague scare, the French colonial government in Hanoi paid a small bounty for each rat killed, proved by handing in its tail. Officials soon saw rats running about without tails: catchers had cut off the tails and let the rats go to breed. Officials also suspected that some people were farming rats.",
+      src: "Documented from colonial archives by the historian Michael G. Vann, French Colonial History 4 (2003)." },
+    { id: "wait", tab: "Hospital waiting times", kind: "doc", title: "Waiting-time targets in hospitals",
+      body: "In 2014 the US Veterans Affairs inspector general sampled 226 veterans waiting for a first primary-care appointment in Phoenix. The official data said they had waited 24 days on average; the inspectors found 115 days, and many patients had been kept off the electronic waiting list. Inspectors later reported wait-time manipulation at many other VA sites. In England, Bevan and Hood (2006) found that NHS waiting-time targets brought real gains along with documented gaming and measurement problems.",
+      src: "VA Office of Inspector General, interim report 28 May 2014 and final report 26 August 2014. G. Bevan and C. Hood, Public Administration 84(3), 2006." },
+    { id: "test", tab: "Teaching to the test", kind: "doc", title: "Teaching to the test",
+      body: "In the 1990s Kentucky attached high stakes to its own state tests (KIRIS). Scores rose fast. On the national NAEP test, which carried no stakes, Kentucky's fourth-grade reading showed no matching gain, and its maths gains were about a quarter as large. Daniel Koretz and Sheila Barron concluded that much of the state-test gain was inflated, largely by preparation aimed at the test rather than the subject.",
+      src: "D. Koretz and S. Barron, The Validity of Gains in Scores on KIRIS, RAND, 1998. Relative bar heights in the sketch are approximate." }
+  ];
+  let story = 0;
+  const tabs = $("#storyTabs");
+  STORIES.forEach((s, i) => {
+    const b = document.createElement("button"); b.className = "btn small"; b.textContent = s.tab; b.setAttribute("aria-pressed", String(i === 0));
+    b.addEventListener("click", () => setStory(i)); tabs.appendChild(b);
+  });
+  function setStory(i) {
+    story = i; const s = STORIES[i];
+    Array.from(tabs.children).forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+    $("#storyCard").innerHTML = `<span class="stamp ${s.kind}">${s.kind === "anec" ? "Anecdote · truth uncertain" : "Documented case"}</span><h3>${s.title}</h3><p>${s.body}</p><p class="src">${s.src}</p>`;
+    $("#cv3").setAttribute("aria-label", "Sketch: " + s.title + ".");
+    dirty = true;
+  }
+  setStory(0);
+  const ch3 = (() => {
+    let t = 0;
+    function coin(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = "#c9a64a"; ctx.fill(); ctx.strokeStyle = "#8f7426"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    function snake(ctx, x, y, len, amp, ph, col) {
+      ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.beginPath();
+      for (let i = 0; i <= 40; i++) { const u = i / 40; const xx = x + u * len; const yy = y + Math.sin(u * 9 + ph) * amp * (0.4 + u * 0.6); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+      ctx.stroke();
+      const hx = x + len, hy = y + Math.sin(9 + ph) * amp;
+      ctx.beginPath(); ctx.ellipse(hx + 6, hy, 11, 8, 0, 0, 7); ctx.fillStyle = col; ctx.fill();
+    }
+    function nail(ctx, x, y, len, wdt) {
+      ctx.fillStyle = "#6e7c86"; ctx.fillRect(x - wdt / 2, y, wdt, len);
+      ctx.beginPath(); ctx.moveTo(x - wdt / 2, y + len); ctx.lineTo(x + wdt / 2, y + len); ctx.lineTo(x, y + len + wdt * 1.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#4e5a63"; ctx.fillRect(x - wdt * 1.6, y - wdt * 0.5, wdt * 3.2, wdt * 0.7);
+    }
+    function rat(ctx, x, y, s, tail) {
+      ctx.fillStyle = "#5b4f45";
+      ctx.beginPath(); ctx.ellipse(x, y, 22 * s, 12 * s, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + 22 * s, y - 2 * s, 10 * s, 7 * s, 0.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 18 * s, y - 10 * s, 4 * s, 0, 7); ctx.fill();
+      if (tail) { ctx.strokeStyle = "#a07f72"; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.moveTo(x - 22 * s, y); ctx.quadraticCurveTo(x - 45 * s, y - 15 * s, x - 60 * s, y + 4 * s); ctx.stroke(); }
+      else { ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(x - 22 * s, y, 3 * s, 0, 7); ctx.fill(); }
+    }
+    function bars(ctx, b, items, title) {
+      txt(ctx, title, b.x, b.y, `500 12px ${MONO}`, C.muted);
+      const maxV = Math.max(...items.map(i => i.v));
+      const bw = Math.min(90, (b.w - 20) / items.length - 18);
+      items.forEach((it, i) => {
+        const x = b.x + 10 + i * (bw + 22), hh = (it.v / maxV) * (b.h - 60);
+        const prog = reduceMotion ? 1 : Math.min(1, t / 1.2);
+        ctx.fillStyle = it.col; ctx.fillRect(x, b.y + b.h - 30 - hh * prog, bw, hh * prog);
+        txt(ctx, it.label, x + bw / 2, b.y + b.h - 12, `500 11px ${MONO}`, C.ink, "center");
+        txt(ctx, it.val, x + bw / 2, b.y + b.h - 36 - hh * prog, `700 16px ${DISP}`, it.col, "center");
+      });
+    }
+    return {
+      step(dt) { t += dt; if (!reduceMotion) dirty = true; },
+      reset() { t = 0; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+        const id = STORIES[story].id, tt = reduceMotion ? 1.5 : t;
+        if (id === "cobra") {
+          const ph = tt * 2;
+          ctx.fillStyle = "#c8b48a"; ctx.fillRect(0, h * 0.72, w, h * 0.28);
+          const n = Math.min(4, 1 + Math.floor((tt % 9) / 1.5));
+          for (let i = 0; i < n; i++) snake(ctx, w * 0.08 + (i % 2) * w * 0.05, h * (0.2 + i * 0.13), Math.min(w * 0.35, 240), 10, ph + i, i % 2 ? "#3f5a33" : "#2f4728");
+          for (let i = 0; i < 6; i++) coin(ctx, w * 0.62 + (i % 3) * 30, h * 0.6 - Math.floor(i / 3) * 12, 12);
+          txt(ctx, "bounty per cobra", w * 0.6, h * 0.42, `italic 500 ${w < 420 ? 14 : 18}px ${DISP}`, C.ink);
+          txt(ctx, "more snakes bred → more paid", w * 0.6, h * 0.42 + 22, `500 11px ${MONO}`, C.muted);
+        } else if (id === "nails") {
+          const half = w / 2;
+          txt(ctx, "target: number", half / 2, 26, `500 12px ${MONO}`, C.muted, "center");
+          txt(ctx, "target: tonnes", half + half / 2, 26, `500 12px ${MONO}`, C.muted, "center");
+          ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(half, 40); ctx.lineTo(half, h - 16); ctx.stroke();
+          const shown = Math.min(60, Math.floor(tt * 25));
+          for (let i = 0; i < shown; i++) { const cx = 16 + (i % 12) * ((half - 32) / 12) + 6, cy = 50 + Math.floor(i / 12) * ((h - 80) / 5); nail(ctx, cx, cy, 16, 2.5); }
+          const gs = Math.min(1, tt / 2);
+          nail(ctx, half + half / 2, 50, (h - 110) * gs, 18 * gs + 2);
+        } else if (id === "rats") {
+          ctx.fillStyle = "#3a4440"; ctx.fillRect(0, h * 0.75, w, h * 0.25);
+          ctx.strokeStyle = "#1f2624"; ctx.lineWidth = 3;
+          for (let x = w * 0.62; x < w * 0.92; x += 14) { ctx.beginPath(); ctx.moveTo(x, h * 0.78); ctx.lineTo(x, h * 0.95); ctx.stroke(); }
+          const s = w < 420 ? 0.8 : 1.1;
+          const run = (tt * 60) % (w + 200) - 100;
+          rat(ctx, run, h * 0.68, s, false);
+          rat(ctx, (run + w * 0.45) % (w + 200) - 100, h * 0.58, s * 0.85, false);
+          txt(ctx, "tails handed in", w * 0.06, 32, `500 12px ${MONO}`, C.muted);
+          ctx.strokeStyle = "#a07f72"; ctx.lineWidth = 2.5;
+          const nT = Math.min(18, Math.floor(tt * 6));
+          for (let i = 0; i < nT; i++) { const x = w * 0.06 + i * 14; ctx.beginPath(); ctx.moveTo(x, 44); ctx.quadraticCurveTo(x + 6, 64, x + 2, 84); ctx.stroke(); }
+          txt(ctx, "rats still running", w * 0.94, 32, `italic 500 ${w < 420 ? 14 : 18}px ${DISP}`, C.red, "right");
+        } else if (id === "wait") {
+          bars(ctx, { x: 20, y: 28, w: Math.min(w - 40, 360), h: h - 30 }, [
+            { v: 24, val: "24 days", label: "reported", col: C.navy },
+            { v: 115, val: "115 days", label: "found", col: C.red }
+          ], "Phoenix VA, average wait, 226 veterans");
+          if (w > 520) {
+            const cx = w * 0.78, cy = h * 0.5, r = Math.min(h * 0.32, 90);
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = C.paper2; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+            for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r * 0.85, cy - Math.cos(a) * r * 0.85); ctx.lineTo(cx + Math.sin(a) * r * 0.95, cy - Math.cos(a) * r * 0.95); ctx.stroke(); }
+            const ang = (tt * 0.6) % (Math.PI * 2);
+            ctx.strokeStyle = C.red; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ang) * r * 0.75, cy - Math.cos(ang) * r * 0.75); ctx.stroke();
+            txt(ctx, "the clock that counts", cx, cy + r + 20, `500 11px ${MONO}`, C.muted, "center");
+          }
+        } else if (id === "test") {
+          bars(ctx, { x: 20, y: 28, w: Math.min(w - 40, 420), h: h - 30 }, [
+            { v: 4, val: "large", label: "state test", col: C.navy },
+            { v: 1, val: "~¼", label: "national", col: C.green }
+          ], "Kentucky maths gains, early 1990s (approx.)");
+          if (w > 560) {
+            const x0 = w * 0.62, y0 = 40, pw = Math.min(w * 0.3, 220);
+            ctx.fillStyle = "#fff"; ctx.fillRect(x0, y0, pw, h - 70); ctx.strokeStyle = C.grid; ctx.strokeRect(x0 + 0.5, y0 + 0.5, pw, h - 70);
+            for (let i = 0; i < 6; i++) {
+              const yy = y0 + 22 + i * 30; ctx.fillStyle = C.grid; ctx.fillRect(x0 + 34, yy, pw - 50, 6);
+              ctx.beginPath(); ctx.arc(x0 + 18, yy + 3, 7, 0, 7); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+              if (tt * 3 > i) { ctx.beginPath(); ctx.arc(x0 + 18, yy + 3, 4, 0, 7); ctx.fillStyle = C.navy; ctx.fill(); }
+            }
+            txt(ctx, "practise the format", x0 + pw / 2, h - 14, `500 11px ${MONO}`, C.muted, "center");
+          }
+        }
+      }
+    };
+  })();
+  Array.from(tabs.children).forEach(b => b.addEventListener("click", () => ch3.reset()));
+
+  /* ---------- chapter 5: the looping boat ---------- */
+  const ch5 = (() => {
+    let t = 0, score = 0;
+    return {
+      step(dt) { if (!reduceMotion) { t += dt; score += dt * 37; dirty = true; } else { t = 2; score = 1200; } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv5"));
+        ctx.fillStyle = C.water; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.water2; ctx.lineWidth = 1.5;
+        for (let y = 20; y < h; y += 26) { ctx.beginPath(); for (let x = 0; x <= w; x += 10) { const yy = y + Math.sin(x * 0.05 + t * 1.5 + y) * 3; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke(); }
+        /* course */
+        ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(19,33,58,0.35)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.05, h * 0.85); ctx.bezierCurveTo(w * 0.3, h * 0.95, w * 0.6, h * 0.1, w * 0.92, h * 0.18); ctx.stroke(); ctx.setLineDash([]);
+        /* finish line */
+        const fx = w * 0.92, fy = h * 0.18;
+        for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? C.ink : "#fff"; ctx.fillRect(fx - 4, fy - 40 + i * 10, 8, 10); }
+        txt(ctx, "FINISH", fx - 10, fy - 48, `500 11px ${MONO}`, C.ink, "right");
+        /* lagoon loop */
+        const cx = w * 0.32, cy = h * 0.5, rx = Math.min(w * 0.17, 140), ry = Math.min(h * 0.24, 90);
+        ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke();
+        const ang = t * 1.4;
+        for (let i = 0; i < 3; i++) {
+          const a = i * Math.PI * 2 / 3 + 0.5, tx = cx + Math.cos(a) * rx, ty = cy + Math.sin(a) * ry;
+          const da = ((ang - a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          const pulse = da < 0.6 ? 1 - da / 0.6 : 0;
+          ctx.beginPath(); ctx.arc(tx, ty, 12 + pulse * 8, 0, 7); ctx.fillStyle = pulse > 0 ? C.amber : "#e0b54a"; ctx.fill();
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        /* wake + boat */
+        ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 3; ctx.beginPath();
+        for (let k = 0; k < 18; k++) { const a = ang - k * 0.06; const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+        const bx = cx + Math.cos(ang) * rx, by = cy + Math.sin(ang) * ry, dir = Math.atan2(Math.cos(ang) * ry, -Math.sin(ang) * rx);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(dir);
+        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -8); ctx.lineTo(-12, 0); ctx.lineTo(-10, 8); ctx.closePath(); ctx.fillStyle = C.red; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.restore();
+        /* scoreboard */
+        const bw = 170, bh = 64, bx0 = w - bw - 14, by0 = h - bh - 14;
+        ctx.fillStyle = C.sheet; ctx.fillRect(bx0, by0, bw, bh); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(bx0 + 0.5, by0 + 0.5, bw, bh);
+        txt(ctx, "score", bx0 + 10, by0 + 18, `500 11px ${MONO}`, C.muted);
+        txt(ctx, String(Math.floor(score)).padStart(5, "0"), bx0 + 10, by0 + 46, `700 26px ${DISP}`, C.navy);
+        txt(ctx, "race finished:", bx0 + bw - 10, by0 + 18, `500 11px ${MONO}`, C.muted, "right");
+        txt(ctx, "no", bx0 + bw - 10, by0 + 46, `700 22px ${DISP}`, C.red, "right");
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, m1, m2, ch3, m4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n === 3) ch3.reset();
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty) { sc.draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

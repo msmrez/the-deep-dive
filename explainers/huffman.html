@@ -1,0 +1,1236 @@
+<title>Squeezing Messages</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A 1950s signals lab at night: grey-green instrument enamel, black Bakelite,
+   yellow punched paper tape, and two lamp colours for the two bits.
+   0 is teal, 1 is amber, errors are signal red. */
+:root {
+  --bg: #11191b;
+  --panel: #172226;
+  --panel-2: #1e2c31;
+  --panel-3: #263840;
+  --rule: #375159;
+  --grid: #24363c;
+  --text: #e6ece8;
+  --muted: #9db0ad;
+  --tape: #ead98e;
+  --tape-2: #b8a45a;
+  --tape-3: #6e6234;
+  --zero: #67c7bf;
+  --zero-2: #2f746f;
+  --one: #f2a95c;
+  --one-2: #8c5c2a;
+  --signal: #ec6650;
+  --enamel: #4c625e;
+  --enamel-2: #33463f;
+  --bakelite: #0b0f10;
+  --font-display: "Arvo", "Rockwell", "Roboto Slab", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--tape); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--tape); border-color: var(--tape-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 700 clamp(36px, 6vw, 64px)/1 var(--font-display); color: var(--tape); letter-spacing: -0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--tape-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--tape-2); border-bottom-color: var(--panel); background: var(--panel); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--tape); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-width: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+@media (max-width: 480px) { .s0 .cv { height: 320px; } }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--panel-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--tape); color: var(--tape); }
+.btn[aria-pressed="true"] { border-color: var(--tape); background: var(--bakelite); color: var(--tape); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--tape-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 21px/1 var(--font-display); color: var(--tape); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--tape); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 700 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 19px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--tape); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--bg); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--tape); background: var(--bg); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tape); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--tape); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.z { color: var(--zero); } .o { color: var(--one); } .bad { color: var(--signal); } .tp { color: var(--tape); }
+
+/* shared stage parts */
+.pad { padding: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--grid); border-bottom: 1px solid var(--grid); }
+.tile { background: var(--panel); padding: 10px 12px; min-width: 0; }
+.tile .k { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.tile .v { font: 700 26px/1.15 var(--font-display); color: var(--text); }
+.tile .v small { font: 500 13px var(--font-mono); color: var(--muted); }
+.tile .s { font-size: 13px; color: var(--muted); line-height: 1.35; }
+@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile .v { font-size: 22px; } }
+.msgbox { display: flex; flex-direction: column; gap: 4px; flex: 1 1 280px; min-width: 0; }
+.msgbox textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--bakelite); border: 1px solid var(--rule); padding: 8px 10px; font: 500 15px/1.4 var(--font-mono); color: var(--tape); }
+.using { font: 500 13px var(--font-mono); color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.using b { color: var(--tape); font-weight: 500; }
+
+/* chapter 1 frequency rows */
+.freq { padding: 10px 14px 14px; display: grid; gap: 3px; }
+.frow { display: grid; grid-template-columns: 30px minmax(40px, 1fr) 34px 64px 56px; gap: 8px; align-items: center; font: 500 13px var(--font-mono); min-height: 24px; }
+.frow.hd { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; min-height: 18px; }
+.frow .sym { display: inline-grid; place-items: center; width: 28px; height: 24px; background: var(--bakelite); border: 1px solid var(--rule); color: var(--tape); }
+.frow .bar { height: 14px; background: var(--tape-3); position: relative; }
+.frow .bar i { position: absolute; inset: 0 auto 0 0; background: var(--tape); }
+.frow .cnt { text-align: right; }
+.frow .fx { letter-spacing: 0.04em; }
+.frow .mo { color: var(--text); letter-spacing: 0.12em; }
+@media (max-width: 420px) { .frow { grid-template-columns: 28px minmax(30px, 1fr) 28px 52px 48px; gap: 6px; font-size: 12px; } }
+
+/* trees */
+.treebox { overflow-x: auto; overflow-y: hidden; min-width: 0; padding: 6px 0; scrollbar-width: thin; }
+.treebox svg { display: block; margin: 0 auto; }
+svg text { font-family: var(--font-mono); }
+.queue { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--grid); min-height: 54px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 8px; border: 1px solid var(--rule); background: var(--bakelite); font: 500 13px var(--font-mono); }
+.chip.hot { border-color: var(--one); color: var(--one); }
+.chip .w { color: var(--muted); }
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; padding: 10px 14px 14px; border-top: 1px solid var(--grid); font: 500 13px var(--font-mono); }
+.codes div { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.codes .sym { color: var(--tape); min-width: 1.5ch; }
+.codes .w { color: var(--muted); min-width: 3ch; text-align: right; }
+.codes code { overflow-wrap: anywhere; }
+.status { padding: 10px 14px; border-top: 1px solid var(--grid); font: 500 14px/1.45 var(--font-mono); min-height: 44px; }
+
+/* chapter 3 bit tape */
+.tapebox { padding: 12px 14px; border-top: 1px solid var(--grid); }
+.bits { display: flex; flex-wrap: wrap; gap: 0; font: 500 16px/1 var(--font-mono); background: var(--tape); color: #2a2412; padding: 6px 4px; max-height: 168px; overflow-y: auto; }
+.bits span { display: inline-block; width: 1.05em; text-align: center; padding: 4px 0; border-bottom: 3px solid transparent; }
+.bits span.done.g0 { border-bottom-color: var(--zero-2); }
+.bits span.done.g1 { border-bottom-color: var(--one-2); }
+.bits span.cur { background: #2a2412; color: var(--tape); }
+.bits span.pend { color: rgba(42, 36, 18, 0.55); }
+.outtext { margin-top: 8px; font: 500 16px/1.5 var(--font-mono); min-height: 26px; overflow-wrap: anywhere; }
+.outtext .caret { color: var(--one); }
+.readings { display: grid; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--grid); }
+.reading { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
+.reading .grp { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.reading .grp code { background: var(--tape); color: #2a2412; padding: 3px 6px; font: 500 16px var(--font-mono); }
+.reading .grp:nth-child(even) code { background: var(--tape-2); }
+.reading .grp span { font: 500 13px var(--font-mono); color: var(--tape); }
+.reading .eq { font: 500 14px var(--font-mono); color: var(--muted); margin-left: 6px; align-self: center; }
+.codelist { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* chapter 4 */
+.chart4 { padding: 6px 8px 0; }
+.chart4 svg { display: block; width: 100%; height: auto; }
+.uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--grid); border-top: 1px solid var(--grid); }
+.uses div { background: var(--panel); padding: 12px 14px; font-size: 14px; line-height: 1.4; color: var(--muted); min-width: 0; }
+.uses b { display: block; font: 700 17px/1.2 var(--font-display); color: var(--tape); margin-bottom: 4px; }
+@media (max-width: 640px) { .uses { grid-template-columns: minmax(0, 1fr); } }
+
+/* chapter 5 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); min-width: 0; }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 700 34px/1.1 var(--font-display); color: var(--tape); margin: 6px 0 4px; overflow-wrap: anywhere; }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); padding: 8px; } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Squeezing Messages</h1>
+      <p class="tagline">Short codes for common letters: build a Huffman code by hand and watch a message shrink.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Letters by frequency</button>
+      <button data-go="2"><span class="n">2</span>Build the tree</button>
+      <button data-go="3"><span class="n">3</span>Decode</button>
+      <button data-go="4"><span class="n">4</span>How close to the limit</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk at night under a lamp: a telegraph key beside a strip of paper tape printed with dots and dashes, and a sheet of paper on which a code tree grows from the bottom up, two smallest numbers joined at a time."></canvas></div>
+      <ol class="timeline">
+        <li><b>1844</b><span>Morse's telegraph line opens between Washington and Baltimore. His code gives E a single dot.</span></li>
+        <li><b>1948</b><span>Claude Shannon publishes "A Mathematical Theory of Communication".</span></li>
+        <li><b>1949</b><span>Robert Fano describes his top-down coding method at MIT.</span></li>
+        <li><b>1951</b><span>David Huffman, a student in Fano's class, writes a term paper instead of sitting the final.</span></li>
+        <li><b>1952</b><span>"A Method for the Construction of Minimum-Redundancy Codes", <i>Proc. IRE</i>.</span></li>
+        <li><b>1996</b><span>DEFLATE, the Huffman-based format inside zip and PNG, is published as RFC 1951.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="tiles" id="tiles1" aria-live="polite"></div>
+      <div class="freq" id="freq1" role="table" aria-label="Letter counts with a fixed-length code and International Morse for each letter"></div>
+      <div class="toolbar">
+        <div class="msgbox">
+          <label class="lbl" for="msgIn">Your message (letters and spaces)</label>
+          <textarea id="msgIn" maxlength="200" spellcheck="false" rows="2"></textarea>
+        </div>
+        <div class="grp" role="group" aria-label="Example messages" id="presets1"></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="status" id="status2" aria-live="polite"></div>
+      <div class="treebox" id="tree2"></div>
+      <div class="queue" id="queue2" aria-label="Pile of trees, smallest first"></div>
+      <div class="codes" id="codes2" hidden></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Step through the build">
+          <button class="btn small" id="back2" aria-label="Undo one merge">&larr; Back</button>
+          <button class="btn primary" id="step2">Merge the two smallest</button>
+          <button class="btn small" id="play2" aria-pressed="false">Play</button>
+          <button class="btn small" id="finish2">Finish</button>
+          <button class="btn small" id="reset2">Reset</button>
+        </div>
+        <div class="grp" role="group" aria-label="Message">
+          <span class="using" id="using2"></span>
+          <button class="btn small" data-go="1">Change message</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="toolbar" style="border-top:0; border-bottom:1px solid var(--grid)">
+        <div class="grp" role="group" aria-label="Which code" id="mode3">
+          <button class="btn small" data-mode="huff" aria-pressed="true">Your Huffman code</button>
+          <button class="btn small" data-mode="bad" aria-pressed="false">Not prefix-free</button>
+          <button class="btn small" data-mode="morse" aria-pressed="false">Morse without gaps</button>
+        </div>
+      </div>
+      <div class="status" id="status3" aria-live="polite" style="border-top:0"></div>
+      <div class="treebox" id="tree3"></div>
+      <div id="huff3">
+        <div class="tapebox">
+          <div class="lbl" style="margin-bottom:6px">The bitstream, with no gaps</div>
+          <div class="bits" id="bits3" aria-label="Encoded bits"></div>
+          <div class="outtext" id="out3" aria-live="polite"></div>
+        </div>
+        <div class="toolbar">
+          <div class="grp" role="group" aria-label="Decode controls">
+            <button class="btn primary" id="bit3">Read one bit</button>
+            <button class="btn small" id="letter3">Next letter</button>
+            <button class="btn small" id="play3" aria-pressed="false">Play</button>
+            <button class="btn small" id="all3">Decode all</button>
+            <button class="btn small" id="reset3">Reset</button>
+          </div>
+          <div class="grp"><span class="using" id="using3"></span></div>
+        </div>
+      </div>
+      <div id="bad3" hidden>
+        <div class="tapebox"><div class="lbl" style="margin-bottom:6px">The code</div><div class="codelist" id="codelist3"></div></div>
+        <div class="readings" id="readings3" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="tiles" id="tiles4" aria-live="polite"></div>
+      <div class="chart4" id="chart4"></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Letters and their odds" id="dist4"></div>
+        <div class="grp" role="group" aria-label="Group letters" id="block4">
+          <span class="lbl">Code letters in groups of</span>
+        </div>
+      </div>
+      <div class="uses">
+        <div><b>DEFLATE: zip, gzip, PNG</b>First replaces repeated stretches with short back-references, then Huffman-codes what is left. Each block can carry its own code table.</div>
+        <div><b>JPEG</b>After the image is turned into rounded wave coefficients, baseline JPEG Huffman-codes them with tables stored in the file.</div>
+        <div><b>Arithmetic coding</b>Codes the whole message as one number instead of a whole number of bits per letter, so it can sit very close to the limit without grouping.</div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Tape 1 · Frequency</span><div class="fig" id="led1">·</div><p>Common letters deserve short codes. Morse had the idea by hand; a fixed-length code ignores it.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Tape 2 · The tree</span><div class="fig">2 smallest &rarr; 1</div><p>Join the two rarest, repeat. The finished tree is an optimal prefix code.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Tape 3 · Decoding</span><div class="fig">no gaps</div><p>No codeword starts another, so the reader always knows where a letter ends.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Tape 4 · The limit</span><div class="fig">H &le; L &lt; H+1</div><p>Entropy is the floor. Huffman lands less than one bit above it, and grouping closes the gap.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A term paper instead of an exam</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When you send letters as beeps, you can save time by giving the most common letters the shortest beeps. A student named David Huffman found the best possible way to choose those short codes. His trick was to start with the rarest letters and join them together, two at a time.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Telegraph operators paid for every tap of the key. Morse code, on the line that opened between Washington and Baltimore in 1844, gave E, the most common English letter, a single dot, and rarer letters longer patterns. It was a good guess made by hand.</p>
+        <p>In 1948 Claude Shannon at Bell Labs turned that guess into mathematics. He showed that a source of messages has an entropy, a number of bits per letter below which no code can go on average. Shannon and Robert Fano at MIT each gave ways to build codes that come close. Fano's splits the letters into two groups of nearly equal frequency, then splits again, from the top down. Those methods were good, but nobody had a method that was always the best.</p>
+        <p>In 1951 Fano gave his information theory class at MIT a choice: a term paper or the final exam. The paper topic was to find the most efficient code. A student, David Huffman, worked on it for months, nearly gave up, and then saw the answer: build the tree from the bottom, joining the two rarest letters first. He proved it was optimal and published it in the <i>Proceedings of the IRE</i> in 1952.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Letters by frequency</p>
+      <h2>Count before you code</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Type a message and count how often each letter shows up. The simplest code gives every letter the same number of bits, like giving every word in a dictionary the same length. Morse does better by making common letters short.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A fixed-length code gives each of your <span class="math">k</span> different symbols its own pattern of the same length. With <span class="math">b</span> bits you get <span class="math">2<sup>b</sup></span> patterns, so you need <span class="math">b = &lceil;log<sub>2</sub> k&rceil;</span>. Eleven symbols need 4 bits each, as do sixteen. The space counts as a symbol here.</p>
+        <p>Morse is shown for comparison. It is not a binary code: it uses dots, dashes and pauses of three lengths. So its column counts marks (dots and dashes) per letter, and leaves the pauses out. The tiles compare Morse on your message with Morse on an alphabet where every letter is equally common. When your message uses common English letters, it scores better, because that is what Morse was tuned for.</p>
+        <p class="note">Only the letters a to z and spaces are kept. Capitals become lower case; runs of spaces become one.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Build the tree</p>
+      <h2>Join the two smallest</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put each letter on a little card with its count. Pick the two cards with the smallest counts and tie them together into one bundle, adding their counts. Keep doing that until one bundle holds everything. The path from the top down to each letter, left as 0 and right as 1, is that letter's code.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Start with one tiny tree per symbol, weighted by its count. Each step removes the two lightest trees and joins them under a new node whose weight is their sum. After <span class="math">k &minus; 1</span> steps one tree is left.</p>
+        <p>Every symbol sits at a leaf, so no code is the start of another: the code is prefix-free. The rarest symbols get joined first and end up deepest, with the longest codes. The common ones join late and stay near the top.</p>
+        <p>Why is it optimal? In some best code the two rarest symbols can be placed as siblings at the deepest level. Joining them leaves a smaller problem of the same kind, and the argument repeats. That is Huffman's proof in one breath.</p>
+        <p class="note">Ties can be broken any way; the code may change, the average length does not. Here the earlier card in the pile goes left. The weight under each leaf is its count, and the number in each joint is the total below it.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Decode</p>
+      <h2>No gaps needed</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>To read the message, start at the top of the tree and follow each bit: 0 goes left, 1 goes right. When you reach a letter, write it down and jump back to the top. Because no letter's code is the start of another letter's code, you never need a space between letters.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A code is <b>prefix-free</b> when no codeword is the beginning of another. In the tree that means every codeword is a leaf. Reading bit by bit, the moment you land on a leaf the letter is settled; nothing later can change it. So a stream of bits with no separators decodes in exactly one way.</p>
+        <p>Switch to the other two codes. In <span class="math">A=0, B=01, C=10</span>, A's codeword sits on the way to B's. The bits <span class="math">010</span> could be BA or AC, and the reader cannot tell. Morse has the same problem without its pauses: three dots could be S, EEE, EI or IE. Morse fixes it with gaps, which cost time. A prefix-free code needs none.</p>
+        <p class="note">A code can be uniquely decodable without being prefix-free, but it then may need look-ahead. By the Kraft&ndash;McMillan inequality such codes never beat the best prefix code on length, so nothing is lost by insisting on prefix-free codes.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · How close to the limit</p>
+      <h2>Under one bit from the floor</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>There is a floor: a smallest possible number of bits per letter, set by how predictable the letters are. A Huffman code always lands less than one bit above that floor. Coding letters in pairs or triples gets even closer.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The floor is Shannon's entropy, <span class="math">H = &minus;&Sigma; p log<sub>2</sub> p</span>. The game <i>Surprise</i> in the Atlas is about what it means; here it is just the limit. Huffman's average length <span class="math">L</span> always satisfies <span class="math">H &le; L &lt; H + 1</span>. It equals H only when every probability is a power of one half, as in the 1/2, 1/4, 1/8, 1/8 option.</p>
+        <p>The gap comes from whole bits. A letter with probability 0.9 deserves about 0.15 bits but must get at least 1. Coding <span class="math">n</span> letters at a time spreads that waste: the per-letter cost obeys <span class="math">H &le; L<sub>n</sub>/n &lt; H + 1/n</span>. Try the 90/10 coin with groups of 1, 2, 3 and 4.</p>
+        <p>Grouping makes the code table grow fast: 27 symbols in triples is 19,683 codewords. Arithmetic coding, developed in the 1970s, gets the same benefit without a table, which is why many newer formats use it. Huffman stays popular because it is simple and fast to decode.</p>
+        <p class="note">Groups here treat letters as independent, using single-letter frequencies. Real text has more structure (q is followed by u), which smarter models exploit.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>To make a message smaller, give the letters you use most the shortest codes. Huffman's way of joining the two rarest letters, again and again, gives the best possible code of this kind. It is still inside the zip files and photos you use every day.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Unequal frequencies are what make compression possible. Equal frequencies leave nothing to squeeze.</li>
+          <li>Huffman's bottom-up merge gives a prefix code with the smallest possible average length for the given frequencies.</li>
+          <li>Prefix-free codes decode without separators and without ambiguity.</li>
+          <li>Entropy is the floor; Huffman is within one bit of it per symbol, and grouping symbols narrows the gap.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">The page treats letters as independent draws with the frequencies counted in your message, so the code is tuned to that very message. A real compressor must also send or agree on the code table, which costs bits that are not counted here. Real compressors also model context and repeats, which this page leaves out. The Morse comparison counts marks only; real Morse timing also includes pauses. The brute-force check in the page's tests covers alphabets of up to five letters.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>D. A. Huffman, "A Method for the Construction of Minimum-Redundancy Codes", <i>Proceedings of the IRE</i> 40(9), 1098&ndash;1101, 1952.</li>
+          <li>C. E. Shannon, "A Mathematical Theory of Communication", <i>Bell System Technical Journal</i> 27, 1948.</li>
+          <li>R. M. Fano, "The Transmission of Information", Technical Report 65, Research Laboratory of Electronics, MIT, 1949.</li>
+          <li>G. Stix, "Profile: David A. Huffman", <i>Scientific American</i>, September 1991.</li>
+          <li>P. Deutsch, "DEFLATE Compressed Data Format Specification version 1.3", RFC 1951, 1996.</li>
+          <li>ITU-T Recommendation T.81 (ISO/IEC 10918-1), the JPEG standard, 1992.</li>
+          <li>T. M. Cover and J. A. Thomas, <i>Elements of Information Theory</i>, chapter 5 (data compression).</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Everything here is deterministic. */
+const SPACE = " ";
+const MORSE = {
+  a: ".-", b: "-...", c: "-.-.", d: "-..", e: ".", f: "..-.", g: "--.", h: "....", i: "..", j: ".---",
+  k: "-.-", l: ".-..", m: "--", n: "-.", o: "---", p: ".--.", q: "--.-", r: ".-.", s: "...", t: "-",
+  u: "..-", v: "...-", w: ".--", x: "-..-", y: "-.--", z: "--.."
+};
+
+function normalize(text) {
+  return String(text).toLowerCase().replace(/[^a-z ]+/g, " ").replace(/ +/g, " ").trim();
+}
+/* Symbols with counts, most frequent first; ties alphabetical with space last. */
+function countSymbols(text) {
+  const m = new Map();
+  for (const ch of text) m.set(ch, (m.get(ch) || 0) + 1);
+  const key = s => (s === SPACE ? "{" : s);
+  return Array.from(m, ([s, n]) => ({ s, n })).sort((a, b) => b.n - a.n || (key(a.s) < key(b.s) ? -1 : 1));
+}
+function fixedBits(k) { return k <= 1 ? 0 : Math.ceil(Math.log2(k)); }
+function fixedCode(i, k) { const b = fixedBits(k); return b ? i.toString(2).padStart(b, "0") : ""; }
+function morseMarks(counts) {
+  let marks = 0, letters = 0;
+  for (const { s, n } of counts) if (MORSE[s]) { marks += MORSE[s].length * n; letters += n; }
+  return letters ? marks / letters : 0;
+}
+function morseUniform() {
+  const v = Object.values(MORSE); return v.reduce((a, c) => a + c.length, 0) / v.length;
+}
+
+/* Min-heap keyed by (weight, id). */
+function heapPush(h, x) {
+  h.push(x); let i = h.length - 1;
+  while (i > 0) { const p = (i - 1) >> 1; if (less(h[i], h[p])) { [h[i], h[p]] = [h[p], h[i]]; i = p; } else break; }
+}
+function heapPop(h) {
+  const top = h[0], last = h.pop();
+  if (h.length) {
+    h[0] = last; let i = 0;
+    for (;;) {
+      const l = 2 * i + 1, r = l + 1; let m = i;
+      if (l < h.length && less(h[l], h[m])) m = l;
+      if (r < h.length && less(h[r], h[m])) m = r;
+      if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m;
+    }
+  }
+  return top;
+}
+function less(a, b) { return a.w < b.w || (a.w === b.w && a.id < b.id); }
+
+/* Full Huffman build, recording every merge. Leaves are ids 0..k-1 in the order given.
+   Each step pops the two lightest trees (ties: lower id first); the first goes left (0). */
+function buildHuffman(weights, labels) {
+  const k = weights.length;
+  const nodes = weights.map((w, i) => ({ id: i, w, sym: labels ? labels[i] : i, left: -1, right: -1, h: 0, step: -1 }));
+  const steps = [];
+  if (k === 0) return { nodes, steps, root: -1, codes: [] };
+  const heap = []; nodes.forEach(n => heapPush(heap, { w: n.w, id: n.id }));
+  while (heap.length > 1) {
+    const before = heap.slice().sort((a, b) => (less(a, b) ? -1 : 1)).map(x => x.id);
+    const a = heapPop(heap), b = heapPop(heap);
+    const id = nodes.length;
+    nodes.push({ id, w: a.w + b.w, sym: null, left: a.id, right: b.id, h: 1 + Math.max(nodes[a.id].h, nodes[b.id].h), step: steps.length });
+    steps.push({ a: a.id, b: b.id, parent: id, queue: before });
+    heapPush(heap, { w: a.w + b.w, id });
+  }
+  const root = heap[0].id;
+  const codes = new Array(k).fill("");
+  if (k === 1) codes[0] = "0";
+  else (function walk(n, pre) {
+    const nd = nodes[n];
+    if (nd.left < 0) { codes[n] = pre; return; }
+    walk(nd.left, pre + "0"); walk(nd.right, pre + "1");
+  })(root, "");
+  return { nodes, steps, root, codes };
+}
+/* Code lengths only, for large alphabets (block coding). */
+function huffmanLengths(weights) {
+  const k = weights.length;
+  if (k === 1) return [1];
+  const parent = new Int32Array(2 * k), heap = [];
+  for (let i = 0; i < k; i++) heapPush(heap, { w: weights[i], id: i });
+  let next = k;
+  while (heap.length > 1) {
+    const a = heapPop(heap), b = heapPop(heap);
+    parent[a.id] = next; parent[b.id] = next;
+    heapPush(heap, { w: a.w + b.w, id: next }); next++;
+  }
+  const root = next - 1, depth = new Int32Array(next);
+  for (let i = root - 1; i >= 0; i--) depth[i] = depth[parent[i]] + 1;
+  return Array.from(depth.slice(0, k));
+}
+function codeMap(syms, codes) { const m = {}; syms.forEach((s, i) => { m[s] = codes[i]; }); return m; }
+function encode(text, map) { let out = ""; for (const ch of text) out += map[ch]; return out; }
+function decode(bits, model) {
+  const { nodes, root } = model; let out = "", n = root;
+  if (nodes.length === 1) return Array.from(bits, () => nodes[0].sym).join("");
+  for (const b of bits) {
+    n = b === "0" ? nodes[n].left : nodes[n].right;
+    if (nodes[n].left < 0) { out += nodes[n].sym; n = root; }
+  }
+  return out;
+}
+/* Trace for the decoder animation: for each bit, the node reached and any symbol emitted. */
+function decodeTrace(bits, model) {
+  const { nodes, root } = model; const tr = []; let n = root, pre = "";
+  for (let i = 0; i < bits.length; i++) {
+    const b = bits[i];
+    if (nodes.length === 1) { tr.push({ bit: b, prefix: "0", emit: nodes[0].sym }); continue; }
+    n = b === "0" ? nodes[n].left : nodes[n].right; pre += b;
+    if (nodes[n].left < 0) { tr.push({ bit: b, prefix: pre, emit: nodes[n].sym }); n = root; pre = ""; }
+    else tr.push({ bit: b, prefix: pre, emit: null });
+  }
+  return tr;
+}
+function isPrefixFree(codes) {
+  const c = codes.slice().sort();
+  for (let i = 0; i + 1 < c.length; i++) if (c[i + 1].startsWith(c[i])) return false;
+  return new Set(codes).size === codes.length;
+}
+/* Every way to split a string into codewords (capped). */
+function allParses(str, map, cap) {
+  cap = cap || 50; const out = [], entries = Object.entries(map);
+  (function go(i, acc) {
+    if (out.length >= cap) return;
+    if (i === str.length) { out.push(acc.slice()); return; }
+    for (const [s, c] of entries) if (c && str.startsWith(c, i)) { acc.push(s); go(i + c.length, acc); acc.pop(); }
+  })(0, []);
+  return out;
+}
+function entropy(p) { let h = 0; for (const x of p) if (x > 0) h -= x * Math.log2(x); return h; }
+function avgLen(p, len) { let s = 0; for (let i = 0; i < p.length; i++) s += p[i] * len[i]; return s; }
+function kraft(len) { let s = 0; for (const l of len) s += Math.pow(2, -l); return s; }
+function normalizeP(w) { const t = w.reduce((a, b) => a + b, 0); return w.map(x => x / t); }
+/* Probabilities of all n-letter groups, letters independent. */
+function blockProbs(p, n) {
+  let cur = [1];
+  for (let j = 0; j < n; j++) { const nx = []; for (const a of cur) for (const b of p) nx.push(a * b); cur = nx; }
+  return cur;
+}
+function blockRate(p, n) { const q = blockProbs(p, n); return avgLen(q, huffmanLengths(q)) / n; }
+/* Brute-force optimum over all prefix codes: by Kraft's inequality a prefix code with lengths l
+   exists exactly when sum 2^-l <= 1, so minimise sum p*l over such integer vectors. */
+function bruteOptimum(p) {
+  const k = p.length; if (k === 1) return { L: 1, len: [1] };
+  const maxL = k - 1; let best = Infinity, bestLen = null; const len = new Array(k).fill(1);
+  (function go(i) {
+    if (i === k) {
+      if (kraft(len) <= 1 + 1e-12) { const L = avgLen(p, len); if (L < best - 1e-12) { best = L; bestLen = len.slice(); } }
+      return;
+    }
+    for (let l = 1; l <= maxL; l++) { len[i] = l; go(i + 1); }
+  })(0);
+  return { L: best, len: bestLen };
+}
+/* Small deterministic generator for tests and examples. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/* Layout for a code tree drawn bottom-up: leaves on one row (in-order), joints by height. */
+function layoutByHeight(model) {
+  const { nodes, root } = model; const pos = {}; let slot = 0;
+  (function walk(n) {
+    const nd = nodes[n];
+    if (nd.left < 0) { pos[n] = { x: slot++, y: 0 }; return; }
+    walk(nd.left); walk(nd.right);
+    pos[n] = { x: (pos[nd.left].x + pos[nd.right].x) / 2, y: nd.h };
+  })(root);
+  return { pos, slots: slot, height: nodes[root].h };
+}
+/* A binary trie from a {symbol: codeword} map over a two-letter alphabet. */
+function buildTrie(map, alpha) {
+  const nodes = { "": { pre: "", syms: [], kids: {} } };
+  for (const [s, c] of Object.entries(map)) {
+    for (let i = 1; i <= c.length; i++) {
+      const pre = c.slice(0, i);
+      if (!nodes[pre]) { nodes[pre] = { pre, syms: [], kids: {} }; nodes[c.slice(0, i - 1)].kids[c[i - 1]] = pre; }
+    }
+    nodes[c].syms.push(s);
+  }
+  const pos = {}; let slot = 0, depth = 0;
+  (function walk(pre, d) {
+    depth = Math.max(depth, d); const nd = nodes[pre]; const ks = alpha.map(a => nd.kids[a]);
+    if (!ks[0] && !ks[1]) { pos[pre] = { x: slot++, y: d }; return; }
+    const xs = ks.map(k => { if (k !== undefined) { walk(k, d + 1); return pos[k].x; } const x = slot++; return x; });
+    pos[pre] = { x: (xs[0] + xs[1]) / 2, y: d };
+  })("", 0);
+  return { nodes, pos, slots: slot, depth };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["bg", "panel", "panel-2", "panel-3", "rule", "grid", "text", "muted", "tape", "tape-2", "tape-3", "zero", "zero-2", "one", "one-2", "signal", "enamel", "enamel-2", "bakelite"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const ARVO = 'Arvo, Rockwell, serif';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const show = s => (s === " " ? "␣" : s);
+  const f2 = x => x.toFixed(2);
+  const f3 = x => x.toFixed(3);
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- shared message model ---------- */
+  const PRESETS = [
+    ["she sells sea shells", "she sells sea shells by the sea shore"],
+    ["abracadabra", "abracadabra"],
+    ["mississippi", "mississippi river"],
+    ["pangram", "the quick brown fox jumps over the lazy dog"],
+    ["eeeeek", "eeee eeek"]
+  ];
+  let msg = "";
+  let M = null; // { text, counts, syms, weights, model, map, bits }
+  function setMessage(raw) {
+    msg = raw;
+    const text = normalize(raw);
+    const counts = countSymbols(text);
+    const syms = counts.map(c => c.s), weights = counts.map(c => c.n);
+    const model = buildHuffman(weights, syms);
+    const map = codeMap(syms, model.codes);
+    const bits = text ? encode(text, map) : "";
+    M = { text, counts, syms, weights, model, map, bits };
+    ch2.reset(); ch3.reset(); ch1.render(); ch4.onMessage();
+    $("#using2").innerHTML = "Message: <b>" + esc(clip(text, 34)) + "</b>";
+    $("#using3").innerHTML = "Message: <b>" + esc(clip(text, 34)) + "</b>";
+    const L = text ? M.bits.length / text.length : 0;
+    $("#led1").textContent = text && M.syms.length > 1 ? fixedBits(M.syms.length) + " → " + f2(L) + " bits" : "·";
+  }
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s || "(empty)");
+
+  /* ================= Chapter 0: the desk ================= */
+  const sizes = new Map();
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const ch0 = (() => {
+    let t = reduceMotion ? 1e4 : 0;
+    // a small example tree drawn bottom-up on the paper
+    const demo = buildHuffman([5, 2, 1, 1, 1], ["e", "t", "a", "o", "n"]);
+    const lay = layoutByHeight(demo);
+    const tapeMsg = "the sea"; // letters on the tape, in Morse
+    function tapeMarks() {
+      const out = [];
+      for (const ch of tapeMsg) {
+        if (ch === " ") { out.push({ gap: 3 }); continue; }
+        for (const m of MORSE[ch]) out.push({ m, ch, e: ch === "e" });
+        out.push({ gap: 1 });
+      }
+      return out;
+    }
+    const marks = tapeMarks();
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        // wall and desk
+        const deskY = h * 0.3;
+        const wg = ctx.createLinearGradient(0, 0, 0, deskY);
+        wg.addColorStop(0, C.bakelite); wg.addColorStop(1, C.enamel2);
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, w, deskY);
+        const dg = ctx.createLinearGradient(0, deskY, 0, h);
+        dg.addColorStop(0, C.enamel); dg.addColorStop(1, C.panel);
+        ctx.fillStyle = dg; ctx.fillRect(0, deskY, w, h - deskY);
+        // lamp pool
+        const lx = w * 0.62, ly = deskY + (h - deskY) * 0.45;
+        const lg = ctx.createRadialGradient(lx, ly, 10, lx, ly, Math.max(w, h) * 0.6);
+        lg.addColorStop(0, "rgba(234,217,142,0.22)"); lg.addColorStop(1, "rgba(234,217,142,0)");
+        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+        // shelf of instrument panel on the wall: dials
+        for (let i = 0; i < 4; i++) {
+          const cx = w * (0.1 + i * 0.12), cy = deskY * 0.5, r = Math.min(deskY * 0.28, 26, w * 0.05);
+          ctx.fillStyle = C.bakelite; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.rule; ctx.lineWidth = 2; ctx.stroke();
+          const a = -2.2 + 1.2 * Math.sin(t * 0.7 + i * 1.3) + i * 0.6;
+          ctx.strokeStyle = i % 2 ? C.one : C.zero; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8); ctx.stroke();
+        }
+        // paper tape running along the desk, left side
+        const narrow = w < 560;
+        const tapeY = deskY + (h - deskY) * (narrow ? 0.12 : 0.18), tapeH = Math.max(26, h * 0.07);
+        const tapeW = narrow ? w : w * 0.5;
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(0, tapeY + 4, tapeW, tapeH);
+        ctx.fillStyle = C.tape; ctx.fillRect(0, tapeY, tapeW, tapeH);
+        ctx.strokeStyle = C.tape2; ctx.lineWidth = 1; ctx.strokeRect(0.5, tapeY + 0.5, tapeW - 1, tapeH - 1);
+        const unit = Math.max(7, tapeH * 0.32);
+        let total = 0; for (const m of marks) total += m.gap ? m.gap * unit : (m.m === "." ? 1 : 3) * unit + unit;
+        const speed = 34, off = (t * speed) % (total + unit * 4);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, tapeY, tapeW, tapeH); ctx.clip();
+        for (let rep = -1; rep < 3; rep++) {
+          let x = tapeW - off + rep * (total + unit * 4) - total;
+          for (const m of marks) {
+            if (m.gap) { x += m.gap * unit; continue; }
+            const len = (m.m === "." ? 1 : 3) * unit;
+            ctx.fillStyle = m.e ? C.one2 : "#2a2412";
+            if (m.m === ".") { ctx.beginPath(); ctx.arc(x + len / 2, tapeY + tapeH / 2, unit * 0.42, 0, 7); ctx.fill(); }
+            else ctx.fillRect(x, tapeY + tapeH / 2 - unit * 0.3, len, unit * 0.6);
+            x += len + unit;
+          }
+        }
+        ctx.restore();
+        // telegraph key
+        const kx = narrow ? w * 0.08 : w * 0.06, ky = tapeY + tapeH + (h - tapeY - tapeH) * 0.35;
+        const kw = Math.min(150, w * 0.26), kh = kw * 0.3;
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(kx + 6, ky + 8, kw, kh);
+        ctx.fillStyle = C.bakelite; ctx.fillRect(kx, ky, kw, kh);
+        ctx.fillStyle = C.tape2; ctx.fillRect(kx + kw * 0.12, ky + kh * 0.3, kw * 0.06, kh * 0.4); ctx.fillRect(kx + kw * 0.82, ky + kh * 0.3, kw * 0.06, kh * 0.4);
+        const press = reduceMotion ? 0 : (Math.sin(t * 6) > 0.6 ? 1 : 0);
+        ctx.save(); ctx.translate(kx + kw * 0.15, ky - kh * 0.05); ctx.rotate(-0.06 + press * 0.06);
+        ctx.fillStyle = C.tape2; ctx.fillRect(0, -kh * 0.12, kw * 0.75, kh * 0.18);
+        ctx.fillStyle = C.bakelite; ctx.strokeStyle = C.rule; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(kw * 0.78, -kh * 0.08, kw * 0.1, kh * 0.3, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        // the paper with the tree, right side
+        const pw = narrow ? Math.min(w * 0.58, 260) : Math.min(w * 0.38, 360);
+        const ph = Math.min(h - deskY - 24, pw * 1.05);
+        const px = narrow ? w - pw - 12 : w * 0.56, py = narrow ? h - ph - 14 : deskY + (h - deskY - ph) * 0.5;
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.025);
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+        ctx.fillStyle = "#e9e3cf"; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        ctx.strokeStyle = "rgba(60,90,110,0.25)"; ctx.lineWidth = 1;
+        for (let y = -ph / 2 + 22; y < ph / 2; y += 16) { ctx.beginPath(); ctx.moveTo(-pw / 2, y); ctx.lineTo(pw / 2, y); ctx.stroke(); }
+        ctx.strokeStyle = "rgba(180,60,50,0.35)"; ctx.beginPath(); ctx.moveTo(-pw / 2 + 26, -ph / 2); ctx.lineTo(-pw / 2 + 26, ph / 2); ctx.stroke();
+        // tree, drawn up to a growing number of merges
+        const cycle = 9, steps = demo.steps.length;
+        const phase = reduceMotion ? cycle : (t % cycle);
+        const done = Math.min(steps, Math.floor(phase / 1.4));
+        const frac = Math.min(1, (phase - done * 1.4) / 1.0);
+        const left = -pw / 2 + 40, right = pw / 2 - 18, bottom = ph / 2 - 46, top = -ph / 2 + 34;
+        const X = x => left + (right - left) * (x / (lay.slots - 1));
+        const Y = y => bottom - (bottom - top) * (y / lay.height);
+        ctx.lineCap = "round";
+        const ink = "rgba(30,40,60,0.85)";
+        for (let s = 0; s < steps; s++) {
+          if (s > done) break;
+          const st = demo.steps[s]; const P = lay.pos[st.parent];
+          const amt = s < done ? 1 : frac; if (amt <= 0) continue;
+          for (const c of [st.a, st.b]) {
+            const Q = lay.pos[c];
+            ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(X(Q.x), Y(Q.y)); ctx.lineTo(X(Q.x) + (X(P.x) - X(Q.x)) * amt, Y(Q.y) + (Y(P.y) - Y(Q.y)) * amt); ctx.stroke();
+          }
+          if (amt >= 1) {
+            ctx.fillStyle = ink; ctx.font = `500 ${Math.max(10, pw * 0.042)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+            ctx.fillText(String(demo.nodes[st.parent].w), X(P.x), Y(P.y) - 4);
+          }
+        }
+        for (let i = 0; i < 5; i++) {
+          const Q = lay.pos[i];
+          ctx.fillStyle = ink; ctx.font = `500 ${Math.max(11, pw * 0.05)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+          ctx.fillText(demo.nodes[i].sym, X(Q.x), Y(0) + 4);
+          ctx.font = `400 ${Math.max(9, pw * 0.036)}px ${MONO}`; ctx.fillStyle = "rgba(30,40,60,0.6)";
+          ctx.fillText(String(demo.nodes[i].w), X(Q.x), Y(0) + 4 + pw * 0.055);
+        }
+        ctx.restore();
+        // pencil, lying on the desk
+        const pcx = narrow ? px - 14 : px - 30, pcy = narrow ? py + ph * 0.75 : py + ph * 0.9;
+        ctx.save(); ctx.translate(pcx, pcy); ctx.rotate(-0.5);
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(3, 4, 90, 8);
+        ctx.fillStyle = C.one; ctx.fillRect(0, 0, 80, 8);
+        ctx.fillStyle = "#e3c8a0"; ctx.beginPath(); ctx.moveTo(80, 0); ctx.lineTo(94, 4); ctx.lineTo(80, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#333"; ctx.beginPath(); ctx.moveTo(90, 2.6); ctx.lineTo(94, 4); ctx.lineTo(90, 5.4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        // caption
+        ctx.fillStyle = C.muted; ctx.font = `500 11px ${MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+        ctx.fillText(narrow ? "Morse: THE SEA" : "Morse on tape: T H E   S E A   (E is one dot)", 10, tapeY - 18);
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: counts ================= */
+  const ch1 = (() => {
+    const ta = $("#msgIn");
+    const pre = $("#presets1");
+    PRESETS.forEach(([label, text]) => {
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = label;
+      b.addEventListener("click", () => { ta.value = text; setMessage(text); }); pre.appendChild(b);
+    });
+    ta.addEventListener("input", () => setMessage(ta.value));
+    function render() {
+      if (ta.value !== msg) ta.value = msg;
+      const { text, counts } = M; const k = counts.length, n = text.length;
+      const b = fixedBits(k);
+      const letters = counts.filter(c => MORSE[c.s]).reduce((a, c) => a + c.n, 0);
+      const mm = morseMarks(counts), mu = morseUniform();
+      $("#tiles1").innerHTML = `
+        <div class="tile"><div class="k">Symbols</div><div class="v">${n}</div><div class="s">${k} different</div></div>
+        <div class="tile"><div class="k">Fixed length</div><div class="v">${b} <small>bits each</small></div><div class="s">&lceil;log₂ ${k}&rceil; = ${b}</div></div>
+        <div class="tile"><div class="k">Fixed total</div><div class="v">${n * b} <small>bits</small></div><div class="s">${n} × ${b}</div></div>
+        <div class="tile"><div class="k">Morse marks / letter</div><div class="v">${letters ? f2(mm) : "–"}</div><div class="s">vs ${f2(mu)} if all 26 were equally common</div></div>`;
+      const max = counts.length ? counts[0].n : 1;
+      let html = `<div class="frow hd" role="row"><span role="columnheader">Sym</span><span role="columnheader">Count</span><span role="columnheader"></span><span role="columnheader">Fixed</span><span role="columnheader">Morse</span></div>`;
+      counts.forEach((c, i) => {
+        const mo = MORSE[c.s] ? MORSE[c.s].replace(/\./g, "·").replace(/-/g, "−") : "pause";
+        html += `<div class="frow" role="row"><span class="sym" role="cell">${esc(show(c.s))}</span><span class="bar" role="cell" aria-label="${c.n} of ${n}"><i style="width:${(100 * c.n / max).toFixed(1)}%"></i></span><span class="cnt" role="cell">${c.n}</span><span class="fx" role="cell">${colourBits(fixedCode(i, k))}</span><span class="mo" role="cell">${mo}</span></div>`;
+      });
+      if (!counts.length) html += `<p class="using">Type some letters to begin.</p>`;
+      $("#freq1").innerHTML = html;
+    }
+    return { render, step() {}, draw() {} };
+  })();
+  function colourBits(s) { return Array.from(s, b => `<span class="${b === "0" ? "z" : "o"}">${b}</span>`).join(""); }
+
+  /* ---------- SVG helpers ---------- */
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const boxW = box => Math.max(280, box.clientWidth || 600);
+
+  /* ================= Chapter 2: build ================= */
+  const ch2 = (() => {
+    let s = 0, playing = false, acc = 0;
+    const box = $("#tree2");
+    function reset() { s = 0; setPlay(false); render(); }
+    function setPlay(p) { playing = p; const b = $("#play2"); b.setAttribute("aria-pressed", String(p)); b.textContent = p ? "Pause" : "Play"; }
+    function roots() {
+      const { model } = M; const k = M.syms.length;
+      if (s < model.steps.length) return model.steps[s].queue;
+      return k ? [model.root] : [];
+    }
+    function render() {
+      if (!M) return;
+      const { model, syms } = M; const k = syms.length, total = model.steps.length;
+      // status
+      let st;
+      if (k === 0) st = "Type a message in chapter 1.";
+      else if (k === 1) st = "Only one symbol: it gets the code 0. Add more letters to build a tree.";
+      else if (s < total) {
+        const m = model.steps[s], A = model.nodes[m.a], B = model.nodes[m.b];
+        st = `Step ${s + 1} of ${total}: join <span class="o">${lab(A)}</span> and <span class="o">${lab(B)}</span> → ${A.w + B.w}`;
+      } else st = `Done after ${total} joins. Read each code from the top: left <span class="z">0</span>, right <span class="o">1</span>. Average <span class="tp">${f2(M.bits.length / M.text.length)}</span> bits per symbol, against ${fixedBits(k)} for the fixed code.`;
+      $("#status2").innerHTML = st;
+      // queue
+      const q = roots();
+      $("#queue2").innerHTML = `<span class="lbl">Pile, lightest first</span>` + q.map((id, i) =>
+        `<span class="chip${s < total && i < 2 ? " hot" : ""}">${esc(lab(model.nodes[id]))} <span class="w">${model.nodes[id].w}</span></span>`).join("");
+      // tree
+      drawTree();
+      // codes
+      const cb = $("#codes2");
+      cb.hidden = !(k && s >= total);
+      if (!cb.hidden) cb.innerHTML = syms.map((sy, i) => `<div><span class="sym">${esc(show(sy))}</span><span class="w">${M.weights[i]}</span><code>${colourBits(model.codes[i])}</code></div>`).join("");
+      $("#back2").disabled = s === 0;
+      $("#step2").disabled = s >= total; $("#finish2").disabled = s >= total; $("#play2").disabled = s >= total;
+    }
+    function lab(nd) {
+      if (nd.left < 0) return show(nd.sym);
+      // name a joint by its letters
+      const out = []; (function w(n) { const d = M.model.nodes[n]; if (d.left < 0) out.push(show(d.sym)); else { w(d.left); w(d.right); } })(nd.id);
+      return out.length > 4 ? out.slice(0, 3).join("") + "…" : out.join("");
+    }
+    function drawTree() {
+      box.innerHTML = "";
+      const { model } = M; const k = M.syms.length;
+      if (k < 2) return;
+      const lay = layoutByHeight(model);
+      const avail = boxW(box) - 8;
+      const gap = Math.max(40, Math.min(64, avail / lay.slots));
+      const longest = Math.max(...model.codes.map(c => c.length));
+      const stagger = longest * 7.4 > gap - 4;
+      const W = Math.max(avail, gap * lay.slots + 20);
+      const lev = Math.max(34, Math.min(62, 360 / Math.max(1, lay.height)));
+      const H = lay.height * lev + (stagger ? 124 : 110);
+      const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Huffman tree being built from the bottom up" }, box);
+      const x0 = (W - gap * (lay.slots - 1)) / 2;
+      const X = x => x0 + gap * x, Y = y => H - (stagger ? 80 : 66) - y * lev;
+      const visible = id => id < k || model.nodes[id].step < s;
+      const hot = new Set(s < model.steps.length ? [model.steps[s].a, model.steps[s].b] : []);
+      const fin = s >= model.steps.length;
+      // edges
+      for (const nd of model.nodes) {
+        if (nd.left < 0 || !visible(nd.id)) continue;
+        [[nd.left, "0"], [nd.right, "1"]].forEach(([c, bit]) => {
+          const P = lay.pos[nd.id], Q = lay.pos[c];
+          el("path", { d: `M${X(Q.x)},${Y(Q.y)} L${X(Q.x)},${Y(P.y) + 0} L${X(P.x)},${Y(P.y)}`, fill: "none", stroke: bit === "0" ? C.zero2 : C.one2, "stroke-width": 2 }, svg);
+          if (fin) el("text", { x: X(Q.x) + (bit === "0" ? -7 : 7), y: Y(P.y) + 14, "text-anchor": "middle", "font-size": 12, fill: bit === "0" ? C.zero : C.one }, svg, bit);
+        });
+      }
+      // nodes
+      for (const nd of model.nodes) {
+        if (!visible(nd.id)) continue;
+        const P = lay.pos[nd.id];
+        const isRoot = roots().includes(nd.id);
+        if (nd.left < 0) {
+          el("rect", { x: X(P.x) - 14, y: Y(0) - 13, width: 28, height: 26, fill: C.bakelite, stroke: hot.has(nd.id) ? C.one : (isRoot ? C.tape2 : C.rule), "stroke-width": hot.has(nd.id) ? 2.5 : 1.2 }, svg);
+          el("text", { x: X(P.x), y: Y(0) + 5, "text-anchor": "middle", "font-size": 15, fill: C.tape }, svg, show(nd.sym));
+          el("text", { x: X(P.x), y: Y(0) + 30, "text-anchor": "middle", "font-size": 12, fill: C.muted }, svg, String(nd.w));
+          if (fin) el("text", { x: X(P.x), y: Y(0) + 48 + (stagger && P.x % 2 ? 14 : 0), "text-anchor": "middle", "font-size": 12, fill: C.text }, svg, model.codes[nd.id]);
+        } else {
+          el("circle", { cx: X(P.x), cy: Y(P.y), r: 13, fill: C.panel3, stroke: hot.has(nd.id) ? C.one : (isRoot ? C.tape2 : C.rule), "stroke-width": hot.has(nd.id) ? 2.5 : 1.2 }, svg);
+          el("text", { x: X(P.x), y: Y(P.y) + 4, "text-anchor": "middle", "font-size": nd.w > 99 ? 10 : 12, fill: C.text }, svg, String(nd.w));
+        }
+      }
+    }
+    $("#step2").addEventListener("click", () => { if (s < M.model.steps.length) { s++; render(); } });
+    $("#back2").addEventListener("click", () => { if (s > 0) { s--; setPlay(false); render(); } });
+    $("#finish2").addEventListener("click", () => { s = M.model.steps.length; setPlay(false); render(); });
+    $("#reset2").addEventListener("click", reset);
+    $("#play2").addEventListener("click", () => { if (s >= M.model.steps.length) s = 0; setPlay(!playing); render(); });
+    return {
+      reset, render,
+      step(dt) {
+        if (!playing) return;
+        acc += dt; if (acc < 0.8) return; acc = 0;
+        if (s < M.model.steps.length) { s++; render(); }
+        if (s >= M.model.steps.length) { setPlay(false); render(); }
+      },
+      draw() {}, resize() { render(); }
+    };
+  })();
+
+  /* ================= Chapter 3: decode ================= */
+  const BAD = { A: "0", B: "01", C: "10" };
+  const MORSE6 = { E: ".", I: "..", S: "...", T: "-", A: ".-", N: "-." };
+  const ch3 = (() => {
+    let mode = "huff", i = 0, playing = false, acc = 0, trace = [];
+    const box = $("#tree3");
+    function reset() { i = 0; setPlay(false); trace = M ? decodeTrace(M.bits, M.model) : []; render(); }
+    function setPlay(p) { playing = p; const b = $("#play3"); b.setAttribute("aria-pressed", String(p)); b.textContent = p ? "Pause" : "Play"; }
+    function drawTrie(map, alpha, cur, labels, words) {
+      box.innerHTML = "";
+      const tr = buildTrie(map, alpha);
+      const avail = boxW(box) - 8;
+      const gap = Math.max(30, Math.min(70, avail / Math.max(2, tr.slots)));
+      const W = Math.max(avail, gap * tr.slots + 20);
+      const lev = Math.max(30, Math.min(56, 300 / Math.max(1, tr.depth)));
+      const H = tr.depth * lev + 70;
+      const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Code tree: follow one edge per symbol read" }, box);
+      const x0 = (W - gap * (tr.slots - 1)) / 2;
+      const X = x => x0 + gap * x, Y = y => 22 + y * lev;
+      const onPath = p => cur !== null && cur.startsWith(p);
+      for (const pre in tr.nodes) {
+        const nd = tr.nodes[pre];
+        for (const a of alpha) {
+          const k = nd.kids[a]; if (k === undefined) continue;
+          const P = tr.pos[pre], Q = tr.pos[k];
+          const z = a === alpha[0];
+          el("line", { x1: X(P.x), y1: Y(P.y), x2: X(Q.x), y2: Y(Q.y), stroke: onPath(k) ? (z ? C.zero : C.one) : (z ? C.zero2 : C.one2), "stroke-width": onPath(k) ? 3.5 : 2 }, svg);
+          el("text", { x: (X(P.x) + X(Q.x)) / 2 + (z ? -9 : 9), y: (Y(P.y) + Y(Q.y)) / 2, "text-anchor": "middle", "font-size": labels[a] === "·" ? 20 : 13, fill: z ? C.zero : C.one }, svg, labels[a]);
+        }
+      }
+      for (const pre in tr.nodes) {
+        const nd = tr.nodes[pre], P = tr.pos[pre];
+        const isWord = nd.syms.length > 0, inner = Object.keys(nd.kids).length > 0;
+        const here = cur === pre;
+        if (isWord) {
+          const clash = inner;
+          el("rect", { x: X(P.x) - 14, y: Y(P.y) - 13, width: 28, height: 26, fill: C.bakelite, stroke: here ? C.one : clash ? C.signal : C.rule, "stroke-width": here || clash ? 2.5 : 1.2 }, svg);
+          el("text", { x: X(P.x), y: Y(P.y) + 5, "text-anchor": "middle", "font-size": 14, fill: clash ? C.signal : C.tape }, svg, nd.syms.map(show).join(""));
+        } else {
+          el("circle", { cx: X(P.x), cy: Y(P.y), r: pre === "" ? 8 : 6, fill: here ? C.one : C.panel3, stroke: onPath(pre) ? C.one : C.rule, "stroke-width": 1.5 }, svg);
+        }
+      }
+    }
+    function render() {
+      if (!M) return;
+      $$("#mode3 [data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      $("#huff3").hidden = mode !== "huff"; $("#bad3").hidden = mode === "huff";
+      if (mode === "huff") renderHuff(); else renderBad();
+    }
+    function renderHuff() {
+      const { bits, map, syms, text } = M;
+      if (syms.length < 2) { box.innerHTML = ""; $("#status3").innerHTML = "Use a message with at least two different symbols."; $("#bits3").innerHTML = ""; $("#out3").textContent = ""; return; }
+      const cur = i > 0 && trace[i - 1].emit === null ? trace[i - 1].prefix : "";
+      drawTrie(map, ["0", "1"], i === 0 ? "" : cur, { 0: "0", 1: "1" });
+      // bits with letter groups shaded alternately once decoded
+      let html = "", g = 0;
+      for (let j = 0; j < bits.length; j++) {
+        const cls = j < i ? "done g" + (g % 2) : j === i ? "cur" : "pend";
+        html += `<span class="${cls}">${bits[j]}</span>`;
+        if (j < i && trace[j].emit !== null) g++;
+      }
+      $("#bits3").innerHTML = html;
+      const outS = trace.slice(0, i).filter(t => t.emit !== null).map(t => t.emit).join("");
+      $("#out3").innerHTML = esc(outS) + (i < bits.length ? `<span class="caret">▌</span>` : "");
+      const done = i >= bits.length;
+      const readings = text.length <= 60 ? allParses(bits, map, 3).length : 1;
+      $("#status3").innerHTML = done
+        ? `Decoded ${text.length} symbols from ${bits.length} bits. ${outS === text ? "Exact match with the original." : "<span class=\"bad\">Mismatch.</span>"} Ways to read this bitstream: <span class="tp">${readings}</span>.`
+        : i === 0 ? "Start at the top. 0 goes left, 1 goes right. A letter box means: write it down and jump back to the top."
+        : trace[i - 1].emit !== null ? `Read <b>${trace[i - 1].bit}</b>: landed on <span class="tp">${esc(show(trace[i - 1].emit))}</span>. Back to the top.`
+        : `Read <b>${trace[i - 1].bit}</b>: path so far ${colourBits(trace[i - 1].prefix)}, not a letter yet.`;
+      $("#bit3").disabled = done; $("#letter3").disabled = done; $("#all3").disabled = done; $("#play3").disabled = done;
+    }
+    function renderBad() {
+      const morse = mode === "morse";
+      const map = morse ? MORSE6 : BAD;
+      const signal = morse ? "..." : "010";
+      const labels = morse ? { ".": "·", "-": "−" } : { 0: "0", 1: "1" };
+      const fmt = c => morse ? c.replace(/\./g, "·").replace(/-/g, "−") : c;
+      drawTrie(map, morse ? [".", "-"] : ["0", "1"], null, labels);
+      $("#codelist3").innerHTML = Object.entries(map).map(([s, c]) => `<span class="chip"><span class="tp">${s}</span> ${fmt(c)}</span>`).join("");
+      const rs = allParses(signal, map, 20);
+      $("#status3").innerHTML = morse
+        ? `Morse with the pauses removed. The red boxes are letters whose code is the start of another letter's code. The signal <b>${fmt(signal)}</b> can be read ${rs.length} ways:`
+        : `A code where A's codeword <b>0</b> is the start of B's <b>01</b> (red box). The bits <b>${signal}</b> can be read ${rs.length} ways:`;
+      $("#readings3").innerHTML = rs.map(r => {
+        let parts = "", pos = 0;
+        for (const s of r) { const c = map[s]; parts += `<span class="grp"><code>${fmt(c)}</code><span>${s}</span></span>`; pos += c.length; }
+        return `<div class="reading">${parts}<span class="eq">= ${r.join("")}</span></div>`;
+      }).join("");
+    }
+    function stepBit() { if (i < M.bits.length) { i++; render(); } }
+    $("#bit3").addEventListener("click", stepBit);
+    $("#letter3").addEventListener("click", () => { while (i < M.bits.length) { i++; if (trace[i - 1].emit !== null) break; } render(); });
+    $("#all3").addEventListener("click", () => { i = M.bits.length; setPlay(false); render(); });
+    $("#reset3").addEventListener("click", reset);
+    $("#play3").addEventListener("click", () => { setPlay(!playing); render(); });
+    $$("#mode3 [data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; setPlay(false); render(); }));
+    return {
+      reset, render,
+      step(dt) {
+        if (!playing || mode !== "huff") return;
+        acc += dt; if (acc < 0.35) return; acc = 0;
+        if (i < M.bits.length) { i++; render(); }
+        if (i >= M.bits.length) { setPlay(false); render(); }
+      },
+      draw() {}, resize() { render(); }
+    };
+  })();
+
+  /* ================= Chapter 4: the limit ================= */
+  const ch4 = (() => {
+    const DISTS = [
+      ["msg", "Your message", null],
+      ["coin", "90/10 coin", [0.9, 0.1]],
+      ["three", "70/20/10", [0.7, 0.2, 0.1]],
+      ["dyadic", "½ ¼ ⅛ ⅛", [0.5, 0.25, 0.125, 0.125]],
+      ["even", "8 equal", [1, 1, 1, 1, 1, 1, 1, 1].map(x => x / 8)]
+    ];
+    let dist = "msg", n = 1;
+    const dg = $("#dist4"), bg = $("#block4");
+    DISTS.forEach(([id, label]) => {
+      const b = document.createElement("button"); b.className = "btn small"; b.dataset.dist = id; b.textContent = label;
+      b.addEventListener("click", () => { dist = id; render(); }); dg.appendChild(b);
+    });
+    [1, 2, 3, 4].forEach(v => {
+      const b = document.createElement("button"); b.className = "btn small"; b.dataset.block = v; b.textContent = String(v);
+      b.addEventListener("click", () => { n = v; render(); }); bg.appendChild(b);
+    });
+    const MAXCW = 25000;
+    const cache = new Map();
+    function probs() {
+      if (dist === "msg") return M && M.weights.length ? normalizeP(M.weights) : [1];
+      return DISTS.find(d => d[0] === dist)[2];
+    }
+    function rate(p, m) {
+      const key = dist + "|" + (dist === "msg" ? M.text : "") + "|" + m;
+      if (!cache.has(key)) cache.set(key, blockRate(p, m));
+      return cache.get(key);
+    }
+    function render() {
+      if (!M) return;
+      const p = probs(), k = p.length;
+      const maxN = [1, 2, 3, 4].filter(m => Math.pow(k, m) <= MAXCW).pop();
+      if (n > maxN) n = maxN;
+      $$("#dist4 [data-dist]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dist === dist)));
+      $$("#block4 [data-block]").forEach(b => { const v = +b.dataset.block; b.setAttribute("aria-pressed", String(v === n)); b.disabled = v > maxN || k < 2; b.title = v > maxN ? Math.pow(k, v).toLocaleString("en-US") + " codewords: too many to build here" : ""; });
+      const H = entropy(p);
+      const rates = []; for (let m = 1; m <= maxN; m++) rates.push(k < 2 ? 0 : rate(p, m));
+      const Ln = rates[n - 1], fb = fixedBits(k);
+      $("#tiles4").innerHTML = k < 2 ? `<div class="tile"><div class="k">Note</div><div class="s">Need at least two different symbols.</div></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>` : `
+        <div class="tile"><div class="k">Entropy H</div><div class="v">${f3(H)}</div><div class="s">the floor, bits per symbol</div></div>
+        <div class="tile"><div class="k">Huffman, groups of ${n}</div><div class="v tp">${f3(Ln)}</div><div class="s">bits per symbol</div></div>
+        <div class="tile"><div class="k">Above the floor</div><div class="v">${f3(Ln - H)}</div><div class="s">limit: under ${n === 1 ? "1" : "1/" + n}</div></div>
+        <div class="tile"><div class="k">Fixed length</div><div class="v">${fb}</div><div class="s">${k} symbols</div></div>`;
+      drawChart(H, rates, fb, k);
+    }
+    function drawChart(H, rates, fb, k) {
+      const box = $("#chart4"); box.innerHTML = "";
+      if (k < 2) return;
+      const W = Math.max(300, box.clientWidth - 16), narrow = W < 520;
+      const Hh = narrow ? 340 : 360;
+      const svg = el("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "img", "aria-label": `Bits per symbol for groups of 1 to ${rates.length}, against the entropy floor ${f3(H)} and the ceiling H plus 1 over n.` }, box);
+      const L = narrow ? 44 : 58, R = 14, T = 26, B = 52;
+      const ymax = Math.max(fb, H + 1) * 1.08 || 1;
+      const Y = v => T + (Hh - T - B) * (1 - v / ymax);
+      const cols = 4, cw = (W - L - R) / cols;
+      // grid
+      const stepV = ymax > 4 ? 1 : ymax > 2 ? 0.5 : 0.25;
+      for (let v = 0; v <= ymax + 1e-9; v += stepV) {
+        el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: C.grid, "stroke-width": 1 }, svg);
+        el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: C.muted }, svg, String(+v.toFixed(2)));
+      }
+      el("text", { x: 4, y: 14, "font-size": 11, fill: C.muted }, svg, narrow ? "bits/symbol" : "bits per symbol");
+      if (narrow) el("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", "font-size": 11, fill: C.muted }, svg, "n = letters per group");
+      // bands H..H+1/m and bars
+      for (let m = 1; m <= cols; m++) {
+        const cx = L + cw * (m - 0.5), bw = Math.min(56, cw * 0.5);
+        el("rect", { x: cx - cw * 0.42, y: Y(H + 1 / m), width: cw * 0.84, height: Y(H) - Y(H + 1 / m), fill: C.zero2, opacity: 0.28 }, svg);
+        el("line", { x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: Y(H + 1 / m), y2: Y(H + 1 / m), stroke: C.zero, "stroke-dasharray": "4 3", "stroke-width": 1.2 }, svg);
+        if (m <= rates.length) {
+          const r = rates[m - 1], on = m === n;
+          el("rect", { x: cx - bw / 2, y: Y(r), width: bw, height: Y(0) - Y(r), fill: on ? C.tape : C.tape3, stroke: on ? C.tape : "none" }, svg);
+          el("text", { x: cx, y: Y(r) - 6, "text-anchor": "middle", "font-size": 12, fill: on ? C.tape : C.text }, svg, f3(r));
+        } else {
+          el("text", { x: cx, y: Y(0) - 8, "text-anchor": "middle", "font-size": 11, fill: C.muted }, svg, "too big");
+        }
+        el("text", { x: cx, y: Hh - B + 18, "text-anchor": "middle", "font-size": 12, fill: C.text }, svg, narrow ? "n = " + m : (m === 1 ? "1 at a time" : "groups of " + m));
+        el("text", { x: cx, y: Hh - B + 34, "text-anchor": "middle", "font-size": 11, fill: C.zero }, svg, "< H+" + (m === 1 ? "1" : "1/" + m));
+      }
+      // entropy line and fixed line
+      el("line", { x1: L, x2: W - R, y1: Y(H), y2: Y(H), stroke: C.zero, "stroke-width": 2 }, svg);
+      if (fb > 0) el("line", { x1: L, x2: W - R, y1: Y(fb), y2: Y(fb), stroke: C.signal, "stroke-width": 1.5, "stroke-dasharray": "2 4" }, svg);
+      // legend
+      const lg = [[C.zero, "", "floor H"], [C.zero, "4 3", "ceiling"], [C.signal, "2 4", "fixed"]];
+      let lx = W - R;
+      for (let j = lg.length - 1; j >= 0; j--) {
+        const [col, dash, label] = lg[j];
+        const t = el("text", { x: lx, y: 14, "text-anchor": "end", "font-size": 11, fill: col }, svg, label);
+        const tw = label.length * 6.7;
+        el("line", { x1: lx - tw - 22, x2: lx - tw - 5, y1: 10, y2: 10, stroke: col, "stroke-width": 2, "stroke-dasharray": dash || "none" }, svg);
+        lx -= tw + 34;
+      }
+    }
+    return { render, onMessage() { if (dist === "msg") render(); }, step() {}, draw() {}, resize() { render(); } };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function go(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(e => { e.hidden = +e.dataset.scene !== n; });
+    $$("[data-brief]").forEach(e => { e.hidden = +e.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (scenes[n].resize) scenes[n].resize();
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    go(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    go((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  let lastW = 0;
+  const ro = new ResizeObserver(() => {
+    const w = $(".stage").clientWidth; if (Math.abs(w - lastW) < 2) return; lastW = w;
+    if (scenes[current].resize) scenes[current].resize();
+  });
+  ro.observe($(".stage"));
+
+  setMessage(PRESETS[0][1]);
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  go(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) go(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (current === 0) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

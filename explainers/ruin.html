@@ -1,0 +1,1103 @@
+<title>The Gambler’s Ruin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A gaming-house counting room: worn green baize, brass counters, the bank's slate-blue
+   ledger ink and the red of a closed account.
+   You are brass; the bank is slate blue; ruin is red; exact curves are ivory. */
+:root {
+  --baize: #0c1814;
+  --baize-2: #12221d;
+  --baize-3: #1a3029;
+  --felt: #1d3b31;
+  --felt-2: #26493d;
+  --rule: #33503f;
+  --grid: #213a31;
+  --text: #ece6d2;
+  --muted: #a8b4a5;
+  --brass: #e3b95b;
+  --brass-2: #9e7f3a;
+  --bank: #94b8d8;
+  --bank-2: #557a9c;
+  --ruin: #e56b54;
+  --ruin-2: #8f3d2f;
+  --ivory: #f1ead4;
+  --ivory-2: #c9bf9f;
+  --wood: #4b3020;
+  --wood-2: #2e1d13;
+  --font-display: "Rozha One", "Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--baize); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 66px)/1.05 var(--font-display); color: var(--brass); letter-spacing: 0.005em; }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--brass-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--brass-2); border-bottom-color: var(--baize-2); background: var(--baize-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--baize-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(420px, 60vh, 580px); }
+.s2 .cv { height: clamp(460px, 64vh, 620px); }
+.s3 .cv { height: clamp(440px, 60vh, 600px); }
+.s4 .cv { height: clamp(460px, 64vh, 620px); }
+@media (max-width: 640px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 420px; }
+  .s2 .cv { height: 500px; }
+  .s3 .cv { height: 600px; }
+  .s4 .cv { height: 560px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--baize-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--brass); color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: var(--baize); color: var(--brass); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 3ch; text-align: center; font: 500 18px var(--font-mono); }
+.you { color: var(--brass); } .bank { color: var(--bank); } .ruin { color: var(--ruin); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--brass); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--brass-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1.1 var(--font-display); color: var(--brass); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--baize-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 21px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--brass); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--baize); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--baize); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.55 var(--font-mono); color: var(--text); background: var(--baize); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.readout .big { font: 400 24px/1.15 var(--font-display); color: var(--brass); }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); min-width: 0; }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 38px/1.1 var(--font-display); color: var(--brass); margin: 6px 0 4px; overflow-wrap: anywhere; }
+.ledger .entry .fig.ruin { color: var(--ruin); }
+.ledger .entry .fig.bank { color: var(--bank); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Gambler’s Ruin</h1>
+      <p class="tagline">Why a fair game still ends with the smaller player broke.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>A fair coin</button>
+      <button data-go="2"><span class="n">2</span>Who goes broke</button>
+      <button data-go="3"><span class="n">3</span>A small edge</button>
+      <button data-go="4"><span class="n">4</span>The infinite bank</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A green gaming table seen from above. Two players' piles of twelve counters sit at either end. Three dice are thrown again and again: a total of 14 moves a counter to player A, a total of 11 moves one to player B, until one pile is empty."></canvas></div>
+      <ol class="timeline">
+        <li><b>1654</b><span>Pascal and Fermat exchange letters on the problem of points.</span></li>
+        <li><b>1656</b><span>Pascal sets Fermat a new puzzle: play on until one side has every counter.</span></li>
+        <li><b>1657</b><span>Huygens prints it as the fifth exercise in <i>De ratiociniis in ludo aleae</i>.</span></li>
+        <li><b>1713</b><span>Jakob Bernoulli's <i>Ars Conjectandi</i> appears, working through the problem.</span></li>
+        <li><b>1718</b><span>De Moivre's <i>The Doctrine of Chances</i> treats ruin and the duration of play.</span></li>
+        <li><b>1903</b><span>Filip Lundberg's thesis applies ruin to an insurer's reserves.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Your bankroll after each coin flip, drawn as a line between two walls: zero coins at the bottom, where you are broke, and all the coins at the top, where the bank is broke. A bar on the right shows how the coins are split now."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Your coins">
+          <span class="lbl you">You have</span>
+          <span class="stepper"><button class="btn small" id="aMinus" aria-label="One coin fewer for you">&minus;</button><output id="aOut">10</output><button class="btn small" id="aPlus" aria-label="One coin more for you">+</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Coins in the game">
+          <span class="lbl">Coins in play</span>
+          <span class="stepper"><button class="btn small" id="nMinus" aria-label="Fewer coins in the game">&minus;</button><output id="nOut">20</output><button class="btn small" id="nPlus" aria-label="More coins in the game">+</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Play">
+          <button class="btn small" id="flip1">Flip once</button>
+          <button class="btn small" id="play1" aria-pressed="false">Play</button>
+          <button class="btn small" id="new1">New game</button>
+          <span class="seed" id="seed1o">game 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Two charts for a fair game. Top: for each starting stake, the share of simulated games you won, as dots, against the exact straight line a over N. Bottom: the average number of flips per game, as dots, against the exact curve a times N minus a."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Coins in the game">
+          <span class="lbl">Coins in play</span>
+          <button class="btn small" data-n2="10" aria-pressed="false">10</button>
+          <button class="btn small" data-n2="20" aria-pressed="false">20</button>
+          <button class="btn small" data-n2="50" aria-pressed="false">50</button>
+          <button class="btn small" data-n2="100" aria-pressed="true">100</button>
+        </div>
+        <div class="slider"><label for="a2">Highlight your start <b id="a2o">10 coins</b></label><input type="range" id="a2" min="1" max="99" value="10"></div>
+        <div class="grp" role="group" aria-label="Simulate">
+          <button class="btn small" id="more2">+500 games each</button>
+          <button class="btn small" id="reset2">Reset</button>
+          <span class="seed" id="seed2o">0 games per start</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: your chance of turning your coins into 200 before going broke, for every starting amount, under the chosen odds, beside the fair straight line. Right: starting with 100 and aiming for 200, your chance for each fixed stake size on a log scale; staking everything at once is highest when the odds are against you."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Odds presets">
+          <span class="lbl">Odds</span>
+          <button class="btn small" data-p3="fair" aria-pressed="false">Fair 1/2</button>
+          <button class="btn small" data-p3="eu" aria-pressed="false">Red, 1 zero 18/37</button>
+          <button class="btn small" data-p3="us" aria-pressed="true">Red, US 18/38</button>
+        </div>
+        <div class="slider"><label for="p3">Chance to win each bet <b id="p3o">47.37%</b></label><input type="range" id="p3" min="4000" max="5000" step="1" value="4737"></div>
+        <div class="grp" role="group" aria-label="Stake per bet" id="stakes3"><span class="lbl">Stake</span></div>
+        <div class="grp" role="group" aria-label="Simulate">
+          <button class="btn small" id="sim3">Play 1,000 nights</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Top: with 10 coins in a fair game, your chance of going broke as the bank grows, approaching certainty. Bottom: against a bank with no limit, the share of 400 simulated players who are broke by each time, against the exact curve that climbs towards one."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="n4">The bank holds <b id="n4o">990 coins</b></label><input type="range" id="n4" min="13" max="70" step="1" value="30"></div>
+        <div class="grp" role="group" aria-label="Simulate">
+          <button class="btn small" id="replay4">Replay 400 players</button>
+          <span class="seed" id="seed4o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Account 1 · A fair coin</span><div class="fig">0 or N</div><p>A fair game between two bankrolls always ends. One wall or the other gets hit.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Account 2 · Who goes broke</span><div class="fig">a / N</div><p>Your chance of taking everything is your share of the money. With 10 of 100 coins: 10%, after 900 flips on average.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Account 3 · A small edge</span><div class="fig ruin" id="fig5">0.0027%</div><p>Your chance to turn $100 into $200 with $1 bets on red, US wheel. One $100 bet gives 47.4%.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Account 4 · The infinite bank</span><div class="fig bank">P(ruin) = 1</div><p>Against a bank with no limit, a fair game ruins you for certain, though the average wait is endless.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Play on until someone is empty</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two players each start with a pile of counters. Every throw of the dice moves one counter from one pile to the other, and they keep going until one pile is gone. Over 350 years ago, mathematicians worked out how likely each player is to end up with everything.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1654 Blaise Pascal and Pierre de Fermat solved the problem of points: how to split the pot of a game cut short. In 1656 Pascal sent Fermat a harder puzzle. Two players, A and B, each take 12 counters and throw three dice. A throw of 11 makes A give B a counter; a throw of 14 makes B give A one. They play until one of them has all the counters. What are their chances?</p>
+        <p>The old puzzle had a fixed number of rounds left, so you could list every ending. This game has no set length: it could in principle run for ever. You need a new idea, which is to treat each pile size as a state and link each state to its neighbours.</p>
+        <p>Christiaan Huygens printed the puzzle as the last of five exercises in his 1657 book <i>De ratiociniis in ludo aleae</i>, with the answer that A's chance is to B's as 244,140,625 to 282,429,536,481. Those are 5<sup>12</sup> and 9<sup>12</sup>. Jakob Bernoulli worked through it in <i>Ars Conjectandi</i> (1713), and Abraham de Moivre treated ruin and the length of play in <i>The Doctrine of Chances</i> (1718). Today it is called the gambler's ruin.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The game</p>
+      <h2>A fair coin</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You and the bank flip a coin. Heads, the bank gives you a coin; tails, you give the bank one. The line shows your coins going up and down like a ball bouncing in a hallway, and the game stops the moment it touches the floor or the ceiling.</p></div>
+      <div class="readout" id="r1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>You start with <i>a</i> coins and the bank has <i>N</i>&minus;<i>a</i>, so <i>N</i> coins are in play. Each flip moves one coin. Your bankroll takes a random walk: one step up or one step down, each with chance 1/2.</p>
+        <p>The two walls are <b>absorbing</b>. At 0 you are broke and cannot bet. At <i>N</i> the bank is broke. Once the walk touches a wall it stays there.</p>
+        <p>Press <b>Play</b> to run games one after another. Faint lines are earlier games. Every game ends, and quite quickly: with 10 coins each, the average game lasts 100 flips. A fair coin does not keep you level. It just makes you drift, and drift eventually reaches a wall.</p>
+        <p class="note">The coin is a seeded pseudo-random generator, so game 1 always plays out the same way. Changing the coins starts again from game 1.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: who goes broke</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Fair odds</p>
+      <h2>Who goes broke</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>In a fair game, your chance of winning everything is the same as your share of the money. If you bring 10 coins and the bank brings 90, you win the lot about 1 time in 10, and the other 9 times you leave with nothing.</p></div>
+      <div class="readout" id="r2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Let <i>P</i>(<i>x</i>) be your chance of reaching <i>N</i> from <i>x</i> coins. One flip later you are at <i>x</i>+1 or <i>x</i>&minus;1, each with chance 1/2, so</p>
+        <p><span class="math">P(x) = ½ P(x+1) + ½ P(x−1)</span>, with <span class="math">P(0) = 0</span>, <span class="math">P(N) = 1</span>.</p>
+        <p>Each value is the average of its neighbours, so the points lie on a straight line: <span class="math">P(a) = a/N</span>. Another way to see it: a fair game keeps your expected bankroll at <i>a</i>. At the end you hold <i>N</i> with chance <i>P</i> or 0 otherwise, so <i>N</i>·<i>P</i> = <i>a</i>.</p>
+        <p>The same neighbour trick gives the expected number of flips, <span class="math">E[T] = a(N−a)</span>. It is largest when the stakes are even. With 10 coins against 90 that is 900 flips.</p>
+        <p>The dots are seeded simulations, adding games for every start. They scatter around the exact line and close in as games pile up. The game is fair in expectation. Your <i>chance</i> of being the one left standing is not 50%.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: a small edge</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Unfair odds</p>
+      <h2>A small edge</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the coin is bent a little towards the bank. Over a few bets you hardly notice, but over thousands of small bets the tilt wins almost every time. If you must play a tilted game, one big bet gives you a far better chance than many small ones.</p></div>
+      <div class="readout" id="r3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Say you win each bet with chance <i>p</i> and lose with <i>q</i> = 1&minus;<i>p</i>. Let <i>r</i> = <i>q</i>/<i>p</i>. The neighbour equation is now <span class="math">P(x) = p P(x+1) + q P(x−1)</span>, and its solution is</p>
+        <p><span class="math">P(a) = (1 − r<sup>a</sup>) / (1 − r<sup>N</sup>)</span>.</p>
+        <p>A US roulette wheel has 38 pockets, 18 of them red, so a bet on red wins with <i>p</i> = 18/38 &asymp; 0.474. Start with $100, aim for $200, bet $1 a spin: your chance is <span class="math">1/(1+(10/9)<sup>100</sup>)</span> &asymp; <b>0.0027%</b>, about 1 in 37,650. The house edge is only about 5 cents per dollar, yet it flattens the curve on the left almost to zero.</p>
+        <h3>Bold play against timid play</h3>
+        <p>Each bet is a fresh chance for the edge to work on you. Fewer, larger bets give it fewer chances. Stake $100 on one spin and you double up with chance 18/38 &asymp; 47.4%. The bars show every fixed stake that divides 100: bigger is always better when <i>p</i> &lt; 1/2. Lester Dubins and Leonard Savage proved in 1965 that bold play (stake everything you need, or everything you have) is an optimal strategy in this kind of game.</p>
+        <p class="note">Every bet here still loses about 5 cents per dollar on average. Bold play gives you a better chance of reaching a target. It does not make the game worth playing.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: the infinite bank</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · No limit</p>
+      <h2>The infinite bank</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If the bank's pile of coins never runs out, there is no ceiling to hit, only the floor. Even with a fair coin, your coins wander, and sooner or later they wander down to zero. It can take a very long time, yet it is sure to happen.</p></div>
+      <div class="readout" id="r4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Keep your 10 coins and give the bank more. Your chance of breaking the bank is 10/<i>N</i>, which shrinks to zero, so your chance of ruin climbs to 1. The expected length 10(<i>N</i>&minus;10) grows without limit.</p>
+        <p>In the limit both happen together: against a bank with no limit, a fair game ruins you <b>with certainty</b>, and the <b>expected</b> wait is infinite. Half of all players starting with 10 coins are broke within 220 flips. A few last a very long time, and they last long enough to make the average infinite.</p>
+        <p>The lower chart shows 400 seeded players against an endless bank, with the exact curve from the reflection principle: the chance of still playing after <i>t</i> flips is the chance that a free walk sits between &minus;10 and +10 at time <i>t</i>, which shrinks like 1/&radic;<i>t</i>.</p>
+        <h3>The casino and the insurer</h3>
+        <p>A casino is the other player, with a huge bankroll and the edge. On red, US wheel, it wins each $1 bet with chance 20/38. With an edge in your favour, ruin against an unlimited opponent is no longer certain: it is (<i>q</i>/<i>p</i>)<sup><i>u</i></sup> for a reserve of <i>u</i> bets. That falls fast as reserves grow.</p>
+        <p>Insurers face the same arithmetic. Filip Lundberg (1903) and Harald Cramér (1930) modelled a company that collects premiums steadily and pays random claims. If premiums exceed expected claims, the chance of ever going broke falls roughly exponentially with the starting reserve. This is the Cramér&ndash;Lundberg model.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When you play against someone much richer, even a fair game usually ends with you broke, because they can wait out your bad luck and you cannot wait out theirs. If the game is also tilted against you, many small bets almost guarantee you lose.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>A game between two bankrolls ends when one is empty. In a fair game, your chance of taking everything equals your share of the money, <i>a</i>/<i>N</i>.</li>
+          <li>Fair means your average bankroll stays put. It does not mean you are as likely as the bank to be the one left standing.</li>
+          <li>A small edge against you, repeated many times, almost removes your chance of reaching a goal. Fewer, bigger bets give the edge fewer chances.</li>
+          <li>Against an unlimited bank, a fair game ruins you with certainty, even though the expected wait is infinite.</li>
+          <li>The same model sets the reserves an insurer or a casino needs.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">This page is maths, not gambling advice. Casino games have a house edge, and no staking plan turns a game with negative expected value into one with positive value. The model uses fixed even-money bets, independent rounds and whole coins, and ignores table limits, minimum bets, betting systems that change stakes mid-game, and the pleasure people take in playing. Simulations use a seeded pseudo-random generator, so a given game number always plays out the same way. The insurance model is mentioned only in outline.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>C. Huygens, <i>De ratiociniis in ludo aleae</i>, 1657 (Problem 5 at the end).</li>
+          <li>J. Bernoulli, <i>Ars Conjectandi</i>, Basel, 1713.</li>
+          <li>A. de Moivre, <i>The Doctrine of Chances</i>, London, 1718.</li>
+          <li>A. W. F. Edwards, "Pascal's problem: the 'gambler's ruin'", <i>International Statistical Review</i> 51 (1983), 73&ndash;79.</li>
+          <li>W. Feller, <i>An Introduction to Probability Theory and Its Applications</i>, Vol. 1, chapter XIV, "Random walk and ruin problems".</li>
+          <li>L. E. Dubins and L. J. Savage, <i>How to Gamble If You Must</i>, McGraw-Hill, 1965.</li>
+          <li>H. Cramér, <i>On the Mathematical Theory of Risk</i>, Skandia Jubilee Volume, Stockholm, 1930.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic: no DOM, no Math.random. Every simulation takes a seed. */
+const P_FAIR = 0.5;
+const P_RED_US = 18 / 38;   // red on a double-zero wheel: 18 of 38 pockets
+const P_RED_EU = 18 / 37;   // red on a single-zero wheel
+/* mulberry32: small, fast, seeded 32-bit PRNG returning floats in [0, 1). */
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* Mix several integers into one 32-bit seed (FNV-1a over the words). */
+function seedOf() {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < arguments.length; i++) {
+    let v = Math.round(arguments[i] * 1000) >>> 0;
+    for (let k = 0; k < 4; k++) { h ^= v & 255; h = Math.imul(h, 16777619) >>> 0; v >>>= 8; }
+  }
+  return h;
+}
+/* One bet of one unit: +1 with chance p, otherwise -1. */
+function stepWalk(x, p, rng) { return rng() < p ? x + 1 : x - 1; }
+/* Chance of reaching N before 0, starting at a, winning each unit bet with chance p. */
+function winProb(a, N, p) {
+  if (a <= 0) return 0;
+  if (a >= N) return 1;
+  if (Math.abs(p - 0.5) < 1e-12) return a / N;
+  const lr = Math.log((1 - p) / p); // log r, r = q/p
+  if (lr > 0) return Math.exp((a - N) * lr) * (-Math.expm1(-a * lr)) / (-Math.expm1(-N * lr));
+  return Math.expm1(a * lr) / Math.expm1(N * lr);
+}
+/* Expected number of bets until someone is broke. */
+function expectedLength(a, N, p) {
+  if (a <= 0 || a >= N) return 0;
+  if (Math.abs(p - 0.5) < 1e-12) return a * (N - a);
+  const d = (1 - p) - p;
+  return (a - N * winProb(a, N, p)) / d;
+}
+/* Play one game to the end (or to maxSteps). */
+function playOne(a, N, p, rng, maxSteps) {
+  const cap = maxSteps || Infinity;
+  let x = a, t = 0;
+  while (x > 0 && x < N && t < cap) { x = stepWalk(x, p, rng); t++; }
+  return { won: x >= N, ruined: x <= 0, steps: t, x };
+}
+/* Full bankroll path of one game. */
+function walkPath(a, N, p, seed, maxSteps) {
+  const rng = mulberry32(seed), cap = maxSteps || 1e6, path = [a];
+  let x = a;
+  while (x > 0 && x < N && path.length <= cap) { x = stepWalk(x, p, rng); path.push(x); }
+  return path;
+}
+/* Many games from one start; deterministic for a given seed. */
+function batch(a, N, p, seed, runs) {
+  const rng = mulberry32(seed);
+  let wins = 0, totalLen = 0;
+  for (let i = 0; i < runs; i++) { const g = playOne(a, N, p, rng); if (g.won) wins++; totalLen += g.steps; }
+  return { runs, wins, totalLen, pWin: wins / runs, meanLen: totalLen / runs };
+}
+/* Constant stake k (k divides a and N): the same game in units of k. */
+function stakeWinProb(a, N, p, k) { return winProb(a / k, N / k, p); }
+/* Bold play: always stake min(x, N - x). Solved by value iteration on whole units. */
+function boldPlayWinProb(a, N, p) {
+  const f = new Float64Array(N + 1); f[N] = 1;
+  const q = 1 - p;
+  for (let it = 0; it < 20000; it++) {
+    let delta = 0;
+    for (let x = 1; x < N; x++) {
+      const s = Math.min(x, N - x), v = p * f[x + s] + q * f[x - s];
+      delta = Math.max(delta, Math.abs(v - f[x])); f[x] = v;
+    }
+    if (delta < 1e-15) break;
+  }
+  return f[a];
+}
+/* Play one bold game with an rng; returns true if the target is reached. */
+function playBold(a, N, p, rng) {
+  let x = a;
+  while (x > 0 && x < N) { const s = Math.min(x, N - x); x = rng() < p ? x + s : x - s; }
+  return x >= N;
+}
+/* log Gamma (Lanczos, g = 7). */
+const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(z) {
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+  z -= 1;
+  let x = LANCZOS[0];
+  for (let i = 1; i < 9; i++) x += LANCZOS[i] / (z + i);
+  const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+/* Fair game against a bank with no limit: chance you are broke within t flips, from a coins.
+   Reflection principle: P(T > t) = P(-a < S_t <= a) for a simple walk S from 0. */
+function ruinByTime(a, t) {
+  if (t < a) return 0;
+  const lnC = lgamma(t + 1), half = t * Math.LN2;
+  let survive = 0;
+  for (let s = -a + 1; s <= a; s++) {
+    if (((t + s) & 1) !== 0) continue;
+    const k = (t + s) / 2;
+    if (k < 0 || k > t) continue;
+    survive += Math.exp(lnC - lgamma(k + 1) - lgamma(t - k + 1) - half);
+  }
+  return Math.max(0, Math.min(1, 1 - survive));
+}
+/* Smallest t with ruinByTime(a, t) >= 1/2. */
+function medianRuinTime(a) {
+  let lo = a, hi = a;
+  while (ruinByTime(a, hi) < 0.5) hi *= 2;
+  while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (ruinByTime(a, m) >= 0.5) hi = m; else lo = m; }
+  return hi;
+}
+/* Against a bank with no limit: chance of ever going broke from a units, winning each bet with chance p. */
+function ruinInfinite(a, p) { return p <= 0.5 ? 1 : Math.pow((1 - p) / p, a); }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["baize", "baize-2", "baize-3", "felt", "felt-2", "rule", "grid", "text", "muted", "brass", "brass-2", "bank", "bank-2", "ruin", "ruin-2", "ivory", "ivory-2", "wood", "wood-2"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Rozha One", "Bodoni 72", Didot, serif';
+  const alpha = (hex, a) => { const h = hex.replace("#", ""); const n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  const sci = v => { if (v === 0) return "0"; const e = Math.floor(Math.log10(v)); const m = v / Math.pow(10, e); return m.toFixed(2) + "×10" + String(e).split("").map(c => SUP[c]).join(""); };
+  const pct = v => {
+    if (v >= 0.9995 && v < 1) return "99.9%+";
+    if (v >= 0.1) return (v * 100).toFixed(1) + "%";
+    if (v >= 0.001) return (v * 100).toFixed(2) + "%";
+    if (v >= 1e-5) return (v * 100).toFixed(4) + "%";
+    return sci(v);
+  };
+  const int = n => Math.round(n).toLocaleString("en-US");
+  const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+  const logs = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+  const short = n => n >= 1e6 ? (n / 1e6) + "m" : n >= 1000 ? (n / 1000) + "k" : String(n);
+  /* Plot frame: grid lines, tick labels and titles. */
+  function frame(ctx, R, sx, sy, xt, yt, o) {
+    ctx.lineWidth = 1;
+    const f = `500 11px ${MONO}`;
+    for (const v of yt) {
+      const y = Math.round(sy(v)) + 0.5;
+      ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(R.x, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
+      txt(ctx, o.yf ? o.yf(v) : String(v), R.x - 6, y, f, C.muted, "right", "middle");
+    }
+    for (const v of xt) {
+      const x = Math.round(sx(v)) + 0.5;
+      ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(x, R.y); ctx.lineTo(x, R.y + R.h); ctx.stroke();
+      txt(ctx, o.xf ? o.xf(v) : String(v), x, R.y + R.h + 6, f, C.muted, "center", "top");
+    }
+    ctx.strokeStyle = C.rule; ctx.strokeRect(R.x + 0.5, R.y + 0.5, R.w, R.h);
+    if (o.title) txt(ctx, o.title, R.x, R.y - 8, `400 15px ${DISP}`, C.text, "left", "alphabetic");
+    if (o.xl) txt(ctx, o.xl, R.x + R.w, R.y + R.h + 22, `400 12px ${BODY}`, C.muted, "right", "top");
+  }
+  function key(ctx, items, x, y) {
+    ctx.font = `500 11px ${MONO}`;
+    let cx = x;
+    for (const [label, col, kind] of items) {
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2;
+      if (kind === "dot") { ctx.beginPath(); ctx.arc(cx + 5, y, 3.5, 0, 7); ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + 12, y); ctx.stroke(); }
+      txt(ctx, label, cx + 17, y, `500 11px ${MONO}`, C.muted, "left", "middle");
+      cx += 17 + ctx.measureText(label).width + 14;
+    }
+  }
+
+  /* ================= Chapter 0: Huygens's fifth problem on the table ================= */
+  const ch0 = (() => {
+    const START = 12;
+    let rng = mulberry32(seedOf(1657)), A = START, B = START, dice = [3, 5, 6], phase = 0, roll = 0, moving = null, rest = 0, t = 0, game = 1, lastSum = 14;
+    function throwDice() {
+      dice = [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
+      lastSum = dice[0] + dice[1] + dice[2];
+      if (lastSum === 14 && B > 0) moving = { to: "A", k: 0 };
+      else if (lastSum === 11 && A > 0) moving = { to: "B", k: 0 };
+      else moving = null;
+    }
+    function die(ctx, x, y, s, rot, face) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-s / 2 + 3, -s / 2 + 4, s, s);
+      ctx.fillStyle = C.ivory; ctx.strokeStyle = C.ivory2; ctx.lineWidth = 1;
+      const r = s * 0.18;
+      ctx.beginPath(); ctx.moveTo(-s / 2 + r, -s / 2); ctx.arcTo(s / 2, -s / 2, s / 2, s / 2, r); ctx.arcTo(s / 2, s / 2, -s / 2, s / 2, r); ctx.arcTo(-s / 2, s / 2, -s / 2, -s / 2, r); ctx.arcTo(-s / 2, -s / 2, s / 2, -s / 2, r); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+      ctx.fillStyle = C.wood2;
+      for (const [px, py] of P[face]) { ctx.beginPath(); ctx.arc(px * s * 0.26, py * s * 0.26, s * 0.085, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    function counter(ctx, x, y, r, col, edge) {
+      ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, r, r * 0.55, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.62, r * 0.34, 0, 0, 7); ctx.stroke();
+    }
+    function stackPos(i, side, w, h, r) {
+      // two columns of six per side, stacked upward
+      const col = Math.floor(i / 6), row = i % 6;
+      const cx = side === "A" ? w * 0.16 + col * r * 2.3 : w * 0.84 - col * r * 2.3;
+      return [cx, h * 0.66 - row * r * 0.5];
+    }
+    return {
+      step(dt) {
+        if (reduceMotion) return;
+        t += dt;
+        if (rest > 0) { rest -= dt; if (rest <= 0) { A = START; B = START; game++; } return; }
+        if (moving) {
+          moving.k += dt / 0.55;
+          if (moving.k >= 1) { if (moving.to === "A") { A++; B--; } else { A--; B++; } moving = null; if (A === 0 || B === 0) rest = 2.5; }
+          return;
+        }
+        roll += dt;
+        if (roll > 0.9) { roll = 0; phase = 0.35; throwDice(); }
+        if (phase > 0) phase = Math.max(0, phase - dt);
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        // wood rim
+        ctx.fillStyle = C.wood2; ctx.fillRect(0, 0, w, h);
+        const m = Math.max(10, Math.min(w, h) * 0.04);
+        const wg = ctx.createLinearGradient(0, 0, 0, h); wg.addColorStop(0, C.wood); wg.addColorStop(1, C.wood2);
+        ctx.fillStyle = wg; ctx.fillRect(m * 0.4, m * 0.4, w - m * 0.8, h - m * 0.8);
+        // baize
+        const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h * 0.5, Math.max(w, h) * 0.7);
+        g.addColorStop(0, C.felt2); g.addColorStop(1, C.baize);
+        ctx.fillStyle = g; ctx.fillRect(m, m, w - 2 * m, h - 2 * m);
+        // a centre line chalked on the cloth
+        ctx.strokeStyle = alpha(C.ivory, 0.12); ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(w / 2, m + 8); ctx.lineTo(w / 2, h - m - 8); ctx.stroke(); ctx.setLineDash([]);
+        const narrow = w < 520;
+        const r = Math.max(9, Math.min(w * (narrow ? 0.035 : 0.028), 20));
+        // stacks
+        let a = A, b = B;
+        let fly = null;
+        if (moving) {
+          const k = Math.min(1, moving.k), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          if (moving.to === "A") { b = B - 1; const p0 = stackPos(B - 1, "B", w, h, r), p1 = stackPos(A, "A", w, h, r); fly = [p0[0] + (p1[0] - p0[0]) * e, p0[1] + (p1[1] - p0[1]) * e - Math.sin(Math.PI * e) * h * 0.18, C.bank]; }
+          else { a = A - 1; const p0 = stackPos(A - 1, "A", w, h, r), p1 = stackPos(B, "B", w, h, r); fly = [p0[0] + (p1[0] - p0[0]) * e, p0[1] + (p1[1] - p0[1]) * e - Math.sin(Math.PI * e) * h * 0.18, C.brass]; }
+        }
+        // Each counter keeps the colour of the pile it started in? Simpler and clearer: colour by owner.
+        for (let i = 0; i < a; i++) { const [x, y] = stackPos(i, "A", w, h, r); counter(ctx, x, y, r, C.brass, C.brass2); }
+        for (let i = 0; i < b; i++) { const [x, y] = stackPos(i, "B", w, h, r); counter(ctx, x, y, r, C.bank, C.bank2); }
+        if (fly) counter(ctx, fly[0], fly[1], r, fly[2], C.ivory2);
+        // labels
+        const lf = `400 ${narrow ? 18 : 24}px ${DISP}`;
+        txt(ctx, "A  " + A, w * 0.16 - r, h * 0.78, lf, C.brass, "left", "top");
+        txt(ctx, B + "  B", w * 0.84 + r, h * 0.78, lf, C.bank, "right", "top");
+        // dice
+        const s = Math.max(24, Math.min(46, w * 0.06));
+        const jig = phase > 0 ? phase / 0.35 : 0;
+        for (let i = 0; i < 3; i++) {
+          const x = w / 2 + (i - 1) * s * 1.35 + Math.sin(t * 31 + i) * 10 * jig;
+          const y = h * 0.42 + (i === 1 ? -s * 0.3 : s * 0.15) + Math.cos(t * 27 + i * 2) * 8 * jig;
+          die(ctx, x, y, s, (i - 1) * 0.25 + Math.sin(t * 19 + i) * jig, dice[i]);
+        }
+        const sumCol = lastSum === 14 ? C.brass : lastSum === 11 ? C.bank : C.muted;
+        if (jig === 0) txt(ctx, "Total " + lastSum, w / 2, h * 0.42 + s * 1.15, `500 ${narrow ? 12 : 14}px ${MONO}`, sumCol, "center", "top");
+        // rule card
+        const cw = Math.min(w - 2 * m - 20, 420), ch = narrow ? 52 : 58, cx = w / 2 - cw / 2, cy = m + 12;
+        ctx.fillStyle = C.ivory; ctx.fillRect(cx, cy, cw, ch);
+        ctx.strokeStyle = C.ivory2; ctx.strokeRect(cx + 4.5, cy + 4.5, cw - 9, ch - 9);
+        txt(ctx, "Throw three dice. 14: B pays A a counter.", w / 2, cy + ch * 0.36, `500 ${narrow ? 10 : 12}px ${MONO}`, C.wood2, "center", "middle");
+        txt(ctx, "11: A pays B. Play until one side has all 24.", w / 2, cy + ch * 0.68, `500 ${narrow ? 10 : 12}px ${MONO}`, C.wood2, "center", "middle");
+        if (rest > 0 || A === 0 || B === 0) {
+          const winner = A === 0 ? "B" : "A";
+          txt(ctx, winner + " holds every counter", w / 2, h * 0.88, `400 ${narrow ? 18 : 24}px ${DISP}`, C.ivory, "center", "middle");
+        } else {
+          txt(ctx, "Huygens's fifth problem, 1657", w / 2, h - m - 12, `400 ${narrow ? 13 : 15}px ${DISP}`, alpha(C.ivory, 0.7), "center", "alphabetic");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: one fair game ================= */
+  const ch1 = (() => {
+    const st = { a: 10, N: 20, game: 1, x: 10, path: [10], done: false, playing: false, acc: 0, wait: 0, ghosts: [], you: 0, bank: 0, last: null, flipT: 0, xMax: 160, started: false };
+    let rng;
+    const speed = () => Math.max(8, Math.min(80, st.a * (st.N - st.a) / 4)); // flips per second
+    function reset(keepTally) {
+      rng = mulberry32(seedOf(st.game, st.a, st.N));
+      st.x = st.a; st.path = [st.a]; st.done = false; st.last = null; st.acc = 0;
+      if (!keepTally) { st.you = 0; st.bank = 0; st.ghosts = []; }
+      st.xMax = Math.max(40, Math.ceil(1.6 * st.a * (st.N - st.a) / 10) * 10);
+      out();
+    }
+    function flip() {
+      if (st.done) return;
+      const nx = stepWalk(st.x, 0.5, rng);
+      st.last = nx > st.x; st.x = nx; st.path.push(nx); st.flipT = 1;
+      const t = st.path.length - 1;
+      while (t > st.xMax) st.xMax = Math.ceil(st.xMax * 1.5 / 10) * 10;
+      if (st.x === 0 || st.x === st.N) { st.done = true; if (st.x === st.N) st.you++; else st.bank++; st.wait = 1.4; }
+      out();
+    }
+    function nextGame() {
+      if (st.path.length > 1) { st.ghosts.push(st.path); if (st.ghosts.length > 12) st.ghosts.shift(); }
+      st.game++; reset(true);
+    }
+    function setPlaying(on) { st.playing = on; const b = $("#play1"); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Pause" : "Play"; }
+    function out() {
+      $("#aOut").textContent = st.a; $("#nOut").textContent = st.N; $("#seed1o").textContent = "game " + st.game;
+      const t = st.path.length - 1;
+      let s = `Flip ${t} · <span class="you">you ${st.x}</span> · <span class="bank">bank ${st.N - st.x}</span><br>`;
+      if (st.done) s += st.x === st.N ? `<span class="you">The bank is broke after ${t} flips.</span>` : `<span class="ruin">You are broke after ${t} flips.</span>`;
+      else s += "Playing until someone is broke.";
+      s += `<br>Games so far: <span class="you">you won ${st.you}</span>, <span class="bank">bank won ${st.bank}</span>`;
+      $("#r1").innerHTML = s;
+      $("#aMinus").disabled = st.a <= 1; $("#aPlus").disabled = st.a >= st.N - 1;
+      $("#nMinus").disabled = st.N <= Math.max(4, st.a + 1); $("#nPlus").disabled = st.N >= 60;
+    }
+    $("#aMinus").addEventListener("click", () => { st.a = Math.max(1, st.a - 1); st.game = 1; reset(false); });
+    $("#aPlus").addEventListener("click", () => { st.a = Math.min(st.N - 1, st.a + 1); st.game = 1; reset(false); });
+    $("#nMinus").addEventListener("click", () => { st.N = Math.max(st.a + 1, 4, st.N - 2); st.game = 1; reset(false); });
+    $("#nPlus").addEventListener("click", () => { st.N = Math.min(60, st.N + 2); st.game = 1; reset(false); });
+    $("#flip1").addEventListener("click", () => { setPlaying(false); if (st.done) nextGame(); else flip(); });
+    $("#play1").addEventListener("click", () => { if (!st.playing && st.done) nextGame(); setPlaying(!st.playing); });
+    $("#new1").addEventListener("click", () => { nextGame(); });
+    reset(false);
+    return {
+      enter() {
+        if (st.started) return; st.started = true;
+        if (reduceMotion) { while (!st.done) flip(); } else setPlaying(true);
+      },
+      step(dt) {
+        if (st.flipT > 0) st.flipT = Math.max(0, st.flipT - dt * 4);
+        if (!st.playing) return;
+        if (st.done) { st.wait -= dt; if (st.wait <= 0) nextGame(); return; }
+        st.acc += dt * speed();
+        while (st.acc >= 1 && !st.done) { st.acc -= 1; flip(); }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        const barW = narrow ? 38 : 56;
+        const R = { x: narrow ? 40 : 52, y: 40, w: w - (narrow ? 40 : 52) - barW - (narrow ? 24 : 36), h: h - 40 - 52 };
+        const sx = lin(0, st.xMax, R.x, R.x + R.w), sy = lin(0, st.N, R.y + R.h, R.y);
+        // wall bands
+        ctx.fillStyle = alpha(C.ruin, 0.16); ctx.fillRect(R.x, sy(0) - Math.min(18, R.h * 0.06), R.w, Math.min(18, R.h * 0.06));
+        ctx.fillStyle = alpha(C.bank, 0.16); ctx.fillRect(R.x, sy(st.N), R.w, Math.min(18, R.h * 0.06));
+        const yt = []; const ys = st.N <= 20 ? 5 : 10; for (let v = 0; v <= st.N; v += ys) yt.push(v); if (yt[yt.length - 1] !== st.N) yt.push(st.N);
+        const xt = []; const xs = niceStep(st.xMax / (narrow ? 4 : 6)); for (let v = 0; v <= st.xMax; v += xs) xt.push(v);
+        frame(ctx, R, sx, sy, xt, yt, { title: "Your coins after each flip", xl: "flips" });
+        // walls
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.ruin; ctx.beginPath(); ctx.moveTo(R.x, sy(0)); ctx.lineTo(R.x + R.w, sy(0)); ctx.stroke();
+        ctx.strokeStyle = C.bank; ctx.beginPath(); ctx.moveTo(R.x, sy(st.N)); ctx.lineTo(R.x + R.w, sy(st.N)); ctx.stroke();
+        txt(ctx, "You are broke", R.x + 8, sy(0) - 6, `500 11px ${MONO}`, C.ruin, "left", "alphabetic");
+        txt(ctx, "The bank is broke", R.x + 8, sy(st.N) + 6, `500 11px ${MONO}`, C.bank, "left", "top");
+        // start line
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = alpha(C.ivory, 0.35); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(R.x, sy(st.a)); ctx.lineTo(R.x + R.w, sy(st.a)); ctx.stroke(); ctx.setLineDash([]);
+        // ghosts
+        ctx.save(); ctx.beginPath(); ctx.rect(R.x, R.y - 2, R.w, R.h + 4); ctx.clip();
+        st.ghosts.forEach((p, i) => {
+          const end = p[p.length - 1];
+          ctx.strokeStyle = alpha(end === 0 ? C.ruin : C.bank, 0.12 + 0.2 * (i + 1) / st.ghosts.length); ctx.lineWidth = 1.2;
+          drawPath(ctx, p, sx, sy);
+        });
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 2; drawPath(ctx, st.path, sx, sy);
+        const t = st.path.length - 1;
+        ctx.fillStyle = st.done ? (st.x === 0 ? C.ruin : C.bank) : C.brass;
+        ctx.beginPath(); ctx.arc(sx(t), sy(st.x), 5, 0, 7); ctx.fill();
+        ctx.restore();
+        // coin
+        if (st.last !== null) {
+          const cx = R.x + R.w - 26, cy = R.y + R.h / 2, rr = 16, sc = Math.abs(Math.cos(st.flipT * Math.PI));
+          ctx.fillStyle = st.last ? C.brass : C.ivory2; ctx.beginPath(); ctx.ellipse(cx, cy, rr * Math.max(0.08, sc), rr, 0, 0, 7); ctx.fill();
+          if (sc > 0.5) txt(ctx, st.last ? "H" : "T", cx, cy + 1, `400 16px ${DISP}`, C.wood2, "center", "middle");
+        }
+        // split bar
+        const bx = R.x + R.w + (narrow ? 12 : 22);
+        const yy = sy(st.x);
+        ctx.fillStyle = C.bank; ctx.fillRect(bx, R.y, barW, yy - R.y);
+        ctx.fillStyle = C.brass; ctx.fillRect(bx, yy, barW, R.y + R.h - yy);
+        ctx.strokeStyle = C.rule; ctx.strokeRect(bx + 0.5, R.y + 0.5, barW, R.h);
+        txt(ctx, "bank", bx + barW / 2, R.y - 8, `500 11px ${MONO}`, C.bank, "center", "alphabetic");
+        txt(ctx, "you", bx + barW / 2, R.y + R.h + 6, `500 11px ${MONO}`, C.brass, "center", "top");
+        if (st.N - st.x > 0 && yy - R.y > 18) txt(ctx, String(st.N - st.x), bx + barW / 2, (R.y + yy) / 2, `500 13px ${MONO}`, C.baize, "center", "middle");
+        if (st.x > 0 && R.y + R.h - yy > 18) txt(ctx, String(st.x), bx + barW / 2, (yy + R.y + R.h) / 2, `500 13px ${MONO}`, C.baize, "center", "middle");
+      }
+    };
+  })();
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+  function drawPath(ctx, p, sx, sy) {
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(p[0]));
+    const step = Math.max(1, Math.floor(p.length / 3000));
+    for (let i = 1; i < p.length; i += step) ctx.lineTo(sx(i), sy(p[i]));
+    ctx.lineTo(sx(p.length - 1), sy(p[p.length - 1]));
+    ctx.stroke();
+  }
+
+  /* ================= Chapter 2: many fair games ================= */
+  const ch2 = (() => {
+    const st = { N: 100, sel: 10, target: 200, done: 0, wins: [], len: [], batchNo: 0 };
+    const CHUNK = 20;
+    function reset() { st.done = 0; st.batchNo = 0; st.wins = new Array(st.N + 1).fill(0); st.len = new Array(st.N + 1).fill(0); st.target = 200; out(); }
+    function work() {
+      if (st.done >= st.target) return false;
+      const n = Math.min(CHUNK, st.target - st.done);
+      for (let a = 1; a < st.N; a++) { const b = batch(a, st.N, 0.5, seedOf(st.N, a, st.batchNo), n); st.wins[a] += b.wins; st.len[a] += b.totalLen; }
+      st.done += n; st.batchNo++;
+      return true;
+    }
+    function out() {
+      const a = st.sel, N = st.N, g = st.done;
+      $("#a2o").textContent = a + (a === 1 ? " coin" : " coins");
+      $("#seed2o").textContent = int(g) + " games per start";
+      $$("[data-n2]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n2 === N)));
+      $("#more2").disabled = st.target >= 5000;
+      let s = `<span class="you">You ${a}</span> · <span class="bank">bank ${N - a}</span><br>`;
+      s += `Chance you take it all: exact <b>${pct(winProb(a, N, 0.5))}</b>`;
+      if (g) s += `, simulated ${pct(st.wins[a] / g)}`;
+      s += `<br>Average flips: exact <b>${int(expectedLength(a, N, 0.5))}</b>`;
+      if (g) s += `, simulated ${int(st.len[a] / g)}`;
+      $("#r2").innerHTML = s;
+    }
+    $$("[data-n2]").forEach(b => b.addEventListener("click", () => {
+      st.N = +b.dataset.n2; const r = $("#a2"); r.max = st.N - 1; st.sel = Math.min(st.sel, st.N - 1); r.value = st.sel; reset();
+    }));
+    $("#a2").addEventListener("input", e => { st.sel = +e.target.value; out(); });
+    $("#more2").addEventListener("click", () => { st.target = Math.min(5000, st.target + 500); });
+    $("#reset2").addEventListener("click", reset);
+    reset();
+    return {
+      enter() { if (reduceMotion) { while (work()); out(); } },
+      step() { if (work()) out(); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560, N = st.N, g = st.done;
+        const L = narrow ? 46 : 58, Rm = 18;
+        const gap = 64, top = 34, bottom = 44;
+        const ph = (h - top - bottom - gap) / 2;
+        const R1 = { x: L, y: top, w: w - L - Rm, h: ph }, R2 = { x: L, y: top + ph + gap, w: w - L - Rm, h: ph };
+        const sx1 = lin(0, N, R1.x, R1.x + R1.w), sy1 = lin(0, 1, R1.y + R1.h, R1.y);
+        const xt = []; const xs = N <= 20 ? (N <= 10 ? 2 : 5) : N <= 50 ? 10 : 20; for (let v = 0; v <= N; v += xs) xt.push(v);
+        frame(ctx, R1, sx1, sy1, xt, [0, 0.25, 0.5, 0.75, 1], { title: "Chance you take everything", yf: v => (v * 100) + "%", xl: "coins you start with" });
+        // selection
+        ctx.fillStyle = alpha(C.ivory, 0.07); ctx.fillRect(sx1(st.sel) - 4, R1.y, 8, R1.h);
+        ctx.strokeStyle = C.ivory; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx1(0), sy1(0)); ctx.lineTo(sx1(N), sy1(1)); ctx.stroke();
+        const dotR = N >= 100 ? 2.4 : N >= 50 ? 3 : 4;
+        if (g) for (let a = 1; a < N; a++) { ctx.fillStyle = a === st.sel ? C.ivory : C.brass; ctx.beginPath(); ctx.arc(sx1(a), sy1(st.wins[a] / g), a === st.sel ? dotR + 2 : dotR, 0, 7); ctx.fill(); }
+        key(ctx, [["exact a/N", C.ivory, "line"], ["simulated", C.brass, "dot"]], R1.x + 10, R1.y + 14);
+        // lengths
+        const maxL = N * N / 4 * 1.25;
+        const sx2 = lin(0, N, R2.x, R2.x + R2.w), sy2 = lin(0, maxL, R2.y + R2.h, R2.y);
+        const yst = niceStep(maxL / 4), yt2 = []; for (let v = 0; v <= maxL; v += yst) yt2.push(v);
+        frame(ctx, R2, sx2, sy2, xt, yt2, { title: "Average number of flips", yf: v => short(v), xl: "coins you start with" });
+        ctx.fillStyle = alpha(C.ivory, 0.07); ctx.fillRect(sx2(st.sel) - 4, R2.y, 8, R2.h);
+        ctx.strokeStyle = C.ivory; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 200; i++) { const a = N * i / 200; const y = sy2(a * (N - a)); i ? ctx.lineTo(sx2(a), y) : ctx.moveTo(sx2(a), y); } ctx.stroke();
+        if (g) for (let a = 1; a < N; a++) { ctx.fillStyle = a === st.sel ? C.ivory : C.brass; ctx.beginPath(); ctx.arc(sx2(a), sy2(st.len[a] / g), a === st.sel ? dotR + 2 : dotR, 0, 7); ctx.fill(); }
+        key(ctx, [["exact a(N−a)", C.ivory, "line"], ["simulated", C.brass, "dot"]], R2.x + 10, R2.y + 14);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: a small edge, bold against timid ================= */
+  const ch3 = (() => {
+    const A = 100, N = 200, STAKES = [1, 2, 4, 5, 10, 20, 25, 50, 100];
+    const st = { p: 18 / 38, preset: "us", stake: 1, sim: null };
+    const box = $("#stakes3");
+    STAKES.forEach(k => { const b = document.createElement("button"); b.className = "btn small"; b.dataset.k = k; b.textContent = "$" + k; b.setAttribute("aria-pressed", String(k === 1)); box.appendChild(b); });
+    const probOf = k => k === 100 ? boldPlayWinProb(A, N, st.p) : stakeWinProb(A, N, st.p, k);
+    function out() {
+      $("#p3o").textContent = (st.p * 100).toFixed(2) + "%";
+      $("#p3").value = Math.round(st.p * 10000);
+      $$("[data-p3]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p3 === st.preset)));
+      $$("[data-k]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === st.stake)));
+      const timid = stakeWinProb(A, N, st.p, 1), bold = boldPlayWinProb(A, N, st.p), mine = probOf(st.stake);
+      let s = `Start $100, stop at $200 or $0<br>`;
+      s += `$1 bets: <b class="ruin">${pct(timid)}</b> (about ${int(expectedLength(A, N, st.p))} bets)<br>`;
+      s += `One $100 bet: <b class="you">${pct(bold)}</b><br>`;
+      s += `$${st.stake} bets: <b>${pct(mine)}</b>`;
+      if (st.sim && st.sim.p === st.p && st.sim.k === st.stake) s += `<br>1,000 seeded nights at $${st.stake}: reached $200 on <b>${st.sim.wins}</b> (expected about ${(mine * 1000).toFixed(mine * 1000 < 10 ? 2 : 0)})`;
+      $("#r3").innerHTML = s;
+    }
+    $("#p3").addEventListener("input", e => { st.p = +e.target.value / 10000; st.preset = Math.abs(st.p - 0.5) < 1e-9 ? "fair" : ""; out(); });
+    $$("[data-p3]").forEach(b => b.addEventListener("click", () => { st.preset = b.dataset.p3; st.p = { fair: 0.5, eu: P_RED_EU, us: P_RED_US }[st.preset]; out(); }));
+    box.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; st.stake = +b.dataset.k; out(); });
+    $("#sim3").addEventListener("click", () => {
+      const rng = mulberry32(seedOf(3, st.stake, Math.round(st.p * 1e6)));
+      let wins = 0;
+      for (let i = 0; i < 1000; i++) {
+        if (st.stake === 100) { if (playBold(A, N, st.p, rng)) wins++; }
+        else if (playOne(A / st.stake, N / st.stake, st.p, rng).won) wins++;
+      }
+      st.sim = { p: st.p, k: st.stake, wins }; out();
+    });
+    out();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 640;
+        let R1, R2;
+        if (narrow) {
+          const ph = (h - 34 - 44 - 84) / 2;
+          R1 = { x: 46, y: 34, w: w - 46 - 16, h: ph };
+          R2 = { x: 46, y: 34 + ph + 84, w: w - 46 - 16, h: ph };
+        } else {
+          const pw = (w - 58 - 64 - 20) / 2;
+          R1 = { x: 58, y: 40, w: pw, h: h - 40 - 56 };
+          R2 = { x: 58 + pw + 64, y: 40, w: pw, h: h - 40 - 56 };
+        }
+        // curve
+        const sx = lin(0, N, R1.x, R1.x + R1.w), sy = lin(0, 1, R1.y + R1.h, R1.y);
+        frame(ctx, R1, sx, sy, [0, 50, 100, 150, 200], [0, 0.25, 0.5, 0.75, 1], { title: "Chance to reach $200, $1 bets", yf: v => (v * 100) + "%", xl: "$ you start with" });
+        ctx.strokeStyle = alpha(C.ivory, 0.45); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(sx(0), sy(0)); ctx.lineTo(sx(N), sy(1)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.ruin; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let a = 0; a <= N; a++) { const y = sy(winProb(a, N, st.p)); a ? ctx.lineTo(sx(a), y) : ctx.moveTo(sx(a), y); } ctx.stroke();
+        const pv = winProb(A, N, st.p);
+        ctx.fillStyle = C.ruin; ctx.beginPath(); ctx.arc(sx(A), sy(pv), 5, 0, 7); ctx.fill();
+        txt(ctx, pct(pv) + " at $100", sx(A) + 8, sy(pv) - 8, `500 12px ${MONO}`, C.ruin, "left", "alphabetic");
+        key(ctx, [["fair", alpha(C.ivory, 0.6), "line"], ["p = " + st.p.toFixed(4), C.ruin, "line"]], R1.x + 10, R1.y + 14);
+        // bars, log scale
+        const vals = STAKES.map(probOf);
+        const minV = Math.min(...vals.filter(v => v > 0));
+        const lo = Math.max(-24, Math.min(-1, Math.floor(Math.log10(minV)))), loV = Math.pow(10, lo);
+        const sy2 = logs(loV, 1, R2.y + R2.h, R2.y);
+        const step = Math.max(1, Math.ceil(-lo / 6));
+        const yt = []; for (let e = 0; e >= lo; e -= step) yt.push(Math.pow(10, e));
+        frame(ctx, R2, () => -1e9, sy2, [], yt, { title: "Start $100, aim for $200: by stake", yf: v => { const e = Math.round(Math.log10(v)); return e === 0 ? "100%" : e === -1 ? "10%" : e === -2 ? "1%" : "10" + String(e).split("").map(c => SUP[c]).join(""); } });
+        const bw = R2.w / STAKES.length;
+        STAKES.forEach((k, i) => {
+          const v = Math.max(vals[i], loV), x = R2.x + i * bw + bw * 0.15, y = sy2(v), bwi = bw * 0.7;
+          ctx.fillStyle = k === 100 ? C.brass : alpha(C.brass, 0.55);
+          ctx.fillRect(x, y, bwi, R2.y + R2.h - y);
+          if (k === st.stake) { ctx.strokeStyle = C.ivory; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - 1, bwi + 2, R2.y + R2.h - y + 2); }
+          txt(ctx, "$" + k, x + bwi / 2, R2.y + R2.h + 6, `500 ${narrow ? 10 : 11}px ${MONO}`, k === st.stake ? C.text : C.muted, "center", "top");
+          if (!narrow || i % 2 === 0 || k === 100) {
+            const inside = y - R2.y < 56;
+            ctx.save(); ctx.translate(x + bwi / 2, inside ? y + 6 : y - 6); ctx.rotate(-Math.PI / 2);
+            txt(ctx, pct(vals[i]), 0, 0, `500 ${narrow ? 10 : 11}px ${MONO}`, inside ? C.baize : C.text, inside ? "right" : "left", "middle"); ctx.restore();
+          }
+        });
+        txt(ctx, "fixed stake per bet ($100 = bold play)", R2.x + R2.w, R2.y + R2.h + 22, `400 12px ${BODY}`, C.muted, "right", "top");
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: the infinite bank ================= */
+  const ch4 = (() => {
+    const A = 10, P = 400, TMAX = 100000;
+    const st = { e: 30, seed: 1, t: 0, x: null, T: null, grid: [] };
+    const N = () => Math.round(Math.pow(10, st.e / 10));
+    // log-spaced checkpoints for the exact and simulated curves
+    for (let i = 0; i <= 120; i++) st.grid.push(Math.max(1, Math.round(Math.pow(10, 5 * i / 120))));
+    const exact = st.grid.map(t => ruinByTime(A, t));
+    const median = medianRuinTime(A);
+    function replay() {
+      st.t = 0; st.x = new Int32Array(P).fill(A); st.T = new Float64Array(P).fill(Infinity);
+      st.rngs = []; for (let i = 0; i < P; i++) st.rngs.push(mulberry32(seedOf(4, st.seed, i)));
+      $("#seed4o").textContent = "seed " + st.seed; out();
+    }
+    function work(steps) {
+      if (st.t >= TMAX) return false;
+      const end = Math.min(TMAX, st.t + steps);
+      for (let i = 0; i < P; i++) {
+        if (st.T[i] !== Infinity) continue;
+        let x = st.x[i], t = st.t; const r = st.rngs[i];
+        while (t < end && x > 0) { x = stepWalk(x, 0.5, r); t++; }
+        st.x[i] = x; if (x === 0) st.T[i] = t;
+      }
+      st.t = end; return true;
+    }
+    function ruinedBy(t) { let c = 0; for (let i = 0; i < P; i++) if (st.T[i] <= t) c++; return c / P; }
+    function out() {
+      const n = N(), bank = n - A;
+      $("#n4o").textContent = int(bank) + " coins";
+      $("#n4").value = st.e;
+      let s = `<span class="you">You 10</span> · <span class="bank">bank ${int(bank)}</span><br>`;
+      s += `You break the bank: <b class="you">${pct(winProb(A, n, 0.5))}</b> · you go broke: <b class="ruin">${pct(1 - winProb(A, n, 0.5))}</b><br>`;
+      s += `Average game: <b>${int(expectedLength(A, n, 0.5))}</b> flips<br>`;
+      s += `No limit at all: broke for certain; half are broke by flip ${median}.<br>`;
+      s += `Simulated so far (flip ${int(st.t)}): ${Math.round(ruinedBy(st.t) * P)} of ${P} broke.<br>`;
+      s += `<span class="bank">The casino's side</span> (wins each $1 with 20/38): ruin chance ${pct(ruinInfinite(100, 20 / 38))} with $100, ${pct(ruinInfinite(1000, 20 / 38))} with $1,000.`;
+      $("#r4").innerHTML = s;
+    }
+    $("#n4").addEventListener("input", e => { st.e = +e.target.value; out(); });
+    $("#replay4").addEventListener("click", () => { st.seed++; replay(); });
+    replay();
+    let tick = 0;
+    return {
+      enter() { if (reduceMotion) { while (work(TMAX)); out(); } },
+      step(dt) {
+        // speed up through time: the log axis means later flips need bigger chunks
+        const chunk = Math.max(20, Math.round(st.t * 0.04));
+        if (work(chunk)) { tick += dt; if (tick > 0.15 || st.t >= TMAX) { tick = 0; out(); } }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        const L = narrow ? 46 : 58, Rm = 18, top = 34, gap = 66, bottom = 44;
+        const ph = (h - top - bottom - gap) / 2;
+        const R1 = { x: L, y: top, w: w - L - Rm, h: ph }, R2 = { x: L, y: top + ph + gap, w: w - L - Rm, h: ph };
+        // top: P(ruin) against the size of the whole game
+        const sx = logs(20, 1e7, R1.x, R1.x + R1.w), sy = lin(0, 1, R1.y + R1.h, R1.y);
+        const xt = [100, 1e3, 1e4, 1e5, 1e6, 1e7];
+        frame(ctx, R1, sx, sy, xt, [0, 0.5, 1], { title: "With 10 coins: chance you go broke", yf: v => (v * 100) + "%", xf: v => short(v), xl: "coins in play, log scale" });
+        ctx.strokeStyle = C.ruin; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let i = 0; i <= 200; i++) { const n = 20 * Math.pow(1e7 / 20, i / 200); const y = sy(1 - A / n); i ? ctx.lineTo(sx(n), y) : ctx.moveTo(sx(n), y); } ctx.stroke();
+        const n = N(); const pv = 1 - A / n;
+        ctx.strokeStyle = alpha(C.ivory, 0.4); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx(n), R1.y); ctx.lineTo(sx(n), R1.y + R1.h); ctx.stroke();
+        ctx.fillStyle = C.ruin; ctx.beginPath(); ctx.arc(sx(n), sy(pv), 5, 0, 7); ctx.fill();
+        const lab = pct(pv);
+        const right = sx(n) > R1.x + R1.w * 0.7;
+        txt(ctx, lab, sx(n) + (right ? -8 : 8), sy(pv) + 16, `500 12px ${MONO}`, C.ruin, right ? "right" : "left", "alphabetic");
+        // bottom: share broke by time t, no limit
+        const sx2 = logs(1, TMAX, R2.x, R2.x + R2.w), sy2 = lin(0, 1, R2.y + R2.h, R2.y);
+        frame(ctx, R2, sx2, sy2, [1, 10, 100, 1e3, 1e4, 1e5], [0, 0.25, 0.5, 0.75, 1], { title: "Bank with no limit: share broke by flip t", yf: v => (v * 100) + "%", xf: v => short(v), xl: "flips, log scale" });
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = alpha(C.ruin, 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(R2.x, sy2(1)); ctx.lineTo(R2.x + R2.w, sy2(1)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.ivory; ctx.lineWidth = 2; ctx.beginPath();
+        st.grid.forEach((t, i) => { const y = sy2(exact[i]); i ? ctx.lineTo(sx2(t), y) : ctx.moveTo(sx2(t), y); }); ctx.stroke();
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.beginPath(); let started = false;
+        for (const t of st.grid) { if (t > st.t) break; const y = sy2(ruinedBy(t)); started ? ctx.lineTo(sx2(t), y) : ctx.moveTo(sx2(t), y); started = true; }
+        if (started) { ctx.lineTo(sx2(Math.max(1, st.t)), sy2(ruinedBy(st.t))); ctx.stroke(); }
+        // median marker
+        ctx.fillStyle = C.ivory; ctx.beginPath(); ctx.arc(sx2(median), sy2(0.5), 3.5, 0, 7); ctx.fill();
+        txt(ctx, "half broke by " + median, sx2(median) + 8, sy2(0.5) + 14, `500 11px ${MONO}`, C.ivory, "left", "alphabetic");
+        key(ctx, [["exact", C.ivory, "line"], ["400 players", C.brass, "line"]], R2.x + 10, R2.y + 14);
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+  $("#fig5").textContent = pct(winProb(100, 200, P_RED_US));
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (scenes[n].enter) scenes[n].enter();
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
