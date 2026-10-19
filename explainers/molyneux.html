@@ -620,7 +620,8 @@ function sightCode(kind, yaw, pitch, lightDeg) {
   };
 }
 
-/* ---------- Toy model of cross-modal learning (invented for illustration) ---------- */
+/* ---------- Toy model of cross-modal learning (invented for illustration) ----------
+   Everyday paired experiences are noisy (trainNoise); the matching test is cleaner (noise). */
 function gauss(rng) { let u = 0, v = 0; while (u === 0) u = rng(); v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 /* Touch features: [corners, flat, curved]; sight features: [straight outline, curved outline, even patches, gradient].
    Different lengths and meanings: the learner is never told which goes with which. */
@@ -633,12 +634,12 @@ function sightFeat(kind, rng, noise) {
   return b.map(x => x - 0.5 + noise * gauss(rng));
 }
 function toyAccuracy(exposures, seed, opts) {
-  const o = Object.assign({ noise: 0.9, lr: 0.05, trials: 800 }, opts || {});
+  const o = Object.assign({ trainNoise: 2.5, noise: 0.5, lr: 0.05, trials: 800 }, opts || {});
   const rng = mulberry32(seed);
   const W = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
   for (let e = 0; e < exposures; e++) {
     const kind = e % 2 ? "sphere" : "cube";
-    const t = touchFeat(kind, rng, o.noise), v = sightFeat(kind, rng, o.noise);
+    const t = touchFeat(kind, rng, o.trainNoise), v = sightFeat(kind, rng, o.trainNoise);
     for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) W[a][b] += o.lr * t[a] * v[b];
   }
   const score = (t, v) => { let s = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) s += t[a] * W[a][b] * v[b]; return s; };
