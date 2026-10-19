@@ -404,6 +404,7 @@ const SUN_TEMP = 5772;          // K. The Sun treated as a blackbody at its effe
 const TAU_R550 = 0.097;         // Rayleigh optical depth of a clear sea-level atmosphere at 550 nm (approx.).
 const HAZE_ANGSTROM = 1.3;      // Typical Angstrom exponent for haze aerosol (approx.).
 const HAZE_G = 0.7;             // Henyey-Greenstein asymmetry for haze (forward scattering, approx.).
+const OZONE_PEAK = 0.045;       // Ozone's Chappuis band: rough optical depth at its 602 nm peak for about 300 Dobson units (approx.).
 const PMAX = 0.75;              // Typical maximum degree of polarization of a clear sky (ideal Rayleigh would give 1).
 const WL_FINE = [];             // 380..780 nm in 5 nm steps, for accurate integrals
 for (let l = 380; l <= 780; l += 5) WL_FINE.push(l);
@@ -490,8 +491,11 @@ function airMass(zDeg) {
 }
 function tauRayleigh(nm) { return TAU_R550 * rayleighStrength(nm); }
 function tauHaze(nm, aod) { return aod * Math.pow(550 / nm, HAZE_ANGSTROM); }
+/* Ozone absorbs a little orange light (Chappuis band), drawn as a Gaussian bump. Absorbs, does not scatter. */
+function tauOzone(nm) { const t = (nm - 602) / 45; return OZONE_PEAK * Math.exp(-0.5 * t * t); }
 /* Beer-Lambert: fraction of direct light left after a path of m air masses. */
-function transmission(nm, m, aod) { return Math.exp(-(tauRayleigh(nm) + tauHaze(nm, aod || 0)) * m); }
+function tauTotal(nm, aod) { return tauRayleigh(nm) + tauHaze(nm, aod || 0) + tauOzone(nm); }
+function transmission(nm, m, aod) { return Math.exp(-tauTotal(nm, aod) * m); }
 function directSun(nm, zDeg, aod) { return sunSpectrum(nm) * transmission(nm, airMass(zDeg), aod); }
 function blueRedRatio(zDeg, aod) { return directSun(450, zDeg, aod) / directSun(700, zDeg, aod); }
 function directSunRGB(zDeg, aod) { return hueRGB(balanced(spectrumXYZ(l => directSun(l, zDeg, aod)))); }
@@ -503,13 +507,13 @@ function directSunRGB(zDeg, aod) { return hueRGB(balanced(spectrumXYZ(l => direc
 function rayleighPhase(c) { return 0.75 * (1 + c * c); }
 function hgPhase(c, g) { return (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5); }
 function skyRadiance(nm, mSun, mView, cosTheta, aod) {
-  const tr = tauRayleigh(nm), ta = tauHaze(nm, aod || 0), t = tr + ta;
+  const tr = tauRayleigh(nm), ta = tauHaze(nm, aod || 0), t = tr + ta, oz = tauOzone(nm);
   const phase = (tr * rayleighPhase(cosTheta) + ta * hgPhase(cosTheta, HAZE_G)) / t;
   const d = mSun - mView;
   const path = Math.abs(d) < 1e-6 ? t * mView * Math.exp(-t * mView) : mView * (Math.exp(-t * mView) - Math.exp(-t * mSun)) / d;
-  return sunSpectrum(nm) * phase * path;
+  return sunSpectrum(nm) * phase * path * Math.exp(-oz * (mSun + mView));
 }
-const FAST = WL_FAST.map(l => ({ l, c: cmf(l), s: sunSpectrum(l), tr: tauRayleigh(l) }));
+const FAST = WL_FAST.map(l => ({ l, c: cmf(l), s: sunSpectrum(l), tr: tauRayleigh(l), oz: tauOzone(l) }));
 function skyXYZ(mSun, mView, cosTheta, aod) {
   let X = 0, Y = 0, Z = 0; const rp = rayleighPhase(cosTheta), hp = hgPhase(cosTheta, HAZE_G);
   const d = mSun - mView;
@@ -517,7 +521,7 @@ function skyXYZ(mSun, mView, cosTheta, aod) {
     const ta = (aod || 0) * Math.pow(550 / w.l, HAZE_ANGSTROM), t = w.tr + ta;
     const phase = (w.tr * rp + ta * hp) / t;
     const path = Math.abs(d) < 1e-6 ? t * mView * Math.exp(-t * mView) : mView * (Math.exp(-t * mView) - Math.exp(-t * mSun)) / d;
-    const v = w.s * phase * path;
+    const v = w.s * phase * path * Math.exp(-w.oz * (mSun + mView));
     X += v * w.c[0]; Y += v * w.c[1]; Z += v * w.c[2];
   }
   return [X, Y, Z];
