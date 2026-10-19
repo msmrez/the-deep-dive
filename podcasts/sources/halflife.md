@@ -101,4 +101,4 @@ An atom does not get old or tired. An atom that has lasted a long time has exact
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Becquerel's fogged plate in 1896, the Curies and Rutherford's halving gas. Explain the simple version (one atom is a lottery, the crowd keeps time) before the advanced one (no memory, carbon-14 and uranium–lead dating). Use the key numbers: 3% per tick, 5,730 years, 4.47 billion years. Correct the mistakes, especially that old atoms are due. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, No memory.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Becquerel's fogged plate in 1896 and Rutherford's halving gas. Explain the simple version (one atom is a lottery, the crowd keeps time) before the advanced one (no memory, carbon-14 and uranium–lead dating). Use the key numbers: 3% per tick, 5,730 years, 4.47 billion years. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, No memory.

@@ -100,4 +100,4 @@ A few special ways of placing three bodies make them repeat the same dance forev
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Newton's 1687 Principia, the Moon problem and Poincaré's prize. Explain the simple version (two bodies repeat, three usually do not) before the advanced one (special solutions, stability, chaos). Use the key numbers: 1772, 1993, a billionth apart, 60° Trojans. Correct the mistakes, especially that chaos means randomness. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Chaos.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Newton's 1687 Principia, the Moon problem and Poincaré's prize. Explain the simple version (two bodies repeat, three usually do not) before the advanced one (special solutions, stability, chaos). Use the key numbers: 1772, 1993, a billionth apart, 60°. Correct the mistakes, especially that chaos means randomness. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Chaos.

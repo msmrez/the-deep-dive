@@ -102,4 +102,4 @@ This is the weak law of large numbers: for any margin you choose, the chance tha
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's twenty years with an urn and his 1713 golden theorem. Explain the simple version (the share of heads settles near half) before the advanced one (1/√n, dilution, the lighthouse with no mean). Use the key numbers: 1/√n, 50% after streaks, about 80 at 10,000 flips, 1/37. Correct the mistakes, especially that tails is due. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The gambler's fallacy.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's urn and his 1713 golden theorem. Explain the simple version (the share of heads settles near half) before the advanced one (1/√n, dilution, the lighthouse with no mean). Use the key numbers: 1/√n, 50% after streaks, 1/37. Correct the mistakes, especially that tails is due. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The gambler's fallacy.

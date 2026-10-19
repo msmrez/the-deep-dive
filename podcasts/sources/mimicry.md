@@ -100,4 +100,4 @@ With the game's starting numbers, a = 1,000, b = 300 and n = 60, separate patter
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bates's eleven years in the Amazon and Müller's 1879 arithmetic. Explain the simple version (birds learn a look, and copies borrow it) before the advanced one (rare mimics are safe; shared patterns split the cost). Use the key numbers: n·k/(a+b), b²:a², 1,000 and 300. Correct the mistakes, especially the viceroy story. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Be the predator.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bates's eleven years in the Amazon and Müller's 1879 arithmetic. Explain the simple version (birds learn a look, and copies borrow it) before the advanced one (rare mimics are safe; shared patterns split the cost). Use the key numbers: n·k/(a+b), b²:a², 1,000 and 300. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Be the predator.

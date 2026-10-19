@@ -50,7 +50,6 @@ A middle amount of medicine can be the worst: it stops the normal germs while th
 ### Key numbers
 
 - **1 in 100 million:** the chance per division of a resistant mutant in chapter 1.
-- **10,000 to a billion:** how the dish fills.
 - **16 times and 10%:** the mutants' higher MIC and slower division in chapter 1.
 - **Variance far larger than the mean:** the jackpot signature of the fluctuation test.
 - **MIC, MPC and MSC:** the levels that bound the selection window and sub-MIC selection.
@@ -77,8 +76,6 @@ A middle amount of medicine can be the worst: it stops the normal germs while th
 
 - **"The drug teaches bacteria to resist."** The fluctuation test showed resistance mutations arise before the drug. The drug supplies the selection.
 - **"Any amount of drug helps."** A dose that stops normal cells but spares mutants enriches the mutants fastest, and even levels below the MIC can favour them.
-- **"Big resistance needs one giant leap."** On the MEGA-plate, large jumps built from small steps, each crossed by a mutant at the edge of the population.
-- **"The most resistant mutant always wins."** Some were trapped behind less resistant neighbours that had already taken the space.
 - **"Stop the drug and resistance vanishes."** Fitness costs push back, but often weakly, and compensatory mutations can let resistance linger.
 - **"This tells you how to take antibiotics."** The game explains a mechanism. Questions about your own treatment belong with a doctor or pharmacist.
 
@@ -107,4 +104,4 @@ A middle amount of medicine can be the worst: it stops the normal germs while th
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fleming's 1928 mould and Luria and Delbrück's 1943 test. Explain the simple version (rare survivors take over) before the advanced one (selection window, MEGA-plate, combinations). Use the key numbers: 1 in 100 million, MIC, p_A × p_B. Correct the mistakes. Keep it educational, not medical advice, and give no verdict on the finish-the-course debate. Close by inviting listeners to open the game and try chapter 1, A dish of bacteria.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fleming's mould and the 1943 fluctuation test. Explain the simple version (rare survivors take over) before the advanced one (selection window, MEGA-plate, combinations). Use the key numbers: 1 in 100 million, the MIC, 10^−7. Correct the mistakes. Keep it educational, not medical advice; give no verdict on the finish-the-course debate. Close by inviting listeners to open the game and try chapter 1, A dish of bacteria.

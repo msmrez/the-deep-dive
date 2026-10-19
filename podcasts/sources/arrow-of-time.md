@@ -57,11 +57,10 @@ As N grows, the near-even splits swallow almost everything. Splits within 5% of 
 - **S = k log W:** Boltzmann's entropy, carved on his grave.
 - **About 73% and 99.86%:** the share of arrangements within 5% of half, for 100 and 1,000 discs.
 - **About 2,900:** how many ages of the universe of billion-per-second photos you would need to expect one with all 100 discs on the left.
-- **150 and 150:** amber and pale discs in the mixing chapter.
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Read the timeline from Carnot's engine to Eddington's arrow, alongside drawings of a steam engine and a divided vessel of gas.
+**Chapter 0, Origins.** Read the timeline from Carnot's engine to Eddington's arrow.
 
 **Chapter 1, Lift the divider.** Lift the wall and watch 160 discs fill the box. Follow the left count as it falls to around 80 and wobbles there, and notice it never climbs back to 160.
 
@@ -80,7 +79,6 @@ As N grows, the near-even splits swallow almost everything. Splits within 5% of 
 - **"Entropy can never go down, not even a little."** The second law is statistical. With few discs you can watch entropy dip, and the mixing meter jitters just under the top.
 - **"Entropy is a fixed property you can read off without choices."** The coarse entropy in the game depends on the grid you choose. Coarse-graining is a choice about what to ignore.
 - **"Statistics settles where the arrow comes from."** Counting explains why tidy states get messier. It does not explain why the start was tidy. That moves the question to the past hypothesis, which is open.
-- **"Heat is a fluid."** That was the caloric picture Carnot worked with in 1824. Boltzmann's account rests on atoms and counting arrangements.
 
 ## What we don't know or simplified
 

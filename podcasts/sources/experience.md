@@ -56,7 +56,6 @@ These theories are about well-being, what is good for you. You might also refuse
 - **About two years:** how much experience you choose from the library at a time.
 - **10 out of 10:** how the machine always feels in the chapter 2 model.
 - **6 and 2:** the starting score for your real life, and for each of the three reasons.
-- **Three:** Nozick's reasons (doing, being, reality) and Parfit's families of theories.
 - **2010 and 2014:** De Brigard's reversed case and Weijers's reworded versions.
 
 ## What you can try in the game
@@ -71,7 +70,7 @@ These theories are about well-being, what is good for you. You might also refuse
 
 **Chapter 4, The views.** Pick hedonism, desire-satisfaction or objective list to light up the goods each counts, and read each view's strongest objection and reply.
 
-**Chapter 5, What it means.** Review how your answers line up, without a verdict.
+**Chapter 5, What it means.** Review what your answers rest on.
 
 ## Common mistakes
 
