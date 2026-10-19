@@ -102,4 +102,4 @@ An ant that can never leave the ball can still find out it is round, by adding u
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Euclid's fifth postulate and two thousand years of failed proofs. Explain the simple version (great circles and fat triangles) before the advanced one (Girard's rule and inner curvature). Use the key numbers: 180°, 270°, π/2, 0.005 seconds of arc. Correct the mistakes, especially that angles always sum to 180°. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, A fat triangle.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Euclid's fifth postulate and two thousand years of failed proofs. Explain the simple version (great circles and fat triangles) before the advanced one (Girard's rule and inner curvature). Use the key numbers: 180°, 270°, π/2, 0.005 arcseconds. Correct the mistakes, especially that angles always sum to 180°. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, A fat triangle.

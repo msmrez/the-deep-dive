@@ -119,4 +119,4 @@ Within each tradition, philosophers argue about several of these readings, espec
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Foot's 1967 tram and Thomson's 1976 name for it. Explain the simple version (one against five) before the advanced one (six principles that pull apart). Use the key numbers: 7 cases, 85 to 90 vs 10 to 12 percent, 40 million decisions. Correct the mistakes, especially that a fitting principle is the true one. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The variations.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Foot's 1967 tram and Thomson's 1976 name for it. Explain the simple version (one against five) before the advanced one (six principles that pull apart). Use the key numbers: 7 cases, 85–90 vs 10–12 percent, 40 million decisions. Correct the mistakes, especially that a fitting principle is the true one. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The variations.

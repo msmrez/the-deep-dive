@@ -15,7 +15,7 @@ In 1785 the Marquis de Condorcet, the Academy's secretary, tried another approac
 
 Charles Dodgson, better known as Lewis Carroll, returned to these puzzles in pamphlets on elections at Christ Church, Oxford, in the 1870s.
 
-People assumed a careful enough count would reveal what a group wants. In 1951 Kenneth Arrow proved that, with three or more options, no rule that uses only rankings can meet a short list of fair-sounding conditions all at once. He received the Nobel prize in 1972. In 1973 Allan Gibbard, and in 1975 Mark Satterthwaite, showed that any such rule can sometimes reward a tactical vote.
+People assumed a careful enough count would reveal what a group wants. In 1951 Kenneth Arrow proved that, with three or more options, no rule that uses only rankings can meet a short list of fair-sounding conditions all at once. He received the Nobel prize in 1972. In 1973 Gibbard, and in 1975 Satterthwaite, showed that any such rule can sometimes reward a tactical vote.
 
 The timeline the game shows:
 
