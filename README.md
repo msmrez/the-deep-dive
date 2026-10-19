@@ -4,8 +4,8 @@ A series of small visual games, each about one big idea from mathematics,
 physics, life, mind or society. You learn the idea by doing something to it:
 turning a dial, breaking a rule, running it again with one thing changed.
 
-**Start here:** [The Deep Dive index](https://claude.ai/artifact/JPVsaq2GWQU6VCoYsrNwqd)
-lists every game by field, with links.
+**Start here:** [thedeepdive.cls9.com](https://thedeepdive.cls9.com) lists every
+game by field, with links.
 
 149 games so far:
 
@@ -88,3 +88,12 @@ and a second script for the interface. Links to other games use their
 published URLs from `explainers/atlas.html`, never relative file names. When a
 game is published, add or update its entry in the `IDEAS` list in
 `explainers/atlas.html` with `s: 'built'` and its `url`.
+
+## The site
+
+The series is hosted at https://thedeepdive.cls9.com. `python3 site/build.py`
+builds it into `site/dist/`: the atlas becomes `/`, each game `/<game>.html`, and
+The Unwritten `/unwritten/`. Every claude.ai game link is rewritten to its page
+on the site, so visitors stay on the domain, and each page gets its doctype,
+charset and viewport. The build stops if a claude.ai link has no page.
+`site/deploy.sh` builds and uploads it.

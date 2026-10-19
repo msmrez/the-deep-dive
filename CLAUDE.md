@@ -19,5 +19,7 @@ before changing behaviour, and update it in the same change when a decision move
 - Every game opens on an Origins chapter, has a "Simply put" layer before the full
   explanation, and ends with honest small print and real sources.
 - Link between games with their published URLs from `explainers/atlas.html`, never
-  relative file names.
+  relative file names. `site/build.py` rewrites them to pages on
+  https://thedeepdive.cls9.com, so every link must resolve to a page there.
+- `site/deploy.sh` builds and uploads the site; redeploy after changing a game.
 - `podcasts/` holds NotebookLM source packs; see `podcasts/README.md`.

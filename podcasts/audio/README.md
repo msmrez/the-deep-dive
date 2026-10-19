@@ -12,4 +12,5 @@ GitHub limits: 100 MB per file with `git push`, 25 MB through the web uploader.
 
 Claude then runs `python3 podcasts/bind.py <game> "<Episode title>"`, which makes
 a speech-quality copy under 15 MB, adds the "Listen" player to the game, and
-republishes the page with the audio.
+republishes the page with the audio, then runs `site/deploy.sh` to update
+thedeepdive.cls9.com.
