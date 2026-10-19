@@ -416,7 +416,7 @@ function halves(n) {
 }
 /* Expected number collected after t packs. */
 function expectedCollected(n, t) { return n * (1 - Math.pow(1 - 1 / n, t)); }
-function draw(n, rng) { return Math.min(n - 1, Math.floor(rng() * n)); }
+function pickSticker(n, rng) { return Math.min(n - 1, Math.floor(rng() * n)); }
 
 /* A single album you open pack by pack. */
 function makeAlbum(n, seed) {
@@ -424,7 +424,7 @@ function makeAlbum(n, seed) {
   const A = { n, counts: new Array(n).fill(0), have: 0, packs: 0, dups: 0, log: [], haveAt: [0], last: null };
   A.open = function () {
     if (A.have >= n) return null;
-    const id = draw(n, rng);
+    const id = pickSticker(n, rng);
     const isNew = A.counts[id] === 0;
     A.counts[id]++; A.packs++;
     if (isNew) A.have++; else A.dups++;
@@ -438,7 +438,7 @@ function makeAlbum(n, seed) {
 /* Packs needed to fill one album. */
 function collectOnce(n, rng) {
   const seen = new Uint8Array(n); let have = 0, t = 0;
-  while (have < n) { const id = draw(n, rng); t++; if (!seen[id]) { seen[id] = 1; have++; } }
+  while (have < n) { const id = pickSticker(n, rng); t++; if (!seen[id]) { seen[id] = 1; have++; } }
   return t;
 }
 function simulateMany(n, runs, seed) { const rng = mulberry32(seed); const out = []; for (let i = 0; i < runs; i++) out.push(collectOnce(n, rng)); return out; }
@@ -468,7 +468,7 @@ function gumbelCdf(n, t) { const z = (t - n * Math.log(n)) / n; return Math.exp(
    The group is done when each sticker has turned up m times. Returns total packs. */
 function groupOnce(n, m, rng) {
   const c = new Uint16Array(n); let missing = n * m, t = 0;
-  while (missing > 0) { const id = draw(n, rng); t++; if (c[id] < m) { c[id]++; missing--; } }
+  while (missing > 0) { const id = pickSticker(n, rng); t++; if (c[id] < m) { c[id]++; missing--; } }
   return t;
 }
 function simulateGroup(n, m, runs, seed) { const rng = mulberry32(seed); let s = 0; for (let i = 0; i < runs; i++) s += groupOnce(n, m, rng); return s / runs / m; }
@@ -618,8 +618,8 @@ function simulateUnequal(p, runs, seed) { const rng = mulberry32(seed), s = make
   const ch0 = (() => {
     const N = 24, rng = mulberry32(1712);
     const st = { have: new Array(N).fill(false), dups: 0, packs: 0, t: 0, cur: null, pause: 0 };
-    function nextPack() { const id = draw(N, rng); st.cur = { id, isNew: !st.have[id], t: 0 }; }
-    for (let i = 0; i < 18; i++) { const id = draw(N, rng); st.packs++; if (st.have[id]) st.dups++; st.have[id] = true; }
+    function nextPack() { const id = pickSticker(N, rng); st.cur = { id, isNew: !st.have[id], t: 0 }; }
+    for (let i = 0; i < 18; i++) { const id = pickSticker(N, rng); st.packs++; if (st.have[id]) st.dups++; st.have[id] = true; }
     nextPack();
     const slotPos = id => { const page = id < 12 ? 0 : 1, j = id % 12, col = j % 3, row = Math.floor(j / 3); return { x: 80 + page * 270 + 28 + col * 76, y: 96 + row * 82, w: 62, h: 72 }; };
     const DUP = { x: 640, y: 420 }, SRC = { x: 780, y: 440 };
