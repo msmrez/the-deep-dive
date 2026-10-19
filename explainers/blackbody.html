@@ -378,7 +378,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--flame); b
     <section class="brief" data-brief="5" hidden>
       <p class="kicker">Chapter 5 &middot; The most perfect black body</p>
       <h2>The cosmic glow</h2>
-      <div class="eli5"><span class="eli5-label">Simply put</span><p>The whole sky glows very faintly with microwaves, left over from when the universe was young and hot. Long ago that glow was orange, like a lamp. The universe has stretched since then, and the light has cooled to just above the coldest possible temperature.</p></div>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The whole sky glows very faintly with microwaves, left over from when the universe was young and hot. Long ago that glow was a warm orange, like a lamp. The universe has stretched since then, and the light has cooled to just above the coldest possible temperature.</p></div>
       <div class="readout" id="r5" aria-live="polite"></div>
       <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
       <div class="more" hidden>
@@ -545,7 +545,7 @@ function glowLevel(T) {
 }
 const GLOW_NAMES = [
   [750, "no visible glow"], [900, "faint dull red"], [1100, "dull red"], [1300, "cherry red"],
-  [1500, "orange"], [1800, "yellow-orange"], [2500, "yellowish white"], [4500, "warm white"],
+  [1600, "orange"], [2200, "yellow-orange"], [3500, "pale orange"], [5000, "warm white"],
   [7000, "white"], [Infinity, "bluish white"]
 ];
 function glowName(T) { for (const [t, n] of GLOW_NAMES) if (T < t) return n; return ""; }
@@ -1087,13 +1087,13 @@ function hScaleFromSlider(v) { return v <= 0 ? 0 : Math.pow(10, -3 * (100 - v) /
         const s = hScaleFromSlider(v);
         const f = (l, ss) => Math.PI * planckLambda(l * NM, T, ss) * NM;
         const ymax = f(wienPeak(T) / NM, 1) * 2.2;
-        const X = l => pb.x + l / XMAX * pb.w, Y = val => pb.y + pb.h - Math.min(val, ymax * 1.02) / ymax * pb.h;
+        const X = l => pb.x + l / XMAX * pb.w, Y = val => pb.y + pb.h - Math.min(val, ymax) / ymax * pb.h;
         const xt = []; for (let l = 0; l <= XMAX; l += 500) xt.push({ p: X(l), label: String(l) });
         const ys = niceStep(ymax, 4), yt = []; for (let q = 0; q <= ymax; q += ys) yt.push({ p: Y(q), label: sci(q, 2) });
         ctx.fillStyle = "rgba(255,255,255,0.04)"; ctx.fillRect(X(380), pb.y, X(780) - X(380), pb.h);
         ctx.fillStyle = "rgba(134,172,211,0.06)"; ctx.fillRect(pb.x, pb.y, X(380) - pb.x, pb.h);
-        text(ctx, "ultraviolet", (pb.x + X(380)) / 2, pb.y + pb.h - 8, { align: "center", color: C.steel });
-        text(ctx, "visible", (X(380) + X(780)) / 2, pb.y + pb.h - 8, { align: "center", color: C.ash });
+        text(ctx, narrow ? "UV" : "ultraviolet", (pb.x + X(380)) / 2, pb.y + pb.h - 8, { align: "center", color: C.steel });
+        text(ctx, narrow ? "vis" : "visible", (X(380) + X(780)) / 2, pb.y + pb.h - 8, { align: "center", color: C.ash });
         frame(ctx, pb, xt, yt, "wavelength (nm)", "W/m² per nm");
         const N = 400, lamAt = i => 20 + i / N * (XMAX - 20);
         // classical curve
@@ -1103,7 +1103,9 @@ function hScaleFromSlider(v) { return v <= 0 ? 0 : Math.pow(10, -3 * (100 - v) /
         let lx = XMAX; for (let l = 20; l < XMAX; l += 2) if (f(l, 0) <= ymax) { lx = l; break; }
         text(ctx, "↑ ∞", X(lx) + 4, pb.y - 4, { color: C.steel, font: `500 14px ${MONO}` });
         const lblL = Math.min(XMAX * 0.7, Math.max(lx * 1.25, 1700));
-        text(ctx, "Rayleigh–Jeans (classical)", X(lblL), Y(f(lblL, 0)) - 8, { color: C.steel, align: "left" });
+        ctx.font = `500 11px ${MONO}`;
+        const rjL = "Rayleigh–Jeans (classical)", rjX = Math.min(X(lblL), pb.x + pb.w - ctx.measureText(rjL).width - 4);
+        text(ctx, rjL, rjX, Y(f(lblL, 0)) - 10, { color: C.steel, align: "left" });
         // real Planck, faint
         ctx.strokeStyle = "rgba(246,210,124,0.45)"; ctx.lineWidth = 1.5;
         curve(ctx, N, i => X(lamAt(i)), i => Y(f(lamAt(i), 1))); ctx.stroke();
@@ -1117,15 +1119,15 @@ function hScaleFromSlider(v) { return v <= 0 ? 0 : Math.pow(10, -3 * (100 - v) /
           if (pk > 20 && f(pk, s) <= ymax) {
             text(ctx, s >= 0.999 ? "Planck" : "Planck, your h", X(pk) + 8, Y(f(pk, s)) - 6, { color: C.ember, font: `500 12px ${MONO}` });
           } else {
-            text(ctx, "your h: peak off the chart", pb.x + 6, pb.y + 14, { color: C.ember });
+            text(ctx, "your h: peak off the chart \u2191", pb.x + 6, pb.y + pb.h * 0.45, { color: C.ember });
           }
         }
         // probe
         ctx.strokeStyle = C.bone; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
         ctx.beginPath(); ctx.moveTo(X(P), pb.y); ctx.lineTo(X(P), pb.y + pb.h); ctx.stroke(); ctx.setLineDash([]);
-        text(ctx, "probe", X(P) + 4, pb.y + 12, { color: C.bone });
+        text(ctx, "probe", X(P) + 4, pb.y + pb.h - 24, { color: C.bone });
         // legend
-        const lg = narrow ? [pb.x + 8, pb.y + 30] : [pb.x + pb.w - 220, pb.y + 16];
+        const lg = narrow ? [pb.x + pb.w - 196, pb.y + pb.h * 0.32] : [pb.x + pb.w - 220, pb.y + 16];
         const items = [[C.steel, "classical, every mode kT", true], ["rgba(246,210,124,0.7)", "Planck, real h", false], [C.ember, "your packet size", false]];
         items.forEach(([c, l, dash], i) => {
           ctx.strokeStyle = c; ctx.lineWidth = 2; if (dash) ctx.setLineDash([6, 4]);
@@ -1200,7 +1202,7 @@ function hScaleFromSlider(v) { return v <= 0 ? 0 : Math.pow(10, -3 * (100 - v) /
           ctx.strokeStyle = col; ctx.lineWidth = lw;
           curve(ctx, N, i => X(lfAt(i)), i => Y(planckNu(Math.pow(10, lfAt(i)), TT) / pk)); ctx.stroke();
         };
-        if (v > 0) { drawB(PHYS.T_CMB, "rgba(108,196,168,0.4)", 1.5); text(ctx, "today", X(Math.log10(wienPeakNu(PHYS.T_CMB))), Y(1) - 8, { align: "center", color: C.verdigris }); }
+        if (v > 0) { drawB(PHYS.T_CMB, "rgba(108,196,168,0.4)", 1.5); text(ctx, "today", X(Math.log10(wienPeakNu(PHYS.T_CMB))) + 8, Y(1) + 14, { align: "left", color: C.verdigris }); }
         const col = T < 750 ? C.verdigris : `rgb(${rgb.join(",")})`;
         drawB(T, col, 2.5);
         const pkx = X(Math.log10(wienPeakNu(T)));

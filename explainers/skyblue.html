@@ -239,7 +239,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--sky-deep)
       <div class="cv"><canvas id="cv4" role="img" aria-label="A view of the sky toward the Sun, coloured by a simple scattering model. Drag the Sun or use the slider. Below, a diagram shows the Sun's path through the air growing as it sinks, and a chart shows how much of each colour survives the trip."></canvas></div>
       <div class="toolbar">
         <div class="slider"><label for="sunEl">Sun above the horizon <b id="sunElo">40°</b></label><input type="range" id="sunEl" min="0" max="90" step="0.5" value="40"></div>
-        <div class="slider"><label for="haze">Haze <b id="hazeo">light</b></label><input type="range" id="haze" min="0" max="50" step="1" value="8"></div>
+        <div class="slider"><label for="haze">Haze <b id="hazeo">light</b></label><input type="range" id="haze" min="0" max="50" step="1" value="3"></div>
         <div class="grp"><button class="btn small" id="playSun" aria-pressed="false">Set the sun</button></div>
       </div>
     </div>
@@ -361,7 +361,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--sky-deep)
       <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
       <div class="more" hidden>
         <p>The λ⁻⁴ rule holds only for particles much smaller than the wavelength. Once particles are about as big as the wavelength, as in smoke and haze, the colour preference weakens. Cloud droplets, around ten micrometres across, scatter all colours nearly equally and mostly forward. That is why clouds are white and haze looks pale. Mie's 1908 theory handles any size of sphere.</p>
-        <p>Light scattered at 90° by tiny particles is strongly polarized: its waves shake mostly in one direction. Arago saw partial polarization of skylight in 1809. Turn the filter and watch the dark band 90° from the Sun move. In ideal single scattering the band would be fully polarized. Real clear skies reach about 70&ndash;75%, because of multiple scattering, haze and the ground.</p>
+        <p>Light scattered at 90° by tiny particles is strongly polarized: its waves shake mostly in one direction. Arago saw partial polarization of skylight in 1809. Turn the filter and watch the dark band 90° from the Sun move. In ideal single scattering the band would be fully polarized. Real clear skies stay well below that, because of multiple scattering, haze and light from the ground, so this model caps it at 75%.</p>
         <p class="note"><span class="approx">Qualitative</span> The size view uses an invented smooth curve that goes from λ⁻⁴ to no colour preference. It is not a Mie calculation, and real Mie scattering has ripples and glories it does not show. The polarization map uses single-scattering geometry scaled to a 75% maximum.</p>
       </div>
       <button class="btn next" data-go="6">Next: what it means</button>
@@ -377,7 +377,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--sky-deep)
         <h3>Small print</h3>
         <ul>
           <li>The Sun is modelled as a 5772 K blackbody, without its dark absorption lines.</li>
-          <li>The λ⁻⁴ exponent is exact for ideal tiny scatterers. Real air is closer to λ⁻⁴·⁰⁸.</li>
+          <li>The λ⁻⁴ exponent is exact for ideal tiny scatterers. For real air the exponent is slightly above 4.</li>
           <li>The sky picture uses one bounce on a flat Earth with an exponential atmosphere, no ozone and fixed exposure.</li>
           <li>The particle-size curve is illustrative, not Mie theory. Haze uses a typical Ångström exponent of 1.3.</li>
           <li>Screen colours come from a fitted colour-matching model and are approximate.</li>
@@ -729,7 +729,7 @@ function scatterRun(seed, n) {
         for (let i = 0; i <= 20; i++) { const u = i / 20; const X = nw / 2 + 10 + u * (nw / 2 - 20); const Y = 8 + (nh - 16) * (1 - Math.pow(0.55 / (0.4 + 0.35 * u), 4) / Math.pow(0.55 / 0.4, 4)); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
         ctx.stroke(); ctx.restore();
         txt(ctx, "lamp", lx + lw / 2, ly - lh * 0.35 - 8, `500 11px ${MONO}`, hexA(C.lamp, 0.8), "center");
-        txt(ctx, "glass tube: fine particles form, a blue haze glows", (tx0 + tx1) / 2, tubeY - tr - 12, fitFont(ctx, "glass tube: fine particles form, a blue haze glows", tx1 - tx0, 12, MONO, 500), hexA(C.glass, 0.9), "center");
+        txt(ctx, "glass tube: fine particles form, a blue haze glows", (tx0 + tx1) / 2, tubeY + tr + 18, fitFont(ctx, "glass tube: fine particles form, a blue haze glows", tx1 - tx0, 12, MONO, 500), hexA(C.glass, 0.9), "center");
       }
     };
   })();
@@ -824,12 +824,15 @@ function scatterRun(seed, n) {
   const ch2 = (() => {
     let seed = 1, rng = mulberry32(seed), idx = 0, queue = 0, live = [], spawnAcc = 0;
     const sent = {}, scat = {}; let skyXYZa = [0, 0, 0], sunXYZa = [0, 0, 0];
+    /* Each photon stands for a 40 nm slice of sunlight (the end slices run to 380 and 780 nm). */
+    const BIN_XYZ = {};
+    PHOTON_WL.forEach((l, i) => { const lo = i ? l - 20 : 380, hi = i === PHOTON_WL.length - 1 ? 781 : l + 20; BIN_XYZ[l] = spectrumXYZ(x => (x >= lo && x < hi ? sunSpectrum(x) : 0)); });
     const mrng = mulberry32(99); const mol = Array.from({ length: 140 }, () => ({ x: mrng(), y: mrng() }));
     function reset() { rng = mulberry32(seed); idx = 0; queue = 0; live = []; PHOTON_WL.forEach(l => { sent[l] = 0; scat[l] = 0; }); skyXYZa = [0, 0, 0]; sunXYZa = [0, 0, 0]; $("#seed2o").textContent = "seed " + seed; dirty = true; }
     reset();
     function settle(p) {
-      sent[p.nm]++; const c = cmf(p.nm), s = sunSpectrum(p.nm);
-      const acc = p.scattered ? skyXYZa : sunXYZa; acc[0] += s * c[0]; acc[1] += s * c[1]; acc[2] += s * c[2];
+      sent[p.nm]++; const c = BIN_XYZ[p.nm];
+      const acc = p.scattered ? skyXYZa : sunXYZa; acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2];
       if (p.scattered) scat[p.nm]++;
     }
     function launch() { const p = makePhoton(rng, idx++); p.x = 0; p.state = "in"; p.age = 0; live.push(p); }
@@ -876,6 +879,7 @@ function scatterRun(seed, n) {
         ctx.fillStyle = hexA(C.muted, 0.5);
         for (const m of mol) { ctx.beginPath(); ctx.arc(bx0 + 6 + m.x * (bx1 - bx0 - 12), by0 + 6 + m.y * (by1 - by0 - 12), 1.6, 0, 7); ctx.fill(); }
         // photons
+        ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, bx1 - bx0, by1 - by0); ctx.clip();
         for (const p of live) {
           const c = rgb(wl(p.nm)); const py = by0 + 8 + p.y * (by1 - by0 - 16);
           if (p.state === "in") {
@@ -888,6 +892,7 @@ function scatterRun(seed, n) {
             ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X - Math.cos(p.angle) * 12, Y - Math.sin(p.angle) * 12); ctx.lineTo(X, Y); ctx.stroke();
           }
         }
+        ctx.restore();
         // arrow in
         txt(ctx, narrow ? "light in →" : "sunlight →", narrow ? bx0 : 6, narrow ? by1 + 18 : (by0 + by1) / 2, `500 12px ${MONO}`, C.muted, "left", "middle");
         // swatches
@@ -913,7 +918,7 @@ function scatterRun(seed, n) {
         });
         plot(ctx, l => rayleighStrength(l) / rayleighStrength(700), 380, 750, fr.px, fr.py, max, C.skyDeep, 2.5);
         txt(ctx, "×1", cx - 6, fr.py(1, max), `500 11px ${MONO}`, C.muted, "right", "middle");
-        txt(ctx, "×" + Math.round(max / 1.05), cx - 6, fr.py(max / 1.05, max), `500 11px ${MONO}`, C.muted, "right", "middle");
+        txt(ctx, "×" + (max / 1.05).toFixed(1), cx - 6, fr.py(max / 1.05, max), `500 11px ${MONO}`, C.muted, "right", "middle");
         const a = +lamA.value, b = +lamB.value;
         [[a, C.violet], [b, C.dusk]].forEach(([l, col]) => {
           const X = fr.px(l), Y = fr.py(rayleighStrength(l) / rayleighStrength(700), max);
@@ -963,6 +968,7 @@ function scatterRun(seed, n) {
           plot(ctx, l => scatteredSpectrum(l) * cmf(l)[1], 380, 780, fr.px, fr.py, peakVal(l => scatteredSpectrum(l) * cmf(l)[1]) * 1.05, C.ink, 2.5, 0.12, base);
           legend.push(["Eye's three colour curves", C.muted], ["Scattered × eye brightness", C.ink]);
         }
+        ctx.fillStyle = hexA(C.paper2, 0.88); ctx.fillRect(cx + 4, cy + 4, 250, 10 + legend.length * 18);
         legend.forEach(([s, c], i) => { ctx.fillStyle = c; ctx.fillRect(cx + 10, cy + 10 + i * 18, 14, 3); txt(ctx, s, cx + 30, cy + 15 + i * 18, `500 12px ${MONO}`, c === C.rule ? C.muted : c, "left", "middle"); });
         txt(ctx, "wavelength (nm)", cx + cw, base + 38, `500 11px ${MONO}`, C.muted, "right");
         // swatches
@@ -981,13 +987,13 @@ function scatterRun(seed, n) {
   function peakVal(f) { let m = 0; for (let l = 380; l <= 780; l += 2) m = Math.max(m, f(l)); return m; }
 
   /* ================= Chapter 4: sunsets ================= */
-  const EXPO = (() => { const ms = airMass(40); const Y = skyXYZ(ms, 1, Math.cos(50 * Math.PI / 180), 0.08); const lin = balancedFast(Y); return 1.6 / Math.max(...lin); })();
+  const EXPO = (() => { const ms = airMass(40); const Y = skyXYZ(ms, 1, Math.cos(50 * Math.PI / 180), 0.08); const lin = balancedFast(Y); return 0.48 / Math.max(...lin); })();
   function skyPixelRGB(elevDeg, cosTheta, mSun, aod) {
     const mV = airMass(90 - Math.max(0.3, elevDeg));
     return exposedRGB(balancedFast(skyXYZ(mSun, mV, cosTheta, aod)), EXPO);
   }
   const ch4 = (() => {
-    let el = 40, aod = 0.08, playing = false, dirSky = true;
+    let el = 40, aod = 0.03, playing = false, dirSky = true;
     const off = document.createElement("canvas"); const offW = 160, offH = 70; off.width = offW; off.height = offH;
     const octx = off.getContext("2d"); const img = octx.createImageData(offW, offH);
     let geo = null;
@@ -1054,7 +1060,7 @@ function scatterRun(seed, n) {
         const glow = ctx.createRadialGradient(sx, sy, R * 0.5, sx, sy, R * 5);
         glow.addColorStop(0, rgba(sunCol, 0.6 * Math.min(1, T550 * 1.3))); glow.addColorStop(1, rgba(sunCol, 0));
         ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, R * 5, 0, 7); ctx.fill();
-        const disk = sunCol.map(v => Math.round(v * (0.55 + 0.45 * Math.min(1, T550 * 1.2))));
+        const disk = sunCol;
         ctx.fillStyle = rgb(disk); ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.fill();
         // ground
         const gTop = geo.hy;
@@ -1137,7 +1143,7 @@ function scatterRun(seed, n) {
     sync();
     function renderPol() {
       const se = psun * Math.PI / 180; const s = [0, -Math.cos(se), Math.sin(se)]; // sun toward image-bottom
-      const mS = airMass(90 - psun); const ph = pang * Math.PI / 180; const A = [Math.cos(ph), Math.sin(ph), 0];
+      const mS = airMass(90 - psun); const ph = pang * Math.PI / 180; const fa = [Math.cos(ph), Math.sin(ph)];
       const mapA = [27, 60, 110], mapB = [247, 249, 249];
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const k = 4 * (j * N + i); const u = (i + 0.5) / N * 2 - 1, v = 1 - (j + 0.5) / N * 2; const rr = Math.hypot(u, v);
@@ -1154,9 +1160,12 @@ function scatterRun(seed, n) {
           let fac = 1;
           if (pview === "filter") {
             // polarization direction: perpendicular to the plane of sun, sky point and you
-            let e = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]]; const en = Math.hypot(...e);
-            let ad = A[0] * d[0] + A[1] * d[1]; let pa = [A[0] - ad * d[0], A[1] - ad * d[1], -ad * d[2]]; const pn = Math.hypot(...pa);
-            if (en > 1e-6 && pn > 1e-6) { const cp = (e[0] * pa[0] + e[1] * pa[1] + e[2] * pa[2]) / (en * pn); fac = polarizerFactor(p, cp); }
+            // project it onto the picture: radial and around-the-centre directions of the fisheye
+            const e = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
+            const ca = Math.cos(az), sa = Math.sin(az), cz = Math.cos(zen), sz = Math.sin(zen);
+            const er = e[0] * cz * ca + e[1] * cz * sa - e[2] * sz, et = -e[0] * sa + e[1] * ca;
+            const ix = er * ca - et * sa, iy = er * sa + et * ca, n = Math.hypot(ix, iy);
+            if (n > 1e-9) { const cp = (ix * fa[0] + iy * fa[1]) / n; fac = polarizerFactor(p, cp); }
           }
           px = exposedRGB(balancedFast(xyz).map(q => q * fac), EXPO);
         }
@@ -1193,7 +1202,7 @@ function scatterRun(seed, n) {
       });
       ctx.fillStyle = "#e8eef4"; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, 7); ctx.fill();
       txt(ctx, "scattered light, by direction", 12, lh - 12, `500 11px ${MONO}`, "rgba(255,255,255,0.65)");
-      txt(ctx, "particle (size not to scale)", cx, cy + pr + 16, `500 11px ${MONO}`, "rgba(255,255,255,0.75)", "center");
+      txt(ctx, "particle (size not to scale)", lw - 12, lh - 12, `500 11px ${MONO}`, "rgba(255,255,255,0.75)", "right");
       // right: chart and swatch
       const rx = narrow ? 0 : lw, ry = narrow ? lh : 0, rw = narrow ? w : w - lw, rh = narrow ? h - lh : h;
       ctx.fillStyle = C.paper2; ctx.fillRect(rx, ry, rw, rh);
@@ -1250,7 +1259,7 @@ function scatterRun(seed, n) {
   (() => {
     $("#lgWhite").style.background = "#ffffff";
     $("#lgSky").style.background = rgb(skyColourSteps().sky);
-    $("#lgSun").style.background = rgb(directSunRGB(88, 0.08));
+    $("#lgSun").style.background = rgb(directSunRGB(88, 0.03));
     $("#lgRatio").innerHTML = rayleighRatio(450, 700).toFixed(2) + "&times;";
     const v = bandShares(scatteredSpectrum, 380, 450);
     $("#lgViolet").textContent = Math.round(100 * v.power) + "% / " + Math.round(100 * v.brightness) + "%";
