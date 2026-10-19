@@ -1,0 +1,1597 @@
+<title>Fair Shares</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A patisserie counter after closing: dark glazed tile, a slab of marble,
+   and a sheet cake striped chocolate, strawberry and vanilla.
+   People are marked by colour only: mint, sky, marigold, lilac, lime. */
+:root {
+  --tile: #0d2125;
+  --tile-2: #132f35;
+  --tile-3: #1a3b42;
+  --rule: #2e5961;
+  --grid: #21444b;
+  --text: #eef4ef;
+  --muted: #a6bebb;
+  --accent: #f6a9ba;
+  --accent-2: #b8697c;
+  --bad: #ff7a5c;
+  --good: #9fe0a8;
+  --marble: #dfe6e3;
+  --marble-2: #b9c6c2;
+  --board: #3a2a21;
+  --choc: #6e412b;
+  --choc-2: #93593c;
+  --choc-3: #4a2a1b;
+  --straw: #e07b94;
+  --straw-2: #f3a7b8;
+  --straw-3: #a3445c;
+  --van: #f1e1b4;
+  --van-2: #fbf1d4;
+  --van-3: #7a5f3c;
+  --p0: #6fd6bf;
+  --p1: #8cb6ff;
+  --p2: #f2b84b;
+  --p3: #c9a6f5;
+  --p4: #b8dd6a;
+  --font-display: "Shrikhand", "Cooper Black", "Georgia", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--tile); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(40px, 6vw, 66px)/1.05 var(--font-display); color: var(--accent); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--accent-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--accent-2); border-bottom-color: var(--tile-2); background: var(--tile-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--tile-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; touch-action: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); touch-action: auto; }
+.s1 .cv { height: clamp(430px, 58vh, 560px); }
+.s2 .cv { height: clamp(440px, 60vh, 580px); }
+.s3 .cv { height: clamp(360px, 48vh, 460px); }
+.s4 .cv { height: clamp(400px, 56vh, 520px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 440px; }
+  .s2 .cv { height: 470px; }
+  .s3 .cv { height: 360px; }
+  .s4 .cv { height: 430px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--tile-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--accent); color: var(--accent); }
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--tile); color: var(--accent); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--accent); background: transparent; }
+.status { margin: 0; padding: 10px 14px; border-top: 1px solid var(--grid); font-size: 15px; min-height: 3.2em; }
+.status b { font-weight: 700; }
+.who0 { color: var(--p0); } .who1 { color: var(--p1); } .who2 { color: var(--p2); } .who3 { color: var(--p3); } .who4 { color: var(--p4); }
+.bad { color: var(--bad); } .good { color: var(--good); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--accent-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 20px/1.1 var(--font-display); color: var(--accent); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--tile-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.15 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--accent); }
+.eli5 { border-left: 3px solid var(--accent); background: var(--tile); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--tile); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 24px/1.15 var(--font-display); color: var(--accent); }
+
+/* tables */
+.tablewrap { padding: 12px 14px; border-top: 1px solid var(--grid); overflow-x: auto; }
+table.grid { width: 100%; min-width: 0; border-collapse: collapse; font: 500 13px var(--font-mono); }
+table.grid th, table.grid td { padding: 6px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.grid th:first-child, table.grid td:first-child { text-align: left; }
+table.grid th { color: var(--muted); font-weight: 500; }
+table.grid td.own { background: var(--tile); color: var(--text); font-weight: 500; outline: 1px solid var(--rule); }
+table.grid td.envy { color: var(--bad); }
+table.grid td.yes { color: var(--good); }
+table.grid td.no { color: var(--bad); }
+@media (max-width: 560px) { table.grid { font-size: 12px; } table.grid th, table.grid td { padding: 5px 3px; } }
+.cap { margin: 0 0 6px; font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+/* chapter 4 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--grid); }
+.ladder { list-style: none; margin: 0; padding: 8px 14px 14px; }
+.ladder li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+.ladder .row1 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+.ladder .name { font-weight: 700; }
+.ladder .yr { font: 500 12px var(--font-mono); color: var(--muted); }
+.ladder .count { font: 400 20px/1.1 var(--font-display); color: var(--accent); }
+.ladder .bar { height: 10px; background: var(--tile); border: 1px solid var(--grid); position: relative; overflow: hidden; }
+.ladder .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-2); }
+.ladder .bar.inf i { right: 0; background: repeating-linear-gradient(90deg, var(--accent-2) 0 10px, transparent 10px 16px); }
+.ladder p { margin: 0; color: var(--muted); font-size: 14px; }
+.ladder .what { font: 500 12px var(--font-mono); color: var(--muted); }
+.rentrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 14px 12px; }
+@media (max-width: 560px) { .rentrow { grid-template-columns: minmax(0, 1fr); } }
+
+/* chapter 5 */
+.defs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 4px 14px 8px; }
+.defs .def { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--grid); }
+.defs .def h3 { margin: 0 0 4px; font: 400 21px/1.15 var(--font-display); color: var(--accent); }
+.defs .def p { margin: 0; font-size: 15px; }
+.defs .def .test { display: block; margin-top: 6px; font: 500 12px var(--font-mono); color: var(--muted); }
+@media (max-width: 640px) { .defs { grid-template-columns: minmax(0, 1fr); } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Fair Shares</h1>
+      <p class="tagline">One cake, several people who like different parts of it. How do you cut so that everyone is satisfied?</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Cut and choose</button>
+      <button data-go="2"><span class="n">2</span>Many people</button>
+      <button data-go="3"><span class="n">3</span>Envy</button>
+      <button data-go="4"><span class="n">4</span>Beyond</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A striped cake on a marble slab. A knife comes down and cuts it in two; the halves slide apart and an arrow swings between them while one side waits to choose. Beside it lies a journal page titled The Problem of Fair Division, 1948."></canvas></div>
+      <ol class="timeline">
+        <li><b>c. 700 BC</b><span>Hesiod's <i>Theogony</i>: Prometheus divides an ox and Zeus chooses a portion.</span></li>
+        <li><b>1948</b><span>Steinhaus publishes "The problem of fair division" in <i>Econometrica</i>.</span></li>
+        <li><b>c. 1960</b><span>Selfridge and Conway each find an envy-free method for three people.</span></li>
+        <li><b>1961</b><span>Dubins and Spanier, "How to cut a cake fairly": the moving knife.</span></li>
+        <li><b>1995</b><span>Brams and Taylor: envy-free for any number of people.</span></li>
+        <li><b>2016</b><span>Aziz and Mackenzie: envy-free for any number, with a fixed bound.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Your tastes and Bo's tastes drawn above a striped cake, with a knife you can drag. Below, how the two pieces look by your measure."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Who cuts">
+          <span class="lbl">Who cuts</span>
+          <button class="btn small" data-m1="cut" aria-pressed="true">You cut</button>
+          <button class="btn small" data-m1="choose" aria-pressed="false">Bo cuts</button>
+        </div>
+        <div class="slider" id="knifeWrap">
+          <label for="knife1">Knife <b id="knife1o">50% along</b></label>
+          <input type="range" id="knife1" min="0" max="1000" step="1" value="500">
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="cut1">Cut here</button>
+          <button class="btn" id="takeL" hidden>Take left</button>
+          <button class="btn" id="takeR" hidden>Take right</button>
+          <button class="btn small" id="again1">Again</button>
+          <button class="btn small" id="seed1">New tastes</button>
+          <button class="btn small" id="peek1" aria-pressed="false">Show Bo's tastes</button>
+        </div>
+      </div>
+      <p class="status" id="st1" aria-live="polite"></p>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Each person's tastes in their own colour above the cake. Small ticks show where each would cut to get their fair share. Pieces are handed out round by round."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Method">
+          <span class="lbl">Method</span>
+          <button class="btn small" data-m2="ld" aria-pressed="true">Last diminisher</button>
+          <button class="btn small" data-m2="knife" aria-pressed="false">Moving knife</button>
+        </div>
+        <div class="grp" role="group" aria-label="Number of people">
+          <span class="lbl">People</span>
+          <button class="btn small" data-n2="2" aria-pressed="false">2</button>
+          <button class="btn small" data-n2="3" aria-pressed="false">3</button>
+          <button class="btn small" data-n2="4" aria-pressed="true">4</button>
+          <button class="btn small" data-n2="5" aria-pressed="false">5</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="step2">Next step</button>
+          <button class="btn small" id="play2">Play</button>
+          <button class="btn small" id="reset2">Reset</button>
+          <button class="btn small" id="seed2">New tastes</button>
+        </div>
+      </div>
+      <p class="status" id="st2" aria-live="polite"></p>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Three people's tastes above the cake, with the pieces each received marked in their colour, including small trimmings."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Method">
+          <span class="lbl">Method</span>
+          <button class="btn small" data-m3="ld" aria-pressed="true">Last diminisher</button>
+          <button class="btn small" data-m3="sc" aria-pressed="false">Selfridge–Conway</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="step3">Next step</button>
+          <button class="btn small" id="reset3">Reset</button>
+          <button class="btn small" id="seed3">New tastes</button>
+        </div>
+      </div>
+      <p class="status" id="st3" aria-live="polite"></p>
+      <div class="tablewrap">
+        <p class="cap">How each person values each piece, by their own taste</p>
+        <table class="grid" id="envy3"></table>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="tabs" role="group" aria-label="Topic">
+        <button class="btn small" data-t4="cuts" aria-pressed="true">How many cuts?</button>
+        <button class="btn small" data-t4="chores" aria-pressed="false">Chores</button>
+        <button class="btn small" data-t4="rent" aria-pressed="false">Rent</button>
+      </div>
+      <div id="t4cuts">
+        <ol class="ladder">
+          <li><div class="row1"><span class="name">Cut and choose</span><span class="count">1 cut</span></div>
+            <span class="what">2 people · proportional and envy-free</span><div class="bar"><i style="width:2%"></i></div>
+            <p>As old as the stories in chapter 0.</p></li>
+          <li><div class="row1"><span class="name">Selfridge–Conway</span><span class="count">at most 5 cuts</span></div>
+            <span class="what">3 people · envy-free · <span class="yr">c. 1960</span></span><div class="bar"><i style="width:6%"></i></div>
+            <p>Chapter 3. Found independently by John Selfridge and John Conway and never published by either.</p></li>
+          <li><div class="row1"><span class="name">Last diminisher</span><span class="count">about n² / 2 cuts</span></div>
+            <span class="what">any number · proportional · <span class="yr">1948</span></span><div class="bar"><i style="width:22%"></i></div>
+            <p>Chapter 2. Even and Paz (1984) later showed that a divide-in-halves method needs only about n log n cuts.</p></li>
+          <li><div class="row1"><span class="name">Brams and Taylor</span><span class="count">finite, no fixed limit</span></div>
+            <span class="what">any number · envy-free · <span class="yr">1995</span></span><div class="bar inf"><i></i></div>
+            <p>It always finishes, yet no limit on the number of cuts can be set in advance: with the right tastes it can take as many as you like.</p></li>
+          <li><div class="row1"><span class="name">Aziz and Mackenzie</span><span class="count">n<sup>n<sup>n<sup>n<sup>n<sup>n</sup></sup></sup></sup></sup></span></div>
+            <span class="what">any number · envy-free · bounded · <span class="yr">2016</span></span><div class="bar inf"><i></i></div>
+            <p>A fixed limit at last, a tower of six n's. For just 4 people that number has far more digits than there are atoms in the observable universe.</p></li>
+        </ol>
+      </div>
+      <div id="t4chores" hidden>
+        <div class="cv" id="cv4wrap"><canvas id="cv4" role="img" aria-label="A strip of household chores with your dislike and Bo's dislike drawn above it, and a knife to split the work in two."></canvas></div>
+        <div class="toolbar">
+          <div class="slider">
+            <label for="knife4">Split the chores <b id="knife4o">50% along</b></label>
+            <input type="range" id="knife4" min="0" max="1000" step="1" value="500">
+          </div>
+          <div class="grp">
+            <button class="btn primary" id="cut4">Split here</button>
+            <button class="btn small" id="again4">Again</button>
+            <button class="btn small" id="seed4">New tastes</button>
+          </div>
+        </div>
+        <p class="status" id="st4" aria-live="polite"></p>
+      </div>
+      <div id="t4rent" hidden>
+        <div class="cv" id="cv5wrap"><canvas id="cv5" role="img" aria-label="A triangle of every way to split the rent among three rooms. The shaded patch holds the splits where all three housemates want different rooms. A dot marks the current split."></canvas></div>
+        <div class="toolbar">
+          <div class="slider"><label for="rentA">Room A rent <b id="rentAo">$500</b></label><input type="range" id="rentA" min="0" max="1500" step="10" value="500"></div>
+          <div class="slider"><label for="rentB">Room B rent <b id="rentBo">$500</b></label><input type="range" id="rentB" min="0" max="1500" step="10" value="500"></div>
+          <div class="grp">
+            <span class="lbl">Room C gets the rest: <b id="rentCo">$500</b></span>
+            <button class="btn primary" id="find5">Find a split that works</button>
+            <button class="btn small" id="seed5">New housemates</button>
+          </div>
+        </div>
+        <p class="status" id="st5" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="defs">
+        <div class="def"><h3>Proportional</h3><p>With n people, everyone gets at least 1/n of the cake by their own taste.</p><span class="test">Cut and choose, last diminisher, moving knife</span></div>
+        <div class="def"><h3>Envy-free</h3><p>Nobody would swap their piece for anyone else's.</p><span class="test">Cut and choose, Selfridge–Conway, Brams–Taylor</span></div>
+        <div class="def"><h3>Equitable</h3><p>Everyone gets the same fraction by their own taste, so nobody is happier than another.</p><span class="test">None of the methods here aims for this</span></div>
+        <div class="def"><h3>Efficient</h3><p>No other way of cutting would leave someone better off and nobody worse off.</p><span class="test">None of the methods here promises this</span></div>
+      </div>
+      <div class="toolbar">
+        <span class="lbl">The same tastes, four methods</span>
+        <button class="btn small" id="seed6">New tastes</button>
+      </div>
+      <div class="tablewrap"><table class="grid" id="cmp6"></table></div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>One divides, the other chooses</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When two children share a cake, a parent may say: one of you cuts, the other picks first. People have told stories about this trick for thousands of years. About 80 years ago, mathematicians asked how to make it work for three, four or more people.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Splitting things fairly is far older than mathematics. In Genesis 13, Abram and his nephew Lot have too many flocks to graze the same land. Abram proposes they part ways and lets Lot pick his direction first; Lot takes the well-watered plain of the Jordan.</p>
+        <p>In Hesiod's <i>Theogony</i>, from around 700 BC, Prometheus divides an ox into two portions and lets Zeus choose. He hides the meat inside the ox's stomach and dresses the bare bones in shining fat. Zeus takes the fat. One side divides, the other chooses, and the divider tries to use what he knows about the chooser.</p>
+        <p>The Polish mathematician Hugo Steinhaus asked how this could work for more than two people. He found a method for three, and credited Stefan Banach and Bronisław Knaster with one for any number. He set it out in "The problem of fair division" in <i>Econometrica</i> in 1948. His key step was to let each person judge the cake by their own taste, with no shared price. Later work asked for something stronger than a fair share: that nobody envies anyone else. That proved much harder.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Two people</p>
+      <h2>Cut and choose</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You cut, Bo picks the piece he likes better, and you get the other one. You can't know what Bo likes, so cut where both pieces look equally good to you. Then whichever he takes, you still have half of the cake as you see it.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The cake has stripes of chocolate, strawberry and vanilla. Your taste is the mint curve: taller means you value that part more. Bo's taste is hidden at first, as it would be in real life. To each of you, the whole cake is worth 100%.</p>
+        <p>Drag the knife and press <b>Cut here</b>. Bo then takes the piece worth more to him. The bar under the cake shows how the two pieces look to you. If you cut where it reads 50 : 50, you get half by your own measure whatever Bo does. Any other cut gambles: Bo may take the bigger side.</p>
+        <p>Bo gets at least half too, by his own measure, because he chooses. Neither of you would swap, so the result is also <i>envy-free</i>. Try <b>Bo cuts</b> to be the chooser.</p>
+        <p class="note">If you knew Bo's tastes, you could cut so he only just prefers one piece and keep more for yourself. The rule protects you without needing to know.</p>
+      </div>
+      <div class="readout" id="r1"></div>
+      <button class="btn next" data-go="2">Next: many people</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Proportional for n</p>
+      <h2>Last diminisher</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Someone cuts a slice they think is a fair share. Anyone who thinks it is too big may shave it smaller. The last person to shave it takes it, and the rest start again with what is left.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>With n people a fair share, here called <i>proportional</i>, is at least 1/n of the cake by your own taste. Steinhaus credited this method to Banach and Knaster. The first person cuts a slice worth exactly 1/n to them. Each other person in turn may trim it to their own 1/n mark. The last to trim gets it; if nobody trims, the cutter does.</p>
+        <p>Why it works: the slice goes to someone who thinks it is worth 1/n. Everyone else thinks it is worth 1/n or less, so the cake left over is worth at least its fair share to each of them. Repeat until one person is left, who takes the rest.</p>
+        <p>The ticks show where each person would cut. Switch to <b>Moving knife</b> for the version by Lester Dubins and Edwin Spanier (1961): a knife slides along the cake and the first person to call "stop" takes the slice. It gives the same slices with no trimming, but needs someone to move a knife smoothly while everyone watches.</p>
+      </div>
+      <div class="readout" id="r2"></div>
+      <button class="btn next" data-go="3">Next: envy</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Envy</p>
+      <h2>A fair share can still sting</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Everyone got enough, but someone may still think another person's piece is bigger than theirs. That feeling is envy. For three people there is a clever five-cut recipe where nobody wants to swap.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Run last diminisher for three. The first person to take a piece got exactly 1/3 by their taste. The other two then split the rest without asking them, and almost always one of those pieces looks bigger to the first. The table marks envy in red.</p>
+        <p><b>Selfridge–Conway</b> fixes this for three people. John Selfridge and John Conway each found it around 1960; neither published it, and it spread by word of mouth.</p>
+        <ol>
+          <li>Ana cuts three pieces equal to her.</li>
+          <li>Bo trims his favourite so it ties with his second favourite. The trimmings are set aside.</li>
+          <li>Cy chooses, then Bo (who must take the trimmed piece if it is left), then Ana.</li>
+          <li>Of Bo and Cy, the one without the trimmed piece cuts the trimmings in three equal parts by their taste.</li>
+          <li>The one with the trimmed piece picks first, then Ana, then the cutter.</li>
+        </ol>
+        <p>That is at most five cuts, and every step leaves each person with no reason to swap. The pieces come in bits, which real cakes may not allow.</p>
+      </div>
+      <div class="readout" id="r3"></div>
+      <button class="btn next" data-go="4">Next: beyond</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Beyond three</p>
+      <h2>Harder than it looks</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>For many people, making sure nobody envies anyone takes far more cuts than you might guess. The same ideas also help share out chores nobody wants, and split rent between rooms that are not equally nice.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Any number of people.</b> In 1995 Steven Brams and Alan Taylor gave an envy-free method for any number. It always ends, but how long it takes depends on the tastes, with no limit fixed in advance. In 2016 Haris Aziz and Simon Mackenzie found one with a fixed limit, but the limit is astronomically large. Whether a far smaller limit is possible is still open.</p>
+        <p><b>Chores.</b> When the thing being shared is bad, like housework, each person wants less of it. Cut and choose still works with one change: the chooser takes the part that looks like <i>less</i> work. Several cake methods need more changes than that to handle chores.</p>
+        <p><b>Rent.</b> Housemates share a fixed rent for rooms that differ. In "Rental harmony" (1999), Francis Su used a result from geometry called Sperner's lemma to show that, under mild conditions, some split of the rent lets everyone take a different room with nobody preferring another room at its price. The triangle shows every possible split; the shaded patch is where that happens for these three housemates.</p>
+        <p class="note">Here each housemate values each room at a fixed amount of money and picks the room with the best value minus its rent. Su's result needs less than that.</p>
+      </div>
+      <div class="readout" id="r4"></div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>"Fair" can mean different things: everyone gets enough, nobody wants to swap, or everyone is equally happy. A sharing method can promise some of these but rarely all at once. Which one matters most is for the people sharing to decide.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Cut and choose makes two people each get half by their own taste, and neither envies the other.</li>
+          <li>Last diminisher and the moving knife give everyone a proportional share for any number of people, but can leave envy.</li>
+          <li>Selfridge–Conway removes envy for three in at most five cuts. For more people envy-free methods exist, but they can take an enormous number of steps.</li>
+          <li>None of these methods needs anyone to reveal their tastes up front. Each person protects themselves by acting on their own measure.</li>
+        </ul>
+        <p>The table runs the methods on the same tastes. Different definitions of fairness can rank the results differently, and people disagree about which matters most. This page does not choose.</p>
+        <h3>Small print</h3>
+        <p class="note">The cake here is a line with six flavour stripes. Each person's taste is constant across a stripe and drawn from a seeded generator, so the same seed always gives the same people. Real tastes can depend on how pieces fit together (a slice with a cherry on top), on icing, on crumbs, on not wanting many small bits. The methods assume everyone follows the rules and acts on their real tastes; the guarantees protect honest players even when others are not. The rent model gives each room a fixed money value to each person, which is simpler than the conditions Su needs. Last diminisher here uses 1/n of the whole cake each round; other versions use a share of what is left.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Genesis 13:1–12 (Abram and Lot part ways).</li>
+          <li>Hesiod, <i>Theogony</i>, the sacrifice at Mecone (around lines 535–560).</li>
+          <li>H. Steinhaus, "The problem of fair division", <i>Econometrica</i> 16 (1948), 101–104.</li>
+          <li>L. E. Dubins and E. H. Spanier, "How to cut a cake fairly", <i>American Mathematical Monthly</i> 68 (1961), 1–17.</li>
+          <li>S. Even and A. Paz, "A note on cake cutting", <i>Discrete Applied Mathematics</i> 7 (1984), 285–296.</li>
+          <li>S. J. Brams and A. D. Taylor, "An envy-free cake division protocol", <i>American Mathematical Monthly</i> 102 (1995), 9–18.</li>
+          <li>S. J. Brams and A. D. Taylor, <i>Fair Division: From Cake-Cutting to Dispute Resolution</i>, Cambridge University Press, 1996 (includes Selfridge–Conway).</li>
+          <li>F. E. Su, "Rental harmony: Sperner's lemma in fair division", <i>American Mathematical Monthly</i> 106 (1999), 930–942.</li>
+          <li>H. Aziz and S. Mackenzie, "A discrete and bounded envy-free cake cutting protocol for any number of agents", FOCS 2016.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator.
+   The cake is the interval [0, 1]. Each person's taste is a value density that is
+   constant on each flavour stripe, scaled so the whole cake is worth exactly 1 to them.
+   A piece is a list of intervals [a, b]. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const EPS = 1e-9;
+/* flavour 0 chocolate, 1 strawberry, 2 vanilla */
+const CAKE = [
+  { a: 0.00, b: 0.17, f: 0 }, { a: 0.17, b: 0.33, f: 1 }, { a: 0.33, b: 0.50, f: 2 },
+  { a: 0.50, b: 0.64, f: 0 }, { a: 0.64, b: 0.83, f: 1 }, { a: 0.83, b: 1.00, f: 2 }
+];
+function makePerson(rng, segs) {
+  const w = [0.2 + rng() * 1.1, 0.2 + rng() * 1.1, 0.2 + rng() * 1.1];
+  const fav = Math.floor(rng() * 3);
+  w[fav] += 1 + rng() * 1.6;
+  const raw = segs.map(s => w[s.f] * (0.6 + rng() * 0.8));
+  let tot = 0;
+  segs.forEach((s, i) => { tot += raw[i] * (s.b - s.a); });
+  return { segs, d: raw.map(r => r / tot), fav };
+}
+/* The same seed always gives the same people, and makeTastes(s, 4) starts with makeTastes(s, 3). */
+function makeTastes(seed, n, segs) {
+  segs = segs || CAKE;
+  const rng = mulberry32((seed * 2654435761 + 977) >>> 0);
+  const ps = [];
+  for (let i = 0; i < n; i++) ps.push(makePerson(rng, segs));
+  return ps;
+}
+/* A random cake with random stripes, for testing. */
+function randomCake(rng) {
+  const k = 2 + Math.floor(rng() * 9);
+  const cuts = [0];
+  for (let i = 1; i < k; i++) cuts.push(rng());
+  cuts.push(1); cuts.sort((x, y) => x - y);
+  const segs = [];
+  for (let i = 0; i < k; i++) if (cuts[i + 1] - cuts[i] > 1e-6) segs.push({ a: cuts[i], b: cuts[i + 1], f: Math.floor(rng() * 3) });
+  segs[0].a = 0; segs[segs.length - 1].b = 1;
+  for (let i = 1; i < segs.length; i++) segs[i].a = segs[i - 1].b;
+  return segs;
+}
+function valueOf(p, a, b) {
+  if (b <= a) return 0;
+  let v = 0;
+  for (let i = 0; i < p.segs.length; i++) {
+    const s = p.segs[i];
+    const lo = Math.max(a, s.a), hi = Math.min(b, s.b);
+    if (hi > lo) v += (hi - lo) * p.d[i];
+  }
+  return v;
+}
+function pieceValue(p, piece) {
+  let v = 0;
+  for (const [a, b] of piece) v += valueOf(p, a, b);
+  return v;
+}
+/* The point x >= a where [a, x] is worth `target` to p (stops at `limit`). */
+function pointAt(p, a, target, limit) {
+  if (limit === undefined) limit = 1;
+  if (target <= 0) return a;
+  let acc = 0;
+  for (let i = 0; i < p.segs.length; i++) {
+    const s = p.segs[i];
+    const lo = Math.max(a, s.a), hi = Math.min(limit, s.b);
+    if (hi <= lo) continue;
+    const v = (hi - lo) * p.d[i];
+    if (acc + v >= target) return Math.min(hi, lo + (target - acc) / p.d[i]);
+    acc += v;
+  }
+  return limit;
+}
+const halfPoint = p => pointAt(p, 0, 0.5);
+
+/* Cut and choose: the cutter cuts at x, the chooser takes the piece worth more to them. */
+function cutAndChoose(cutter, chooser, x) {
+  const L = [[0, x]], R = [[x, 1]];
+  const takesLeft = valueOf(chooser, 0, x) > valueOf(chooser, x, 1);
+  const chooserPiece = takesLeft ? L : R, cutterPiece = takesLeft ? R : L;
+  return {
+    x, takesLeft, chooserPiece, cutterPiece,
+    cutterShare: pieceValue(cutter, cutterPiece), chooserShare: pieceValue(chooser, chooserPiece)
+  };
+}
+/* Chores: same rule, but the chooser takes the piece that is LESS work to them. */
+function cutAndChooseChores(cutter, chooser, x) {
+  const takesLeft = valueOf(chooser, 0, x) < valueOf(chooser, x, 1);
+  const chooserPiece = takesLeft ? [[0, x]] : [[x, 1]], cutterPiece = takesLeft ? [[x, 1]] : [[0, x]];
+  return { x, takesLeft, chooserPiece, cutterPiece,
+    cutterLoad: pieceValue(cutter, cutterPiece), chooserLoad: pieceValue(chooser, chooserPiece) };
+}
+
+/* Last diminisher (Banach and Knaster, in Steinhaus 1948).
+   Each round, the first remaining person cuts a piece worth 1/n of the whole to them.
+   Everyone else in turn may trim it down to what they think is 1/n. The last to touch it takes it. */
+function lastDiminisher(ps) {
+  const n = ps.length, share = 1 / n;
+  let remaining = ps.map((_, i) => i), a = 0, cuts = 0;
+  const pieces = new Array(n), events = [];
+  while (remaining.length > 1) {
+    const first = remaining[0];
+    let x = pointAt(ps[first], a, share), last = first;
+    cuts++;
+    events.push({ type: "cut", who: first, a, x });
+    for (let k = 1; k < remaining.length; k++) {
+      const who = remaining[k];
+      if (valueOf(ps[who], a, x) > share + EPS) {
+        x = pointAt(ps[who], a, share); last = who; cuts++;
+        events.push({ type: "trim", who, a, x });
+      } else events.push({ type: "pass", who, a, x });
+    }
+    pieces[last] = [[a, x]];
+    events.push({ type: "award", who: last, a, x });
+    remaining = remaining.filter(r => r !== last);
+    a = x;
+  }
+  pieces[remaining[0]] = [[a, 1]];
+  events.push({ type: "rest", who: remaining[0], a, x: 1 });
+  return { pieces, events, cuts };
+}
+/* Moving knife (Dubins and Spanier 1961). A knife sweeps from the left; the first person
+   who thinks the slice has reached 1/n calls stop and takes it (ties go to the earlier name). */
+function movingKnife(ps) {
+  const n = ps.length, share = 1 / n;
+  let remaining = ps.map((_, i) => i), a = 0;
+  const pieces = new Array(n), events = [];
+  while (remaining.length > 1) {
+    const marks = {};
+    let x = Infinity, winner = -1;
+    for (const who of remaining) {
+      const m = pointAt(ps[who], a, share);
+      marks[who] = m;
+      if (m < x - EPS) { x = m; winner = who; }
+    }
+    pieces[winner] = [[a, x]];
+    events.push({ type: "sweep", who: winner, a, x, marks });
+    remaining = remaining.filter(r => r !== winner);
+    a = x;
+  }
+  pieces[remaining[0]] = [[a, 1]];
+  events.push({ type: "rest", who: remaining[0], a, x: 1 });
+  return { pieces, events, cuts: n - 1 };
+}
+
+function bestIndex(p, options, taken) {
+  let best = -1, bv = -Infinity;
+  options.forEach((piece, i) => {
+    if (taken && taken[i]) return;
+    const v = pieceValue(p, piece);
+    if (v > bv + 1e-12) { bv = v; best = i; }
+  });
+  return best;
+}
+/* Selfridge–Conway (found independently around 1960, unpublished): envy-free for 3, at most 5 cuts.
+   Person 0 cuts three equal pieces. Person 1 trims their favourite to tie their second.
+   Person 2 picks, then 1 (who must take the trimmed piece if it is left), then 0.
+   The trimmings are cut in three by whichever of 1 and 2 did NOT take the trimmed piece;
+   the taker picks first, then person 0, then the one who cut. */
+function selfridgeConway(ps) {
+  const [P0, P1, P2] = ps;
+  const steps = [];
+  const x1 = pointAt(P0, 0, 1 / 3), x2 = pointAt(P0, x1, 1 / 3);
+  let main = [[[0, x1]], [[x1, x2]], [[x2, 1]]];
+  let cuts = 2;
+  steps.push({ kind: "cut3", who: 0, xs: [x1, x2] });
+  const v1 = main.map(pc => pieceValue(P1, pc));
+  const order = [0, 1, 2].sort((i, j) => v1[j] - v1[i] || i - j);
+  const top = order[0], second = order[1];
+  const owner = [-1, -1, -1];
+  const pieces = [[], [], []];
+  if (v1[top] - v1[second] <= EPS) {
+    steps.push({ kind: "notrim", who: 1 });
+    const taken = [false, false, false];
+    for (const who of [2, 1, 0]) { const i = bestIndex(ps[who], main, taken); taken[i] = true; owner[i] = who; pieces[who] = pieces[who].concat(main[i]); }
+    steps.push({ kind: "choose", owner: owner.slice() });
+    return { pieces, steps, cuts, main, trimmed: -1, trimming: null };
+  }
+  const [l, r] = main[top][0];
+  const cutAt = pointAt(P1, l, v1[second], r);
+  main[top] = [[l, cutAt]];
+  const trimming = [cutAt, r];
+  cuts++;
+  steps.push({ kind: "trim", who: 1, piece: top, at: cutAt, trimming });
+  const taken = [false, false, false];
+  const c2 = bestIndex(P2, main, taken); taken[c2] = true; owner[c2] = 2;
+  const c1 = taken[top] ? bestIndex(P1, main, taken) : top; taken[c1] = true; owner[c1] = 1;
+  const c0 = [0, 1, 2].find(i => !taken[i]); owner[c0] = 0;
+  for (let i = 0; i < 3; i++) pieces[owner[i]] = pieces[owner[i]].concat(main[i]);
+  steps.push({ kind: "choose", owner: owner.slice() });
+  const taker = owner[top], other = taker === 1 ? 2 : 1;
+  const Po = ps[other];
+  const tv = valueOf(Po, trimming[0], trimming[1]);
+  const y1 = pointAt(Po, trimming[0], tv / 3, trimming[1]);
+  const y2 = pointAt(Po, y1, tv / 3, trimming[1]);
+  cuts += 2;
+  const tparts = [[[trimming[0], y1]], [[y1, y2]], [[y2, trimming[1]]]];
+  steps.push({ kind: "cutT", who: other, xs: [y1, y2] });
+  const tOwner = [-1, -1, -1], tTaken = [false, false, false];
+  for (const who of [taker, 0, other]) { const i = bestIndex(ps[who], tparts, tTaken); tTaken[i] = true; tOwner[i] = who; pieces[who] = pieces[who].concat(tparts[i]); }
+  steps.push({ kind: "chooseT", owner: tOwner.slice(), taker, other });
+  return { pieces, steps, cuts, main, trimmed: top, trimming, tparts, owner, tOwner, taker, other };
+}
+
+/* M[i][j]: how much person i values the piece person j received. */
+function valueMatrix(ps, pieces) { return ps.map(p => pieces.map(pc => pieceValue(p, pc))); }
+function isProportional(M, eps) { const n = M.length; return M.every((row, i) => row[i] >= 1 / n - (eps || EPS)); }
+function envyPairs(M, eps) {
+  const out = [];
+  M.forEach((row, i) => row.forEach((v, j) => { if (j !== i && v > row[i] + (eps || EPS)) out.push([i, j]); }));
+  return out;
+}
+function isEnvyFree(M, eps) { return envyPairs(M, eps).length === 0; }
+/* Share of seeds 1..count where last diminisher for 3 leaves someone envious. */
+function ldEnvyRate(count, n) {
+  n = n || 3; let envy = 0;
+  for (let s = 1; s <= count; s++) {
+    const ps = makeTastes(s, n);
+    if (!isEnvyFree(valueMatrix(ps, lastDiminisher(ps).pieces))) envy++;
+  }
+  return envy / count;
+}
+function firstEnvySeed(from) {
+  for (let s = from; s < from + 1000; s++) {
+    const ps = makeTastes(s, 3);
+    if (!isEnvyFree(valueMatrix(ps, lastDiminisher(ps).pieces))) return s;
+  }
+  return from;
+}
+
+/* Rent: three rooms, three tenants, total rent fixed. Each tenant's value for each room
+   is a sum of money; at given prices each picks the room with the best value minus price. */
+const RENT_TOTAL = 1500;
+function makeRent(seed) {
+  const rng = mulberry32((seed * 40503 + 17) >>> 0);
+  const v = [];
+  for (let i = 0; i < 3; i++) { v.push([]); for (let r = 0; r < 3; r++) v[i].push(Math.round((350 + rng() * 500) / 10) * 10); }
+  return v;
+}
+function rentPicks(v, prices) {
+  return v.map(row => { let best = 0; for (let r = 1; r < 3; r++) if (row[r] - prices[r] > row[best] - prices[best] + 1e-9) best = r; return best; });
+}
+function isHarmony(v, prices) { const p = rentPicks(v, prices); return p[0] !== p[1] && p[1] !== p[2] && p[0] !== p[2]; }
+function harmonyPoints(v, total, step) {
+  const out = [];
+  for (let a = 0; a <= total; a += step) for (let b = 0; a + b <= total; b += step) {
+    const pr = [a, b, total - a - b];
+    if (isHarmony(v, pr)) out.push(pr);
+  }
+  return out;
+}
+function harmonyCentre(v, total, step) {
+  const pts = harmonyPoints(v, total, step);
+  if (!pts.length) return null;
+  let ca = 0, cb = 0;
+  pts.forEach(p => { ca += p[0]; cb += p[1]; });
+  ca /= pts.length; cb /= pts.length;
+  let best = pts[0], bd = Infinity;
+  pts.forEach(p => { const d = (p[0] - ca) ** 2 + (p[1] - cb) ** 2; if (d < bd) { bd = d; best = p; } });
+  return best;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["tile", "tile-2", "tile-3", "rule", "grid", "text", "muted", "accent", "accent-2", "bad", "good", "marble", "marble-2", "board",
+   "choc", "choc-2", "choc-3", "straw", "straw-2", "straw-3", "van", "van-2", "van-3", "p0", "p1", "p2", "p3", "p4"]
+    .forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Shrikhand", "Cooper Black", Georgia, serif';
+  const PCOL = [C.p0, C.p1, C.p2, C.p3, C.p4];
+  const NAMES = ["Ana", "Bo", "Cy", "Dee", "Eli"];
+  const FLAV = [
+    { base: C.choc, light: C.choc2, dark: C.choc3, name: "chocolate" },
+    { base: C.straw, light: C.straw2, dark: C.straw3, name: "strawberry" },
+    { base: C.van, light: C.van2, dark: C.van3, name: "vanilla" }
+  ];
+  const CHORES = [
+    { base: "#5d86a8", light: "#86a9c6", dark: "#2f4f69", name: "dishes" },
+    { base: "#8f86b8", light: "#b3abd6", dark: "#544b7d", name: "laundry" },
+    { base: "#5f8f5c", light: "#87b383", dark: "#33552f", name: "garden" }
+  ];
+  const pct = v => (v * 100).toFixed(1) + "%";
+  const pct0 = v => Math.round(v * 100) + "%";
+  const nm = i => `<b class="who${i}">${NAMES[i]}</b>`;
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function hash(i, k) { let h = Math.imul(i * 374761393 + k * 668265263, 1274126177); h ^= h >>> 13; return ((h >>> 0) % 10000) / 10000; }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  /* A sheet cake seen from above, stripes along its length. */
+  function drawCake(ctx, x, y, w, h, segs, pal, opts) {
+    opts = opts || {};
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; rr(ctx, x + 3, y + 6, w, h, 6); ctx.fill();
+    rr(ctx, x, y, w, h, 6); ctx.clip();
+    segs.forEach((s, i) => {
+      const F = pal[s.f], x0 = x + s.a * w, x1 = x + s.b * w;
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, F.light); g.addColorStop(0.35, F.base); g.addColorStop(1, F.dark);
+      ctx.fillStyle = g; ctx.fillRect(x0, y, x1 - x0 + 0.5, h);
+      if (opts.plain) return;
+      const area = (x1 - x0) * h, k = Math.min(160, Math.floor(area / 90));
+      if (s.f === 0) {
+        ctx.strokeStyle = "rgba(255,230,210,0.16)"; ctx.lineWidth = 1.2;
+        for (let j = 0; j < k / 6; j++) {
+          const cx = x0 + hash(i, j) * (x1 - x0), cy = y + 6 + hash(j, i + 9) * (h - 12);
+          ctx.beginPath(); ctx.arc(cx, cy, 4 + hash(i + 3, j) * 6, 0.2, 2.6); ctx.stroke();
+        }
+      } else if (s.f === 1) {
+        ctx.fillStyle = "rgba(120,20,45,0.55)";
+        for (let j = 0; j < k / 2; j++) { ctx.beginPath(); ctx.ellipse(x0 + hash(i, j) * (x1 - x0), y + 3 + hash(j, i + 5) * (h - 6), 1.2, 1.8, hash(j, j) * 3, 0, 7); ctx.fill(); }
+      } else {
+        ctx.fillStyle = "rgba(60,40,20,0.6)";
+        for (let j = 0; j < k / 2; j++) ctx.fillRect(x0 + hash(i, j) * (x1 - x0), y + 2 + hash(j, i + 7) * (h - 4), 1.3, 1.3);
+      }
+    });
+    // glaze highlight
+    const g2 = ctx.createLinearGradient(0, y, 0, y + h * 0.3);
+    g2.addColorStop(0, "rgba(255,255,255,0.18)"); g2.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g2; ctx.fillRect(x, y, w, h * 0.3);
+    ctx.restore();
+  }
+  function drawTaste(ctx, x, y, w, h, p, col, maxD, hidden) {
+    ctx.save();
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y + h + 0.5); ctx.lineTo(x + w, y + h + 0.5); ctx.stroke();
+    if (hidden) {
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.rule; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
+      txt(ctx, "hidden: you can't see what Bo likes", x + w / 2, y + h / 2, `400 13px ${BODY}`, C.muted, "center", "middle");
+      ctx.restore(); return;
+    }
+    ctx.beginPath(); ctx.moveTo(x, y + h);
+    p.segs.forEach((s, i) => {
+      const hh = (p.d[i] / maxD) * (h - 4);
+      ctx.lineTo(x + s.a * w, y + h - hh); ctx.lineTo(x + s.b * w, y + h - hh);
+    });
+    ctx.lineTo(x + w, y + h); ctx.closePath();
+    ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+  function knife(ctx, x, y0, y1, col) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.strokeStyle = col || C.marble; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillStyle = col || C.marble; ctx.beginPath(); ctx.moveTo(x - 7, y0 - 10); ctx.lineTo(x + 7, y0 - 10); ctx.lineTo(x, y0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function bracket(ctx, x, y, w, piece, col, label, font) {
+    ctx.save(); ctx.fillStyle = col;
+    let big = null, bl = -1;
+    piece.forEach(([a, b]) => {
+      const x0 = x + a * w, x1 = x + b * w;
+      ctx.fillRect(x0 + 0.5, y, Math.max(1.5, x1 - x0 - 1), 7);
+      if (x1 - x0 > bl) { bl = x1 - x0; big = [x0, x1]; }
+    });
+    if (label && big) txt(ctx, label, Math.max(x + 14, Math.min(x + w - 14, (big[0] + big[1]) / 2)), y + 21, font || `700 13px ${BODY}`, col, "center", "alphabetic");
+    ctx.restore();
+  }
+  function veil(ctx, x, y, w, h, piece, col, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = col;
+    piece.forEach(([a, b]) => ctx.fillRect(x + a * w, y, (b - a) * w, h));
+    ctx.restore();
+  }
+  function cutLine(ctx, X, y0, y1, col, w) {
+    ctx.save(); ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = (w || 2) + 2;
+    ctx.beginPath(); ctx.moveTo(X, y0); ctx.lineTo(X, y1); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.beginPath(); ctx.moveTo(X, y0); ctx.lineTo(X, y1); ctx.stroke(); ctx.restore();
+  }
+  function hatch(ctx, x0, y, x1, h, col) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y, x1 - x0, h); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    for (let k = x0 - h; k < x1 + h; k += 6) { ctx.beginPath(); ctx.moveTo(k, y + h); ctx.lineTo(k + h, y); ctx.stroke(); }
+    ctx.restore();
+  }
+  function layoutX(W) {
+    const narrow = W < 560;
+    const pad = narrow ? 10 : 20, lab = narrow ? 38 : 60, right = narrow ? 44 : 70;
+    return { narrow, pad, lab, right, sx: pad + lab, sw: W - pad * 2 - lab - right };
+  }
+  function nameLabels(ctx, L, y, h, i, name) {
+    txt(ctx, name || NAMES[i], L.pad, y + h / 2, `700 ${L.narrow ? 12 : 14}px ${BODY}`, PCOL[i], "left", "middle");
+  }
+
+  /* ================= Chapter 0: the slab ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const ps = makeTastes(3, 2);
+    const cutX = halfPoint(ps[0]);
+    function step(dt) { t += dt; }
+    function draw() {
+      const { ctx, w: W, h: H } = fit($("#cv0"));
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const narrow = W < 560;
+      // marble slab
+      const mx = narrow ? 10 : 30, my = narrow ? 14 : 26, mw = W - mx * 2, mh = H - my * 2;
+      ctx.fillStyle = "rgba(0,0,0,0.4)"; rr(ctx, mx + 6, my + 10, mw, mh, 10); ctx.fill();
+      const mg = ctx.createLinearGradient(mx, my, mx + mw, my + mh); mg.addColorStop(0, C.marble); mg.addColorStop(1, C.marble2);
+      ctx.fillStyle = mg; rr(ctx, mx, my, mw, mh, 10); ctx.fill();
+      ctx.save(); rr(ctx, mx, my, mw, mh, 10); ctx.clip();
+      ctx.strokeStyle = "rgba(90,110,110,0.28)"; ctx.lineWidth = 1.2;
+      for (let v = 0; v < 7; v++) {
+        ctx.beginPath(); let px = mx + hash(v, 1) * mw, py = my;
+        ctx.moveTo(px, py);
+        for (let s = 0; s < 14; s++) { px += (hash(v, s + 2) - 0.35) * mw * 0.12; py += mh / 12; ctx.lineTo(px, py); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      // cake
+      const cw = narrow ? mw * 0.86 : Math.min(mw * 0.56, 640), chh = narrow ? 70 : Math.min(120, mh * 0.28);
+      const cx = narrow ? mx + (mw - cw) / 2 : mx + 40, cy = narrow ? my + mh - chh - 50 : my + mh * 0.52 - chh / 2;
+      // journal page (on narrow screens it shrinks to fit in the space above the cake)
+      let pw = narrow ? Math.min(150, mw * 0.42) : Math.min(230, mw * 0.28), ph = pw * 1.3;
+      if (narrow && ph > cy - (my + 14) - 14) { ph = Math.max(60, cy - (my + 14) - 14); pw = ph / 1.3; }
+      const px = narrow ? mx + 14 : mx + mw - pw - 34, py = narrow ? my + 14 : my + 30;
+      ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(narrow ? -0.04 : 0.05);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(-pw / 2 + 4, -ph / 2 + 6, pw, ph);
+      ctx.fillStyle = "#f7f3e8"; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+      const fs = Math.max(7, pw / 18);
+      txt(ctx, "ECONOMETRICA", 0, -ph / 2 + fs * 2, `500 ${fs * 0.9}px ${MONO}`, "#55606a", "center", "alphabetic");
+      txt(ctx, "THE PROBLEM OF", 0, -ph / 2 + fs * 4.2, `700 ${fs * 1.15}px ${BODY}`, "#1d2a30", "center", "alphabetic");
+      txt(ctx, "FAIR DIVISION", 0, -ph / 2 + fs * 5.6, `700 ${fs * 1.15}px ${BODY}`, "#1d2a30", "center", "alphabetic");
+      txt(ctx, "1948", 0, -ph / 2 + fs * 7.2, `500 ${fs * 0.9}px ${MONO}`, "#55606a", "center", "alphabetic");
+      ctx.strokeStyle = "rgba(40,50,60,0.35)"; ctx.lineWidth = 1;
+      for (let l = 0; l < 11; l++) {
+        const yy = -ph / 2 + fs * 8.8 + l * fs * 1.25; if (yy > ph / 2 - fs) break;
+        ctx.beginPath(); ctx.moveTo(-pw / 2 + fs * 1.2, yy); ctx.lineTo(pw / 2 - fs * 1.2 - (l % 4 === 3 ? pw * 0.3 : 0), yy); ctx.stroke();
+      }
+      ctx.restore();
+      const period = 7;
+      const ph0 = reduceMotion ? 5.2 : (t % period);
+      const knifeP = Math.min(1, Math.max(0, (ph0 - 0.6) / 1.2));
+      const apart = Math.min(1, Math.max(0, (ph0 - 2.0) / 0.8));
+      const gap = apart * (narrow ? 14 : 24);
+      const kx = cx + cutX * cw;
+      // left piece
+      ctx.save(); ctx.beginPath(); ctx.rect(cx - 10, cy - 20, kx - cx + 10, chh + 50); ctx.clip();
+      ctx.translate(-gap / 2, 0); drawCake(ctx, cx, cy, cw, chh, CAKE, FLAV); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(kx, cy - 20, cx + cw - kx + 20, chh + 50); ctx.clip();
+      ctx.translate(gap / 2, 0); drawCake(ctx, cx, cy, cw, chh, CAKE, FLAV); ctx.restore();
+      // knife coming down
+      if (ph0 < 2.4) {
+        const top = my + 8, bladeY = top + knifeP * (cy + chh - top);
+        ctx.save();
+        ctx.fillStyle = "#cfd8dc"; ctx.strokeStyle = "#7d8a90"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(kx - 2, bladeY - 70); ctx.lineTo(kx + 9, bladeY - 70); ctx.lineTo(kx + 3, bladeY); ctx.lineTo(kx - 2, bladeY); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#3a2a21"; ctx.fillRect(kx - 4, bladeY - 112, 15, 44);
+        ctx.restore();
+      }
+      // chooser's pointer swings, then settles
+      if (ph0 > 2.8) {
+        const sw = ph0 < 5 ? Math.sin((ph0 - 2.8) * 4.2) : 1;
+        const leftC = cx - gap / 2 + (kx - cx) / 2, rightC = kx + gap / 2 + (cx + cw - kx) / 2;
+        const ax = (leftC + rightC) / 2 + sw * (rightC - leftC) / 2;
+        const ay = cy + chh + (narrow ? 20 : 30);
+        ctx.fillStyle = C.p1;
+        ctx.beginPath(); ctx.moveTo(ax, ay - 8); ctx.lineTo(ax - 10, ay + 8); ctx.lineTo(ax + 10, ay + 8); ctx.closePath(); ctx.fill();
+        if (ph0 >= 5) {
+          txt(ctx, "chooser", ax, ay + 24, `700 13px ${BODY}`, "#1d2a30", "center", "alphabetic");
+          const other = sw > 0 ? leftC : rightC;
+          ctx.fillStyle = C.p0;
+          ctx.beginPath(); ctx.moveTo(other, ay - 8); ctx.lineTo(other - 10, ay + 8); ctx.lineTo(other + 10, ay + 8); ctx.closePath(); ctx.fill();
+          txt(ctx, "cutter", other, ay + 24, `700 13px ${BODY}`, "#1d2a30", "center", "alphabetic");
+        }
+      }
+      const lx = narrow ? cx + cw : cx, la = narrow ? "right" : "left";
+      if (ph0 < 2.8) txt(ctx, "one cuts…", lx, cy - 14, `400 ${narrow ? 15 : 20}px ${DISP}`, "#2d3b40", la, "alphabetic");
+      else txt(ctx, "…the other chooses", lx, cy - 14, `400 ${narrow ? 15 : 20}px ${DISP}`, "#2d3b40", la, "alphabetic");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 1: cut and choose ================= */
+  const ch1 = (() => {
+    let seed = 1, ps = makeTastes(seed, 2), mode = "cut", k = 0.5, done = null, peek = false, dragging = false, anim = 1;
+    const shares = [];
+    const cv = $("#cv1");
+    function reset(keepKnife) {
+      done = null; anim = 1;
+      if (mode === "choose") k = halfPoint(ps[1]);
+      else if (!keepKnife) k = 0.5;
+      sync();
+    }
+    function sync() {
+      $("#knife1").value = Math.round(k * 1000);
+      $("#knife1o").textContent = Math.round(k * 100) + "% along";
+      $("#knife1").disabled = mode === "choose" || !!done;
+      $("#cut1").hidden = mode !== "cut"; $("#cut1").disabled = !!done;
+      $("#takeL").hidden = $("#takeR").hidden = mode !== "choose";
+      $("#takeL").disabled = $("#takeR").disabled = !!done;
+      $("#peek1").hidden = mode !== "cut";
+      $("#peek1").setAttribute("aria-pressed", String(peek));
+      $$("[data-m1]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m1 === mode)));
+      const you = ps[0], L = valueOf(you, 0, k);
+      let s;
+      if (!done) {
+        s = mode === "cut"
+          ? `By your taste the left piece is worth <b>${pct0(L)}</b> and the right <b>${pct0(1 - L)}</b>. Bo will take whichever he likes better.`
+          : `${nm(1)} cut where both pieces look equal to him. By your taste: left <b>${pct0(L)}</b>, right <b>${pct0(1 - L)}</b>. Choose one.`;
+      } else {
+        const ok = done.you >= 0.5 - 1e-9;
+        s = mode === "cut"
+          ? `Bo took the ${done.boLeft ? "left" : "right"} piece. You keep <b class="${ok ? "good" : "bad"}">${pct(done.you)}</b> by your taste; Bo has ${pct(done.bo)} by his.`
+          : `You took the ${done.boLeft ? "right" : "left"} piece: <b class="${ok ? "good" : "bad"}">${pct(done.you)}</b> by your taste. Bo has ${pct(done.bo)} by his.`;
+      }
+      $("#st1").innerHTML = s;
+      const worst = shares.length ? Math.min(...shares) : null;
+      $("#r1").innerHTML = shares.length
+        ? `Rounds: ${shares.length}<br>Your last share: <span class="big">${pct(shares[shares.length - 1])}</span><br>Your lowest so far: ${pct(worst)}`
+        : `Your halfway point is where the bar under the cake reads 50 : 50.`;
+    }
+    function cut() {
+      if (done) return;
+      const r = cutAndChoose(ps[0], ps[1], k);
+      done = { you: r.cutterShare, bo: r.chooserShare, boLeft: r.takesLeft };
+      shares.push(done.you); anim = reduceMotion ? 1 : 0; sync();
+    }
+    function take(left) {
+      if (done) return;
+      const youV = left ? valueOf(ps[0], 0, k) : valueOf(ps[0], k, 1);
+      const boV = left ? valueOf(ps[1], k, 1) : valueOf(ps[1], 0, k);
+      done = { you: youV, bo: boV, boLeft: !left };
+      shares.push(youV); anim = reduceMotion ? 1 : 0; sync();
+    }
+    $("#knife1").addEventListener("input", e => { k = +e.target.value / 1000; sync(); });
+    $("#cut1").addEventListener("click", cut);
+    $("#takeL").addEventListener("click", () => take(true));
+    $("#takeR").addEventListener("click", () => take(false));
+    $("#again1").addEventListener("click", () => reset(true));
+    $("#seed1").addEventListener("click", () => { seed++; ps = makeTastes(seed, 2); reset(false); });
+    $("#peek1").addEventListener("click", () => { peek = !peek; sync(); });
+    $$("[data-m1]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m1; reset(false); }));
+    function fromPointer(e) {
+      const r = cv.getBoundingClientRect(), L = layoutX(r.width);
+      k = Math.max(0.01, Math.min(0.99, (e.clientX - r.left - L.sx) / L.sw)); sync();
+    }
+    cv.addEventListener("pointerdown", e => { if (mode !== "cut" || done) return; dragging = true; cv.setPointerCapture(e.pointerId); fromPointer(e); });
+    cv.addEventListener("pointermove", e => { if (dragging) fromPointer(e); });
+    cv.addEventListener("pointerup", () => { dragging = false; });
+    cv.addEventListener("pointercancel", () => { dragging = false; });
+    function step(dt) { if (anim < 1) anim = Math.min(1, anim + dt * 2.5); }
+    function draw() {
+      const { ctx, w: W, h: H } = fit(cv);
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const L = layoutX(W), rowH = L.narrow ? 50 : 66;
+      const maxD = Math.max(...ps[0].d, ...ps[1].d);
+      const y0 = 22;
+      const showBo = mode === "choose" || peek || !!done;
+      nameLabels(ctx, L, y0, rowH, 1, "Bo");
+      drawTaste(ctx, L.sx, y0, L.sw, rowH, ps[1], C.p1, maxD, !showBo);
+      const y1 = y0 + rowH + 14;
+      nameLabels(ctx, L, y1, rowH, 0, "You");
+      drawTaste(ctx, L.sx, y1, L.sw, rowH, ps[0], C.p0, maxD, false);
+      const cy = y1 + rowH + 22, chh = L.narrow ? 64 : 84;
+      const gap = done ? anim * 12 : 0, kx = L.sx + k * L.sw;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, cy - 10, kx, chh + 30); ctx.clip(); ctx.translate(-gap / 2, 0);
+      drawCake(ctx, L.sx, cy, L.sw, chh, CAKE, FLAV); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(kx, cy - 10, W - kx, chh + 30); ctx.clip(); ctx.translate(gap / 2, 0);
+      drawCake(ctx, L.sx, cy, L.sw, chh, CAKE, FLAV); ctx.restore();
+      if (!done) knife(ctx, kx, y0 + 4, cy + chh + 4, mode === "choose" ? C.p1 : C.marble);
+      // owners
+      const by = cy + chh + 10;
+      if (done) {
+        const boP = done.boLeft ? [[0, k]] : [[k, 1]], youP = done.boLeft ? [[k, 1]] : [[0, k]];
+        ctx.save(); ctx.translate(done.boLeft ? -gap / 2 : gap / 2, 0); bracket(ctx, L.sx, by, L.sw, boP, C.p1, "Bo"); ctx.restore();
+        ctx.save(); ctx.translate(done.boLeft ? gap / 2 : -gap / 2, 0); bracket(ctx, L.sx, by, L.sw, youP, C.p0, "You"); ctx.restore();
+      }
+      // your measure bar
+      const my = by + 40, mh = 24;
+      const lv = valueOf(ps[0], 0, k);
+      txt(ctx, L.narrow ? "you" : "to you", L.pad, my + mh / 2, `500 12px ${MONO}`, C.p0, "left", "middle");
+      ctx.fillStyle = C.tile; ctx.fillRect(L.sx, my, L.sw, mh);
+      ctx.fillStyle = C.p0; ctx.globalAlpha = 0.75; ctx.fillRect(L.sx, my, lv * L.sw, mh); ctx.globalAlpha = 0.3; ctx.fillRect(L.sx + lv * L.sw, my, (1 - lv) * L.sw, mh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = C.text; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(L.sx + L.sw / 2, my - 4); ctx.lineTo(L.sx + L.sw / 2, my + mh + 4); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, pct0(lv), L.sx + 6, my + mh / 2, `500 13px ${MONO}`, C.tile, "left", "middle");
+      txt(ctx, pct0(1 - lv), L.sx + L.sw - 6, my + mh / 2, `500 13px ${MONO}`, C.text, "right", "middle");
+      if (showBo) {
+        const my2 = my + mh + 10, bv = valueOf(ps[1], 0, k);
+        txt(ctx, L.narrow ? "Bo" : "to Bo", L.pad, my2 + mh / 2, `500 12px ${MONO}`, C.p1, "left", "middle");
+        ctx.fillStyle = C.tile; ctx.fillRect(L.sx, my2, L.sw, mh);
+        ctx.fillStyle = C.p1; ctx.globalAlpha = 0.75; ctx.fillRect(L.sx, my2, bv * L.sw, mh); ctx.globalAlpha = 0.3; ctx.fillRect(L.sx + bv * L.sw, my2, (1 - bv) * L.sw, mh); ctx.globalAlpha = 1;
+        txt(ctx, pct0(bv), L.sx + 6, my2 + mh / 2, `500 13px ${MONO}`, C.tile, "left", "middle");
+        txt(ctx, pct0(1 - bv), L.sx + L.sw - 6, my2 + mh / 2, `500 13px ${MONO}`, C.text, "right", "middle");
+      }
+      // result chips at right
+      if (done) {
+        txt(ctx, pct0(done.you), L.sx + L.sw + 8, y1 + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, C.p0, "left", "middle");
+        txt(ctx, pct0(done.bo), L.sx + L.sw + 8, y0 + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, C.p1, "left", "middle");
+      }
+      // flavour key
+      const ky = H - 16;
+      let kxx = L.sx;
+      FLAV.forEach(F => {
+        ctx.fillStyle = F.base; ctx.fillRect(kxx, ky - 9, 12, 12);
+        txt(ctx, F.name, kxx + 16, ky, `400 12px ${BODY}`, C.muted, "left", "alphabetic");
+        ctx.font = `400 12px ${BODY}`; kxx += 16 + ctx.measureText(F.name).width + 14;
+      });
+    }
+    sync();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 2: last diminisher / moving knife ================= */
+  const ch2 = (() => {
+    let seed = 1, n = 4, mode = "ld", ps, res, k = 0, playing = false, timer = 0, sweepT = 1;
+    function rebuild() {
+      ps = makeTastes(seed, n);
+      res = mode === "ld" ? lastDiminisher(ps) : movingKnife(ps);
+      k = 0; sweepT = 1; playing = false; sync();
+    }
+    function state() {
+      const owner = new Array(n).fill(null);
+      let a = 0, x = null, holder = null, round = 0, cur = null;
+      for (let i = 0; i < k; i++) {
+        const e = res.events[i];
+        cur = e;
+        if (e.type === "cut") { round++; a = e.a; x = e.x; holder = e.who; }
+        else if (e.type === "trim") { x = e.x; holder = e.who; }
+        else if (e.type === "award" || e.type === "rest") { owner[e.who] = [[e.a, e.x]]; a = e.x; x = null; holder = null; }
+        else if (e.type === "sweep") { round++; if (i < k - 1 || sweepT >= 1) { owner[e.who] = [[e.a, e.x]]; a = e.x; } else { a = e.a; } }
+      }
+      return { owner, a, x, holder, round, cur };
+    }
+    function describe(e, st) {
+      const share = "1/" + n;
+      if (!e) return mode === "ld"
+        ? `Press <b>Next step</b>. Each round, someone cuts a slice worth ${share} to them and the others may trim it.`
+        : `Press <b>Next step</b>. A knife slides from the left until someone thinks the slice is worth ${share}.`;
+      switch (e.type) {
+        case "cut": return `Round ${st.round}: ${nm(e.who)} cuts a slice worth exactly ${share} to ${e.who === 1 || e.who === 2 || e.who === 4 ? "him" : "her"}.`;
+        case "trim": return `${nm(e.who)} thinks it is worth more than ${share}, and trims it down to ${share}.`;
+        case "pass": return `${nm(e.who)} thinks it is worth ${share} or less, and lets it pass.`;
+        case "award": {
+          const cutter = res.events.slice(0, k).reverse().find(q => q.type === "cut").who;
+          return e.who === cutter ? `Nobody trimmed, so ${nm(e.who)} takes the slice.` : `${nm(e.who)} trimmed last, so ${nm(e.who)} takes the slice.`;
+        }
+        case "sweep": return sweepT < 1 ? `Round ${st.round}: the knife slides right…` : `${nm(e.who)} calls stop first and takes the slice.`;
+        case "rest": return `Only ${nm(e.who)} is left, and takes the rest. Everyone has at least ${share} by their own taste.`;
+      }
+      return "";
+    }
+    function sync() {
+      const st = state();
+      $("#st2").innerHTML = describe(st.cur, st);
+      $("#step2").disabled = k >= res.events.length;
+      $("#play2").textContent = playing ? "Pause" : "Play";
+      $("#play2").setAttribute("aria-pressed", String(playing));
+      $$("[data-n2]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n2 === n)));
+      $$("[data-m2]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m2 === mode)));
+      const finished = k >= res.events.length;
+      if (finished) {
+        const M = valueMatrix(ps, res.pieces);
+        $("#r2").innerHTML = `Fair share: <span class="big">1/${n} = ${pct(1 / n)}</span><br>` +
+          ps.map((_, i) => `<span class="who${i}">${NAMES[i]}</span> ${pct(M[i][i])}`).join(" · ") +
+          `<br>Cuts and trims: ${res.cuts}`;
+      } else $("#r2").innerHTML = `Fair share for ${n} people: <span class="big">1/${n} = ${pct(1 / n)}</span><br>Step ${k} of ${res.events.length}`;
+    }
+    function advance() {
+      if (k >= res.events.length) { playing = false; sync(); return; }
+      k++;
+      const e = res.events[k - 1];
+      sweepT = e.type === "sweep" && !reduceMotion ? 0 : 1;
+      timer = 0; sync();
+    }
+    $("#step2").addEventListener("click", () => { if (sweepT < 1) { sweepT = 1; sync(); return; } advance(); });
+    $("#play2").addEventListener("click", () => { if (k >= res.events.length) k = 0; playing = !playing; timer = 0.6; sync(); });
+    $("#reset2").addEventListener("click", rebuild);
+    $("#seed2").addEventListener("click", () => { seed++; rebuild(); });
+    $$("[data-n2]").forEach(b => b.addEventListener("click", () => { n = +b.dataset.n2; rebuild(); }));
+    $$("[data-m2]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m2; rebuild(); }));
+    function step(dt) {
+      if (sweepT < 1) { sweepT = Math.min(1, sweepT + dt / 2.2); if (sweepT >= 1) sync(); }
+      if (playing && sweepT >= 1) { timer += dt; if (timer > 1.1) advance(); }
+    }
+    function draw() {
+      const { ctx, w: W, h: H } = fit($("#cv2"));
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const L = layoutX(W), st = state();
+      const chh = L.narrow ? 56 : 74, top = 16;
+      const rowH = Math.min(L.narrow ? 52 : 64, (H - top - chh - 90) / n - 8);
+      const maxD = Math.max(...ps.flatMap(p => p.d));
+      const cur = st.cur, share = 1 / n;
+      let sweepX = null;
+      if (cur && cur.type === "sweep" && sweepT < 1) {
+        const e = sweepT; sweepX = cur.a + (cur.x - cur.a) * Math.min(1, e * 1.0);
+      }
+      ps.forEach((p, i) => {
+        const y = top + i * (rowH + 8);
+        nameLabels(ctx, L, y, rowH, i);
+        drawTaste(ctx, L.sx, y, L.sw, rowH, p, PCOL[i], maxD, false);
+        if (st.owner[i]) {
+          veil(ctx, L.sx, y, L.sw, rowH, [[0, st.owner[i][0][0]], [st.owner[i][0][1], 1]], C.tile2, 0.6);
+          txt(ctx, pct0(pieceValue(p, st.owner[i])), L.sx + L.sw + 8, y + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, PCOL[i], "left", "middle");
+        } else {
+          // their fair-share mark from the current left edge
+          const m = pointAt(p, st.a, share);
+          const X = L.sx + m * L.sw;
+          ctx.strokeStyle = PCOL[i]; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(X, y); ctx.lineTo(X, y + rowH); ctx.stroke(); ctx.setLineDash([]);
+          if (sweepX !== null) {
+            const v = Math.min(1, valueOf(p, cur.a, sweepX) / share);
+            const bw = L.right - 14, bx = L.sx + L.sw + 8;
+            ctx.fillStyle = C.tile; ctx.fillRect(bx, y + rowH / 2 - 6, bw, 12);
+            ctx.fillStyle = PCOL[i]; ctx.fillRect(bx, y + rowH / 2 - 6, bw * v, 12);
+          }
+        }
+      });
+      const cy = top + n * (rowH + 8) + 8;
+      drawCake(ctx, L.sx, cy, L.sw, chh, CAKE, FLAV);
+      st.owner.forEach((pc, i) => { if (pc) veil(ctx, L.sx, cy, L.sw, chh, pc, C.tile, 0.45); });
+      st.owner.forEach((pc, i) => { if (pc) bracket(ctx, L.sx, cy + chh + 8, L.sw, pc, PCOL[i], NAMES[i], `700 ${L.narrow ? 11 : 13}px ${BODY}`); });
+      // the slice on the table
+      if (st.x !== null && st.holder !== null) {
+        const x0 = L.sx + st.a * L.sw, x1 = L.sx + st.x * L.sw;
+        ctx.strokeStyle = PCOL[st.holder]; ctx.lineWidth = 3; ctx.strokeRect(x0 + 1.5, cy - 4, x1 - x0 - 3, chh + 8);
+        cutLine(ctx, x1, top - 4, cy + chh + 6, PCOL[st.holder], 2);
+      }
+      if (sweepX !== null) knife(ctx, L.sx + sweepX * L.sw, top + 6, cy + chh + 6, C.marble);
+      if (k === 0) txt(ctx, "dashed tick: where each person would cut a fair share", L.sx, cy + chh + 30, `400 12px ${BODY}`, C.muted, "left", "alphabetic");
+    }
+    rebuild();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 3: envy ================= */
+  const ch3 = (() => {
+    let seed = firstEnvySeed(1), mode = "ld", ps, ld, sc, k = 0;
+    let rates = null;
+    function rebuild() { ps = makeTastes(seed, 3); ld = lastDiminisher(ps); sc = selfridgeConway(ps); k = 0; sync(); }
+    const kinds = () => sc.steps.map(s => s.kind);
+    function scState() {
+      // what is visible after k steps
+      const S = { cuts: [], trimAt: null, trimming: null, owner: null, tcuts: [], tOwner: null, nCuts: 0 };
+      for (let i = 0; i < k; i++) {
+        const s = sc.steps[i];
+        if (s.kind === "cut3") { S.cuts = s.xs.map(x => [x, 0]); S.nCuts += 2; }
+        if (s.kind === "trim") { S.trimAt = s.at; S.trimming = s.trimming; S.nCuts += 1; }
+        if (s.kind === "choose") S.owner = s.owner;
+        if (s.kind === "cutT") { S.tcuts = s.xs.map(x => [x, s.who]); S.nCuts += 2; }
+        if (s.kind === "chooseT") S.tOwner = s.owner;
+      }
+      return S;
+    }
+    function scText() {
+      if (k === 0) return `Press <b>Next step</b> to run Selfridge–Conway on the same three tastes.`;
+      const s = sc.steps[k - 1];
+      const S = scState();
+      const c = ` <span class="note">(cuts so far: ${S.nCuts})</span>`;
+      switch (s.kind) {
+        case "cut3": return `1. ${nm(0)} cuts the cake into three pieces that are equal to her.` + c;
+        case "notrim": return `2. ${nm(1)} already sees a tie for his favourite, so nothing needs trimming.` + c;
+        case "trim": return `2. ${nm(1)} trims his favourite piece so it ties with his second. The trimmings (striped) wait on the side.` + c;
+        case "choose": return sc.trimmed < 0
+          ? `3. ${nm(2)}, then ${nm(1)}, then ${nm(0)} choose. Nobody envies anyone.` + c
+          : `3. ${nm(2)} chooses first, then ${nm(1)} (taking the trimmed piece if it is left), then ${nm(0)}.` + c;
+        case "cutT": return `4. ${nm(s.who)} did not get the trimmed piece, so cuts the trimmings into three equal parts by his taste.` + c;
+        case "chooseT": return `5. ${nm(s.taker)} picks a part of the trimmings first, then ${nm(0)}, then ${nm(s.other)}. Nobody envies anyone.` + c;
+      }
+      return "";
+    }
+    function table(M) {
+      const el = $("#envy3");
+      const head = `<tr><th>Values</th>${ps.map((_, j) => `<th class="who${j}">${NAMES[j]}'s piece</th>`).join("")}</tr>`;
+      if (!M) { el.innerHTML = head + ps.map((_, i) => `<tr><td class="who${i}">${NAMES[i]}</td><td>–</td><td>–</td><td>–</td></tr>`).join(""); return; }
+      el.innerHTML = head + M.map((row, i) => `<tr><td class="who${i}">${NAMES[i]}</td>${row.map((v, j) => {
+        const cls = i === j ? "own" : (v > row[i] + 1e-9 ? "envy" : "");
+        return `<td class="${cls}">${pct(v)}${cls === "envy" ? " envy" : ""}</td>`;
+      }).join("")}</tr>`).join("");
+    }
+    function sync() {
+      $$("[data-m3]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m3 === mode)));
+      $("#step3").hidden = $("#reset3").hidden = mode !== "sc";
+      $("#step3").disabled = k >= sc.steps.length;
+      let M = null;
+      if (mode === "ld") {
+        M = valueMatrix(ps, ld.pieces);
+        const pairs = envyPairs(M);
+        $("#st3").innerHTML = `Last diminisher for three. Everyone has at least 1/3 by their own taste. ` +
+          (pairs.length ? pairs.map(([i, j]) => `${nm(i)} envies ${nm(j)}.`).join(" ") : `This time nobody envies anyone.`);
+      } else {
+        if (k >= sc.steps.length) M = valueMatrix(ps, sc.pieces);
+        $("#st3").innerHTML = scText();
+      }
+      table(M);
+      if (!rates) {
+        let scBad = 0; const N = 1000;
+        for (let s = 1; s <= N; s++) { const q = makeTastes(s, 3); if (!isEnvyFree(valueMatrix(q, selfridgeConway(q).pieces))) scBad++; }
+        rates = { ld: ldEnvyRate(N, 3), sc: scBad / N, N };
+      }
+      $("#r3").innerHTML = `Over ${rates.N.toLocaleString("en-US")} random sets of tastes:<br>Last diminisher left envy in <span class="big">${Math.round(rates.ld * 100)}%</span><br>Selfridge–Conway left envy in <span class="big">${Math.round(rates.sc * 100)}%</span>`;
+    }
+    $$("[data-m3]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m3; k = 0; sync(); }));
+    $("#step3").addEventListener("click", () => { if (k < sc.steps.length) { k++; sync(); } });
+    $("#reset3").addEventListener("click", () => { k = 0; sync(); });
+    $("#seed3").addEventListener("click", () => { seed++; rebuild(); });
+    function step() {}
+    function draw() {
+      const { ctx, w: W, h: H } = fit($("#cv3"));
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const L = layoutX(W), top = 14;
+      const chh = L.narrow ? 52 : 66, rowH = L.narrow ? 44 : 54;
+      const maxD = Math.max(...ps.flatMap(p => p.d));
+      ps.forEach((p, i) => { const y = top + i * (rowH + 8); nameLabels(ctx, L, y, rowH, i); drawTaste(ctx, L.sx, y, L.sw, rowH, p, PCOL[i], maxD, false); });
+      const cy = top + 3 * (rowH + 8) + 6, yb = cy + chh + 8;
+      drawCake(ctx, L.sx, cy, L.sw, chh, CAKE, FLAV);
+      const X = t => L.sx + t * L.sw;
+      if (mode === "ld") {
+        ld.pieces.forEach((pc, i) => { cutLine(ctx, X(pc[0][1]), cy - 4, cy + chh + 4, C.marble, 2); bracket(ctx, L.sx, yb, L.sw, pc, PCOL[i], NAMES[i]); });
+        const M = valueMatrix(ps, ld.pieces);
+        ps.forEach((p, i) => txt(ctx, pct0(M[i][i]), L.sx + L.sw + 8, top + i * (rowH + 8) + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, PCOL[i], "left", "middle"));
+        return;
+      }
+      const S = scState();
+      if (S.trimming) hatch(ctx, X(S.trimming[0]), cy, X(S.trimming[1]), chh, "rgba(13,33,37,0.75)");
+      S.cuts.forEach(([x]) => cutLine(ctx, X(x), top, cy + chh + 4, PCOL[0], 2));
+      if (S.trimAt !== null) cutLine(ctx, X(S.trimAt), top, cy + chh + 4, PCOL[1], 2);
+      if (S.owner) sc.main.forEach((pc, i) => bracket(ctx, L.sx, yb, L.sw, pc, PCOL[S.owner[i]], NAMES[S.owner[i]]));
+      // the trimmings, enlarged
+      if (S.trimming) {
+        const ty = yb + 34, th = L.narrow ? 34 : 42;
+        const t0 = S.trimming[0], t1 = S.trimming[1], Z = t => L.sx + (t - t0) / (t1 - t0) * L.sw;
+        txt(ctx, "trim", L.pad, ty + th / 2, `500 12px ${MONO}`, C.muted, "left", "middle");
+        ctx.save(); ctx.beginPath(); ctx.rect(L.sx, ty, L.sw, th); ctx.clip();
+        ctx.translate(L.sx - t0 / (t1 - t0) * L.sw, 0); ctx.scale(1 / (t1 - t0), 1);
+        drawCake(ctx, 0, ty, L.sw, th, CAKE, FLAV, { plain: true });
+        ctx.restore();
+        ctx.strokeStyle = C.muted; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(X(t0), cy + chh); ctx.lineTo(L.sx, ty); ctx.moveTo(X(t1), cy + chh); ctx.lineTo(L.sx + L.sw, ty); ctx.stroke(); ctx.setLineDash([]);
+        S.tcuts.forEach(([x, who]) => cutLine(ctx, Z(x), ty - 3, ty + th + 3, PCOL[who], 2));
+        if (S.tOwner) sc.tparts.forEach((pc, i) => {
+          const a = Z(pc[0][0]), b = Z(pc[0][1]);
+          ctx.fillStyle = PCOL[S.tOwner[i]]; ctx.fillRect(a + 1, ty + th + 6, b - a - 2, 6);
+          txt(ctx, NAMES[S.tOwner[i]], (a + b) / 2, ty + th + 24, `700 12px ${BODY}`, PCOL[S.tOwner[i]], "center", "alphabetic");
+        });
+      }
+      if (k >= sc.steps.length) {
+        const M = valueMatrix(ps, sc.pieces);
+        ps.forEach((p, i) => txt(ctx, pct0(M[i][i]), L.sx + L.sw + 8, top + i * (rowH + 8) + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, PCOL[i], "left", "middle"));
+      }
+    }
+    rebuild();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 4: beyond ================= */
+  const ch4 = (() => {
+    let tab = "cuts";
+    // chores
+    let cseed = 1, cps = makeTastes(cseed + 500, 2), ck = 0.5, cdone = null, cdrag = false;
+    // rent
+    let rseed = 1, rv = makeRent(rseed), prices = [500, 500, 500], hpts = harmonyPoints(rv, RENT_TOTAL, 10), rdrag = false;
+    const ROOMS = ["A", "B", "C"];
+    function syncTabs() {
+      $$("[data-t4]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t4 === tab)));
+      $("#t4cuts").hidden = tab !== "cuts"; $("#t4chores").hidden = tab !== "chores"; $("#t4rent").hidden = tab !== "rent";
+      syncChores(); syncRent();
+      if (tab === "cuts") $("#r4").innerHTML = `Envy-free for 3: <span class="big">5 cuts</span><br>Envy-free for any number, bounded: <span class="big">a tower of six n's</span>`;
+    }
+    function syncChores() {
+      $("#knife4").value = Math.round(ck * 1000); $("#knife4o").textContent = Math.round(ck * 100) + "% along";
+      $("#knife4").disabled = !!cdone; $("#cut4").disabled = !!cdone;
+      const lv = valueOf(cps[0], 0, ck);
+      $("#st4").innerHTML = cdone
+        ? `Bo took the ${cdone.boLeft ? "left" : "right"} part, the one that looks like less work to him. Your load: <b class="${cdone.you <= 0.5 + 1e-9 ? "good" : "bad"}">${pct(cdone.you)}</b> of all the work by your measure. Bo's: ${pct(cdone.bo)} by his.`
+        : `To you, the left part is <b>${pct0(lv)}</b> of the work and the right <b>${pct0(1 - lv)}</b>. Bo will take the part that looks lighter to him.`;
+      if (tab === "chores") $("#r4").innerHTML = `Aim for: <span class="big">at most 50%</span> of the work, by your measure.`;
+    }
+    function syncRent() {
+      $("#rentA").value = prices[0]; $("#rentB").value = prices[1];
+      $("#rentAo").textContent = "$" + prices[0]; $("#rentBo").textContent = "$" + prices[1]; $("#rentCo").textContent = "$" + prices[2];
+      const picks = rentPicks(rv, prices), ok = isHarmony(rv, prices);
+      $("#st5").innerHTML = picks.map((r, i) => `${nm(i)} wants room ${ROOMS[r]}`).join(", ") + ". " +
+        (ok ? `<b class="good">Everyone wants a different room: no one would swap at these prices.</b>` : `<b class="bad">Two want the same room.</b> Move the rents.`);
+      if (tab === "rent") $("#r4").innerHTML = `Total rent: <span class="big">$${RENT_TOTAL}</span><br>Splits that work for these three: ${hpts.length ? Math.round(hpts.length / ((RENT_TOTAL / 10 + 1) * (RENT_TOTAL / 10 + 2) / 2) * 1000) / 10 + "% of all splits" : "none on a $10 grid"}`;
+    }
+    function setPrice(a, b) {
+      a = Math.max(0, Math.min(RENT_TOTAL, Math.round(a / 10) * 10));
+      b = Math.max(0, Math.min(RENT_TOTAL - a, Math.round(b / 10) * 10));
+      prices = [a, b, RENT_TOTAL - a - b]; syncRent();
+    }
+    $$("[data-t4]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.t4; syncTabs(); }));
+    $("#knife4").addEventListener("input", e => { ck = +e.target.value / 1000; syncChores(); });
+    $("#cut4").addEventListener("click", () => {
+      const r = cutAndChooseChores(cps[0], cps[1], ck);
+      cdone = { you: r.cutterLoad, bo: r.chooserLoad, boLeft: r.takesLeft }; syncChores();
+    });
+    $("#again4").addEventListener("click", () => { cdone = null; syncChores(); });
+    $("#seed4").addEventListener("click", () => { cseed++; cps = makeTastes(cseed + 500, 2); cdone = null; ck = 0.5; syncChores(); });
+    $("#rentA").addEventListener("input", e => { const a = +e.target.value; setPrice(a, Math.min(prices[1], RENT_TOTAL - a)); });
+    $("#rentB").addEventListener("input", e => { const b = +e.target.value; setPrice(Math.min(prices[0], RENT_TOTAL - b), b); });
+    $("#find5").addEventListener("click", () => { const c = harmonyCentre(rv, RENT_TOTAL, 10); if (c) setPrice(c[0], c[1]); });
+    $("#seed5").addEventListener("click", () => {
+      do { rseed++; rv = makeRent(rseed); hpts = harmonyPoints(rv, RENT_TOTAL, 10); } while (!hpts.length);
+      prices = [500, 500, 500]; syncRent();
+    });
+    const cv4 = $("#cv4"), cv5 = $("#cv5");
+    function chorePointer(e) { const r = cv4.getBoundingClientRect(), L = layoutX(r.width); ck = Math.max(0.01, Math.min(0.99, (e.clientX - r.left - L.sx) / L.sw)); syncChores(); }
+    cv4.addEventListener("pointerdown", e => { if (cdone) return; cdrag = true; cv4.setPointerCapture(e.pointerId); chorePointer(e); });
+    cv4.addEventListener("pointermove", e => { if (cdrag) chorePointer(e); });
+    cv4.addEventListener("pointerup", () => { cdrag = false; });
+    cv4.addEventListener("pointercancel", () => { cdrag = false; });
+    let tri = null;
+    function rentPointer(e) {
+      if (!tri) return;
+      const r = cv5.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      const [A, B, Cc] = tri;
+      const det = (B[1] - Cc[1]) * (A[0] - Cc[0]) + (Cc[0] - B[0]) * (A[1] - Cc[1]);
+      let la = ((B[1] - Cc[1]) * (px - Cc[0]) + (Cc[0] - B[0]) * (py - Cc[1])) / det;
+      let lb = ((Cc[1] - A[1]) * (px - Cc[0]) + (A[0] - Cc[0]) * (py - Cc[1])) / det;
+      la = Math.max(0, la); lb = Math.max(0, lb); const s = la + lb; if (s > 1) { la /= s; lb /= s; }
+      setPrice(la * RENT_TOTAL, lb * RENT_TOTAL);
+    }
+    cv5.addEventListener("pointerdown", e => { rdrag = true; cv5.setPointerCapture(e.pointerId); rentPointer(e); });
+    cv5.addEventListener("pointermove", e => { if (rdrag) rentPointer(e); });
+    cv5.addEventListener("pointerup", () => { rdrag = false; });
+    cv5.addEventListener("pointercancel", () => { rdrag = false; });
+    function drawChores() {
+      const { ctx, w: W, h: H } = fit(cv4);
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const L = layoutX(W), rowH = L.narrow ? 50 : 62, y0 = 20;
+      const maxD = Math.max(...cps[0].d, ...cps[1].d);
+      nameLabels(ctx, L, y0, rowH, 1, "Bo"); drawTaste(ctx, L.sx, y0, L.sw, rowH, cps[1], C.p1, maxD, false);
+      const y1 = y0 + rowH + 12; nameLabels(ctx, L, y1, rowH, 0, "You"); drawTaste(ctx, L.sx, y1, L.sw, rowH, cps[0], C.p0, maxD, false);
+      txt(ctx, "taller = more dreaded", L.sx + L.sw, y0 - 6, `400 12px ${BODY}`, C.muted, "right", "alphabetic");
+      const cy = y1 + rowH + 20, chh = L.narrow ? 54 : 70;
+      drawCake(ctx, L.sx, cy, L.sw, chh, CAKE, CHORES, { plain: true });
+      // chore icons as labels
+      CAKE.forEach(s => {
+        const xm = L.sx + (s.a + s.b) / 2 * L.sw;
+        txt(ctx, CHORES[s.f].name, xm, cy + chh / 2, `700 ${L.narrow ? 10 : 13}px ${BODY}`, "#f3f6f8", "center", "middle");
+      });
+      const kx = L.sx + ck * L.sw;
+      if (!cdone) knife(ctx, kx, y0 + 4, cy + chh + 4, C.marble);
+      else {
+        cutLine(ctx, kx, cy - 4, cy + chh + 4, C.marble, 2);
+        const boP = cdone.boLeft ? [[0, ck]] : [[ck, 1]], youP = cdone.boLeft ? [[ck, 1]] : [[0, ck]];
+        bracket(ctx, L.sx, cy + chh + 8, L.sw, boP, C.p1, "Bo does this");
+        bracket(ctx, L.sx, cy + chh + 8, L.sw, youP, C.p0, "You do this");
+        txt(ctx, pct0(cdone.you), L.sx + L.sw + 8, y1 + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, C.p0, "left", "middle");
+        txt(ctx, pct0(cdone.bo), L.sx + L.sw + 8, y0 + rowH / 2, `700 ${L.narrow ? 12 : 15}px ${MONO}`, C.p1, "left", "middle");
+      }
+      const my = cy + chh + 44, mh = 24, lv = valueOf(cps[0], 0, ck);
+      txt(ctx, L.narrow ? "you" : "to you", L.pad, my + mh / 2, `500 12px ${MONO}`, C.p0, "left", "middle");
+      ctx.fillStyle = C.tile; ctx.fillRect(L.sx, my, L.sw, mh);
+      ctx.fillStyle = C.p0; ctx.globalAlpha = 0.75; ctx.fillRect(L.sx, my, lv * L.sw, mh); ctx.globalAlpha = 0.3; ctx.fillRect(L.sx + lv * L.sw, my, (1 - lv) * L.sw, mh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = C.text; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(L.sx + L.sw / 2, my - 4); ctx.lineTo(L.sx + L.sw / 2, my + mh + 4); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, pct0(lv), L.sx + 6, my + mh / 2, `500 13px ${MONO}`, C.tile, "left", "middle");
+      txt(ctx, pct0(1 - lv), L.sx + L.sw - 6, my + mh / 2, `500 13px ${MONO}`, C.text, "right", "middle");
+    }
+    function drawRent() {
+      const { ctx, w: W, h: H } = fit(cv5);
+      ctx.fillStyle = C.tile2; ctx.fillRect(0, 0, W, H);
+      const narrow = W < 640;
+      const tblH = narrow ? 140 : 0;
+      const areaW = narrow ? W : W * 0.58, areaH = H - tblH;
+      const side = Math.min(areaW - 60, (areaH - 70) / 0.866);
+      const cx = areaW / 2, top = 34;
+      const A = [cx, top], B = [cx - side / 2, top + side * 0.866], Cc = [cx + side / 2, top + side * 0.866];
+      tri = [A, B, Cc];
+      const P = (pa, pb) => { const a = pa / RENT_TOTAL, b = pb / RENT_TOTAL, c = 1 - a - b; return [a * A[0] + b * B[0] + c * Cc[0], a * A[1] + b * B[1] + c * Cc[1]]; };
+      ctx.fillStyle = C.tile; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...Cc); ctx.closePath(); ctx.fill();
+      // shade harmony splits
+      const cell = Math.max(3, side / (RENT_TOTAL / 10) * 1.9);
+      ctx.fillStyle = C.accent; ctx.globalAlpha = 0.55;
+      hpts.forEach(p => { const [x, y] = P(p[0], p[1]); ctx.fillRect(x - cell / 2, y - cell / 2, cell, cell); });
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...Cc); ctx.closePath(); ctx.stroke();
+      txt(ctx, "A pays all", A[0], A[1] - 10, `500 12px ${MONO}`, C.muted, "center", "alphabetic");
+      txt(ctx, "B pays all", B[0] + 4, B[1] + 18, `500 12px ${MONO}`, C.muted, "left", "alphabetic");
+      txt(ctx, "C pays all", Cc[0] - 4, Cc[1] + 18, `500 12px ${MONO}`, C.muted, "right", "alphabetic");
+      const [mx, my] = P(prices[0], prices[1]);
+      const ok = isHarmony(rv, prices);
+      ctx.fillStyle = ok ? C.good : C.text; ctx.strokeStyle = C.tile; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mx, my, 8, 0, 7); ctx.stroke(); ctx.fill();
+      // value table
+      const picks = rentPicks(rv, prices);
+      const tx = narrow ? 14 : areaW + 6, ty = narrow ? areaH + 4 : 50;
+      const cw = narrow ? (W - 28) / 4 : Math.min(84, (W - areaW - 20) / 4), rh = narrow ? 26 : 34;
+      txt(ctx, "worth to them", tx, ty, `500 11px ${MONO}`, C.muted, "left", "alphabetic");
+      ROOMS.forEach((r, j) => txt(ctx, `room ${r}`, tx + cw * (j + 1) + cw / 2, ty + rh * 0.8, `500 12px ${MONO}`, C.muted, "center", "middle"));
+      ROOMS.forEach((r, j) => txt(ctx, `$${prices[j]}`, tx + cw * (j + 1) + cw / 2, ty + rh * 1.5, `700 12px ${MONO}`, C.text, "center", "middle"));
+      rv.forEach((row, i) => {
+        const y = ty + rh * (i + 2.2);
+        txt(ctx, NAMES[i], tx, y, `700 13px ${BODY}`, PCOL[i], "left", "middle");
+        row.forEach((v, j) => {
+          const x = tx + cw * (j + 1);
+          if (picks[i] === j) { ctx.strokeStyle = PCOL[i]; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y - rh / 2 + 3, cw - 8, rh - 6); }
+          txt(ctx, `$${v}`, x + cw / 2, y, `500 13px ${MONO}`, picks[i] === j ? PCOL[i] : C.muted, "center", "middle");
+        });
+      });
+      if (!narrow) txt(ctx, "box = the room each would pick", tx, ty + rh * 5.4, `400 12px ${BODY}`, C.muted, "left", "alphabetic");
+    }
+    function step() {}
+    function draw() { if (tab === "chores") drawChores(); else if (tab === "rent") drawRent(); }
+    syncTabs();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 5: comparison ================= */
+  const ch5 = (() => {
+    let seed = 1;
+    function build() {
+      const ps2 = makeTastes(seed, 2), ps3 = makeTastes(seed, 3);
+      const cc = cutAndChoose(ps2[0], ps2[1], halfPoint(ps2[0]));
+      const rows = [
+        { name: "Cut and choose", n: 2, cuts: 1, M: valueMatrix(ps2, [cc.cutterPiece, cc.chooserPiece]) },
+        { name: "Last diminisher", n: 3, cuts: lastDiminisher(ps3).cuts, M: valueMatrix(ps3, lastDiminisher(ps3).pieces) },
+        { name: "Moving knife", n: 3, cuts: 2, M: valueMatrix(ps3, movingKnife(ps3).pieces) },
+        { name: "Selfridge–Conway", n: 3, cuts: selfridgeConway(ps3).cuts, M: valueMatrix(ps3, selfridgeConway(ps3).pieces) }
+      ];
+      $("#cmp6").innerHTML = `<tr><th>Method</th><th>People</th><th>Cuts</th><th>Own shares</th><th>Gap</th><th>Fair share</th><th>No envy</th></tr>` +
+        rows.map(r => {
+          const own = r.M.map((row, i) => row[i]);
+          const gap = Math.max(...own) - Math.min(...own);
+          const pr = isProportional(r.M), ef = isEnvyFree(r.M);
+          return `<tr><td>${r.name}</td><td>${r.n}</td><td>${r.cuts}</td><td>${own.map((v, i) => `<span class="who${i}">${pct0(v)}</span>`).join(" ")}</td><td>${pct0(gap)}</td><td class="${pr ? "yes" : "no"}">${pr ? "yes" : "no"}</td><td class="${ef ? "yes" : "no"}">${ef ? "yes" : "no"}</td></tr>`;
+        }).join("");
+    }
+    $("#seed6").addEventListener("click", () => { seed++; build(); });
+    build();
+    return { step() {}, draw() {} };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

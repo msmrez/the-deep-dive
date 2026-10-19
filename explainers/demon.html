@@ -1,0 +1,1284 @@
+<title>Maxwell's Demon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A lamplit Victorian bench: smoked-glass dark, lacquered brass fittings, chalk-white writing.
+   Fast discs are vermilion and filled; slow discs are sky blue, smaller and hollow, so the
+   two differ in hue, lightness, size and shape. */
+:root {
+  --bg: #171513;
+  --panel: #1f1c19;
+  --panel2: #29251f;
+  --grid: #2f2a24;
+  --rule: #4d4537;
+  --ink: #f1eadb;
+  --muted: #b3a88f;
+  --brass: #d8b25a;
+  --fast: #ff7b42;
+  --slow: #6cb6ff;
+  --flag: #ff8f9e;
+  --glass: #1b201f;
+  --font-display: "Abril Fatface", "Bodoni 72", "Didot", "Playfair Display", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--brass); text-underline-offset: 3px; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; padding-bottom: 6px; }
+.atlas { margin: 0 0 10px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; border-bottom: 3px double var(--rule); padding-bottom: 12px; }
+h1 { margin: 0; font: 400 clamp(40px, 6vw, 68px)/1 var(--font-display); letter-spacing: 0.005em; }
+h1 span { color: var(--brass); }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; font-size: 17px; }
+
+nav.chapters { display: flex; gap: 0; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--rule); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--glass); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 74vh, 740px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv + .cv { border-top: 1px solid var(--grid); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2 { grid-template-rows: minmax(0, 1fr) 150px; }
+.s3 { grid-template-rows: minmax(0, 1fr) 220px; }
+.s4 { grid-template-rows: minmax(0, 1fr) 200px; }
+.s5 { grid-template-rows: minmax(0, 1fr); }
+.stage[data-ch="0"] .tool { bottom: auto; top: 10px; }
+#box1 { touch-action: none; -webkit-user-select: none; user-select: none; cursor: pointer; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--brass); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+@media (max-width: 1180px) { .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .s0 { grid-template-rows: 340px auto; }
+  .s1, .s2 { height: 420px; grid-template-rows: minmax(0, 1fr) 130px; }
+  .s3 { height: 520px; grid-template-rows: minmax(0, 1fr) 260px; }
+  .s4 { height: 560px; grid-template-rows: minmax(0, 1fr) 230px; }
+  .s5 { height: 380px; }
+}
+
+.readout {
+  position: absolute; left: 8px; bottom: 8px; pointer-events: none; padding: 2px 6px;
+  background: color-mix(in srgb, var(--glass) 82%, transparent);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--ink); font-weight: 500; }
+.tool { position: absolute; right: 10px; bottom: 8px; display: flex; gap: 6px; z-index: 2; }
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--panel2); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.primary { border-color: var(--brass); }
+.btn.go { background: var(--brass); border-color: var(--brass); color: #1b1407; font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.hold {
+  width: 100%; min-height: 64px; font-size: 18px; font-weight: 700; letter-spacing: 0.02em;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: var(--panel2); border: 2px solid var(--brass); color: var(--ink);
+}
+.hold.on { background: var(--brass); color: #1b1407; }
+.hold small { display: block; font: 400 12px var(--font-mono); color: inherit; opacity: 0.8; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.05 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--panel2); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin: 0 0 12px; }
+.more-toggle:hover { border-color: var(--brass); }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); }
+.next { margin-top: 16px; width: 100%; }
+.msg { border-left: 3px solid var(--brass); padding: 6px 0 6px 12px; margin: 0 0 12px; min-height: 1em; }
+.msg:empty { display: none; }
+.formula { font: 500 15px/1.6 var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--grid); padding: 8px 10px; margin: 0 0 12px; overflow-x: auto; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+.sw.f { background: var(--fast); width: 13px; height: 13px; }
+.sw.s { border: 3px solid var(--slow); width: 10px; height: 10px; }
+.score { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--rule); margin: 0 0 12px; }
+.score div { padding: 8px 10px; }
+.score div + div { border-left: 1px solid var(--rule); }
+.score span { display: block; font: 400 12px var(--font-mono); color: var(--muted); }
+.score b { font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; }
+table.ledger { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 12px; }
+table.ledger th, table.ledger td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.ledger td.v { text-align: right; font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.ledger th { font: 500 12px var(--font-mono); color: var(--muted); }
+label.check { display: flex; align-items: center; gap: 10px; min-height: 42px; cursor: pointer; }
+label.check input { width: 20px; height: 20px; accent-color: var(--brass); }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Maxwell's <span>Demon</span></h1>
+      <p class="tagline">Can a tiny sorter beat the second law? Play the demon, then find out what it has to pay.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Be the demon</button>
+      <button type="button" data-go="2"><span class="n">2</span>An automatic demon</button>
+      <button type="button" data-go="3"><span class="n">3</span>The demon's notebook</button>
+      <button type="button" data-go="4"><span class="n">4</span>Szilárd's engine</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Simulation">
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="A plate in the style of a Victorian textbook figure. An oil lamp lights a glass vessel split by a partition with a small sliding door. A pair of watchful eyes sits above the door, beside a lever that works the slide. Fast and slow molecules bounce in both halves, and the slide opens only for fast ones going right and slow ones going left."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1867</b><span>Maxwell describes the sorting being in a letter to P. G. Tait.</span></li>
+        <li><b>1874</b><span>William Thomson (later Lord Kelvin) calls it a <i>demon</i>.</span></li>
+        <li><b>1929</b><span>Leó Szilárd's one-molecule engine.</span></li>
+        <li><b>1951</b><span>Léon Brillouin: seeing a molecule costs energy.</span></li>
+        <li><b>1961</b><span>Rolf Landauer: erasing a bit costs at least <i>kT</i> ln 2 of heat.</span></li>
+        <li><b>1982</b><span>Charles Bennett: the demon pays when it erases its memory.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="box1" role="img" aria-label="A box of 90 discs split by a partition with a sliding door. Press and hold to open the door."></canvas>
+        <div class="readout" id="read1"></div></div>
+      <div class="cv"><canvas id="plot1" role="img" aria-label="Temperature of the left and right halves over the round"></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="box2" role="img" aria-label="The same box, with a slide that opens by itself for fast discs going right and slow discs going left"></canvas>
+        <div class="readout" id="read2"></div></div>
+      <div class="cv"><canvas id="plot2" role="img" aria-label="Temperature of the left and right halves over time"></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="box3" role="img" aria-label="The automatic demon at work"></canvas>
+        <div class="readout" id="read3"></div></div>
+      <div class="cv"><canvas id="tape3" role="img" aria-label="The demon's notebook, one square per decision, and two bars comparing the entropy removed from the gas with the least entropy produced by erasing the notebook"></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="eng4" role="img" aria-label="Szilárd's engine: a box with one molecule, a partition that becomes a piston, a pulley lifting a weight, a one-bit memory and a heat bath underneath"></canvas></div>
+      <div class="cv"><canvas id="cyc4" role="img" aria-label="The five steps of the cycle on a ring, and a pressure against volume plot whose shaded area is the work kT ln 2"></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="well5" role="img" aria-label="Sketch of erasing a one-bit memory: a bead in a double well. The barrier is lowered, the well is tilted, the barrier is raised again, and the bead always ends in the left well, 0."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Warm air is made of tiny bits zooming around fast, and cold air of slower ones. A famous scientist imagined a tiny creature at a little door who lets only fast bits through one way and slow bits the other, making one side hot and the other cold without any effort. People spent about a hundred years working out what that trick really costs.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1867 James Clerk Maxwell wrote to his friend Peter Guthrie Tait, who was writing a short book on heat. Maxwell sent a puzzle. Take a gas in two vessels joined by a small hole with a slide over it. Imagine a being who can see each molecule and work the slide. It lets fast molecules into one vessel and slow ones into the other. Soon one side is hot and the other cold, and nobody has done any work. That goes against the second law of thermodynamics, which says heat never flows from cold to hot by itself.</p>
+      <p>Maxwell's point was that the second law is a law of statistics. It holds because we can only handle molecules in crowds. In his 1871 book <i>Theory of Heat</i> he described “a being whose faculties are so sharpened that he can follow every molecule in its course”. In 1874 William Thomson called it a demon.</p>
+      <p>For decades people asked what the demon pays. Leó Szilárd looked at measuring in 1929, and Léon Brillouin at the light needed to see. In 1961 Rolf Landauer found a cost in forgetting, and in 1982 Charles Bennett showed that forgetting is where the demon pays.</p>
+      </div>
+      <button type="button" class="btn go next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Be the demon</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A box is split in two by a wall with a little door. You are the doorkeeper: open it to let fast discs go right and slow discs go left. If you sort well, the right side gets hotter and the left side gets colder.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>90 discs share a box, 45 on each side, both halves at 300 K. A collision can speed a disc up or slow it down, and its look changes with it.</p>
+      <p>Open the slide when a fast disc is about to cross to the right or a slow one to the left. Keep it shut otherwise. The round lasts 40 seconds from your first press.</p>
+      <p class="note">Temperature here is the average kinetic energy of the discs on one side, scaled so the start reads 300 K.</p>
+      </div>
+      <p class="key"><span><span class="sw f"></span>fast: orange, filled</span><span><span class="sw s"></span>slow: blue, hollow</span></p>
+      <button type="button" class="btn hold" id="hold1" aria-describedby="holdHint">Hold to open the slide<small id="holdHint">or hold Space, or press on the box</small></button>
+      <div class="score" style="margin-top:12px">
+        <div><span>right minus left</span><b id="dT1">0 K</b></div>
+        <div><span>time left</span><b id="time1">40.0 s</b></div>
+      </div>
+      <p class="msg" id="msg1" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn" id="reset1">New round</button></div>
+      <button type="button" class="btn primary next" data-go="2">Next: an automatic demon</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>An automatic demon</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the door sorts by itself with a simple rule, and nobody pushes any disc. One side warms up and the other cools down, which never happens on its own. So there must be a hidden cost somewhere.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Now the slide works itself. Each time a disc reaches the opening, a rule decides. A fast disc coming from the left may pass. A slow disc coming from the right may pass. Every other disc bounces back.</p>
+      <p>Nobody pushes a disc. Maxwell's slide has no mass and no friction, so moving it costs nothing.</p>
+      <p>The right side warms and the left side cools: heat moving from cold to hot by itself. Run an engine between the two halves and you would get work out of a gas that began at one temperature. So where is the catch?</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="ff2" aria-pressed="false">Fast forward</button>
+        <button type="button" class="btn" id="reset2">Start again</button>
+      </div>
+      <p class="msg" id="msg2" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="3">Next: the demon's notebook</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The demon's notebook</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>To sort, the doorkeeper has to notice each disc and remember what it decided, like writing in a notebook. A notebook fills up, so it must be wiped clean to keep going. Wiping it always makes a little heat, at least enough to cancel out what the sorting gained.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>To act, the demon has to know. Each time a disc reaches the opening it checks fast or slow and acts on the answer: one yes-or-no decision, one bit. The tape is its notebook, one square per decision: filled for let through, empty for sent back.</p>
+      <p>Any real notebook is finite. To keep working forever, the demon has to wipe it and start again.</p>
+      <p>Landauer's principle: erasing one bit in surroundings at temperature <i>T</i> releases at least <i>kT</i> ln 2 of heat. That raises the entropy of the surroundings by at least <i>k</i> ln 2 per bit.</p>
+      <p class="formula"><i>kT</i> ln 2 at 300 K ≈ 2.87 × 10<sup>−21</sup> J</p>
+      <p class="note">This is a model that shows the principle, not an exact budget for this toy gas. Each half is treated as an ideal gas in two dimensions, so its entropy follows from its temperature and its count. Every decision counts as one full bit. A smarter demon could keep shorter notes, and the second law says the total still cannot come out negative.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn go" id="erase3">Erase the notebook</button>
+        <button type="button" class="btn" id="reset3">Start again</button>
+      </div>
+      <table class="ledger" aria-label="Entropy accounting, in units of k">
+        <thead><tr><th></th><th>bits</th><th>taken from gas</th><th>erasing, at least</th></tr></thead>
+        <tbody>
+          <tr><td>Your run (ch. 1)</td><td class="v" id="youBits">–</td><td class="v" id="youGas">–</td><td class="v" id="youErase">–</td></tr>
+          <tr><td>This demon</td><td class="v" id="demBits">0</td><td class="v" id="demGas">0</td><td class="v" id="demErase">0</td></tr>
+        </tbody>
+      </table>
+      <p class="msg" id="msg3" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: Szilárd's engine</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Szilárd's engine</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture just one tiny bit bouncing around in a box. If you look which half it is in, you can let it push a little piston and lift a weight. But you had to write down where it was, and wiping that note clean costs at least as much as you gained.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1929 Leó Szilárd shrank the demon's job to one molecule in a box, in contact with a heat bath at temperature <i>T</i>.</p>
+      <ol>
+        <li>Slide a partition into the middle.</li>
+        <li>Look: which side is the molecule on? Write it down. That is one bit.</li>
+        <li>Let the molecule push the partition, now a piston, toward the empty side. It lifts a weight while the bath tops up its energy. The work is <i>kT</i> ln 2.</li>
+        <li>Take the piston out. The box is back where it started.</li>
+        <li>Erase the bit, releasing at least <i>kT</i> ln 2 of heat.</li>
+      </ol>
+      <p>With erasing, the books balance: <i>kT</i> ln 2 out as work, at least <i>kT</i> ln 2 back as heat. Switch erasing off and the engine looks like a winner until its memory fills. Blank memory was the fuel all along.</p>
+      <p class="note">Bennett showed in 1982 that the looking can in principle be done at no cost. The cost that cannot be avoided is the erasing.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="erase4" checked> Erase the memory each cycle</label>
+      <div class="row">
+        <button type="button" class="btn" id="reset4">Start again</button>
+      </div>
+      <p class="msg" id="msg4" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Knowing something means storing it in something real, and wiping that memory clean always makes a little heat. That is why the doorkeeper cannot win: count everything together and the world never ends up less mixed up. Scientists have even measured this tiny heat in a lab.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Information is physical. A record has to live in something, a molecule, a bead, a transistor, and wiping it clean has a heat cost.</p>
+      <ul>
+        <li>The demon can sort, and sorting does lower the entropy of the gas.</li>
+        <li>To sort, it has to record what it sees. A finite memory must be erased to keep going.</li>
+        <li>Each erased bit releases at least <i>kT</i> ln 2 of heat. Count the gas, the demon and the surroundings together and entropy does not go down.</li>
+        <li>In 2012 Antoine Bérut and colleagues erased a one-bit memory made of a tiny glass bead held by laser light in a double-well trap, sketched on the stage. The heat they measured came close to the Landauer bound as they made the erasing slower.</li>
+        <li>Physicists and philosophers still debate how general the proofs of Landauer's principle are.</li>
+      </ul>
+      <p>For why entropy rises in the first place, play <a href="https://claude.ai/artifact/Dce1b8dzTuw2dHxaCuZJKP" target="_blank" rel="noopener">The Arrow of Time</a>.</p>
+      <p><b>Small print</b></p>
+      <ul class="note">
+        <li>The gas is 90 hard discs in two dimensions, not 10<sup>23</sup> molecules in three, so temperatures wobble visibly.</li>
+        <li>Kelvin here is a label: the average kinetic energy at the start is called 300 K.</li>
+        <li>The slide has no mass or friction and the demon sees for free. These are Maxwell's idealisations.</li>
+        <li>Chapter 3 treats each half as an ideal gas and counts every decision as one bit. Both are estimates. Notes about predictable decisions could be compressed.</li>
+        <li>The Szilárd cycle is drawn as slow and frictionless. Work equals <i>kT</i> ln 2 only in that ideal limit.</li>
+        <li>The double well on the stage is a sketch of the idea, not the experiment's data.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>J. C. Maxwell, <i>Theory of Heat</i> (Longmans, Green and Co., London, 1871).</li>
+        <li>W. Thomson, “The kinetic theory of the dissipation of energy”, <i>Nature</i> 9 (1874); also <i>Proc. R. Soc. Edinburgh</i>.</li>
+        <li>L. Szilárd, “Über die Entropieverminderung in einem thermodynamischen System bei Eingriffen intelligenter Wesen”, <i>Zeitschrift für Physik</i> 53 (1929).</li>
+        <li>R. Landauer, “Irreversibility and heat generation in the computing process”, <i>IBM Journal of Research and Development</i> 5 (1961).</li>
+        <li>C. H. Bennett, “The thermodynamics of computation: a review”, <i>International Journal of Theoretical Physics</i> 21 (1982).</li>
+        <li>A. Bérut et al., “Experimental verification of Landauer's principle linking information and thermodynamics”, <i>Nature</i> 483 (2012).</li>
+        <li>H. S. Leff and A. F. Rex (eds), <i>Maxwell's Demon 2: Entropy, Classical and Quantum Information, Computing</i> (IOP Publishing, 2003).</li>
+      </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure model: no DOM. Deterministic for a given seed and sequence of door choices. */
+const MODEL = {
+  W: 1.6, H: 1.0,       // box, in box-heights
+  R: 0.016,             // disc radius
+  DOOR: 0.34,           // height of the opening in the partition
+  DT: 1 / 120,          // one step
+  SIGMA: 0.32,          // spread of each velocity component at the start
+  N: 90,                // discs
+  T0K: 300              // the starting temperature is labelled 300 K
+};
+const K_B = 1.380649e-23;                      // J/K (exact, SI 2019)
+const LN2 = Math.LN2;
+const landauerJ = T => K_B * T * LN2;          // least heat to erase one bit at temperature T
+
+function rng(seed) {                           // mulberry32
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeGas(opts) {
+  const o = Object.assign({ n: MODEL.N, seed: 1, W: MODEL.W, H: MODEL.H, r: MODEL.R, door: MODEL.DOOR, sigma: MODEL.SIGMA }, opts || {});
+  const rand = rng(o.seed);
+  const n = o.n, r = o.r, W = o.W, H = o.H, xp = W / 2;
+  const x = new Float64Array(n), y = new Float64Array(n), vx = new Float64Array(n), vy = new Float64Array(n);
+  const side = new Uint8Array(n);
+  // Place half the discs in each half, without overlaps, clear of the walls.
+  for (let i = 0; i < n; i++) {
+    const s = i < n / 2 ? 0 : 1;
+    const xmin = s === 0 ? 2 * r : xp + 2 * r, xmax = s === 0 ? xp - 2 * r : W - 2 * r;
+    let tries = 0, ok = false, px = 0, py = 0;
+    while (!ok && tries < 5000) {
+      px = xmin + (xmax - xmin) * rand(); py = 2 * r + (H - 4 * r) * rand(); ok = true;
+      for (let j = 0; j < i; j++) { const dx = x[j] - px, dy = y[j] - py; if (dx * dx + dy * dy < 6.25 * r * r) { ok = false; break; } }
+      tries++;
+    }
+    x[i] = px; y[i] = py; side[i] = s;
+  }
+  for (let i = 0; i < n; i++) {                // Box-Muller: a Maxwell distribution in 2D
+    const u1 = Math.max(1e-12, rand()), u2 = rand(), u3 = Math.max(1e-12, rand()), u4 = rand();
+    vx[i] = o.sigma * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    vy[i] = o.sigma * Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
+  }
+  // Rescale each half so that both start at exactly the same temperature.
+  const E0 = o.sigma * o.sigma;                // mean kinetic energy per disc (mass 1)
+  for (let s = 0; s < 2; s++) {
+    let e = 0, c = 0;
+    for (let i = 0; i < n; i++) if (side[i] === s) { e += 0.5 * (vx[i] * vx[i] + vy[i] * vy[i]); c++; }
+    const f = Math.sqrt(E0 / (e / c));
+    for (let i = 0; i < n; i++) if (side[i] === s) { vx[i] *= f; vy[i] *= f; }
+  }
+  const v2 = Array.from({ length: n }, (_, i) => vx[i] * vx[i] + vy[i] * vy[i]).sort((a, b) => a - b);
+  const thr2 = 0.5 * (v2[(n >> 1) - 1] + v2[n >> 1]);   // median squared speed: "fast" is above it
+  return {
+    n, r, W, H, xp, y0: (H - o.door) / 2, y1: (H + o.door) / 2,
+    x, y, vx, vy, side, thr2, E0,
+    steps: 0, decisions: 0, passes: 0, crossLR: 0, crossRL: 0, tape: [], last: null
+  };
+}
+
+const isFast = (g, i) => g.vx[i] * g.vx[i] + g.vy[i] * g.vy[i] > g.thr2;
+
+// The automatic demon: fast discs may go left to right, slow discs right to left.
+function maxwellGate(g, i, from) { return from === 0 ? isFast(g, i) : !isFast(g, i); }
+
+// One step. gate(g, i, fromSide) is asked once each time a disc reaches the opening;
+// it returns true to let the disc through. Each answer is one recorded bit.
+function stepGas(g, gate, dt) {
+  dt = dt || MODEL.DT;
+  const { n, r, W, H, xp, y0, y1, x, y, vx, vy, side } = g;
+  for (let i = 0; i < n; i++) {
+    const px = x[i];
+    x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+    if (x[i] < r) { x[i] = 2 * r - x[i]; vx[i] = Math.abs(vx[i]); }
+    else if (x[i] > W - r) { x[i] = 2 * (W - r) - x[i]; vx[i] = -Math.abs(vx[i]); }
+    if (y[i] < r) { y[i] = 2 * r - y[i]; vy[i] = Math.abs(vy[i]); }
+    else if (y[i] > H - r) { y[i] = 2 * (H - r) - y[i]; vy[i] = -Math.abs(vy[i]); }
+    const s = side[i];
+    const arrive = s === 0 ? (x[i] + r > xp && px + r <= xp) : (x[i] - r < xp && px - r >= xp);
+    if (arrive) {
+      let pass = false;
+      if (y[i] > y0 && y[i] < y1) {
+        pass = !!(gate && gate(g, i, s));
+        g.decisions++; if (pass) g.passes++;
+        g.tape.push(pass ? 1 : 0);
+        g.last = { step: g.steps, i, pass, from: s };
+      }
+      if (!pass) {
+        if (s === 0) { x[i] = 2 * (xp - r) - x[i]; vx[i] = -Math.abs(vx[i]); }
+        else { x[i] = 2 * (xp + r) - x[i]; vx[i] = Math.abs(vx[i]); }
+      }
+    }
+    const ns = x[i] < xp ? 0 : 1;
+    if (ns !== s) { if (ns === 1) g.crossLR++; else g.crossRL++; side[i] = ns; }
+  }
+  const d2min = 4 * r * r;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (side[i] !== side[j]) continue;       // never collide through the partition
+      const dx = x[j] - x[i], dy = y[j] - y[i], d2 = dx * dx + dy * dy;
+      if (d2 >= d2min || d2 === 0) continue;
+      const dvx = vx[j] - vx[i], dvy = vy[j] - vy[i], dot = dx * dvx + dy * dvy;
+      if (dot >= 0) continue;                  // already separating
+      const k = dot / d2;                      // equal masses, elastic
+      vx[i] += k * dx; vy[i] += k * dy; vx[j] -= k * dx; vy[j] -= k * dy;
+    }
+  }
+  g.steps++;
+}
+
+function gasStats(g, T0K) {
+  T0K = T0K || MODEL.T0K;
+  let NL = 0, NR = 0, EL = 0, ER = 0;
+  for (let i = 0; i < g.n; i++) {
+    const e = 0.5 * (g.vx[i] * g.vx[i] + g.vy[i] * g.vy[i]);
+    if (g.side[i] === 0) { NL++; EL += e; } else { NR++; ER += e; }
+  }
+  const toK = T0K / g.E0;                      // mean kinetic energy per disc, as a temperature
+  const TL = NL ? EL / NL * toK : 0, TR = NR ? ER / NR * toK : 0;
+  const Teq = (EL + ER) / g.n * toK;
+  return { NL, NR, EL, ER, TL, TR, Teq, dT: TR - TL };
+}
+
+// Entropy the sorting removed from the gas, in units of k. Model: each half is an ideal 2D gas
+// in half the box, S = N k (ln T + ln(V/N)) + const. Compared with the evenly mixed state with the
+// same total energy (N/2 each side at Teq). Always >= 0.
+function gasEntropyDrop(st) {
+  const N = st.NL + st.NR, half = N / 2;
+  let dS = 0;
+  if (st.NL) dS += st.NL * (Math.log(st.TL / st.Teq) - Math.log(st.NL / half));
+  if (st.NR) dS += st.NR * (Math.log(st.TR / st.Teq) - Math.log(st.NR / half));
+  return Math.max(0, -dS);
+}
+// Least entropy produced by erasing `bits` bits (Landauer), in units of k.
+const erasureEntropy = bits => bits * LN2;
+
+function runAuto(seed, steps, gate) {
+  const g = makeGas({ seed });
+  for (let s = 0; s < steps; s++) stepGas(g, gate === undefined ? maxwellGate : gate);
+  return g;
+}
+
+// Szilard engine: one molecule, isothermal expansion from V/2 to V at temperature kT.
+// Work = integral of P dV with P = kT / V, done numerically (Simpson's rule).
+function szilardWork(kT, steps) {
+  kT = kT === undefined ? 1 : kT; steps = steps || 1000;
+  const a = 0.5, b = 1, h = (b - a) / steps, f = V => kT / V;
+  let s = f(a) + f(b);
+  for (let i = 1; i < steps; i++) s += (i % 2 ? 4 : 2) * f(a + i * h);
+  return s * h / 3;
+}
+function szilardCycle(kT, erase) {
+  const work = szilardWork(kT);
+  const eraseHeat = erase ? kT * LN2 : 0;     // the Landauer minimum
+  return { work, heatIn: work, eraseHeat, net: work - eraseHeat, bitsLeft: erase ? 0 : 1 };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ---------- "Simply put" toggles ---------- */
+  (() => {
+    const KEY = "atlas-full-explanations";
+    const toggles = $$(".more-toggle");
+    const allBtn = $("#fullAll");
+    function openMore(btn, open) {
+      btn.setAttribute("aria-expanded", String(open));
+      btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+      const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+    }
+    toggles.forEach((b, i) => {
+      const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+      b.addEventListener("click", () => openMore(b, b.getAttribute("aria-expanded") !== "true"));
+    });
+    function openAll(open, save) {
+      allBtn.setAttribute("aria-pressed", String(open));
+      allBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+      toggles.forEach(b => openMore(b, open));
+      if (save) { try { localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* storage unavailable */ } }
+    }
+    allBtn.addEventListener("click", () => openAll(allBtn.getAttribute("aria-pressed") !== "true", true));
+    let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* storage unavailable */ }
+    openAll(saved === "1", false);
+  })();
+  const css = getComputedStyle(document.documentElement);
+  const tok = k => css.getPropertyValue("--" + k).trim();
+  const COL = {};
+  ["bg", "panel", "panel2", "grid", "rule", "ink", "muted", "brass", "fast", "slow", "flag", "glass"].forEach(k => { COL[k] = tok(k); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SPS = 1 / MODEL.DT;                    // simulation steps per second of real time
+  let playing = true;
+  let clock = 0;
+
+  function fit(cv) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return null;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function rgba(hex, a) {
+    const h = hex.replace("#", "");
+    const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function tag(ctx, text, x, y, color, align, size, weight) {
+    ctx.font = `${weight || 500} ${size || 12}px ${MONO}`;
+    ctx.fillStyle = color || COL.muted; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(text, x, y);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const fmtK = v => `${Math.round(v)} K`;
+  const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  const sci = v => { const [m, e] = v.toExponential(2).split("e"); return `${m} × 10${String(+e).replace("-", "−").split("").map(c => SUP[c === "−" ? "-" : c] || c).join("")}`; };
+  const signK = v => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))} K`;
+
+  /* ---------- the gas box, shared by chapters 0 to 3 ---------- */
+  function geom(w, h, g, padX, padTop, padBot) {
+    const s = Math.min((w - 2 * padX) / g.W, (h - padTop - padBot) / g.H);
+    const bw = g.W * s, bh = g.H * s;
+    return { s, ox: (w - bw) / 2, oy: padTop + (h - padTop - padBot - bh) / 2, bw, bh };
+  }
+  function tint(T) {
+    const d = clamp((T - 300) / 300, -1, 1);
+    return d >= 0 ? rgba(COL.fast, 0.2 * d) : rgba(COL.slow, 0.2 * -d);
+  }
+  function drawGas(ctx, w, h, g, o) {
+    o = o || {};
+    const st = gasStats(g);
+    const G = o.geom || geom(w, h, g, o.padX ?? 14, o.padTop ?? 40, o.padBot ?? 44);
+    const { s, ox, oy, bw, bh } = G;
+    ctx.fillStyle = COL.bg; ctx.fillRect(ox, oy, bw, bh);
+    ctx.fillStyle = tint(st.TL); ctx.fillRect(ox, oy, bw / 2, bh);
+    ctx.fillStyle = tint(st.TR); ctx.fillRect(ox + bw / 2, oy, bw / 2, bh);
+    ctx.strokeStyle = rgba(COL.brass, 0.35); ctx.lineWidth = 1; ctx.strokeRect(ox - 5.5, oy - 5.5, bw + 11, bh + 11);
+    ctx.strokeStyle = COL.brass; ctx.lineWidth = 2; ctx.strokeRect(ox - 1, oy - 1, bw + 2, bh + 2);
+    const xp = ox + g.xp * s, d0 = oy + g.y0 * s, d1 = oy + g.y1 * s, len = d1 - d0;
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xp, oy); ctx.lineTo(xp, d0); ctx.moveTo(xp, d1); ctx.lineTo(xp, oy + bh); ctx.stroke();
+    const open = clamp(o.open || 0, 0, 1);
+    if (open > 0.02) {
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(COL.brass, 0.5); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xp, d0); ctx.lineTo(xp, d1); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const sy = d0 - open * len * 0.94;
+    ctx.fillStyle = COL.brass; ctx.fillRect(xp - 3.5, sy, 7, len);
+    ctx.fillStyle = COL.bg; ctx.fillRect(xp - 1, sy + 3, 2, len - 6);
+    // discs: fast filled and larger, slow hollow and smaller
+    const rad = Math.max(2.8, g.r * s);
+    const lw = Math.max(1.6, rad * 0.42);
+    ctx.beginPath();
+    for (let i = 0; i < g.n; i++) if (isFast(g, i)) { const X = ox + g.x[i] * s, Y = oy + g.y[i] * s; ctx.moveTo(X + rad * 1.15, Y); ctx.arc(X, Y, rad * 1.15, 0, 6.2832); }
+    ctx.fillStyle = COL.fast; ctx.fill(); ctx.strokeStyle = COL.bg; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath();
+    const rs = Math.max(1.6, rad * 0.86 - lw / 2);
+    for (let i = 0; i < g.n; i++) if (!isFast(g, i)) { const X = ox + g.x[i] * s, Y = oy + g.y[i] * s; ctx.moveTo(X + rs, Y); ctx.arc(X, Y, rs, 0, 6.2832); }
+    ctx.strokeStyle = COL.slow; ctx.lineWidth = lw; ctx.stroke();
+    if (o.labels !== false) {
+      const hotR = st.TR - st.TL > 8, hotL = st.TL - st.TR > 8;
+      const size = w < 420 ? 11 : 13;
+      tag(ctx, `${o.short ? "L" : "LEFT"} ${fmtK(st.TL)} · ${st.NL}`, ox - 1, oy - 12, hotL ? COL.fast : hotR ? COL.slow : COL.ink, "left", size);
+      tag(ctx, `${st.NR} · ${fmtK(st.TR)} ${o.short ? "R" : "RIGHT"}`, ox + bw + 1, oy - 12, hotR ? COL.fast : hotL ? COL.slow : COL.ink, "right", size);
+    }
+    if (o.lever !== false) drawLever(ctx, xp, oy, open);
+    return { G, st, xp, d0, d1 };
+  }
+  function drawLever(ctx, xp, oy, open) {
+    const py = oy - 22, a = -0.05 - open * 0.55, L = 26;
+    ctx.strokeStyle = COL.brass; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xp, oy - 6); ctx.lineTo(xp, py); ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xp - 6 * Math.cos(a), py - 6 * Math.sin(a)); ctx.lineTo(xp + L * Math.cos(a), py + L * Math.sin(a)); ctx.stroke();
+    ctx.fillStyle = COL.brass; ctx.beginPath(); ctx.arc(xp + L * Math.cos(a), py + L * Math.sin(a), 4.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = COL.bg; ctx.beginPath(); ctx.arc(xp, py, 2, 0, 6.2832); ctx.fill();
+  }
+  // Eyes on a small plate above the opening, looking at the disc nearest the door.
+  function drawEyes(ctx, g, geo, blink) {
+    const { s, ox, oy } = geo.G;
+    const cx = geo.xp, cy = geo.d0 - Math.max(16, 0.09 * s);
+    let best = -1, bd = 1e9;
+    const my = (g.y0 + g.y1) / 2;
+    for (let i = 0; i < g.n; i++) {
+      const dx = g.x[i] - g.xp, dy = g.y[i] - my, d = dx * dx + dy * dy;
+      if (d < bd && (dx < 0 ? g.vx[i] > 0 : g.vx[i] < 0)) { bd = d; best = i; }
+    }
+    const tx = best >= 0 ? ox + g.x[best] * s : cx, ty = best >= 0 ? oy + g.y[best] * s : cy + 20;
+    const pw = 15, ph = 8;
+    ctx.fillStyle = COL.panel2; ctx.strokeStyle = COL.brass; ctx.lineWidth = 1.5;
+    ctx.fillRect(cx - pw - 6, cy - ph - 3, 2 * pw + 12, 2 * ph + 6); ctx.strokeRect(cx - pw - 6, cy - ph - 3, 2 * pw + 12, 2 * ph + 6);
+    for (const ex of [cx - 8, cx + 8]) {
+      const open = blink ? 0.12 : 1;
+      ctx.fillStyle = COL.ink;
+      ctx.beginPath(); ctx.ellipse(ex, cy, 6.5, 4.6 * open, 0, 0, 6.2832); ctx.fill();
+      if (!blink) {
+        const a = Math.atan2(ty - cy, tx - ex);
+        ctx.fillStyle = COL.bg; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * 3, cy + Math.sin(a) * 1.8, 2.4, 0, 6.2832); ctx.fill();
+      }
+    }
+  }
+
+  /* ---------- temperature plot ---------- */
+  function drawTempPlot(ctx, w, h, hist, xmax, xlabel) {
+    const L = 46, R = 50, T = 12, B = 24, pw = w - L - R, ph = h - T - B;
+    let ymax = 700;
+    for (const p of hist) ymax = Math.max(ymax, p.TL, p.TR);
+    ymax = Math.ceil(ymax / 100) * 100;
+    const X = s => L + pw * clamp(s / xmax, 0, 1), Y = v => T + ph * (1 - v / ymax);
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+    for (const v of [0, 300, ymax]) { ctx.beginPath(); ctx.moveTo(L, Math.round(Y(v)) + 0.5); ctx.lineTo(L + pw, Math.round(Y(v)) + 0.5); ctx.stroke(); tag(ctx, `${v} K`, L - 6, Y(v) + 4, COL.muted, "right", 11, 400); }
+    tag(ctx, xlabel, L, h - 6, COL.muted, "left", 11, 400);
+    if (hist.length < 2) return;
+    const line = (key, col, dash) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash);
+      ctx.beginPath(); hist.forEach((p, i) => { const x = X(p.s), y = Y(p[key]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]);
+    };
+    line("TR", COL.fast, []); line("TL", COL.slow, [6, 4]);
+    const lp = hist[hist.length - 1];
+    let yr = Y(lp.TR), yl = Y(lp.TL);
+    if (Math.abs(yr - yl) < 13) { const m = (yr + yl) / 2; yr = m - 7; yl = m + 7; if (lp.TL > lp.TR) { const t = yr; yr = yl; yl = t; } }
+    tag(ctx, "right", X(lp.s) + 5, yr + 4, COL.fast, "left", 11);
+    tag(ctx, "left", X(lp.s) + 5, yl + 4, COL.slow, "left", 11);
+  }
+
+  /* =============== chapter 0: origins =============== */
+  const ch0 = {
+    g: null, vis: 0, acc: 0,
+    reset() { this.g = makeGas({ n: 44, seed: 9, r: 0.024, sigma: 0.26 }); },
+    step(dt) {
+      this.acc += dt * SPS; let n = 0;
+      while (this.acc >= 1 && n < 8) { const p = this.g.passes; stepGas(this.g, maxwellGate); if (this.g.passes > p) this.vis = 1; this.acc--; n++; }
+      this.vis = Math.max(0, this.vis - dt * 4);
+      const st = gasStats(this.g);
+      if (Math.abs(st.dT) > 420) this.reset();
+    },
+    draw() {
+      const c = fit($("#originCanvas")); if (!c) return;
+      const { ctx, w, h } = c;
+      // plate ruling
+      ctx.strokeStyle = rgba(COL.grid, 0.9); ctx.lineWidth = 1;
+      for (let x = 0.5; x < w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0.5; y < h; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const narrow = w < 560;
+      const lampW = narrow ? 54 : 110;
+      const avail = w - lampW - 40;
+      const g = this.g;
+      const s = Math.min(avail / g.W, (h - 110) / g.H);
+      const bw = g.W * s, bh = g.H * s;
+      const ox = lampW + 20 + (avail - bw) / 2, oy = 58 + (h - 110 - bh) / 2;
+      const G = { s, ox, oy, bw, bh };
+      // lamp and its light
+      const fx = ox - (narrow ? 34 : 62), fy = oy + bh * 0.42;
+      const flick = reduceMotion ? 0 : Math.sin(clock * 9.1) * 0.6 + Math.sin(clock * 13.7) * 0.4;
+      const grad = ctx.createRadialGradient(fx, fy, 4, fx, fy, bw * 0.9);
+      grad.addColorStop(0, rgba(COL.brass, 0.32 + 0.03 * flick)); grad.addColorStop(1, rgba(COL.brass, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(ox + bw * 0.62, oy - 10); ctx.lineTo(ox + bw * 0.62, oy + bh + 10); ctx.closePath(); ctx.fill();
+      const geo = drawGas(ctx, w, h, g, { geom: G, open: this.vis, labels: false });
+      drawEyes(ctx, g, geo, !reduceMotion && (clock % 4.3) < 0.13);
+      // the lamp itself
+      const lw = narrow ? 16 : 22;
+      ctx.strokeStyle = COL.brass; ctx.lineWidth = 1.5; ctx.fillStyle = COL.panel2;
+      ctx.beginPath(); ctx.moveTo(fx - lw, fy + 58); ctx.lineTo(fx + lw, fy + 58); ctx.lineTo(fx + lw * 0.5, fy + 46); ctx.lineTo(fx - lw * 0.5, fy + 46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, fy + 46); ctx.lineTo(fx, fy + 34); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(fx, fy + 26, lw * 0.8, 10, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = rgba(COL.ink, 0.55);
+      ctx.beginPath(); ctx.moveTo(fx - 6, fy + 16); ctx.bezierCurveTo(fx - 12, fy + 4, fx - 12, fy - 6, fx - 5, fy - 22); ctx.lineTo(fx + 5, fy - 22); ctx.bezierCurveTo(fx + 12, fy - 6, fx + 12, fy + 4, fx + 6, fy + 16); ctx.stroke();
+      ctx.fillStyle = COL.brass;
+      ctx.beginPath(); ctx.moveTo(fx, fy - 10 - flick * 1.5); ctx.quadraticCurveTo(fx + 4.5, fy + 1, fx, fy + 6); ctx.quadraticCurveTo(fx - 4.5, fy + 1, fx, fy - 10 - flick * 1.5); ctx.fill();
+      // vessel letters and caption
+      const sz = narrow ? 13 : 15;
+      ctx.font = `400 ${sz + 9}px ${tok("font-display")}`; ctx.fillStyle = rgba(COL.ink, 0.85); ctx.textAlign = "center";
+      ctx.fillText("A", ox + bw * 0.25, oy - 16); ctx.fillText("B", ox + bw * 0.75, oy - 16);
+      tag(ctx, "FIG. 1", 14, h - 14, COL.brass, "left", 12);
+      tag(ctx, narrow ? "two vessels, a slide, a watcher" : "Two vessels, A and B, a hole with a slide, and someone watching.", 70, h - 14, COL.muted, "left", narrow ? 11 : 12, 400);
+    }
+  };
+
+  /* =============== chapter 1: be the demon =============== */
+  const ROUND = 40 * SPS;
+  let playerRun = null;
+  let best = null;
+  try { const v = localStorage.getItem("atlas-demon-best"); if (v !== null && isFinite(+v)) best = +v; } catch (e) { /* storage unavailable */ }
+  const ch1 = {
+    g: null, round: 0, open: false, start: -1, over: false, hist: [], dec0: 0, pass0: 0, acc: 0,
+    reset() {
+      this.round++; this.g = makeGas({ seed: 20 + this.round });
+      this.open = false; this.start = -1; this.over = false; this.acc = 0;
+      this.hist = [{ s: 0, TL: 300, TR: 300 }];
+      $("#msg1").textContent = "The clock starts with your first press.";
+      this.sync();
+    },
+    setOpen(v) {
+      if (this.over) v = false;
+      if (v && this.start < 0) { this.start = this.g.steps; this.dec0 = this.g.decisions; this.pass0 = this.g.passes; $("#msg1").textContent = ""; }
+      this.open = v;
+      $("#hold1").classList.toggle("on", v);
+    },
+    elapsed() { return this.start < 0 ? 0 : this.g.steps - this.start; },
+    step(dt) {
+      this.acc += dt * SPS; let n = 0;
+      const gate = () => this.open;
+      while (this.acc >= 1 && n < 8) {
+        stepGas(this.g, gate); this.acc--; n++;
+        if (this.start >= 0 && !this.over) {
+          const e = this.elapsed();
+          if (e % 20 === 0) { const st = gasStats(this.g); this.hist.push({ s: e, TL: st.TL, TR: st.TR }); }
+          if (e >= ROUND) this.finish();
+        }
+      }
+    },
+    finish() {
+      this.over = true; this.setOpen(false);
+      const st = gasStats(this.g), bits = this.g.decisions - this.dec0;
+      playerRun = { bits, st, drop: gasEntropyDrop(st) };
+      const d = Math.round(st.dT);
+      let isBest = false;
+      if (best === null || d > best) { best = d; isBest = true; try { localStorage.setItem("atlas-demon-best", String(d)); } catch (e) { /* ignore */ } }
+      let m;
+      if (d >= 40) m = `Time. The right side ends ${d} K warmer than the left, from ${bits} decisions at the door.`;
+      else if (d <= -40) m = `Time. The left side ends ${-d} K warmer: you sorted the wrong way round. That still beats the second law, just backwards.`;
+      else m = `Time. The sides are only ${Math.abs(d)} K apart after ${bits} decisions. By hand this is hard: the discs are quick and some arrive together.`;
+      m += isBest ? " Your best so far." : ` Your best: ${best} K.`;
+      $("#msg1").textContent = m;
+    },
+    sync() {
+      const st = gasStats(this.g);
+      $("#dT1").textContent = signK(st.dT);
+      $("#time1").textContent = `${((ROUND - this.elapsed()) / SPS).toFixed(1)} s`;
+      const bits = this.start < 0 ? 0 : this.g.decisions - this.dec0, through = this.start < 0 ? 0 : this.g.passes - this.pass0;
+      $("#read1").innerHTML = `door decisions <b>${bits}</b> · let through <b>${through}</b>`;
+    },
+    draw() {
+      const c = fit($("#box1")); if (c) {
+        drawGas(c.ctx, c.w, c.h, this.g, { open: this.open ? 1 : 0, short: c.w < 420 });
+        if (this.over) tag(c.ctx, "ROUND OVER", c.w / 2, c.h - 4, COL.brass, "center", 11);
+      }
+      const p = fit($("#plot1")); if (p) drawTempPlot(p.ctx, p.w, p.h, this.hist, ROUND, "40 s round");
+      this.sync();
+    }
+  };
+  const hold = $("#hold1");
+  const press = e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } ch1.setOpen(true); };
+  const release = () => ch1.setOpen(false);
+  for (const el of [hold, $("#box1")]) {
+    el.addEventListener("pointerdown", press);
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("lostpointercapture", release);
+    el.addEventListener("contextmenu", e => e.preventDefault());
+  }
+  hold.addEventListener("keydown", e => { if (e.key === "Enter" && !e.repeat) { e.preventDefault(); ch1.setOpen(true); } });
+  hold.addEventListener("keyup", e => { if (e.key === "Enter") ch1.setOpen(false); });
+  window.addEventListener("blur", release);
+  $("#reset1").addEventListener("click", () => ch1.reset());
+
+  /* =============== chapter 2: an automatic demon =============== */
+  const ch2 = {
+    g: null, ff: false, hist: [], vis: 0, acc: 0, said: 0,
+    reset() { this.g = makeGas({ seed: 3 }); this.hist = [{ s: 0, TL: 300, TR: 300 }]; this.acc = 0; this.said = 0; $("#msg2").textContent = ""; },
+    step(dt) {
+      this.acc += dt * SPS * (this.ff ? 8 : 1); let n = 0;
+      while (this.acc >= 1 && n < 80) {
+        const p = this.g.passes; stepGas(this.g, maxwellGate); if (this.g.passes > p) this.vis = 1;
+        if (this.g.steps % 20 === 0) { const st = gasStats(this.g); this.hist.push({ s: this.g.steps, TL: st.TL, TR: st.TR }); }
+        this.acc--; n++;
+      }
+      if (this.acc > 4) this.acc = 0;
+      if (this.hist.length > 1600) this.hist = this.hist.filter((_, i) => i % 2 === 0 || i === this.hist.length - 1);
+      this.vis = Math.max(0, this.vis - dt * (this.ff ? 2 : 5));
+      this.talk();
+    },
+    talk() {
+      const st = gasStats(this.g);
+      const lvl = st.dT > 300 ? 2 : st.dT > 120 ? 1 : 0;
+      if (lvl > this.said) {
+        this.said = lvl;
+        $("#msg2").textContent = lvl === 1
+          ? `The right side is already ${Math.round(st.dT)} K warmer than the left, after ${this.g.decisions} decisions and no pushing.`
+          : `${Math.round(st.dT)} K apart now. The left half is at ${Math.round(st.TL)} K and still cooling.`;
+      }
+    },
+    draw() {
+      const c = fit($("#box2")); if (c) { const geo = drawGas(c.ctx, c.w, c.h, this.g, { open: this.vis, short: c.w < 420 }); drawEyes(c.ctx, this.g, geo, false); }
+      const p = fit($("#plot2")); if (p) drawTempPlot(p.ctx, p.w, p.h, this.hist, Math.max(60 * SPS, this.g.steps), `${Math.round(this.g.steps / SPS)} s`);
+      $("#read2").innerHTML = `decisions <b>${this.g.decisions}</b> · let through <b>${this.g.passes}</b>`;
+    }
+  };
+  $("#reset2").addEventListener("click", () => ch2.reset());
+  $("#ff2").addEventListener("click", () => { ch2.ff = !ch2.ff; $("#ff2").setAttribute("aria-pressed", String(ch2.ff)); setPlaying(true); });
+
+  /* =============== chapter 3: the notebook =============== */
+  const ch3 = {
+    g: null, vis: 0, acc: 0, erased: 0, eraseTo: 0, erasing: false, heat: 0, lastSync: -1,
+    reset() { this.g = makeGas({ seed: 5 }); this.acc = 0; this.erased = 0; this.erasing = false; this.heat = 0; $("#msg3").textContent = ""; this.sync(true); },
+    step(dt) {
+      this.acc += dt * SPS; let n = 0;
+      while (this.acc >= 1 && n < 8) { const p = this.g.passes; stepGas(this.g, maxwellGate); if (this.g.passes > p) this.vis = 1; this.acc--; n++; }
+      this.vis = Math.max(0, this.vis - dt * 5);
+      if (this.erasing) {
+        const left = this.eraseTo - this.erased;
+        const k = Math.min(left, Math.max(1, Math.ceil(left * dt * 3)));
+        this.erased += k; this.heat += erasureEntropy(k);
+        if (this.erased >= this.eraseTo) {
+          this.erasing = false;
+          const J = this.erased * landauerJ(300);
+          $("#msg3").textContent = `Wiped. Erasing ${this.erased} bits so far released at least ${this.heat.toFixed(1)} k of entropy into the surroundings, ${sci(J)} J of heat at 300 K. The demon goes on filling the tape.`;
+        }
+      }
+    },
+    erase() { if (this.g.tape.length > this.erased) { this.erasing = true; this.eraseTo = this.g.tape.length; } },
+    sync(force) {
+      const t = Math.floor(clock * 4);
+      if (!force && t === this.lastSync) return;
+      this.lastSync = t;
+      const st = gasStats(this.g);
+      $("#demBits").textContent = String(this.g.decisions);
+      $("#demGas").textContent = gasEntropyDrop(st).toFixed(1);
+      $("#demErase").textContent = erasureEntropy(this.g.decisions).toFixed(1);
+      if (playerRun) {
+        $("#youBits").textContent = String(playerRun.bits);
+        $("#youGas").textContent = playerRun.drop.toFixed(1);
+        $("#youErase").textContent = erasureEntropy(playerRun.bits).toFixed(1);
+      }
+    },
+    draw() {
+      const c = fit($("#box3")); if (c) { const geo = drawGas(c.ctx, c.w, c.h, this.g, { open: this.vis, short: c.w < 420 }); drawEyes(c.ctx, this.g, geo, false); }
+      const p = fit($("#tape3")); if (p) this.drawTape(p.ctx, p.w, p.h);
+      $("#read3").innerHTML = `bits held <b>${this.g.tape.length - this.erased}</b> · erased <b>${this.erased}</b>`;
+      this.sync(false);
+    },
+    drawTape(ctx, w, h) {
+      const pad = 14, top = 26, tapeH = Math.round(h * 0.46);
+      const held = this.g.tape.length - this.erased;
+      tag(ctx, "NOTEBOOK", pad, 18, COL.brass, "left", 12);
+      tag(ctx, "■ let through  □ sent back", w - pad, 18, COL.muted, "right", 11, 400);
+      const cell = 10, cols = Math.floor((w - 2 * pad) / cell), rows = Math.max(1, Math.floor((tapeH - top) / cell));
+      const cap = cols * rows;
+      const from = Math.max(this.erased, this.g.tape.length - cap);
+      if (from > this.erased) tag(ctx, `+${from - this.erased} older bits not shown`, pad, top + rows * cell + 12, COL.muted, "left", 11, 400);
+      ctx.lineWidth = 1;
+      for (let k = from, idx = 0; k < this.g.tape.length; k++, idx++) {
+        const x = pad + (idx % cols) * cell, y = top + Math.floor(idx / cols) * cell;
+        if (this.g.tape[k]) { ctx.fillStyle = COL.brass; ctx.fillRect(x, y, cell - 2, cell - 2); }
+        else { ctx.strokeStyle = rgba(COL.ink, 0.6); ctx.strokeRect(x + 0.5, y + 0.5, cell - 3, cell - 3); }
+      }
+      if (held === 0) tag(ctx, "empty", pad, top + 9, COL.muted, "left", 11, 400);
+      // the accounting bars, in units of k
+      const st = gasStats(this.g);
+      const gasDrop = gasEntropyDrop(st), eraseMin = erasureEntropy(this.g.decisions);
+      const by = tapeH + 14, bh = 14, lab = w < 600 ? 0 : 170;
+      const bx = pad + lab, bwMax = w - bx - pad - (lab ? 140 : 64);
+      const scale = bwMax / Math.max(1, gasDrop, eraseMin);
+      const rowsY = lab ? [by + 16, by + 50] : [by + 24, by + 64];
+      const bars = [
+        ["taken from the gas", gasDrop, COL.slow],
+        ["erasing, at least", eraseMin, COL.brass]
+      ];
+      bars.forEach(([name, v, col], i) => {
+        const y = rowsY[i];
+        if (lab) tag(ctx, name, pad, y + 11, COL.ink, "left", 12, 400);
+        else tag(ctx, name, pad, y - 5, COL.ink, "left", 11, 400);
+        ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(bx, y, Math.max(1, v * scale), bh);
+        tag(ctx, `${v.toFixed(1)} k`, bx + Math.max(1, v * scale) + 6, y + 11, COL.ink, "left", 12);
+      });
+      const ratio = gasDrop > 0.05 ? eraseMin / gasDrop : null;
+      tag(ctx, ratio ? `erasing outweighs the sorting ${ratio.toFixed(1)} to 1` : "nothing sorted yet", pad, h - 10, COL.muted, "left", 11, 400);
+    }
+  };
+  $("#erase3").addEventListener("click", () => { ch3.erase(); setPlaying(true); });
+  $("#reset3").addEventListener("click", () => ch3.reset());
+
+  /* =============== chapter 4: Szilard's engine =============== */
+  const STAGES = ["insert", "measure", "expand", "remove", "erase"];
+  const DUR = [1.2, 1.3, 2.8, 1.0, 1.4];
+  const WORK1 = szilardWork(1);                // in units of kT
+  const ch4 = {
+    stage: 0, t: 0, mol: null, part: 0, piston: 0.5, side: 0, mem: [], cap: 8, cycles: 0, erasedBits: 0,
+    work: 0, heatIn: 0, heatOut: 0, halted: false, written: false, lift: 0, erase: true,
+    reset() {
+      this.stage = 0; this.t = 0; this.mol = { x: 0.31, y: 0.37, vx: 0.61, vy: 0.43 }; this.part = 0; this.piston = 0.5;
+      this.mem = []; this.cycles = 0; this.erasedBits = 0; this.work = 0; this.heatIn = 0; this.heatOut = 0;
+      this.halted = false; this.written = false; this.lift = 0; this.pistonUp = 0;
+      $("#msg4").textContent = "";
+    },
+    bounds() {
+      // chamber the molecule is confined to, in box units [0,1] x [0,1]
+      if (this.stage === 0 || (this.stage === 3 && this.t > 0) || this.stage === 4) return [0, 1];
+      if (this.stage === 3) return [0, 1];
+      return this.side === 0 ? [0, this.piston] : [this.piston, 1];
+    },
+    moveMol(dt) {
+      const m = this.mol, r = 0.045;
+      let [a, b] = this.stage === 0 && this.part < 1 ? [0, 1] : this.bounds();
+      if (this.stage === 3) [a, b] = [0, 1];
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.x < a + r) { m.x = 2 * (a + r) - m.x; m.vx = Math.abs(m.vx); }
+      if (m.x > b - r) { m.x = 2 * (b - r) - m.x; m.vx = -Math.abs(m.vx); }
+      if (m.y < r) { m.y = 2 * r - m.y; m.vy = Math.abs(m.vy); }
+      if (m.y > 1 - r) { m.y = 2 * (1 - r) - m.y; m.vy = -Math.abs(m.vy); }
+    },
+    step(dt) {
+      this.moveMol(dt);
+      if (this.halted) return;
+      this.t += dt;
+      const f = this.t / DUR[this.stage];
+      if (this.stage === 0) {
+        this.part = ease(f); this.piston = 0.5;
+        if (f >= 1) { this.side = this.mol.x < 0.5 ? 0 : 1; const r = 0.05; if (this.side === 0) this.mol.x = Math.min(this.mol.x, 0.5 - r); else this.mol.x = Math.max(this.mol.x, 0.5 + r); this.next(); }
+      } else if (this.stage === 1) {
+        if (f >= 0.5 && !this.written) {
+          if (this.mem.length >= this.cap) {
+            this.halted = true;
+            $("#msg4").textContent = "The memory is full. With nowhere to write the next answer, the engine stops. Tick “Erase the memory” to go on.";
+            return;
+          }
+          this.mem.push(this.side); this.written = true;
+        }
+        if (f >= 1) this.next();
+      } else if (this.stage === 2) {
+        const e = ease(f);
+        this.piston = this.side === 0 ? 0.5 + 0.5 * e : 0.5 - 0.5 * e;
+        this.lift = Math.log(0.5 + 0.5 * e) / Math.log(0.5) * -1;   // fraction of kT ln 2 done so far
+        if (f >= 1) { this.cycles++; this.work += WORK1; this.heatIn += WORK1; this.next(); }
+      } else if (this.stage === 3) {
+        this.pistonUp = ease(f);
+        if (f >= 1) { this.pistonUp = 0; this.part = 0; this.lift = 0; this.next(); }
+      } else if (this.stage === 4) {
+        if (f >= 1) { const n = this.mem.length; this.erasedBits += n; this.heatOut += n * LN2; this.mem = []; this.next(); }
+      }
+    },
+    next() {
+      this.t = 0; this.written = this.stage === 0 ? false : this.written;
+      if (this.stage === 3) this.stage = this.erase ? 4 : 0;
+      else if (this.stage === 4) this.stage = 0;
+      else this.stage++;
+      if (this.stage === 1) this.written = false;
+      if (this.stage === 0) this.part = 0;
+    },
+    setErase(v) {
+      this.erase = v;
+      if (v && this.halted) { this.halted = false; $("#msg4").textContent = ""; this.stage = 4; this.t = 0; this.part = 0; }
+      if (!v) $("#msg4").textContent = "Erasing is off. Watch the memory.";
+      else if (!this.halted) $("#msg4").textContent = "";
+    },
+    draw() {
+      const c = fit($("#eng4")); if (c) this.drawEngine(c.ctx, c.w, c.h);
+      const p = fit($("#cyc4")); if (p) this.drawCycle(p.ctx, p.w, p.h);
+    },
+    drawEngine(ctx, w, h) {
+      const VW = 520, VH = 330, k = Math.min(w / VW, h / VH);
+      ctx.save(); ctx.translate((w - VW * k) / 2, (h - VH * k) / 2); ctx.scale(k, k);
+      const fs = k < 0.8 ? 16 : 13;
+      const bx = 130, by = 80, bw = 260, bh = 150;
+      // counters
+      const net = this.work - this.heatOut;
+      tag(ctx, `cycles ${this.cycles}`, 8, 18, COL.ink, "left", fs);
+      tag(ctx, `work out ${this.cycles} × kT ln 2`, 8, 18 + fs * 1.4, COL.brass, "left", fs, 400);
+      tag(ctx, `erasing ${this.erasedBits} × kT ln 2`, VW - 8, 18, COL.flag, "right", fs, 400);
+      tag(ctx, `net ${Math.round(net / LN2)} × kT ln 2`, VW - 8, 18 + fs * 1.4, COL.ink, "right", fs, 400);
+      // bath
+      ctx.fillStyle = rgba(COL.fast, 0.1); ctx.fillRect(bx - 30, by + bh + 8, bw + 60, 26);
+      ctx.strokeStyle = rgba(COL.fast, 0.5); ctx.lineWidth = 1; ctx.strokeRect(bx - 30 + 0.5, by + bh + 8.5, bw + 60, 26);
+      tag(ctx, "heat bath at T", bx + bw / 2, by + bh + 26, COL.muted, "center", fs - 2, 400);
+      // heat arrows
+      if (this.stage === 2 && !this.halted) {
+        const ph = (clock * 1.2) % 1;
+        ctx.strokeStyle = COL.fast; ctx.lineWidth = 2;
+        for (const ax of [bx + 40, bx + bw / 2, bx + bw - 40]) { const y = by + bh + 6 - ph * 22; ctx.beginPath(); ctx.moveTo(ax, y + 10); ctx.lineTo(ax, y); ctx.lineTo(ax - 4, y + 5); ctx.moveTo(ax, y); ctx.lineTo(ax + 4, y + 5); ctx.stroke(); }
+        tag(ctx, "heat in", bx - 34, by + bh - 4, COL.fast, "right", fs - 2, 400);
+      }
+      // box
+      ctx.fillStyle = COL.bg; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = COL.brass; ctx.lineWidth = 2.5; ctx.strokeRect(bx, by, bw, bh);
+      // measuring light
+      if (this.stage === 1 && !this.halted) {
+        const f = clamp(this.t / DUR[1], 0, 1), sx = bx + bw * f;
+        const gr = ctx.createLinearGradient(sx - 40, 0, sx, 0); gr.addColorStop(0, rgba(COL.brass, 0)); gr.addColorStop(1, rgba(COL.brass, 0.35));
+        ctx.fillStyle = gr; ctx.fillRect(Math.max(bx, sx - 40), by, Math.min(40, sx - bx), bh);
+      }
+      // partition / piston
+      const showPart = this.stage !== 4 && !(this.stage === 0 && this.part <= 0);
+      if (showPart) {
+        const px = bx + bw * this.piston;
+        const depth = this.stage === 0 ? this.part : 1;
+        const up = this.stage === 3 ? this.pistonUp : 0;
+        const y0 = by - bh * (1 - depth) - bh * up, y1 = by + bh * depth - bh * up;
+        ctx.save(); ctx.beginPath(); ctx.rect(bx - 60, 0, bw + 120, by + bh); ctx.clip();
+        ctx.fillStyle = COL.brass; ctx.fillRect(px - 4, Math.max(y0, by - 70), 8, y1 - Math.max(y0, by - 70));
+        ctx.restore();
+        // rod and rope to the weight, during and after expansion
+        if (this.stage === 2 || this.stage === 3) {
+          const pulX = this.side === 0 ? bx - 40 : bx + bw + 40, rodTop = by - 22 - bh * up;
+          ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px, rodTop); ctx.lineTo(pulX, rodTop); ctx.stroke();
+          ctx.beginPath(); ctx.arc(pulX, rodTop + 7, 7, 0, 6.2832); ctx.stroke();
+          const wy = by + bh - 30 - this.lift * 70;
+          ctx.beginPath(); ctx.moveTo(pulX + (this.side === 0 ? -7 : 7), rodTop + 7); ctx.lineTo(pulX + (this.side === 0 ? -7 : 7), wy); ctx.stroke();
+          ctx.fillStyle = COL.panel2; ctx.strokeStyle = COL.brass; ctx.fillRect(pulX + (this.side === 0 ? -19 : -5), wy, 24, 20); ctx.strokeRect(pulX + (this.side === 0 ? -19 : -5), wy, 24, 20);
+        }
+      }
+      // molecule
+      const mx = bx + bw * this.mol.x, my = by + bh * this.mol.y;
+      ctx.fillStyle = COL.fast; ctx.beginPath(); ctx.arc(mx, my, 8, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = COL.bg; ctx.lineWidth = 1.5; ctx.stroke();
+      // memory register
+      const my0 = by + bh + 52, cw = 26;
+      tag(ctx, "MEMORY", bx - 30, my0 + 18, COL.brass, "left", fs - 1);
+      const mx0 = bx + 60;
+      for (let i = 0; i < this.cap; i++) {
+        const x = mx0 + i * (cw + 4);
+        const has = i < this.mem.length;
+        const erasing = this.stage === 4 && has;
+        ctx.strokeStyle = this.halted ? COL.flag : COL.rule; ctx.lineWidth = 1.5; ctx.strokeRect(x, my0, cw, 26);
+        if (has) {
+          ctx.globalAlpha = erasing ? 1 - ease(this.t / DUR[4]) : 1;
+          ctx.fillStyle = COL.panel2; ctx.fillRect(x + 2, my0 + 2, cw - 4, 22);
+          tag(ctx, this.mem[i] ? "R" : "L", x + cw / 2, my0 + 18, COL.ink, "center", fs - 1);
+          ctx.globalAlpha = 1;
+        }
+      }
+      if (this.stage === 4) {
+        const ph = (clock * 1.4) % 1;
+        ctx.strokeStyle = COL.flag; ctx.lineWidth = 2;
+        for (const ax of [mx0 + 20, mx0 + 90, mx0 + 160]) { const y = my0 - 4 - ph * 14; ctx.beginPath(); ctx.moveTo(ax, y - 10); ctx.lineTo(ax, y); ctx.lineTo(ax - 4, y - 5); ctx.moveTo(ax, y); ctx.lineTo(ax + 4, y - 5); ctx.stroke(); }
+        tag(ctx, "heat out", mx0 + this.cap * (cw + 4) + 4, my0 - 6, COL.flag, "left", fs - 2, 400);
+      }
+      tag(ctx, `${this.mem.length}/${this.cap} bits used`, mx0 + this.cap * (cw + 4) + 4, my0 + 18, this.halted ? COL.flag : COL.muted, "left", fs - 2, 400);
+      ctx.restore();
+    },
+    drawCycle(ctx, w, h) {
+      const VW = 520, VH = 200, k = Math.min(w / VW, h / VH);
+      ctx.save(); ctx.translate((w - VW * k) / 2, (h - VH * k) / 2); ctx.scale(k, k);
+      const fs = k < 0.8 ? 16 : 13;
+      // ring
+      const cx = 112, cy = 104, R = 62;
+      const ang = i => -Math.PI / 2 + i * 2 * Math.PI / 5;
+      ctx.strokeStyle = COL.rule; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+      const pos = this.halted ? 1 : this.stage + clamp(this.t / DUR[this.stage], 0, 1);
+      for (let i = 0; i < 5; i++) {
+        const a = ang(i), x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+        const on = i === this.stage, off = i === 4 && !this.erase;
+        ctx.fillStyle = on ? COL.brass : COL.bg; ctx.strokeStyle = off ? COL.rule : COL.brass; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.2832); ctx.fill(); ctx.stroke();
+        const lx = cx + (R + 16) * Math.cos(a), ly = cy + (R + 16) * Math.sin(a) + 5;
+        tag(ctx, `${i + 1} ${STAGES[i]}`, lx, ly, off ? COL.rule : on ? COL.ink : COL.muted, Math.cos(a) > 0.3 ? "left" : Math.cos(a) < -0.3 ? "right" : "center", fs - 1, on ? 500 : 400);
+      }
+      const a = ang(pos);
+      ctx.fillStyle = COL.fast; ctx.beginPath(); ctx.arc(cx + R * Math.cos(a), cy + R * Math.sin(a), 4.5, 0, 6.2832); ctx.fill();
+      // P-V plot
+      const L = 290, T = 18, PW = 210, PH = 150;
+      const X = v => L + PW * v, Y = p => T + PH * (1 - p / 3);
+      ctx.strokeStyle = COL.rule; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + PH); ctx.lineTo(L + PW, T + PH); ctx.stroke();
+      tag(ctx, "pressure", L + 4, T + 4, COL.muted, "left", fs - 2, 400);
+      tag(ctx, "V/2", X(0.5), T + PH + 16, COL.muted, "center", fs - 2, 400);
+      tag(ctx, "V", X(1), T + PH + 16, COL.muted, "center", fs - 2, 400);
+      let vNow = 0.5;
+      if (this.stage === 2) vNow = this.side === 0 ? this.piston : 1 - this.piston;
+      if (this.stage === 3 || (this.stage === 4)) vNow = 1;
+      if (vNow > 0.5) {
+        ctx.fillStyle = rgba(COL.brass, 0.35); ctx.beginPath(); ctx.moveTo(X(0.5), Y(0));
+        for (let v = 0.5; v <= vNow + 1e-9; v += 0.01) ctx.lineTo(X(v), Y(1 / v));
+        ctx.lineTo(X(vNow), Y(1 / vNow)); ctx.lineTo(X(vNow), Y(0)); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.beginPath();
+      for (let v = 0.36; v <= 1.0001; v += 0.01) { const x = X(v), y = Y(1 / v); v === 0.36 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+      ctx.fillStyle = COL.fast; ctx.beginPath(); ctx.arc(X(vNow), Y(1 / vNow), 4.5, 0, 6.2832); ctx.fill();
+      tag(ctx, "P = kT / V", X(0.62), Y(2.3), COL.ink, "left", fs - 1, 400);
+      tag(ctx, `area = kT ln 2 ≈ ${WORK1.toFixed(3)} kT`, X(0.52), Y(0.35), COL.brass, "left", fs - 2, 500);
+      ctx.restore();
+    }
+  };
+  $("#erase4").addEventListener("change", e => { ch4.setErase(e.target.checked); setPlaying(true); });
+  $("#reset4").addEventListener("click", () => { ch4.reset(); });
+
+  /* =============== chapter 5: erasing one bit =============== */
+  const ch5 = {
+    x: 1, t: 0, rand: rng(99), n: 0,
+    gauss() { const u = Math.max(1e-12, this.rand()), v = this.rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); },
+    // protocol over a 9 s loop: barrier height h and tilt f
+    params(t) {
+      const P = [0, 1.6, 3.2, 4.8, 6.4, 7.6, 9];
+      let hgt = 1, f = 0;
+      if (t < P[1]) { hgt = 1; f = 0; }
+      else if (t < P[2]) { hgt = 1 - 0.94 * ease((t - P[1]) / (P[2] - P[1])); }
+      else if (t < P[3]) { hgt = 0.06; f = ease((t - P[2]) / (P[3] - P[2])); }
+      else if (t < P[4]) { hgt = 0.06 + 0.94 * ease((t - P[3]) / (P[4] - P[3])); f = 1; }
+      else if (t < P[5]) { hgt = 1; f = 1 - ease((t - P[4]) / (P[5] - P[4])); }
+      const phase = t < P[1] ? 0 : t < P[2] ? 1 : t < P[3] ? 2 : t < P[4] ? 3 : t < P[5] ? 4 : 5;
+      return { hgt, f, phase };
+    },
+    U(x, hgt, f) { return 5 * hgt * (x * x - 1) * (x * x - 1) + 2.4 * f * x; },
+    dU(x, hgt, f) { return 20 * hgt * x * (x * x - 1) + 2.4 * f; },
+    step(dt) {
+      this.t += dt;
+      if (this.t >= 9) { this.t -= 9; this.n++; this.x = this.rand() < 0.5 ? -1 : 1; }
+      const { hgt, f } = this.params(this.t);
+      const sub = 12, h = dt * 0.9 / sub;
+      for (let i = 0; i < sub; i++) {
+        this.x += -this.dU(this.x, hgt, f) * h + Math.sqrt(2 * 0.55 * h) * this.gauss();
+        this.x = clamp(this.x, -1.9, 1.9);
+      }
+    },
+    draw() {
+      const c = fit($("#well5")); if (!c) return;
+      const { ctx, w, h } = c;
+      const { hgt, f, phase } = this.params(this.t);
+      const L = 24, R = 24, T = 96, B = 70, pw = w - L - R, ph = h - T - B;
+      const X = x => L + pw * (x + 1.9) / 3.8, Y = u => T + ph * (1 - (u + 3) / 9);
+      const names = ["1  The bit is 0 or 1: you do not know which", "2  Lower the barrier", "3  Tilt toward 0", "4  Raise the barrier again", "5  Level the floor", "6  The bit is 0, whatever it was"];
+      tag(ctx, "ERASING ONE BIT", L, 26, COL.brass, "left", 12);
+      tag(ctx, names[phase], L, 48, COL.ink, "left", w < 420 ? 12 : 14, 400);
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T - 10, pw, ph + 20); ctx.clip();
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = -1.9 + 3.8 * i / 200, y = Y(this.U(x, hgt, f)); i ? ctx.lineTo(X(x), y) : ctx.moveTo(X(x), y); }
+      ctx.stroke(); ctx.restore();
+      const bx = X(this.x), by = Y(this.U(this.x, hgt, f)) - 11;
+      ctx.fillStyle = rgba(COL.slow, 0.35); ctx.strokeStyle = COL.slow; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(bx - 3.5, by - 3.5, 2.2, 0, 6.2832); ctx.fill();
+      ctx.font = `400 34px ${tok("font-display")}`; ctx.textAlign = "center"; ctx.fillStyle = rgba(COL.ink, 0.8);
+      ctx.fillText("0", X(-1), h - B + 50); ctx.fillText("1", X(1), h - B + 50);
+      tag(ctx, `erasures ${this.n}`, w - R, 26, COL.muted, "right", 12, 400);
+      tag(ctx, "each erase releases at least kT ln 2 of heat, on average", L, 72, COL.muted, "left", w < 420 ? 11 : 12, 400);
+    }
+  };
+
+  /* =============== navigation and loop =============== */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const NCH = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    if (current === 1 && n !== 1) ch1.setOpen(false);
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    $(".stage").dataset.ch = String(n);
+    if (n === 3) ch3.sync(true);
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  const isSpace = e => e.key === " " || e.code === "Space";
+  document.addEventListener("keydown", e => {
+    const t = e.target;
+    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+    if (current === 1 && isSpace(e) && !typing) { e.preventDefault(); if (!e.repeat) { ch1.setOpen(true); setPlaying(true); } return; }
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (typing) return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : NCH - 1)) % NCH, true);
+  });
+  document.addEventListener("keyup", e => { if (current === 1 && isSpace(e)) { e.preventDefault(); ch1.setOpen(false); } });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  hold.addEventListener("pointerdown", () => setPlaying(true));
+
+  ch0.reset(); ch1.reset(); ch2.reset(); ch3.reset(); ch4.reset();
+  if (reduceMotion) {
+    // Start paused, on informative frames.
+    for (let i = 0; i < 900; i++) stepGas(ch0.g, maxwellGate);
+    ch2.step(30); for (let i = 0; i < 40; i++) ch2.step(0.1);
+    for (let i = 0; i < 300; i++) ch3.step(0.1);
+    for (let i = 0; i < 46; i++) ch4.step(0.1);
+    ch5.t = 3.6; ch5.x = 0.2;
+  }
+  setPlaying(!reduceMotion);
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) { clock += dt; sc.step(dt); }
+    sc.draw();
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

@@ -1,0 +1,1162 @@
+<title>Wisdom of Crowds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A livestock show ground in Edwardian England as the light goes:
+   slate sky and chalkboard, straw, hide brown, prize-ribbon blue, rosette red, pasture green.
+   Roles: truth = pasture green, crowd aggregate = straw, individual guessers = ribbon blue,
+   wrong / error = rosette red, your own guess = chalk. */
+:root {
+  --slate: #14191c;
+  --slate-2: #1c2327;
+  --slate-3: #252e33;
+  --rule: #3b474d;
+  --grid: #2a3338;
+  --chalk: #ece8dc;
+  --muted: #a4aca8;
+  --straw: #e8c15a;
+  --straw-2: #a78a3c;
+  --ribbon: #74a7dc;
+  --ribbon-2: #3f6a98;
+  --rosette: #e06a55;
+  --rosette-2: #8f3b2f;
+  --pasture: #86c27d;
+  --pasture-2: #4c7a47;
+  --hide: #8b6748;
+  --hide-2: #5b4230;
+  --timber: #6d5a44;
+  --dusk: #2c3a44;
+  --font-display: "Alfa Slab One", "Rockwell", "Roboto Slab", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--slate); color: var(--chalk); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--straw); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--straw); border-color: var(--straw-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(36px, 6vw, 64px)/1.05 var(--font-display); color: var(--straw); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--straw-2); }
+nav.chapters button:hover { color: var(--chalk); }
+nav.chapters button[aria-current="true"] { border-color: var(--straw-2); border-bottom-color: var(--slate-2); background: var(--slate-2); color: var(--chalk); }
+nav.chapters button[aria-current="true"] .n { color: var(--straw); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--slate-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(440px, 62vh, 600px); }
+.s2 .cv { height: clamp(440px, 62vh, 600px); }
+.s3 .cv { height: clamp(460px, 64vh, 620px); }
+.s4 .cv { height: clamp(420px, 60vh, 580px); }
+#cv4 { touch-action: pan-y; cursor: grab; }
+@media (max-width: 700px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 500px; }
+  .s2 .cv { height: 600px; }
+  .s3 .cv { height: 600px; }
+  .s4 .cv { height: 440px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--slate-3);
+  color: var(--chalk); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--straw); color: var(--straw); }
+.btn[aria-pressed="true"] { border-color: var(--straw); background: var(--slate); color: var(--straw); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 4ch; text-align: center; font: 500 15px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--chalk); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--straw); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--straw-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--straw); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+  .timeline li b { font-size: 18px; }
+}
+
+.brief { background: var(--slate-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--straw); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--straw); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--slate); padding: 1px 5px; }
+.eli5 { border-left: 3px solid var(--straw); background: var(--slate); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--straw); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--chalk); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--straw); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--chalk); background: var(--slate); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 24px/1.15 var(--font-display); color: var(--straw); }
+.c-truth { color: var(--pasture); } .c-crowd { color: var(--straw); } .c-ind { color: var(--ribbon); } .c-err { color: var(--rosette); }
+
+.ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.ledger .entry { padding: 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); min-width: 0; }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .no { display: block; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.ledger .fig { font: 400 34px/1.15 var(--font-display); color: var(--straw); margin: 6px 0; overflow-wrap: anywhere; }
+.ledger .fig.green { color: var(--pasture); } .ledger .fig.red { color: var(--rosette); } .ledger .fig.blue { color: var(--ribbon); }
+.ledger p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+.ledger .wide { grid-column: 1 / -1; border-right: 0; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Wisdom of Crowds</h1>
+      <p class="tagline">When many ordinary judges beat one expert, and when they don't.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The ox</button>
+      <button data-go="2"><span class="n">2</span>The jury</button>
+      <button data-go="3"><span class="n">3</span>Herding</button>
+      <button data-go="4"><span class="n">4</span>Diversity</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A livestock show ground at dusk: bunting, a timber pen with an ox, a weighing beam, and paper guessing tickets drifting down into a wooden ballot box."></canvas></div>
+      <ol class="timeline">
+        <li><b>1785</b><span>Condorcet's <i>Essai</i> sets out the jury theorem.</span></li>
+        <li><b>1907</b><span>Galton's "Vox Populi" in <i>Nature</i>: 787 guesses at an ox's weight.</span></li>
+        <li><b>2004</b><span>James Surowiecki publishes <i>The Wisdom of Crowds</i>.</span></li>
+        <li><b>2007</b><span>Scott Page's <i>The Difference</i> states the diversity prediction theorem.</span></li>
+        <li><b>2011</b><span>Lorenz and colleagues show social influence can undermine the crowd effect.</span></li>
+        <li><b>2014</b><span>Kenneth Wallis re-examines Galton's ox competition.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Each guess at the ox's weight drawn as a ticket stacked over a weight scale, with lines for the true weight, the crowd median, the crowd mean and your guess, and bars comparing their errors."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="oxN">Guessers <b id="oxNo">787</b></label><input type="range" id="oxN" min="1" max="800" value="787"></div>
+        <div class="slider"><label for="oxBias">Shared bias (everyone leans) <b id="oxBiaso">0 lb</b></label><input type="range" id="oxBias" min="-100" max="100" step="5" value="0"></div>
+        <div class="slider"><label for="oxYou">Your guess <b id="oxYouo">1100 lb</b></label><input type="range" id="oxYou" min="900" max="1500" value="1100"></div>
+        <div class="grp"><button class="btn small" id="oxSeed">New crowd</button><span class="seed" id="oxSeedo">seed 3</span></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Chance that a majority vote is right, plotted against jury size on a log scale, for jurors right 60, 51 and 45 percent of the time and for your chosen value. Beside it, one jury's votes as a grid of right and wrong squares."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="jP">Each juror is right <b id="jPo">60%</b></label><input type="range" id="jP" min="30" max="70" step="1" value="60"></div>
+        <div class="slider"><label for="jN">Jurors <b id="jNo">101</b></label><input type="range" id="jN" min="0" max="500" value="50"></div>
+        <div class="grp" role="group" aria-label="Hold votes">
+          <button class="btn small" id="jVote">Hold a vote</button>
+          <button class="btn small" id="jVote100">Hold 100</button>
+          <button class="btn small" id="jReset">Reset tally</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Herding. In jury mode, majority accuracy against jury size with and without copying, and a ring of jurors with lines to the leader they copy. In guessing mode, a sequence of guesses with the running average, and bars comparing individual and crowd error."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Kind of herding">
+          <button class="btn small" data-hmode="jury" aria-pressed="true">Jurors copy a leader</button>
+          <button class="btn small" data-hmode="guess" aria-pressed="false">Guessers see earlier guesses</button>
+        </div>
+        <div class="slider"><label for="hInd">Independence <b id="hIndo">100%</b></label><input type="range" id="hInd" min="0" max="100" value="100"></div>
+        <div class="grp"><button class="btn small" id="hSeed">New round</button><span class="seed" id="hSeedo">seed 1</span></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Guesses on a weight line with the truth and the crowd average. Above the line, each guess's distance to the truth; below, its distance to the crowd average. Bars show average individual error equal to crowd error plus diversity."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Data">
+          <span class="lbl">Data</span>
+          <button class="btn small" data-dsrc="own" aria-pressed="true">Seven guessers</button>
+          <button class="btn small" data-dsrc="ox" aria-pressed="false">The ox crowd</button>
+        </div>
+        <div class="grp" role="group" aria-label="Move a point" id="dMove">
+          <span class="lbl">Move</span>
+          <span class="stepper"><button class="btn small" id="dPrev" aria-label="Previous point">&lsaquo;</button><output id="dSel">Guess 1</output><button class="btn small" id="dNext" aria-label="Next point">&rsaquo;</button></span>
+          <button class="btn small" id="dMinus" aria-label="Move 10 pounds lighter">&minus;10</button>
+          <button class="btn small" id="dPlus" aria-label="Move 10 pounds heavier">+10</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="dShuffle">New guesses</button>
+          <button class="btn small" id="dHerd">Pull together</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · The ox</span><div class="fig">1207 <span style="font-size:0.6em">vs</span> 1198 lb</div><p>Galton's published crowd median against the dressed weight he reported. Under 1% apart.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · The jury</span><div class="fig green">0.979</div><p>Chance that a majority of 101 independent jurors is right when each is right 60% of the time.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Herding</span><div class="fig red">&rarr; 0.6</div><p>If every juror copies one leader, the jury is only as good as that leader, however big it gets.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Diversity</span><div class="fig blue" style="font-size:24px">crowd = average &minus; diversity</div><p>For squared errors this holds exactly for any set of guesses and any truth.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry wide"><span class="no">When it works</span><p>Many judges, each with some real information, deciding independently, whose errors point different ways, combined by a fixed rule such as a median, a mean or a majority.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A vote, and an ox at a country show</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Ask lots of people to guess the weight of a big ox. Most of them are a bit wrong, some too high and some too low. Put all the guesses in a line and take the middle one, and it can land almost exactly on the right answer.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1785 the Marquis de Condorcet, a French mathematician, asked when the decision of a court or an assembly can be trusted. In his <i>Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix</i> he showed that if each voter is more likely right than wrong, and voters judge independently, a bigger majority vote is more likely to be right. If each voter is more likely wrong, a bigger group makes things worse.</p>
+        <p>Over a century later Francis Galton, a statistician, looked at a weight-judging competition at a fat stock show in Plymouth. Visitors bought tickets and wrote down their guess of the ox's weight once slaughtered and dressed. Galton obtained the tickets and kept 787 legible ones. In "Vox Populi" (<i>Nature</i>, 1907) he reported that the middle guess, 1207 lb, was 9 lb above the dressed weight of 1198 lb, under 1% off. He wrote that this spoke better for democratic judgment than might have been expected.</p>
+        <p>James Surowiecki's 2004 book made the idea famous. Scott Page later gave an exact rule for how much a crowd beats its members, and others showed how it breaks when people copy each other.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Galton's ox</p>
+      <h2>The middle of the crowd</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each ticket is one person's guess. Most people miss by a fair bit, but the too-high guesses and the too-low guesses cancel out. The crowd's middle guess ends up much closer than a typical person.</p></div>
+      <div class="readout" id="oxRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>These guessers are simulated. Each one guesses the true weight, 1198 lb, plus their own random error with a spread of about 55 lb, roughly like Galton's crowd. A seed fixes the draws, so the same seed always gives the same crowd.</p>
+        <p>The <span class="c-crowd">median</span> is the middle guess once they are sorted, which is what Galton used. The <span class="c-crowd">mean</span> is the ordinary average. A <span class="c-ind">typical guesser</span>'s error here is the median of everyone's misses.</p>
+        <p>Drag <b>Guessers</b> down to a handful and the crowd gets worse. Errors cancel better the more of them there are, roughly with the square root of the crowd size.</p>
+        <p>Now push <b>Shared bias</b>. If everyone leans the same way, say because the ox looks fatter in its show coat, no amount of averaging removes that lean. Only errors that point different ways cancel.</p>
+        <p>Set <b>Your guess</b> and see how many of the crowd you beat. Beating the crowd median is hard unless you know something they don't.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Condorcet's jury theorem</p>
+      <h2>Add jurors, and watch</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine each juror is a coin that lands "right" a bit more often than "wrong". Toss lots of them and most will land right, nearly every time. If each lands "wrong" more often, a big group will almost always get it wrong.</p></div>
+      <div class="readout" id="jRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each juror faces a yes-or-no question with one right answer. Each is right with chance <span class="math">p</span>, independently of the others, and the jury follows the majority. The jury sizes are odd so there are no ties.</p>
+        <p>The curves are exact. The chance that at least <span class="math">(n+1)/2</span> of <span class="math">n</span> jurors are right is the binomial sum <span class="math">&Sigma; C(n,k) p<sup>k</sup> (1&minus;p)<sup>n&minus;k</sup></span> over those <span class="math">k</span>. No sampling is involved.</p>
+        <ul>
+          <li><span class="c-truth">p = 0.6</span>: 101 jurors are right about 97.9% of the time.</li>
+          <li><span class="c-crowd">p = 0.51</span>: barely better than a coin, so the climb is slow. You need hundreds of jurors to see it.</li>
+          <li><span class="c-err">p = 0.45</span>: the same maths runs backwards. A big jury is almost sure to be wrong.</li>
+        </ul>
+        <p>The grid shows one jury's votes, drawn at random with your <span class="math">p</span>. Hold many votes and the tally settles near the exact value.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Herding</p>
+      <h2>When the crowd copies</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A crowd is clever because people make different mistakes that cancel out. If they copy each other, their mistakes become the same mistake. Then a big crowd is no better than a few people.</p></div>
+      <div class="readout" id="hRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Jurors copy a leader.</b> One juror votes on their own, right with chance 0.6. Every other juror copies the leader with chance <span class="math">1 &minus; independence</span>, and otherwise judges alone, also right with chance 0.6. The curve is exact: it adds up the two cases, leader right and leader wrong, with a binomial sum for each. At full copying the whole jury is just the leader, right 60% of the time at any size.</p>
+        <p><b>Guessers see earlier guesses.</b> 100 people guess the ox in turn. Each has a private estimate with a 55 lb spread, but writes down a blend: <span class="math">(1 &minus; independence)</span> of the average so far, the rest their own estimate. The first few guesses get copied again and again, so their errors never cancel.</p>
+        <p>The bars use exact expected errors, worked out from how much each private estimate ends up counting in the final average. Something odd happens: as people copy, each individual gets a little better, but the crowd gets much worse. The crowd's advantage shrinks from both ends.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · The diversity prediction theorem</p>
+      <h2>Crowd error = average error &minus; diversity</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The crowd's miss is always the average person's miss, minus how much the guesses differ from each other. So a crowd that disagrees more, while each person stays as good, gets closer. Drag the dots and the two bars always come out exactly the same length.</p></div>
+      <div class="readout" id="dRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Take guesses <span class="math">s<sub>i</sub></span>, their mean <span class="math">c</span>, and the truth <span class="math">&theta;</span>. Measure error as squared distance. Then for any numbers at all:</p>
+        <p><span class="math">(c &minus; &theta;)&sup2; = mean of (s<sub>i</sub> &minus; &theta;)&sup2; &minus; mean of (s<sub>i</sub> &minus; c)&sup2;</span></p>
+        <p>The first term is the <span class="c-crowd">crowd's error</span>. The second is the <span class="c-err">average individual error</span>. The last is <span class="c-ind">diversity</span>, how spread out the guesses are around their own average. Scott Page named it the diversity prediction theorem. It is an algebraic identity, the same one that splits a mean squared error into bias and variance.</p>
+        <p>Above the line, red ticks show each guess's distance to the truth. Below, blue ticks show its distance to the crowd. Drag a dot, or the green truth marker, or use the buttons. Switch to <b>The ox crowd</b> to check it on the simulated crowd from chapter 1, as you last set it.</p>
+        <p><b>Pull together</b> moves every guess a third of the way to the average. The crowd's error does not change, diversity falls, and each person looks better. That is what herding does: people agree more, and the group learns nothing new.</p>
+        <p>It does not say that diversity alone helps. Add a wild guess and diversity rises, but average error rises at least as much.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Crowds are a method, with conditions</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Lots of people can be smarter together than alone, but only if each knows a little, they think for themselves, and they make different mistakes. If they all copy one person, or all share the same blind spot, the crowd is no wiser than one of them.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Juries and votes.</b> Condorcet's theorem is a reason to trust majorities, with conditions: voters must do better than chance on the question, and judge independently. Real juries deliberate, which makes votes correlated, and on hard or misleading questions individual accuracy may be below one half.</p>
+        <p><b>Markets.</b> A price pools what many traders believe. It can be a good estimate when traders hold different information and act on it. When they start watching each other instead, the price can drift together away from the facts.</p>
+        <p><b>Forecasting.</b> Averaging several independent forecasts is a standard way to cut error, and the diversity theorem shows why: the average is never worse than the typical forecaster on squared error.</p>
+        <p><b>When it fails.</b> Shared bias, copying, a few loud voices setting the anchor, or a question nobody has real information about. Then a bigger crowd adds confidence, not accuracy.</p>
+        <h3>Small print</h3>
+        <p class="note">The ox crowds are simulated with normal errors and a seeded generator; real guesses are lumpier and skewed. Galton's figures are as he published them: Kenneth Wallis (2014) re-examined Galton's papers and argues the dressed weight was 1197 lb, which would make the mean of the guesses equal to it. The jury model assumes one right answer, equal competence and independence, or the simple leader-copying rule in chapter 3. The sequential herding rule is one model among many. The diversity identity is exact for squared error and the mean; it does not hold term for term for the median or absolute error.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Condorcet, <i>Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix</i>, Paris, 1785.</li>
+          <li>F. Galton, "Vox Populi", <i>Nature</i> 75, 450&ndash;451 (1907).</li>
+          <li>F. Galton, "The Ballot-Box", <i>Nature</i> 75, 509&ndash;510 (1907).</li>
+          <li>K. K. Ladha, "The Condorcet jury theorem, free speech, and correlated votes", <i>American Journal of Political Science</i> 36 (1992).</li>
+          <li>J. Surowiecki, <i>The Wisdom of Crowds</i>, Doubleday, 2004.</li>
+          <li>S. E. Page, <i>The Difference</i>, Princeton University Press, 2007.</li>
+          <li>J. Lorenz, H. Rauhut, F. Schweitzer and D. Helbing, "How social influence can undermine the wisdom of crowd effect", <i>PNAS</i> 108 (2011), 9020&ndash;9025.</li>
+          <li>K. F. Wallis, "Revisiting Francis Galton's forecasting competition", <i>Statistical Science</i> 29 (2014), 420&ndash;424.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gaussFrom(rng) {
+  let u = rng(); if (u < 1e-12) u = 1e-12;
+  const v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function mean(a) { let s = 0; for (const x of a) s += x; return s / a.length; }
+function median(a) {
+  const b = a.slice().sort((x, y) => x - y), m = b.length >> 1;
+  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+}
+
+const OX = { truth: 1198, publishedMedian: 1207, entries: 787, sd: 55, max: 800 };
+
+/* A crowd of n guessers. Draws are made in a fixed order, so a bigger crowd extends a smaller one. */
+function makeCrowd(n, seed, bias, sd) {
+  const rng = mulberry32(seed), out = [];
+  const s = sd == null ? OX.sd : sd;
+  for (let i = 0; i < OX.max; i++) {
+    const z = gaussFrom(rng);
+    if (i < n) out.push(Math.round(OX.truth + (bias || 0) + s * z));
+  }
+  return out;
+}
+function crowdStats(g, truth, you) {
+  const med = median(g), mu = mean(g);
+  const errs = g.map(x => Math.abs(x - truth));
+  const typical = median(errs);
+  const medErr = Math.abs(med - truth);
+  const beatenByMedian = errs.filter(e => e > medErr).length / g.length;
+  const youErr = you == null ? null : Math.abs(you - truth);
+  const youBeat = you == null ? null : errs.filter(e => e > youErr).length / g.length;
+  return { median: med, mean: mu, medErr, meanErr: Math.abs(mu - truth), typical, beatenByMedian, youErr, youBeat };
+}
+
+/* ---- exact binomial sums ---- */
+const LOGF = [0];
+function logFact(n) { while (LOGF.length <= n) LOGF.push(LOGF[LOGF.length - 1] + Math.log(LOGF.length)); return LOGF[n]; }
+function logChoose(n, k) { return logFact(n) - logFact(k) - logFact(n - k); }
+/* P(X >= kmin) for X ~ Binomial(m, q) */
+function binomTail(m, q, kmin) {
+  if (kmin <= 0) return 1;
+  if (kmin > m) return 0;
+  if (q <= 0) return 0;
+  if (q >= 1) return 1;
+  const lq = Math.log(q), lr = Math.log(1 - q);
+  let s = 0;
+  for (let k = kmin; k <= m; k++) s += Math.exp(logChoose(m, k) + k * lq + (m - k) * lr);
+  return Math.min(1, s);
+}
+function binomPmf(m, q, k) {
+  if (k < 0 || k > m) return 0;
+  if (q <= 0) return k === 0 ? 1 : 0;
+  if (q >= 1) return k === m ? 1 : 0;
+  return Math.exp(logChoose(m, k) + k * Math.log(q) + (m - k) * Math.log(1 - q));
+}
+/* Chance a majority of n independent jurors is right. Ties (even n) are broken by a fair coin. */
+function majorityProb(n, p) {
+  const strict = Math.floor(n / 2) + 1;
+  let r = binomTail(n, p, strict);
+  if (n % 2 === 0) r += 0.5 * binomPmf(n, p, n / 2);
+  return r;
+}
+/* Leader-copying jury (n odd). The leader is right with p; each of the other n-1 copies the leader
+   with chance c, otherwise votes alone, right with p. */
+function herdJuryProb(n, p, c) {
+  const need = (n + 1) / 2;
+  const qR = c + (1 - c) * p;   // a follower's chance of being right if the leader is right
+  const qW = (1 - c) * p;       // ... if the leader is wrong
+  return p * binomTail(n - 1, qR, need - 1) + (1 - p) * binomTail(n - 1, qW, need);
+}
+
+/* Sequential herding: guess_i = w * (mean of earlier guesses) + (1-w) * private_i; guess_1 = private_1.
+   Every guess is a linear mix of private signals, so expected squared errors are exact:
+   sigma^2 times the sum of squared weights. */
+function herdWeights(n, w) {
+  const M = new Float64Array(n);  // weights of the running mean
+  let indivSum = 0;
+  for (let i = 0; i < n; i++) {
+    const g = new Float64Array(n);
+    if (i === 0) g[0] = 1;
+    else { for (let j = 0; j < i; j++) g[j] = w * M[j]; g[i] += 1 - w; }
+    let ss = 0; for (let j = 0; j <= i; j++) ss += g[j] * g[j];
+    indivSum += ss;
+    for (let j = 0; j <= i; j++) M[j] = (M[j] * i + g[j]) / (i + 1);
+  }
+  let crowd = 0; for (let j = 0; j < n; j++) crowd += M[j] * M[j];
+  return { mean: Array.from(M), indivMSE: indivSum / n, crowdMSE: crowd };
+}
+function herdExpected(n, w, sd) {
+  const h = herdWeights(n, w);
+  const ind = Math.sqrt(h.indivMSE) * sd, cr = Math.sqrt(h.crowdMSE) * sd;
+  return { indivRMSE: ind, crowdRMSE: cr, advantage: ind / cr };
+}
+function herdRun(n, w, seed, truth, sd) {
+  const rng = mulberry32(seed), g = [];
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const priv = truth + sd * gaussFrom(rng);
+    const x = i === 0 ? priv : w * (sum / i) + (1 - w) * priv;
+    g.push(x); sum += x;
+  }
+  return g;
+}
+
+/* Diversity prediction theorem: crowd error = average individual error - diversity (squared errors). */
+function diversityParts(s, theta) {
+  const n = s.length, c = mean(s);
+  let avg = 0, div = 0;
+  for (const x of s) { avg += (x - theta) * (x - theta); div += (x - c) * (x - c); }
+  avg /= n; div /= n;
+  return { crowdMean: c, crowd: (c - theta) * (c - theta), avgInd: avg, diversity: div };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["slate", "slate-2", "slate-3", "rule", "grid", "chalk", "muted", "straw", "straw-2", "ribbon", "ribbon-2", "rosette", "rosette-2", "pasture", "pasture-2", "hide", "hide-2", "timber", "dusk"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Alfa Slab One", Rockwell, serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function line(ctx, x1, y1, x2, y2, col, lw, dash) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw || 1; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* a label pinned to a vertical marker; flips side near the right edge */
+  function tag(ctx, s, x, y, col, w) {
+    ctx.font = `500 12px ${MONO}`;
+    const tw = ctx.measureText(s).width;
+    const right = x + 6 + tw > w - 6;
+    const tx = right ? x - 6 - tw : x + 6;
+    ctx.fillStyle = C.slate2; ctx.fillRect(tx - 3, y - 11, tw + 6, 15);
+    txt(ctx, s, tx, y, `500 12px ${MONO}`, col);
+  }
+  const pct = (v, d) => (100 * v).toFixed(d == null ? 1 : d) + "%";
+  const lb = v => Math.round(v).toLocaleString("en-US") + " lb";
+
+  /* ================= Chapter 0: the show ground ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const rng = mulberry32(1907);
+    const tickets = Array.from({ length: 9 }, (_, i) => ({ ph: i / 9, x0: rng(), val: Math.round(1198 + 55 * gaussFrom(rng)), spin: rng() * 2 - 1 }));
+    function ox(ctx, x, y, s, breathe, tail) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.fillStyle = C.hide2;
+      // legs
+      for (const lx of [-58, -38, 38, 56]) { ctx.fillRect(lx - 7, 10, 14, 46); }
+      ctx.fillStyle = "#2a1f17"; for (const lx of [-58, -38, 38, 56]) ctx.fillRect(lx - 8, 52, 16, 6);
+      // body
+      ctx.fillStyle = C.hide;
+      ctx.beginPath(); ctx.ellipse(0, -6, 78, 40 + breathe, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-38, -18, 36, 36 + breathe * 0.6, 0, 0, 7); ctx.fill();
+      // dewlap and neck
+      ctx.beginPath(); ctx.moveTo(-70, -30); ctx.quadraticCurveTo(-96, -10, -92, 20); ctx.lineTo(-70, 18); ctx.closePath(); ctx.fill();
+      // head
+      ctx.fillStyle = C.hide2;
+      ctx.beginPath(); ctx.ellipse(-104, -18, 20, 26, -0.35, 0, 7); ctx.fill();
+      ctx.fillStyle = "#3a2b20"; ctx.beginPath(); ctx.ellipse(-112, 2, 13, 9, -0.3, 0, 7); ctx.fill();
+      // horns
+      ctx.strokeStyle = "#d8ccb0"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-98, -40); ctx.quadraticCurveTo(-82, -52, -78, -64); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-108, -40); ctx.quadraticCurveTo(-124, -50, -128, -60); ctx.stroke();
+      // ear
+      ctx.fillStyle = C.hide; ctx.beginPath(); ctx.ellipse(-88, -34, 10, 5, 0.5, 0, 7); ctx.fill();
+      // tail
+      ctx.strokeStyle = C.hide2; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(76, -20); ctx.quadraticCurveTo(92 + tail * 6, 10, 84 + tail * 10, 40); ctx.stroke();
+      ctx.fillStyle = "#2a1f17"; ctx.beginPath(); ctx.ellipse(84 + tail * 10, 44, 5, 8, 0, 0, 7); ctx.fill();
+      // prize rosette
+      ctx.fillStyle = C.ribbon; ctx.beginPath(); ctx.arc(-62, 8, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = C.straw; ctx.beginPath(); ctx.arc(-62, 8, 4, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const ground = h * 0.66;
+        const sky = ctx.createLinearGradient(0, 0, 0, ground);
+        sky.addColorStop(0, "#1b2328"); sky.addColorStop(1, C.dusk);
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, ground);
+        // distant hills
+        ctx.fillStyle = "#232d33";
+        ctx.beginPath(); ctx.moveTo(0, ground);
+        for (let x = 0; x <= w; x += 20) ctx.lineTo(x, ground - 26 - 14 * Math.sin(x / 90) - 8 * Math.sin(x / 37));
+        ctx.lineTo(w, ground); ctx.fill();
+        // ground
+        const gg = ctx.createLinearGradient(0, ground, 0, h);
+        gg.addColorStop(0, "#3a3a2a"); gg.addColorStop(1, "#1d1d16");
+        ctx.fillStyle = gg; ctx.fillRect(0, ground, w, h - ground);
+        // straw flecks
+        const fr = mulberry32(5);
+        ctx.strokeStyle = "rgba(232,193,90,0.25)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 90; i++) { const x = fr() * w, y = ground + 6 + fr() * (h - ground - 8), a = fr() * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 7 * Math.cos(a), y + 3 * Math.sin(a)); ctx.stroke(); }
+        // bunting
+        const sway = Math.sin(t * 1.3) * 3;
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, 26); ctx.quadraticCurveTo(w / 2, 60 + sway, w, 26); ctx.stroke();
+        const cols = [C.rosette, C.straw, C.ribbon, C.chalk];
+        const nf = Math.max(8, Math.floor(w / 34));
+        for (let i = 1; i < nf; i++) {
+          const u = i / nf, x = u * w;
+          const yy = (1 - u) * (1 - u) * 26 + 2 * u * (1 - u) * (60 + sway) + u * u * 26;
+          const fl = Math.sin(t * 2 + i) * 2;
+          ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.moveTo(x - 9, yy); ctx.lineTo(x + 9, yy); ctx.lineTo(x + fl, yy + 18); ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        // pen fence
+        const penL = w * 0.06, penR = Math.min(w * 0.6, w - 150);
+        ctx.fillStyle = C.timber;
+        for (let x = penL; x <= penR; x += Math.max(36, (penR - penL) / 8)) ctx.fillRect(x - 4, ground - 70, 8, 80);
+        ctx.fillRect(penL - 4, ground - 62, penR - penL + 8, 7);
+        ctx.fillRect(penL - 4, ground - 32, penR - penL + 8, 7);
+        // ox
+        const s = Math.min(1.1, (penR - penL) / 300);
+        ox(ctx, (penL + penR) / 2 + 10 * s, ground - 18 * s, s, Math.sin(t * 1.6) * 1.5, Math.sin(t * 2.2));
+        // weighing beam on the right
+        const bx = Math.min(w - 70, penR + 70), by = ground - 120;
+        ctx.fillStyle = C.timber; ctx.fillRect(bx - 4, by, 8, 130);
+        const tilt = Math.sin(t * 0.9) * 0.05;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(tilt);
+        ctx.fillStyle = "#9aa3a0"; ctx.fillRect(-56, -4, 112, 6);
+        ctx.strokeStyle = "#9aa3a0"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(-50, 26); ctx.moveTo(50, 0); ctx.lineTo(50, 18); ctx.stroke();
+        ctx.fillStyle = "#6f7775"; ctx.fillRect(-58, 26, 16, 12); ctx.beginPath(); ctx.arc(50, 24, 7, 0, 7); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = "#9aa3a0"; ctx.beginPath(); ctx.moveTo(bx, by - 2); ctx.lineTo(bx - 7, by - 12); ctx.lineTo(bx + 7, by - 12); ctx.closePath(); ctx.fill();
+        // ballot box
+        const boxW = 74, boxH = 52, boxX = bx - boxW / 2, boxY = ground + 14;
+        ctx.fillStyle = C.hide2; ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.fillStyle = C.hide; ctx.fillRect(boxX - 4, boxY - 8, boxW + 8, 10);
+        ctx.fillStyle = "#120d09"; ctx.fillRect(bx - 18, boxY - 5, 36, 4);
+        txt(ctx, "WEIGHT", bx, boxY + 22, `400 11px ${DISP}`, C.straw, "center", "middle");
+        txt(ctx, "JUDGING", bx, boxY + 36, `400 11px ${DISP}`, C.straw, "center", "middle");
+        // tickets drifting down into the slot
+        for (const tk of tickets) {
+          const u = ((t * 0.12 + tk.ph) % 1);
+          const sx = w * 0.15 + tk.x0 * w * 0.8;
+          const x = sx + (bx - sx) * u + Math.sin(u * 9 + tk.spin * 4) * 14 * (1 - u);
+          const y = 70 + (boxY - 6 - 70) * u;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(u * 7 + tk.spin) * 0.6 * (1 - u));
+          ctx.globalAlpha = Math.min(1, (1 - u) * 6, u * 10 + 0.15);
+          ctx.fillStyle = C.chalk; ctx.fillRect(-17, -9, 34, 18);
+          txt(ctx, String(tk.val), 0, 1, `500 10px ${MONO}`, "#2a2a2a", "center", "middle");
+          ctx.restore(); ctx.globalAlpha = 1;
+        }
+        txt(ctx, "Plymouth fat stock show", 14, h - 14, `500 12px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: the ox ================= */
+  const ch1 = (() => {
+    const st = { n: 787, bias: 0, you: 1100, seed: 3, shown: 787, target: 787 };
+    let crowd = makeCrowd(st.n, st.seed, st.bias);
+    let full = makeCrowd(OX.max, st.seed, st.bias);
+    function rebuild(animate) {
+      crowd = makeCrowd(st.n, st.seed, st.bias); full = makeCrowd(OX.max, st.seed, st.bias);
+      st.target = st.n; if (animate && !reduceMotion) st.shown = 0; else st.shown = st.n;
+      readout();
+    }
+    function readout() {
+      const s = crowdStats(crowd, OX.truth, st.you);
+      $("#oxRead").innerHTML =
+        `<span class="big">${lb(s.median)}</span> crowd median, truth ${lb(OX.truth)}<br>` +
+        `<span class="c-crowd">Median off by ${lb(s.medErr)}</span>, mean off by ${s.meanErr.toFixed(1)} lb<br>` +
+        `<span class="c-ind">Typical guesser off by ${lb(s.typical)}</span><br>` +
+        `The median beats ${pct(s.beatenByMedian, 0)} of guessers. You beat ${pct(s.youBeat, 0)}.`;
+    }
+    $("#oxN").addEventListener("input", e => { st.n = +e.target.value; $("#oxNo").textContent = st.n; const old = st.shown; rebuild(false); st.shown = Math.min(old, st.n); if (reduceMotion) st.shown = st.n; });
+    $("#oxBias").addEventListener("input", e => { st.bias = +e.target.value; $("#oxBiaso").textContent = (st.bias > 0 ? "+" : st.bias < 0 ? "−" : "") + Math.abs(st.bias) + " lb"; rebuild(false); });
+    $("#oxYou").addEventListener("input", e => { st.you = +e.target.value; $("#oxYouo").textContent = st.you + " lb"; readout(); });
+    $("#oxSeed").addEventListener("click", () => { st.seed++; $("#oxSeedo").textContent = "seed " + st.seed; rebuild(true); });
+    rebuild(true);
+    return {
+      crowd: () => crowd.slice(), size: () => st.n,
+      step(dt) { if (st.shown < st.n) st.shown = Math.min(st.n, st.shown + dt * Math.max(200, st.n * 0.9)); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        const L = 16, R = w - 16, lo = 900, hi = 1500;
+        const top = 74, base = Math.round(h * 0.6);
+        const xOf = v => L + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (R - L);
+        // axis
+        line(ctx, L, base, R, base, C.rule, 1);
+        for (let v = lo; v <= hi; v += 100) {
+          const x = xOf(v); line(ctx, x, base, x, base + 5, C.muted, 1);
+          if (w > 480 || v % 200 === 0 || v === 1500) txt(ctx, String(v), x, base + 18, `500 11px ${MONO}`, C.muted, v === lo ? "left" : v === hi ? "right" : "center");
+        }
+        txt(ctx, "lb", R, base + 32, `500 11px ${MONO}`, C.muted, "right");
+        // tickets: bins of 10 lb, stacked
+        const bins = 60, bw = (R - L) / bins;
+        const fullCounts = new Array(bins).fill(0);
+        const binOf = v => Math.max(0, Math.min(bins - 1, Math.floor((v - lo) / 10)));
+        for (let i = 0; i < st.n; i++) fullCounts[binOf(full[i])]++;
+        const maxStack = Math.max(1, ...fullCounts);
+        const cell = Math.min(bw * 0.86, (base - top - 4) / maxStack);
+        const counts = new Array(bins).fill(0);
+        const shown = Math.floor(st.shown);
+        ctx.fillStyle = C.ribbon;
+        for (let i = 0; i < shown; i++) {
+          const b = binOf(crowd[i]), k = counts[b]++;
+          const x = L + b * bw + (bw - Math.max(1, bw * 0.86)) / 2;
+          const y = base - (k + 1) * cell;
+          ctx.globalAlpha = 0.85;
+          ctx.fillRect(x, y + (cell > 3 ? 0.5 : 0), Math.max(1, bw * 0.86), Math.max(0.8, cell - (cell > 3 ? 1 : 0)));
+        }
+        ctx.globalAlpha = 1;
+        // markers
+        const s = crowdStats(crowd, OX.truth, st.you);
+        const marks = [
+          { v: OX.truth, col: C.pasture, label: "truth " + OX.truth, dash: [], lw: 2.5 },
+          { v: s.median, col: C.straw, label: "median " + Math.round(s.median), dash: [], lw: 2 },
+          { v: s.mean, col: C.straw, label: "mean " + s.mean.toFixed(0), dash: [5, 4], lw: 1.5 },
+          { v: st.you, col: C.chalk, label: "you " + st.you, dash: [2, 3], lw: 1.5 }
+        ];
+        marks.forEach((m, i) => {
+          const x = xOf(m.v);
+          line(ctx, x, 14 + i * 15, x, base, m.col, m.lw, m.dash);
+          tag(ctx, m.label, x, 22 + i * 15, m.col, w);
+        });
+        // error bars
+        const rows = [
+          { name: "Crowd median", v: s.medErr, col: C.straw },
+          { name: "Crowd mean", v: s.meanErr, col: C.straw },
+          { name: "Typical guesser", v: s.typical, col: C.ribbon },
+          { name: "Your guess", v: s.youErr, col: C.chalk }
+        ];
+        const y0 = base + 46, rh = Math.max(26, (h - y0 - 8) / rows.length);
+        const maxV = Math.max(40, ...rows.map(r => r.v));
+        const bx = L + (w > 520 ? 130 : 0), bwid = R - bx - 90;
+        txt(ctx, "How far off (lb)", L, y0 - 4, `500 11px ${MONO}`, C.muted);
+        rows.forEach((r, i) => {
+          const y = y0 + 8 + i * rh;
+          if (w > 520) txt(ctx, r.name, L, y + 10, `400 14px ${BODY}`, C.chalk, "left", "middle");
+          else txt(ctx, r.name, L, y + 2, `500 11px ${MONO}`, C.muted, "left", "middle");
+          const by = w > 520 ? y + 3 : y + 8;
+          ctx.fillStyle = C.grid; ctx.fillRect(bx, by, bwid, 12);
+          ctx.fillStyle = r.col; ctx.fillRect(bx, by, Math.max(2, r.v / maxV * bwid), 12);
+          txt(ctx, r.v.toFixed(r.v < 10 ? 1 : 0) + " lb", bx + bwid + 8, by + 6, `500 12px ${MONO}`, r.col, "left", "middle");
+        });
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the jury ================= */
+  const jurySizes = []; for (let n = 1; n <= 1001; n += 2) jurySizes.push(n);
+  const curveCache = new Map();
+  function juryCurve(p, c) {
+    const key = p.toFixed(3) + "|" + (c == null ? "-" : c.toFixed(3));
+    if (!curveCache.has(key)) curveCache.set(key, jurySizes.map(n => c == null ? majorityProb(n, p) : herdJuryProb(n, p, c)));
+    return curveCache.get(key);
+  }
+  const logN = n => Math.log(n) / Math.log(1001);
+  function drawCurveChart(ctx, x0, y0, cw, ch, curves, mark) {
+    const xOf = n => x0 + logN(n) * cw, yOf = v => y0 + (1 - v) * ch;
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+      line(ctx, x0, yOf(v), x0 + cw, yOf(v), v === 0.5 ? C.rule : C.grid, 1, v === 0.5 ? [4, 4] : []);
+      txt(ctx, v === 0.5 ? "coin" : String(v), x0 - 6, yOf(v), `500 11px ${MONO}`, C.muted, "right", "middle");
+    }
+    for (const n of [1, 3, 11, 31, 101, 301, 1001]) {
+      line(ctx, xOf(n), y0 + ch, xOf(n), y0 + ch + 4, C.muted, 1);
+      txt(ctx, String(n), xOf(n), y0 + ch + 17, `500 11px ${MONO}`, C.muted, n === 1 ? "left" : n === 1001 ? "right" : "center");
+    }
+    txt(ctx, "jurors (log scale)", x0 + cw, y0 + ch + 32, `500 11px ${MONO}`, C.muted, "right");
+    txt(ctx, "chance the majority is right", x0, y0 - 10, `500 11px ${MONO}`, C.muted);
+    for (const cv of curves) {
+      ctx.strokeStyle = cv.col; ctx.lineWidth = cv.lw || 2; ctx.setLineDash(cv.dash || []); ctx.globalAlpha = cv.alpha || 1;
+      ctx.beginPath();
+      cv.data.forEach((v, i) => { const x = xOf(jurySizes[i]), y = yOf(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    curves.filter(c => c.label).forEach((cv, i) => {
+      const ly = y0 + 14 + i * 17;
+      line(ctx, x0 + 8, ly - 4, x0 + 30, ly - 4, cv.col, cv.lw || 2, cv.dash);
+      txt(ctx, cv.label, x0 + 36, ly, `500 12px ${MONO}`, cv.col);
+    });
+    if (mark) {
+      const x = xOf(mark.n), y = yOf(mark.v);
+      line(ctx, x, y0, x, y0 + ch, C.chalk, 1, [2, 3]);
+      ctx.fillStyle = C.chalk; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.font = `500 13px ${MONO}`;
+      const s = mark.text, tw = ctx.measureText(s).width;
+      const tx = x + 10 + tw > x0 + cw ? x - 10 - tw : x + 10;
+      const ty = y < y0 + 24 ? y + 18 : y - 10;
+      ctx.fillStyle = C.slate2; ctx.fillRect(tx - 3, ty - 12, tw + 6, 17);
+      txt(ctx, s, tx, ty, `500 13px ${MONO}`, C.chalk);
+    }
+  }
+  function drawJurorGrid(ctx, x0, y0, gw, gh, votes, colOf) {
+    const n = votes.length;
+    const cols = Math.max(1, Math.ceil(Math.sqrt(n * gw / gh)));
+    const rows = Math.ceil(n / cols);
+    const cell = Math.min(gw / cols, gh / rows, 30);
+    const ox = x0 + (gw - cols * cell) / 2, oy = y0 + (gh - rows * cell) / 2;
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols;
+      ctx.fillStyle = colOf(votes[i], i);
+      const pad = cell > 6 ? cell * 0.14 : 0.4;
+      ctx.fillRect(ox + c * cell + pad, oy + r * cell + pad, cell - 2 * pad, cell - 2 * pad);
+    }
+  }
+  const ch2 = (() => {
+    const st = { p: 0.6, n: 101, seed: 1, votes: [], tally: 0, right: 0, reveal: 1 };
+    const nFromSlider = v => jurySizes[Math.round(Math.pow(+v / 500, 2) * 500)] ;
+    function sliderFromN(n) { const i = jurySizes.indexOf(n); return Math.round(Math.sqrt(i / 500) * 500); }
+    $("#jN").value = sliderFromN(101);
+    function vote(record) {
+      const rng = mulberry32(st.seed * 7919 + st.n * 31 + Math.round(st.p * 1000));
+      st.votes = Array.from({ length: st.n }, () => rng() < st.p);
+      st.seed++;
+      if (record) { st.tally++; if (st.votes.filter(Boolean).length > st.n / 2) st.right++; }
+      st.reveal = reduceMotion ? 1 : 0;
+      readout();
+    }
+    function readout() {
+      const exact = majorityProb(st.n, st.p);
+      const k = st.votes.filter(Boolean).length;
+      $("#jRead").innerHTML =
+        `<span class="big">${pct(exact, 2)}</span> exact chance a majority of ${st.n} is right<br>` +
+        `This vote: ${k} right, ${st.n - k} wrong, so the jury is <span class="${k > st.n / 2 ? "c-truth" : "c-err"}">${k > st.n / 2 ? "right" : "wrong"}</span><br>` +
+        (st.tally ? `Tally: ${st.right} right of ${st.tally} votes (${pct(st.right / st.tally)})` : `Hold votes to build a tally.`);
+    }
+    $("#jP").addEventListener("input", e => { st.p = +e.target.value / 100; $("#jPo").textContent = e.target.value + "%"; st.tally = 0; st.right = 0; vote(false); });
+    $("#jN").addEventListener("input", e => { st.n = nFromSlider(e.target.value); $("#jNo").textContent = st.n; st.tally = 0; st.right = 0; vote(false); });
+    $("#jVote").addEventListener("click", () => vote(true));
+    $("#jVote100").addEventListener("click", () => { for (let i = 0; i < 100; i++) vote(true); st.reveal = 1; });
+    $("#jReset").addEventListener("click", () => { st.tally = 0; st.right = 0; readout(); });
+    vote(false);
+    return {
+      step(dt) { if (st.reveal < 1) st.reveal = Math.min(1, st.reveal + dt * 2.5); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        const wide = w > 760;
+        const cx = 52, cy = 34;
+        const cw = wide ? w * 0.6 - cx - 10 : w - cx - 18;
+        const chh = wide ? h - cy - 52 : Math.round(h * 0.54) - cy - 40;
+        const curves = [
+          { data: juryCurve(0.6), col: C.pasture, label: "p = 0.6" },
+          { data: juryCurve(0.51), col: C.straw, label: "p = 0.51" },
+          { data: juryCurve(0.45), col: C.rosette, label: "p = 0.45" }
+        ];
+        const special = [0.6, 0.51, 0.45].some(v => Math.abs(v - st.p) < 1e-9);
+        if (!special) curves.push({ data: juryCurve(st.p), col: C.chalk, lw: 1.5, dash: [6, 4], label: "p = " + st.p.toFixed(2) });
+        drawCurveChart(ctx, cx, cy, cw, chh, curves, { n: st.n, v: majorityProb(st.n, st.p), text: `${st.n} jurors, p ${st.p.toFixed(2)}: ${pct(majorityProb(st.n, st.p))}` });
+        // jury grid
+        const gx = wide ? w * 0.6 + 16 : 16, gy = wide ? 44 : cy + chh + 64;
+        const gw = wide ? w - gx - 16 : w - 32, gh = wide ? h - gy - 56 : h - gy - 40;
+        txt(ctx, `one jury of ${st.n}`, gx, gy - 14, `500 11px ${MONO}`, C.muted);
+        const shownN = Math.floor(st.reveal * st.votes.length);
+        drawJurorGrid(ctx, gx, gy, gw, gh, st.votes, (v, i) => i < shownN ? (v ? C.pasture : C.rosette) : C.grid);
+        const k = st.votes.filter(Boolean).length;
+        if (st.reveal >= 1) txt(ctx, `${k} right · ${st.n - k} wrong → verdict ${k > st.n / 2 ? "right" : "wrong"}`, gx, gy + gh + 22, `500 13px ${MONO}`, k > st.n / 2 ? C.pasture : C.rosette);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: herding ================= */
+  const ch3 = (() => {
+    const st = { mode: "jury", ind: 1, seed: 1, t: 1 };
+    const P = 0.6, NJ = 21, NG = 100;
+    const expCache = new Map();
+    function expected(w) { const k = w.toFixed(2); if (!expCache.has(k)) expCache.set(k, herdExpected(NG, w, OX.sd)); return expCache.get(k); }
+    function readout() {
+      const c = 1 - st.ind;
+      if (st.mode === "jury") {
+        const now = herdJuryProb(101, P, c), free = majorityProb(101, P);
+        $("#hRead").innerHTML = `<span class="big">${pct(now)}</span> majority of 101 right<br>Fully independent: ${pct(free)}. One juror alone: 60.0%.<br>Each follower copies the leader with chance ${pct(c, 0)}.`;
+      } else {
+        const e = expected(c), e0 = expected(0);
+        $("#hRead").innerHTML = `<span class="big">×${e.advantage.toFixed(1)}</span> crowd advantage (independent: ×${e0.advantage.toFixed(1)})<br>` +
+          `<span class="c-ind">Typical guesser off by ${e.indivRMSE.toFixed(1)} lb</span><br><span class="c-crowd">Crowd average off by ${e.crowdRMSE.toFixed(1)} lb</span><br>Root mean squared errors, exact.`;
+      }
+    }
+    $$("[data-hmode]").forEach(b => b.addEventListener("click", () => {
+      st.mode = b.dataset.hmode; $$("[data-hmode]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); readout();
+    }));
+    $("#hInd").addEventListener("input", e => { st.ind = +e.target.value / 100; $("#hIndo").textContent = e.target.value + "%"; readout(); });
+    $("#hSeed").addEventListener("click", () => { st.seed++; $("#hSeedo").textContent = "seed " + st.seed; st.t = reduceMotion ? 1 : 0; });
+    readout();
+    function drawJury(ctx, w, h) {
+      const c = 1 - st.ind;
+      const wide = w > 760;
+      const cx = 52, cy = 34;
+      const cw = wide ? w * 0.58 - cx - 10 : w - cx - 18;
+      const chh = wide ? h - cy - 52 : Math.round(h * 0.52) - cy - 40;
+      const curves = [
+        { data: juryCurve(P), col: C.pasture, lw: 1.5, dash: [5, 4], alpha: 0.7, label: "independent" },
+        { data: juryCurve(P, c), col: C.straw, lw: 2.5, label: "with copying" }
+      ];
+      drawCurveChart(ctx, cx, cy, cw, chh, curves, { n: 101, v: herdJuryProb(101, P, c), text: `101 jurors: ${pct(herdJuryProb(101, P, c))}` });
+      line(ctx, cx, cy + (1 - P) * chh, cx + cw, cy + (1 - P) * chh, C.muted, 1, [1, 3]);
+      txt(ctx, "one juror alone: 0.6", cx + cw * 0.3, cy + (1 - P) * chh + 15, `500 11px ${MONO}`, C.muted);
+      // ring of jurors around a leader
+      const gx = wide ? w * 0.58 + 10 : 0, gy = wide ? 30 : cy + chh + 50;
+      const gw = wide ? w - gx - 10 : w, gh = wide ? h - gy - 30 : h - gy - 10;
+      const mx = gx + gw / 2, my = gy + gh / 2 + 4, rad = Math.min(gw, gh) / 2 - 22;
+      const rng = mulberry32(st.seed * 104729 + 17);
+      const leaderRight = rng() < P;
+      const fol = [];
+      for (let i = 0; i < NJ - 1; i++) { const u = rng(), own = rng() < P; fol.push({ copies: u < c, vote: u < c ? leaderRight : own }); }
+      const prog = Math.min(1, st.t);
+      fol.forEach((f, i) => {
+        const a = -Math.PI / 2 + i / (NJ - 1) * Math.PI * 2;
+        const x = mx + Math.cos(a) * rad, y = my + Math.sin(a) * rad;
+        if (f.copies) line(ctx, x, y, x + (mx - x) * 0.82 * prog, y + (my - y) * 0.82 * prog, C.rosette2, 1.5);
+        ctx.fillStyle = f.vote ? C.pasture : C.rosette;
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+        if (f.copies) { ctx.strokeStyle = C.chalk; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.stroke(); }
+      });
+      ctx.fillStyle = leaderRight ? C.pasture : C.rosette;
+      ctx.fillRect(mx - 13, my - 13, 26, 26);
+      ctx.strokeStyle = C.straw; ctx.lineWidth = 2; ctx.strokeRect(mx - 17, my - 17, 34, 34);
+      txt(ctx, "leader", mx, my + 32, `500 11px ${MONO}`, C.straw, "center");
+      const right = fol.filter(f => f.vote).length + (leaderRight ? 1 : 0);
+      txt(ctx, `${right} of ${NJ} right → ${right > NJ / 2 ? "right" : "wrong"}`, gx + gw / 2, gy + 10, `500 12px ${MONO}`, right > NJ / 2 ? C.pasture : C.rosette, "center");
+      txt(ctx, `ringed = copies leader (${fol.filter(f => f.copies).length})`, gx + gw / 2, gy + gh + (wide ? 16 : 2), `500 11px ${MONO}`, C.muted, "center");
+    }
+    function drawGuess(ctx, w, h) {
+      const wv = 1 - st.ind;
+      const g = herdRun(NG, wv, st.seed * 31 + 5, OX.truth, OX.sd);
+      const L = 52, R = w - 16, top = 30, chH = Math.round(h * 0.64) - top;
+      const lo = OX.truth - 180, hi = OX.truth + 180;
+      const xOf = i => L + i / (NG - 1) * (R - L), yOf = v => top + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * chH;
+      for (const v of [lo + 30, OX.truth - 75, OX.truth, OX.truth + 75, hi - 30]) {
+        line(ctx, L, yOf(v), R, yOf(v), C.grid, 1);
+        txt(ctx, String(Math.round(v)), L - 6, yOf(v), `500 11px ${MONO}`, C.muted, "right", "middle");
+      }
+      line(ctx, L, yOf(OX.truth), R, yOf(OX.truth), C.pasture, 2);
+      txt(ctx, "guess order →", R, top + chH + 18, `500 11px ${MONO}`, C.muted, "right");
+      txt(ctx, "guesses (lb)", L, top - 12, `500 11px ${MONO}`, C.muted);
+      const shown = Math.max(1, Math.floor(Math.min(1, st.t) * NG));
+      ctx.fillStyle = C.ribbon;
+      for (let i = 0; i < shown; i++) { ctx.beginPath(); ctx.arc(xOf(i), yOf(g[i]), 3.2, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = C.straw; ctx.lineWidth = 2; ctx.beginPath();
+      let s = 0;
+      for (let i = 0; i < shown; i++) { s += g[i]; const y = yOf(s / (i + 1)); i ? ctx.lineTo(xOf(i), y) : ctx.moveTo(xOf(i), y); }
+      ctx.stroke();
+      tag(ctx, "running average", xOf(shown - 1), yOf(s / shown) - 8, C.straw, w);
+      // bars
+      const e = expected(wv), e0 = expected(0);
+      const y0 = top + chH + 44;
+      const rows = [
+        { name: "Typical guesser", v: e.indivRMSE, ghost: e0.indivRMSE, col: C.ribbon },
+        { name: "Crowd average", v: e.crowdRMSE, ghost: e0.crowdRMSE, col: C.straw }
+      ];
+      const bx = w > 520 ? L + 110 : L - 36, bw = R - bx - 70;
+      const maxV = OX.sd * 1.05;
+      txt(ctx, "expected miss (lb), dashed = fully independent", L - 36, y0, `500 11px ${MONO}`, C.muted);
+      rows.forEach((r, i) => {
+        const y = y0 + 16 + i * 40;
+        if (w > 520) txt(ctx, r.name, L - 36, y + 8, `400 14px ${BODY}`, C.chalk, "left", "middle");
+        else txt(ctx, r.name, bx, y - 2, `500 11px ${MONO}`, C.muted, "left", "middle");
+        const by = w > 520 ? y : y + 6;
+        ctx.fillStyle = C.grid; ctx.fillRect(bx, by, bw, 14);
+        ctx.fillStyle = r.col; ctx.fillRect(bx, by, Math.max(2, r.v / maxV * bw), 14);
+        const gxp = bx + r.ghost / maxV * bw; line(ctx, gxp, by - 4, gxp, by + 18, C.chalk, 1.5, [3, 2]);
+        txt(ctx, r.v.toFixed(1), bx + bw + 8, by + 7, `500 12px ${MONO}`, r.col, "left", "middle");
+      });
+    }
+    return {
+      step(dt) { if (st.t < 1) st.t = Math.min(1, st.t + dt * 0.8); },
+      draw() { const { ctx, w, h } = fit($("#cv3")); if (st.mode === "jury") drawJury(ctx, w, h); else drawGuess(ctx, w, h); }
+    };
+  })();
+
+  /* ================= Chapter 4: diversity ================= */
+  const ch4 = (() => {
+    const st = { src: "own", seed: 3, own: [], truth: OX.truth, sel: 0, drag: -2 };
+    function fresh() {
+      const rng = mulberry32(st.seed * 977);
+      st.own = Array.from({ length: 7 }, () => Math.round(OX.truth + 20 * gaussFrom(rng) + 75 * gaussFrom(rng)));
+    }
+    fresh();
+    const data = () => st.src === "own" ? st.own : ch1.crowd();
+    let geo = null;
+    function readout() {
+      const d = diversityParts(data(), st.truth);
+      const diff = d.avgInd - (d.crowd + d.diversity);
+      $("#dRead").innerHTML =
+        `<span class="c-err">Average individual ${d.avgInd.toFixed(2)}</span><br>` +
+        `= <span class="c-crowd">crowd ${d.crowd.toFixed(2)}</span> + <span class="c-ind">diversity ${d.diversity.toFixed(2)}</span><br>` +
+        `Squared lb. Leftover: ${diff === 0 ? "exactly 0" : diff.toExponential(1) + " (float rounding)"}`;
+    }
+    function selLabel() { $("#dSel").textContent = st.sel === 7 ? "Truth" : "Guess " + (st.sel + 1); }
+    function setSrc(s) {
+      st.src = s; $$("[data-dsrc]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.dsrc === s)));
+      $("#dMove").hidden = false;
+      if (s === "ox") st.sel = 7;
+      selLabel(); readout();
+    }
+    $$("[data-dsrc]").forEach(b => b.addEventListener("click", () => setSrc(b.dataset.dsrc)));
+    $("#dPrev").addEventListener("click", () => { const k = st.src === "own" ? 8 : 1; if (k > 1) st.sel = (st.sel + 7) % 8; selLabel(); });
+    $("#dNext").addEventListener("click", () => { if (st.src === "own") st.sel = (st.sel + 1) % 8; selLabel(); });
+    function nudge(d) {
+      if (st.sel === 7 || st.src === "ox") st.truth = Math.max(950, Math.min(1450, st.truth + d));
+      else st.own[st.sel] = Math.max(900, Math.min(1500, st.own[st.sel] + d));
+      readout();
+    }
+    $("#dMinus").addEventListener("click", () => nudge(-10));
+    $("#dPlus").addEventListener("click", () => nudge(10));
+    $("#dShuffle").addEventListener("click", () => { st.seed++; fresh(); st.truth = OX.truth; setSrc("own"); });
+    $("#dHerd").addEventListener("click", () => { if (st.src !== "own") setSrc("own"); const c = mean(st.own); st.own = st.own.map(x => x + (c - x) / 3); readout(); });
+    // pointer dragging
+    const cv = $("#cv4");
+    function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    cv.addEventListener("pointerdown", e => {
+      if (!geo) return;
+      const p = pos(e);
+      let best = -2, bd = 26;
+      const dT = Math.hypot(p.x - geo.xOf(st.truth), p.y - geo.truthY);
+      if (dT < bd) { best = 7; bd = dT; }
+      if (st.src === "own") st.own.forEach((v, i) => { const d = Math.hypot(p.x - geo.xOf(v), p.y - geo.dotY); if (d < bd) { bd = d; best = i; } });
+      if (best === -2 && Math.abs(p.y - geo.dotY) < 40 && st.src === "own") {
+        st.own.forEach((v, i) => { const d = Math.abs(p.x - geo.xOf(v)); if (d < bd + 10) { bd = d; best = i; } });
+      }
+      if (best !== -2) { st.drag = best; st.sel = best; selLabel(); cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+    });
+    cv.addEventListener("pointermove", e => {
+      if (st.drag === -2 || !geo) return;
+      const v = Math.round(geo.vOf(pos(e).x));
+      if (st.drag === 7) st.truth = Math.max(950, Math.min(1450, v)); else st.own[st.drag] = Math.max(900, Math.min(1500, v));
+      readout();
+    });
+    const end = () => { st.drag = -2; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    setSrc("own");
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        const s = data(), d = diversityParts(s, st.truth);
+        const L = 24, R = w - 24, lo = 900, hi = 1500;
+        const xOf = v => L + (v - lo) / (hi - lo) * (R - L);
+        const vOf = x => lo + (x - L) / (R - L) * (hi - lo);
+        const axisY = Math.round(h * 0.34);
+        const dotY = axisY, truthY = axisY - 64;
+        geo = { xOf, vOf, dotY, truthY };
+        // axis
+        line(ctx, L, axisY, R, axisY, C.rule, 1);
+        for (let v = lo; v <= hi; v += 100) { line(ctx, xOf(v), axisY - 3, xOf(v), axisY + 3, C.muted, 1); if (w > 480 || v % 200 === 0) txt(ctx, String(v), xOf(v), axisY + 98, `500 11px ${MONO}`, C.muted, "center"); }
+        const xt = xOf(st.truth), xc = xOf(d.crowdMean);
+        const own = st.src === "own";
+        // error ticks: above to truth (red), below to crowd (blue)
+        s.forEach((v, i) => {
+          const x = xOf(v);
+          const off = own ? (i + 1) * 6 : 0;
+          ctx.globalAlpha = own ? 0.9 : Math.max(0.06, Math.min(0.6, 8 / s.length));
+          line(ctx, x, axisY - 10 - off, xt, axisY - 10 - off, C.rosette, own ? 2 : 1);
+          line(ctx, x, axisY + 10 + off, xc, axisY + 10 + off, C.ribbon, own ? 2 : 1);
+          ctx.globalAlpha = 1;
+        });
+        // truth marker
+        line(ctx, xt, truthY + 10, xt, axisY, C.pasture, 2);
+        ctx.fillStyle = C.pasture; ctx.beginPath(); ctx.moveTo(xt, truthY - 11); ctx.lineTo(xt + 11, truthY); ctx.lineTo(xt, truthY + 11); ctx.lineTo(xt - 11, truthY); ctx.closePath(); ctx.fill();
+        tag(ctx, "truth " + Math.round(st.truth), xt + 8, truthY - 14, C.pasture, w);
+        // crowd marker
+        line(ctx, xc, axisY, xc, axisY + 70, C.straw, 2);
+        ctx.fillStyle = C.straw; ctx.beginPath(); ctx.moveTo(xc, axisY + 60); ctx.lineTo(xc + 9, axisY + 76); ctx.lineTo(xc - 9, axisY + 76); ctx.closePath(); ctx.fill();
+        tag(ctx, "crowd " + d.crowdMean.toFixed(1), xc + 8, axisY + 74, C.straw, w);
+        // dots
+        if (own) s.forEach((v, i) => {
+          const x = xOf(v);
+          ctx.fillStyle = C.ribbon; ctx.beginPath(); ctx.arc(x, dotY, 11, 0, 7); ctx.fill();
+          if (i === st.sel) { ctx.strokeStyle = C.chalk; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, dotY, 15, 0, 7); ctx.stroke(); }
+          txt(ctx, String(i + 1), x, dotY + 1, `500 11px ${MONO}`, C.slate, "center", "middle");
+        });
+        else { ctx.fillStyle = C.ribbon; ctx.globalAlpha = 0.5; s.forEach(v => ctx.fillRect(xOf(v) - 0.5, dotY - 6, 1, 12)); ctx.globalAlpha = 1; }
+        if (st.sel === 7 || !own) { ctx.strokeStyle = C.chalk; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xt, truthY, 16, 0, 7); ctx.stroke(); }
+        // identity bars
+        const by = axisY + 124;
+        const bL = L, bW = R - L - 10;
+        const maxV = Math.max(d.avgInd, 1);
+        const sc = bW / maxV;
+        txt(ctx, "squared error (lb²)", bL, by - 10, `500 11px ${MONO}`, C.muted);
+        const bh = Math.min(36, (h - by - 70) / 2.4);
+        ctx.fillStyle = C.rosette; ctx.fillRect(bL, by, d.avgInd * sc, bh);
+        txt(ctx, "average individual  " + d.avgInd.toFixed(1), bL + 6, by + bh / 2, `500 12px ${MONO}`, C.slate, "left", "middle");
+        const y2 = by + bh + 14;
+        ctx.fillStyle = C.straw; ctx.fillRect(bL, y2, d.crowd * sc, bh);
+        ctx.fillStyle = C.ribbon; ctx.fillRect(bL + d.crowd * sc, y2, d.diversity * sc, bh);
+        line(ctx, bL + d.avgInd * sc, by - 4, bL + d.avgInd * sc, y2 + bh + 4, C.chalk, 1.5, [3, 3]);
+        const cs = "crowd " + d.crowd.toFixed(1), ds = "+ diversity " + d.diversity.toFixed(1);
+        txt(ctx, cs, bL, y2 + bh + 18, `500 12px ${MONO}`, C.straw);
+        ctx.font = `500 12px ${MONO}`; const dsw = ctx.measureText(ds).width;
+        const csw = ctx.measureText(cs).width;
+        const dx = Math.max(bL + csw + 12, Math.min(R - dsw, bL + d.crowd * sc + 4));
+        txt(ctx, ds, dx, y2 + bh + 18, `500 12px ${MONO}`, C.ribbon);
+        if (d.crowd * sc > 60) txt(ctx, "crowd", bL + 6, y2 + bh / 2, `500 12px ${MONO}`, C.slate, "left", "middle");
+        txt(ctx, own ? "drag the dots or the green truth" : ch1.size() + " guesses from chapter 1; drag the truth", L, h - 10, `500 11px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

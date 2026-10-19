@@ -1,0 +1,1345 @@
+<title>Falling Around</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An old orrery under a dome: patinated bronze-black ground, vellum ink lines like an engraved
+   plate, polished brass for the Sun and highlights, verdigris as the second instrument colour,
+   and Mars rust for the moving bodies (Kepler's laws came out of Mars). */
+:root {
+  --ground: #0d1512;
+  --plate: #111c18;
+  --plate-2: #172420;
+  --rule: #2c3f38;
+  --grid: #1d2c27;
+  --text: #ece5d3;
+  --muted: #a1b2a8;
+  --brass: #d9ab4f;
+  --verd: #6db8a1;
+  --rust: #d8643f;
+  --font-display: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--ground); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header .wrap { padding-top: 24px; padding-bottom: 6px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+h1 { margin: 0; font: 400 clamp(42px, 6.4vw, 70px)/0.95 var(--font-display); letter-spacing: 0; }
+h1 em { color: var(--brass); }
+.tagline { margin: 0; color: var(--muted); max-width: 50ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--plate-2); border-color: var(--brass); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--plate); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cv canvas.drag { touch-action: none; cursor: crosshair; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2 { grid-template-rows: minmax(0, 1fr); }
+.s3 { grid-template-rows: minmax(0, 1fr) 120px; }
+.s3 .cv + .cv { border-top: 1px solid var(--grid); }
+.s4, .s5 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.s4 .cv + .cv, .s5 .cv + .cv { border-left: 1px solid var(--grid); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--brass); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 380px auto; }
+  .s4, .s5 { height: 760px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .s4 .cv + .cv, .s5 .cv + .cv { border-left: 0; border-top: 1px solid var(--grid); }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 500px; } .s0 { height: auto; grid-template-rows: 340px auto; }
+  .s3 { grid-template-rows: minmax(0, 1fr) 110px; }
+  .s4, .s5 { height: 720px; }
+}
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 3px 7px; border-radius: 2px;
+  background: color-mix(in srgb, var(--plate) 80%, transparent);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--text); font-weight: 500; }
+.readout .hot { color: var(--brass); }
+.tool { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--plate-2); color: var(--text); font-size: 15px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { border-color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.brief { background: var(--plate); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 34px/1.05 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.ctl { margin: 14px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+.ctl output { font: 500 13px var(--font-mono); color: var(--text); text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--brass); background: transparent; }
+.next { margin-top: 16px; width: 100%; }
+.verdict { font: 400 24px/1.2 var(--font-display); color: var(--brass); margin: 6px 0 12px; min-height: 1.2em; }
+.law { border-left: 2px solid var(--brass); padding: 2px 0 2px 12px; font-style: italic; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--plate-2); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); }
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); }
+
+table.data { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font: 400 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--grid); }
+table.data th { color: var(--muted); font-weight: 500; }
+table.data th:first-child, table.data td:first-child { text-align: left; font-family: var(--font-body); }
+table.data tr.you td { color: var(--rust); }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Falling <em>Around</em></h1>
+      <p class="tagline">Why the Moon is always falling and never lands: orbits, and the three laws Kepler pulled out of Mars.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Newton's cannon</button>
+      <button type="button" data-go="2"><span class="n">2</span>Ellipses</button>
+      <button type="button" data-go="3"><span class="n">3</span>Equal areas</button>
+      <button type="button" data-go="4"><span class="n">4</span>Periods</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Simulation">
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="An engraving after Newton's diagram: a cross-hatched Earth with a tall mountain on top. Cannonballs fired ever faster from the peak land farther and farther round, until one falls all the way around the Earth."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1576</b><span>Tycho Brahe begins Uraniborg, his observatory on the island of Hven.</span></li>
+        <li><b>1601</b><span>Tycho dies in Prague. Kepler takes over his observations of Mars.</span></li>
+        <li><b>1609</b><span>Kepler's <i>Astronomia Nova</i>: ellipses and equal areas.</span></li>
+        <li><b>1619</b><span>Kepler's <i>Harmonices Mundi</i>: the law of periods.</span></li>
+        <li><b>1687</b><span>Newton's <i>Principia</i>, printed at Halley's expense.</span></li>
+        <li><b>1728</b><span><i>A Treatise of the System of the World</i>, with the cannon on the mountain.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cannonCanvas" role="img" aria-label="A planet with a very tall mountain. Shots from a cannon on the peak leave trails: slow ones curve down and land, a shot at circular speed goes all the way round, faster ones trace longer ellipses or fly away."></canvas>
+        <div class="readout" id="cannonRead"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="ellipseCanvas" class="drag" tabindex="0" role="img" aria-label="A planet near the Sun with a velocity arrow. The predicted ellipse is drawn with both foci marked; the Sun sits at one. Drag the arrow, or focus the picture and use the arrow keys, to change the launch."></canvas>
+        <div class="readout" id="ellipseRead"></div></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="areaCanvas" role="img" aria-label="A planet on an ellipse around the Sun. Each twelfth of its year, the line from the Sun sweeps a wedge, shaded in alternating brass and green. Wedges near the Sun are short and wide, far ones long and thin."></canvas>
+        <div class="readout" id="areaRead"></div></div>
+      <div class="cv"><canvas id="areaBars" role="img" aria-label="Bar chart of the twelve swept areas, all the same height"></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="orreryCanvas" role="img" aria-label="An orrery of Mercury to Saturn going round the Sun, inner planets faster, plus your own planet in rust."></canvas>
+        <div class="readout" id="orreryRead"></div></div>
+      <div class="cv"><canvas id="lawCanvas" role="img" aria-label="Log-log plot of period squared against semi-major axis cubed. The six planets and your planet lie on one straight line."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="moonCanvas" role="img" aria-label="The Moon going round the Earth, drawn to scale for distance. A dashed straight line shows where it would go without gravity; a short rust line shows how far it has fallen below that line."></canvas></div>
+      <div class="cv"><canvas id="mercuryCanvas" role="img" aria-label="Mercury's elliptical orbit turning slowly around the Sun, leaving a rosette of earlier orbits. The turning is hugely exaggerated."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>For a very long time people thought the planets moved in perfect circles. One careful watcher measured the planets for years, and another man used his numbers to find their real paths: stretched circles. Later Newton showed why: the same pull that makes an apple drop keeps the planets going round.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>For two thousand years astronomers built the heavens out of circles. Copernicus put the Sun at the centre in 1543 and kept the circles.</p>
+        <p>From 1576 to 1597 Tycho Brahe measured the planets from Uraniborg, his observatory on the Danish island of Hven, with large instruments and no telescope. His records were the most precise of the age.</p>
+        <p>When Tycho died in 1601, Johannes Kepler inherited his observations of Mars. No arrangement of circles fitted them closely enough. An ellipse did. Kepler published two laws in <i>Astronomia Nova</i> (1609) and a third, linking each planet's distance to the length of its year, in <i>Harmonices Mundi</i> (1619).</p>
+        <p>Kepler described how the planets move. Why came later. In 1684 Edmond Halley asked Isaac Newton what path a planet would follow if the Sun's pull weakened with the square of the distance. Newton's answer grew into the <i>Principia</i> (1687), which Halley paid to print. In a gentler book, published in 1728, Newton pictured a cannon on a high mountain, fired faster and faster until the ball falls all the way round the Earth.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Newton's cannon</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Throw a ball sideways and it curves down to the ground. Throw it faster and it lands farther away. Throw it fast enough and the round ground curves away as fast as the ball falls, so it keeps falling all the way round: that is an orbit.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Fire a ball sideways from the top of the mountain. It falls, and it moves forward. The faster you fire, the farther round the planet it lands.</p>
+        <p>Fire fast enough and the ground curves away beneath the ball as fast as it falls. It never lands. That is an orbit: falling, and missing.</p>
+        <p class="note">The planet is the size of Earth, with no air. The mountain is about 960 km high, over 100 times Everest, so you can see it. From its peak, circular speed is <span id="vcText"></span> km/s and escape speed is <span id="veText"></span> km/s.</p>
+        <p class="note">Just below circular speed the ball still orbits, on an ellipse that dips toward the ground. Below about 7.1 km/s that dip hits the surface.</p>
+      </div>
+      <div class="ctl">
+        <label for="speedRange">Launch speed <output id="speedOut" for="speedRange"></output></label>
+        <input type="range" id="speedRange" min="1" max="12" step="0.01" value="5">
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="fireBtn">Fire</button>
+        <button type="button" class="btn small" data-kms="5">5 km/s</button>
+        <button type="button" class="btn small" data-kms="circular">circular</button>
+        <button type="button" class="btn small" data-kms="9">9 km/s</button>
+        <button type="button" class="btn small" data-kms="escape">escape</button>
+        <button type="button" class="btn small" id="clearBtn">Clear trails</button>
+      </div>
+      <p class="verdict" id="cannonVerdict" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="2">Next: ellipses</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Kepler's first law</p>
+      <h2>Every orbit is an ellipse</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A planet's path round the Sun is not a perfect circle but a slightly squashed loop, like a stretched hoop. The Sun is not in the middle of the loop but off to one side. How squashed the loop is depends on how fast, and which way, the planet sets off.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p class="law">Each planet moves on an ellipse, with the Sun at one focus.</p>
+        <p>An ellipse has two foci. From any point on it, the distances to the two foci add up to the same total, the long axis. The Sun sits at one focus. The other is empty.</p>
+        <p>Drag the arrow to choose how fast, and in which direction, the planet sets off. The drawn ellipse is worked out from that one arrow.</p>
+        <p class="note">Eccentricity <i>e</i> measures how stretched the ellipse is: 0 is a circle, close to 1 is long and thin. At 1 and above the path opens out and the planet never comes back. Earth's orbit has <i>e</i> ≈ 0.017. Mars has about 0.093, enough for Tycho's measurements to show that its orbit is not a circle.</p>
+      </div>
+      <div class="ctl">
+        <label for="vSpeed">Speed <output id="vSpeedOut" for="vSpeed"></output></label>
+        <input type="range" id="vSpeed" min="0.1" max="1.8" step="0.01" value="1.2">
+      </div>
+      <div class="ctl">
+        <label for="vAngle">Direction from straight sideways <output id="vAngleOut" for="vAngle"></output></label>
+        <input type="range" id="vAngle" min="-80" max="80" step="1" value="0">
+      </div>
+      <div class="row" id="ePresets">
+        <button type="button" class="btn small" data-e="0">circle</button>
+        <button type="button" class="btn small" data-e="0.5">e 0.5</button>
+        <button type="button" class="btn small" data-e="0.8">e 0.8</button>
+        <button type="button" class="btn small" data-e="1">e 1</button>
+      </div>
+      <p class="verdict" id="ellipseVerdict" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="3">Next: equal areas</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Kepler's second law</p>
+      <h2>Equal areas in equal times</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A planet speeds up when it swings close to the Sun and slows down when it is far away. Picture a string from the Sun to the planet: in each equal stretch of time, the string sweeps over the same amount of space.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p class="law">A line from the Sun to the planet sweeps out equal areas in equal times.</p>
+        <p>The planet's year is cut into 12 equal slices of time. In each slice the Sun–planet line sweeps a wedge. Near the Sun the wedge is short and fat, far out it is long and thin, and their areas match.</p>
+        <p>So the planet must hurry near the Sun and dawdle far away.</p>
+        <p class="note">The wedges are measured on this page by adding up thin triangles as the simulation steps forward. The bars below the orbit show each wedge's area.</p>
+      </div>
+      <div class="ctl">
+        <label for="eRange">Eccentricity <output id="eOut" for="eRange"></output></label>
+        <input type="range" id="eRange" min="0" max="0.8" step="0.01" value="0.5">
+      </div>
+      <p id="areaText"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: periods</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Kepler's third law</p>
+      <h2>Bigger orbits, longer years</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Planets far from the Sun take much longer to go round it than close ones: their path is longer and they move more slowly. One simple rule links how big a planet's orbit is to how long its year lasts, and it works for every planet.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p class="law">The square of a planet's year is proportional to the cube of its orbit's size.</p>
+        <p>Measure the size <i>a</i> (half the long axis) in astronomical units, the Earth–Sun average, and the year <i>T</i> in Earth years. Then <i>T</i>² = <i>a</i>³ for every planet.</p>
+        <p>Launch your own planet. The page times its year and adds it to the plot.</p>
+        <p class="note">Change the eccentricity and keep <i>a</i>: the year stays the same. Only the size counts.</p>
+      </div>
+      <table class="data" aria-label="Planet data">
+        <thead><tr><th>Planet</th><th><i>a</i> (AU)</th><th><i>T</i> (yr)</th><th><i>T</i>²/<i>a</i>³</th></tr></thead>
+        <tbody id="planetRows"></tbody>
+      </table>
+      <div class="ctl">
+        <label for="aRange"><span>Your planet's size <i>a</i></span> <output id="aOut" for="aRange"></output></label>
+        <input type="range" id="aRange" min="0.3" max="12" step="0.01" value="3">
+      </div>
+      <div class="ctl">
+        <label for="e4Range">Its eccentricity <output id="e4Out" for="e4Range"></output></label>
+        <input type="range" id="e4Range" min="0" max="0.6" step="0.01" value="0.3">
+      </div>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The Moon is falling toward the Earth all the time, pulled by the same thing that makes an apple drop. It never hits us because it is also moving sideways fast enough to keep missing. Newton's rules explain almost all of this, but one tiny drift in Mercury's path needed a newer idea of gravity, from Einstein.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>One force for apples and moons.</b> An apple dropped near the ground falls about 4.9 m in its first second. The Moon is about 60 Earth radii away, so if gravity weakens with the square of distance, it pulls there about 3,600 times more weakly.</p>
+        <p>In the <i>Principia</i> Newton made this check. Each second the Moon moves about <span id="moonAlong">1.0</span> km along its path and drops about <span id="moonDrop">1.4</span> mm below a straight line. That drop is what the weakened pull predicts. The Moon is always falling. It never lands, because it keeps moving sideways fast enough to miss.</p>
+        <p><b>Where Newton is not enough.</b> Mercury's closest point to the Sun creeps round from orbit to orbit. Pulls from the other planets explain most of the creep. In 1859 Urbain Le Verrier found a small part left over. In 1915 Albert Einstein's general relativity accounted for it: about 43 arcseconds per century.</p>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>Every orbit here is one small body around one heavy one, computed with velocity Verlet at a fixed time step. Real planets also pull on each other and on the Sun.</li>
+          <li>Strictly, <i>T</i>² = <i>a</i>³ holds when the planet's mass is tiny next to the Sun's. Jupiter, the heaviest, shifts it by about 0.1%.</li>
+          <li>The cannon's planet has no air and an absurd mountain. The orrery draws orbits as circles and squeezes distances with a square-root scale. Mercury's drift on the right is exaggerated about 200,000 times.</li>
+          <li>Planet values: semi-major axes from J2000 mean orbital elements, sidereal periods in years of 365.25 days.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>J. Kepler, <i>Astronomia Nova</i> (1609).</li>
+          <li>J. Kepler, <i>Harmonices Mundi</i> (1619).</li>
+          <li>I. Newton, <i>Philosophiæ Naturalis Principia Mathematica</i> (London, 1687).</li>
+          <li>I. Newton, <i>A Treatise of the System of the World</i> (London, 1728).</li>
+          <li>U. Le Verrier, letter to H. Faye on the theory of Mercury and the motion of its perihelion, <i>Comptes rendus de l'Académie des sciences</i> 49 (1859).</li>
+          <li>A. Einstein, “Erklärung der Perihelbewegung des Merkur aus der allgemeinen Relativitätstheorie”, <i>Sitzungsberichte der Preussischen Akademie der Wissenschaften</i> (1915).</li>
+          <li>E. M. Standish, <i>Keplerian Elements for Approximate Positions of the Major Planets</i>, JPL Solar System Dynamics; NASA Planetary Fact Sheet.</li>
+        </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure orbital mechanics for Falling Around. No DOM, no randomness.
+   One body pulled toward a fixed centre by an inverse-square force, stepped with
+   velocity Verlet (kick, drift, kick) at a fixed time step, so orbits close and
+   energy does not creep. */
+const TAU = 2 * Math.PI;
+
+function setAccel(b, GM) {
+  const r2 = b.x * b.x + b.y * b.y, r = Math.sqrt(r2), k = -GM / (r2 * r);
+  b.ax = k * b.x; b.ay = k * b.y;
+}
+function makeBody(x, y, vx, vy, GM) {
+  const b = { x, y, vx, vy, ax: 0, ay: 0, t: 0 };
+  setAccel(b, GM);
+  return b;
+}
+function verletStep(b, dt, GM) {
+  b.vx += 0.5 * dt * b.ax; b.vy += 0.5 * dt * b.ay;
+  b.x += dt * b.vx; b.y += dt * b.vy;
+  setAccel(b, GM);
+  b.vx += 0.5 * dt * b.ax; b.vy += 0.5 * dt * b.ay;
+  b.t += dt;
+}
+function energy(b, GM) { return 0.5 * (b.vx * b.vx + b.vy * b.vy) - GM / Math.hypot(b.x, b.y); }
+function circularSpeed(GM, r) { return Math.sqrt(GM / r); }
+function escapeSpeed(GM, r) { return Math.sqrt(2 * GM / r); }
+function keplerPeriod(a, GM) { return TAU * Math.sqrt(a * a * a / GM); }
+
+/* Orbit shape from one position and velocity. e is the eccentricity vector, pointing at perihelion. */
+function elements(x, y, vx, vy, GM) {
+  const r = Math.hypot(x, y), v2 = vx * vx + vy * vy, E = 0.5 * v2 - GM / r;
+  const h = x * vy - y * vx, rv = x * vx + y * vy;
+  const ex = ((v2 - GM / r) * x - rv * vx) / GM, ey = ((v2 - GM / r) * y - rv * vy) / GM;
+  const e = Math.hypot(ex, ey), bound = E < 0;
+  const a = bound ? -GM / (2 * E) : Infinity;
+  const p = h * h / GM;
+  return {
+    r, E, h, ex, ey, e, a, bound, p,
+    rp: p / (1 + e), ra: bound ? p / (1 - e) : Infinity,
+    period: bound ? keplerPeriod(a, GM) : Infinity,
+    w: Math.atan2(ey, ex)
+  };
+}
+/* A body at perihelion of an orbit with semi-major axis a and eccentricity e, moving anticlockwise. */
+function perihelionBody(a, e, GM) {
+  const rp = a * (1 - e);
+  return makeBody(rp, 0, 0, Math.sqrt(GM * (1 + e) / rp), GM);
+}
+
+/* ---------- Chapter 1: Newton's cannon ----------
+   Units: planet radius 1, GM 1. Scaled to an Earth-sized planet for the km/s labels.
+   The mountain top sits at 1.15 planet radii. */
+const CANNON = {
+  GM: 1, R: 1, r0: 1.15, dt: 0.002,
+  radiusKm: 6371, kms: Math.sqrt(398600.4418 / 6371) // km/s per model speed unit
+};
+CANNON.circularKms = circularSpeed(1, CANNON.r0) * CANNON.kms;
+CANNON.escapeKms = escapeSpeed(1, CANNON.r0) * CANNON.kms;
+CANNON.escapePreset = Math.ceil(CANNON.escapeKms * 100) / 100; // first 0.01 km/s step at or above escape speed
+
+function cannonLaunch(kms) { return makeBody(0, CANNON.r0, kms / CANNON.kms, 0, CANNON.GM); }
+/* Clockwise angle travelled from the mountain top, unwrapped by the caller. */
+function cannonAngle(b) { return Math.atan2(b.x, b.y); }
+/* Advance one fixed step; returns "flying", "landed", "orbit" (one full lap done) or "escaped". */
+function cannonStep(s) {
+  const prev = cannonAngle(s.b);
+  verletStep(s.b, CANNON.dt, CANNON.GM);
+  let d = cannonAngle(s.b) - prev;
+  if (d < -Math.PI) d += TAU; else if (d > Math.PI) d -= TAU;
+  s.angle += d;
+  const r = Math.hypot(s.b.x, s.b.y);
+  if (r <= CANNON.R) return (s.status = "landed");
+  if (r > 12 && energy(s.b, CANNON.GM) >= 0) return (s.status = "escaped");
+  if (s.angle >= TAU) s.laps = Math.floor(s.angle / TAU);
+  if (s.laps >= 1 && s.status === "flying") s.status = "orbit";
+  return s.status;
+}
+function cannonShot(kms) { return { kms, b: cannonLaunch(kms), angle: 0, laps: 0, status: "flying" }; }
+/* Fly a shot to its end (or one lap) and keep a thinned path, for the Origins drawing and tests. */
+function cannonFly(kms, maxT, every) {
+  const s = cannonShot(kms), path = [[s.b.x, s.b.y]];
+  let i = 0, minR = Infinity, maxR = 0;
+  while (s.b.t < maxT) {
+    const st = cannonStep(s); i++;
+    const r = Math.hypot(s.b.x, s.b.y); minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+    if (i % (every || 4) === 0 || st !== "flying") path.push([s.b.x, s.b.y]);
+    if (st === "landed" || st === "escaped") break;
+    if (st === "orbit" && s.angle >= TAU) break;
+  }
+  return { status: s.status, path, angle: s.angle, t: s.b.t, minR, maxR, distanceKm: s.angle * CANNON.radiusKm };
+}
+
+/* ---------- Chapter 3: equal areas ----------
+   a = 1, GM = 1. The period is split into N equal slices; each slice runs exactly k fixed steps,
+   and the area swept is summed from thin triangles Sun, old position, new position. */
+function sweptAreas(e, N, k) {
+  const GM = 1, T = keplerPeriod(1, GM), dt = T / (N * k), b = perihelionBody(1, e, GM), areas = [];
+  for (let i = 0; i < N; i++) {
+    let A = 0;
+    for (let j = 0; j < k; j++) {
+      const x0 = b.x, y0 = b.y;
+      verletStep(b, dt, GM);
+      A += 0.5 * (x0 * b.y - y0 * b.x);
+    }
+    areas.push(A);
+  }
+  return { areas, ellipse: Math.PI * Math.sqrt(1 - e * e), T, end: [b.x, b.y] };
+}
+
+/* ---------- Chapter 4: periods ----------
+   Units: AU and years, so GM of the Sun is 4π². A meter watches for the planet crossing the
+   +x axis (where it started, at perihelion) and interpolates the crossing time. */
+const GM_SUN = 4 * Math.PI * Math.PI;
+function periodMeter(a, e, stepsPerOrbit) {
+  const T0 = keplerPeriod(a, GM_SUN);
+  return { a, e, dt: T0 / (stepsPerOrbit || 4000), b: perihelionBody(a, e, GM_SUN), measured: null, crossings: 0 };
+}
+function meterStep(m) {
+  const y0 = m.b.y, t0 = m.b.t;
+  verletStep(m.b, m.dt, GM_SUN);
+  if (y0 < 0 && m.b.y >= 0 && m.b.x > 0) {
+    const f = -y0 / (m.b.y - y0), tc = t0 + f * m.dt;
+    m.crossings++;
+    m.measured = tc / m.crossings;
+  }
+}
+function measurePeriod(a, e, stepsPerOrbit) {
+  const m = periodMeter(a, e, stepsPerOrbit);
+  while (m.crossings < 1) meterStep(m);
+  return m.measured;
+}
+/* Semi-major axis in AU (J2000 mean elements) and sidereal period in years of 365.25 days. */
+const PLANETS = [
+  { name: "Mercury", a: 0.3871, T: 0.2408 },
+  { name: "Venus",   a: 0.7233, T: 0.6152 },
+  { name: "Earth",   a: 1.0000, T: 1.0000 },
+  { name: "Mars",    a: 1.5237, T: 1.8808 },
+  { name: "Jupiter", a: 5.2029, T: 11.862 },
+  { name: "Saturn",  a: 9.5367, T: 29.457 }
+];
+function keplerRatio(p) { return (p.T * p.T) / (p.a * p.a * p.a); }
+
+/* ---------- Chapter 5 ---------- */
+/* Eccentric anomaly from mean anomaly, fixed Newton iterations. */
+function solveKepler(M, e) {
+  let E = e < 0.8 ? M : Math.PI;
+  for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  return E;
+}
+/* The Moon test: how far the Moon falls below a straight line in one second. */
+const MOON = { rKm: 384400, periodDays: 27.3217, earthRKm: 6371, g: 9.81 };
+function moonFall() {
+  const r = MOON.rKm * 1000, T = MOON.periodDays * 86400;
+  const acc = TAU * TAU * r / (T * T), speed = TAU * r / T;
+  const ratio = MOON.rKm / MOON.earthRKm;
+  return { acc, speed, dropMm: 0.5 * acc * 1000, alongKm: speed / 1000, ratio, gScaled: MOON.g / (ratio * ratio) };
+}
+/* Mercury: 43 arcseconds per century left over after the planets' pulls, about 415 orbits per century. */
+const MERCURY = { e: 0.2056, extraArcsecPerCentury: 43, orbitsPerCentury: 100 / 0.2408 };
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rootStyle = getComputedStyle(document.documentElement);
+  const tok = n => rootStyle.getPropertyValue(n).trim();
+  const C = {
+    plate: tok("--plate"), plate2: tok("--plate-2"), rule: tok("--rule"), grid: tok("--grid"),
+    text: tok("--text"), muted: tok("--muted"), brass: tok("--brass"), verd: tok("--verd"), rust: tok("--rust")
+  };
+  const MONO = '400 11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const FELL = (px, it) => `${it ? "italic " : ""}400 ${px}px "IM Fell English", "Iowan Old Style", Palatino, Georgia, serif`;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let playing = !reduceMotion;
+
+  function rgba(hex, a) {
+    const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  const fmt = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function setText(el, txt) { if (el._t !== txt) { el.innerHTML = txt; el._t = txt; } }
+
+  /* ---- shared drawing ---- */
+  // A planet drawn like an engraving: outline, horizontal hatching, a crosshatched shadow lune.
+  function engravedGlobe(ctx, x, y, R, mountain) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fillStyle = C.plate2; ctx.fill();
+    ctx.clip();
+    const sp = Math.max(3, R / 22);
+    ctx.strokeStyle = rgba(C.text, 0.26); ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (let yy = y - R; yy <= y + R; yy += sp) { ctx.moveTo(x - R, yy); ctx.lineTo(x + R, yy); }
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - R * 0.35, y - R * 0.35, R * 1.12, 0, Math.PI * 2); ctx.rect(x + 2 * R, y - 2 * R, -4 * R, 4 * R); ctx.clip("evenodd");
+    ctx.strokeStyle = rgba(C.text, 0.22);
+    ctx.beginPath();
+    for (let k = -2 * R; k <= 2 * R; k += sp) { ctx.moveTo(x + k - R, y - R); ctx.lineTo(x + k + R, y + R); }
+    ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = rgba(C.text, 0.85); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke();
+    if (mountain) {
+      const a = 0.17, top = R * mountain;
+      ctx.beginPath();
+      ctx.moveTo(x + R * Math.sin(-a), y - R * Math.cos(-a));
+      ctx.lineTo(x - R * 0.05, y - top + R * 0.02);
+      ctx.lineTo(x + R * 0.02, y - top);
+      ctx.lineTo(x + R * 0.06, y - top + R * 0.025);
+      ctx.lineTo(x + R * Math.sin(a), y - R * Math.cos(a));
+      ctx.closePath();
+      ctx.fillStyle = C.plate2; ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.strokeStyle = rgba(C.text, 0.35); ctx.lineWidth = 0.8; ctx.beginPath();
+      for (let k = -top; k <= top; k += Math.max(2.5, R / 30)) { ctx.moveTo(x + k, y - top); ctx.lineTo(x + k + top * 0.6, y - R * 0.9); }
+      ctx.stroke(); ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(x + R * Math.sin(-a), y - R * Math.cos(-a));
+      ctx.lineTo(x - R * 0.05, y - top + R * 0.02);
+      ctx.lineTo(x + R * 0.02, y - top);
+      ctx.lineTo(x + R * 0.06, y - top + R * 0.025);
+      ctx.lineTo(x + R * Math.sin(a), y - R * Math.cos(a));
+      ctx.strokeStyle = rgba(C.text, 0.9); ctx.lineWidth = 1.3; ctx.stroke();
+      // the cannon
+      const cx = x + R * 0.01, cy = y - top - 2;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = C.brass; ctx.strokeStyle = C.brass;
+      ctx.beginPath(); ctx.rect(-3, -4, Math.max(10, R * 0.09), 4); ctx.fill();
+      ctx.beginPath(); ctx.arc(-1, 0.5, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function drawSun(ctx, x, y, r) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
+    g.addColorStop(0, rgba(C.brass, 0.35)); g.addColorStop(1, rgba(C.brass, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rgba(C.brass, 0.8); ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, r1 = r * 1.35, r2 = r * (i % 2 ? 1.75 : 2.1);
+      ctx.moveTo(x + r1 * Math.cos(a), y + r1 * Math.sin(a)); ctx.lineTo(x + r2 * Math.cos(a), y + r2 * Math.sin(a));
+    }
+    ctx.stroke();
+    ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function dot(ctx, x, y, r, fill, ring) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  function arrow(ctx, x0, y0, x1, y1, col, lw, head) {
+    const a = Math.atan2(y1 - y0, x1 - x0), hl = head || 9;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw || 2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hl * 0.6, y1 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - hl * Math.cos(a - 0.4), y1 - hl * Math.sin(a - 0.4));
+    ctx.lineTo(x1 - hl * Math.cos(a + 0.4), y1 - hl * Math.sin(a + 0.4));
+    ctx.closePath(); ctx.fill();
+  }
+  function label(ctx, txt, x, y, col, align, font) {
+    ctx.font = font || MONO; ctx.fillStyle = col || C.muted; ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, x, y);
+  }
+  // Conic around the origin: r = p / (1 + e cos(θ − w)). Returns world points (open for e ≥ 1).
+  function conicPoints(p, e, w, rMax, n) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const th = -Math.PI + (i / n) * Math.PI * 2, d = 1 + e * Math.cos(th);
+      if (d <= 1e-3) { pts.push(null); continue; }
+      const r = p / d;
+      if (r > rMax) { pts.push(null); continue; }
+      pts.push([r * Math.cos(th + w), r * Math.sin(th + w)]);
+    }
+    return pts;
+  }
+  function strokePts(ctx, pts, map) {
+    ctx.beginPath(); let pen = false;
+    for (const q of pts) {
+      if (!q) { pen = false; continue; }
+      const [sx, sy] = map(q[0], q[1]);
+      if (pen) ctx.lineTo(sx, sy); else { ctx.moveTo(sx, sy); pen = true; }
+    }
+    ctx.stroke();
+  }
+  function plateFrame(ctx, w, h) {
+    ctx.strokeStyle = rgba(C.text, 0.18); ctx.lineWidth = 1;
+    ctx.strokeRect(10.5, 10.5, w - 21, h - 21);
+    ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
+  }
+
+  /* ================= Chapter 0: Newton's mountain ================= */
+  const ORIGIN_SPEEDS = [4.0, 5.3, 6.3, 6.95, CANNON.circularKms];
+  const ch0 = {
+    shots: ORIGIN_SPEEDS.map(v => cannonFly(v, 20, 3)),
+    t: 0,
+    dur: i => (i === ORIGIN_SPEEDS.length - 1 ? 4.2 : 1.6),
+    total() { let s = 0; for (let i = 0; i < this.shots.length; i++) s += this.dur(i) + 0.35; return s + 3.5; },
+    step(dt) { this.t += dt; if (this.t > this.total()) this.t = 0; },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#originCanvas"));
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      plateFrame(ctx, w, h);
+      const R = Math.min(w * 0.3, h * 0.31), cx = w / 2, cy = h * 0.53 + R * 0.08;
+      const map = (x, y) => [cx + x * R, cy - y * R];
+      // engraved field lines: faint arcs of sky
+      ctx.strokeStyle = rgba(C.text, 0.05); ctx.lineWidth = 1;
+      for (let k = 1; k < 9; k++) { ctx.beginPath(); ctx.arc(cx, cy, R * (1.15 + k * 0.2), 0, Math.PI * 2); ctx.stroke(); }
+      // the paths, revealed one after another
+      let tt = this.t, head = null;
+      const n = this.shots.length;
+      for (let i = 0; i < n; i++) {
+        const s = this.shots[i], d = this.dur(i);
+        let f = reduceMotion && !playing ? 1 : Math.max(0, Math.min(1, tt / d));
+        tt -= d + 0.35;
+        if (f <= 0) break;
+        const m = Math.max(2, Math.floor(f * s.path.length));
+        const last = i === n - 1;
+        ctx.strokeStyle = last ? C.brass : rgba(C.text, 0.85); ctx.lineWidth = last ? 1.8 : 1.3;
+        ctx.setLineDash(last ? [] : []);
+        ctx.beginPath();
+        for (let j = 0; j < m; j++) { const [sx, sy] = map(s.path[j][0], s.path[j][1]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
+        ctx.stroke();
+        const p = s.path[m - 1], [hx, hy] = map(p[0], p[1]);
+        if (f < 1) head = [hx, hy];
+        else if (s.status === "landed") {
+          ctx.strokeStyle = rgba(C.text, 0.85); ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(hx - 4, hy - 4); ctx.lineTo(hx + 4, hy + 4); ctx.moveTo(hx + 4, hy - 4); ctx.lineTo(hx - 4, hy + 4); ctx.stroke();
+        }
+      }
+      engravedGlobe(ctx, cx, cy, R, CANNON.r0);
+      if (head) dot(ctx, head[0], head[1], 4, C.brass);
+      // plate captions
+      label(ctx, "The Mountain", 28, 36, C.text, "left", FELL(Math.max(18, Math.min(26, w / 28))));
+      label(ctx, "after Newton, A Treatise of the System of the World, 1728", 28, h - 32, C.muted, "left", FELL(Math.max(12, Math.min(15, w / 50)), true));
+    }
+  };
+
+  /* ================= Chapter 1: Newton's cannon ================= */
+  const TIME_UNIT_S = Math.sqrt(Math.pow(CANNON.radiusKm * 1000, 3) / 3.986004418e14); // seconds per model time unit
+  const speedRange = $("#speedRange");
+  const ch1 = {
+    kms: 5, shots: [], acc: 0, RATE: 1.6,
+    setKms(v, moveSlider) {
+      this.kms = v;
+      if (moveSlider) speedRange.value = v.toFixed(2);
+      $("#speedOut").textContent = fmt(v, 2) + " km/s";
+    },
+    fire() {
+      const s = cannonShot(this.kms);
+      const el = elements(s.b.x, s.b.y, s.b.vx, s.b.vy, 1);
+      this.shots.push({ s, trail: [[s.b.x, s.b.y]], n: 0, el });
+      while (this.shots.length > 8) this.shots.shift();
+      this.verdict();
+    },
+    finish(shot, maxSteps) { for (let i = 0; i < maxSteps && this.advanceShot(shot); i++); },
+    advanceShot(shot) {
+      const s = shot.s;
+      if (s.status === "landed" || s.status === "escaped") return false;
+      if (Math.hypot(s.b.x, s.b.y) > 30) return false;
+      const st = cannonStep(s);
+      shot.n++;
+      if (st !== "orbit" && (shot.n % 3 === 0 || st !== "flying")) shot.trail.push([s.b.x, s.b.y]);
+      if (st === "orbit" && !shot.closed) { shot.trail.push([s.b.x, s.b.y]); shot.closed = true; }
+      return true;
+    },
+    step(dt) {
+      this.acc += dt * this.RATE;
+      const n = Math.floor(this.acc / CANNON.dt); this.acc -= n * CANNON.dt;
+      for (const shot of this.shots) for (let i = 0; i < n; i++) if (!this.advanceShot(shot)) break;
+      this.verdict();
+    },
+    verdict() {
+      const shot = this.shots[this.shots.length - 1];
+      let txt = "";
+      if (shot) {
+        const s = shot.s, el = shot.el, mins = s.b.t * TIME_UNIT_S / 60;
+        if (s.status === "landed") txt = `Landed ${fmt(Math.round(s.angle * CANNON.radiusKm / 10) * 10, 0)} km away, after ${fmt(mins, 0)} min.`;
+        else if (s.status === "escaped" || (!el.bound && Math.hypot(s.b.x, s.b.y) > 3)) txt = "Escaped. It is never coming back.";
+        else if (s.status === "orbit") txt = `In orbit: one lap every ${fmt(el.period * TIME_UNIT_S / 60, 0)} min, forever.`;
+        else txt = "In flight…";
+      }
+      setText($("#cannonVerdict"), txt);
+      const read = shot ? `speed <b>${fmt(shot.s.kms, 2)} km/s</b><br>time <b>${fmt(shot.s.b.t * TIME_UNIT_S / 60, 0)} min</b><br>height <b>${fmt((Math.hypot(shot.s.b.x, shot.s.b.y) - 1) * CANNON.radiusKm, 0)} km</b>` : "";
+      setText($("#cannonRead"), read);
+    },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#cannonCanvas"));
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      const sc = Math.min(w / 5.0, h / 5.4), cx = w / 2, cy = h / 2 - 0.95 * sc;
+      const map = (x, y) => [cx + x * sc, cy - y * sc];
+      ctx.strokeStyle = rgba(C.text, 0.05); ctx.lineWidth = 1;
+      for (let k = 1; k < 12; k++) { ctx.beginPath(); ctx.arc(cx, cy, sc * (1 + k * 0.4), 0, Math.PI * 2); ctx.stroke(); }
+      this.shots.forEach((shot, i) => {
+        const latest = i === this.shots.length - 1, s = shot.s;
+        const col = s.status === "landed" ? rgba(C.text, latest ? 0.85 : 0.45)
+          : (!shot.el.bound ? rgba(C.rust, latest ? 1 : 0.55) : rgba(C.brass, latest ? 1 : 0.55));
+        ctx.strokeStyle = col; ctx.lineWidth = latest ? 2 : 1.3;
+        ctx.beginPath();
+        shot.trail.forEach((p, j) => { const [sx, sy] = map(p[0], p[1]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+        if (s.status !== "landed" && s.status !== "orbit") { const [sx, sy] = map(s.b.x, s.b.y); ctx.lineTo(sx, sy); }
+        ctx.stroke();
+      });
+      engravedGlobe(ctx, cx, cy, sc, CANNON.r0);
+      this.shots.forEach((shot, i) => {
+        const s = shot.s, [sx, sy] = map(s.b.x, s.b.y);
+        if (s.status === "landed") {
+          ctx.strokeStyle = rgba(C.text, 0.9); ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(sx - 4, sy - 4); ctx.lineTo(sx + 4, sy + 4); ctx.moveTo(sx + 4, sy - 4); ctx.lineTo(sx - 4, sy + 4); ctx.stroke();
+        } else dot(ctx, sx, sy, i === this.shots.length - 1 ? 5 : 3.5, shot.el.bound ? C.brass : C.rust, i === this.shots.length - 1 ? C.plate : null);
+      });
+      // legend
+      const ly = h - 18;
+      ctx.lineWidth = 2;
+      [[rgba(C.text, 0.85), "lands"], [C.brass, "orbits"], [C.rust, "escapes"]].forEach(([c, t], i) => {
+        const x = 14 + i * 92;
+        ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 18, ly); ctx.stroke();
+        label(ctx, t, x + 24, ly, C.muted);
+      });
+    }
+  };
+  speedRange.addEventListener("input", () => ch1.setKms(+speedRange.value, false));
+  speedRange.addEventListener("change", () => ch1.fire());
+  $("#fireBtn").addEventListener("click", () => ch1.fire());
+  $$("[data-kms]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.kms;
+    ch1.setKms(k === "circular" ? CANNON.circularKms : k === "escape" ? CANNON.escapePreset : +k, true);
+    ch1.fire();
+  }));
+  $("#clearBtn").addEventListener("click", () => { ch1.shots = ch1.shots.slice(-1); ch1.verdict(); });
+  $("#vcText").textContent = fmt(CANNON.circularKms, 2);
+  $("#veText").textContent = fmt(CANNON.escapeKms, 2);
+
+  /* ================= Chapter 2: ellipses ================= */
+  const SUN_R = 0.07, ARROW = 0.6, P0 = [1, 0];
+  const elCanvas = $("#ellipseCanvas");
+  const ch2 = {
+    speed: 1.2, ang: 0, b: null, el: null, trail: [], crashed: false, acc: 0, dragging: false,
+    cam: null, target: null, DT: 0.0005,
+    vel() { const a = this.ang * Math.PI / 180; return [this.speed * Math.sin(a), this.speed * Math.cos(a)]; },
+    reset() {
+      const [vx, vy] = this.vel();
+      this.b = makeBody(P0[0], P0[1], vx, vy, 1);
+      this.el = elements(P0[0], P0[1], vx, vy, 1);
+      this.trail = [[P0[0], P0[1]]]; this.crashed = false; this.acc = 0;
+      this.target = this.fit();
+      if (!this.cam) this.cam = Object.assign({}, this.target);
+      $("#vSpeed").value = this.speed.toFixed(2); $("#vSpeedOut").textContent = fmt(this.speed, 2) + " × circular";
+      $("#vAngle").value = String(Math.round(this.ang)); $("#vAngleOut").textContent = Math.round(this.ang) + "°";
+      this.verdict();
+    },
+    fit() {
+      const el = this.el;
+      let x0, x1, y0, y1;
+      if (el.bound && el.rp > SUN_R) {
+        const a = el.a, b = a * Math.sqrt(1 - el.e * el.e), cw = Math.cos(el.w), sw = Math.sin(el.w);
+        const ccx = -a * el.e * cw, ccy = -a * el.e * sw;
+        const hx = Math.sqrt(a * a * cw * cw + b * b * sw * sw), hy = Math.sqrt(a * a * sw * sw + b * b * cw * cw);
+        x0 = ccx - hx; x1 = ccx + hx; y0 = ccy - hy; y1 = ccy + hy;
+        const L = 7;
+        x0 = Math.max(x0, -L); x1 = Math.min(x1, L); y0 = Math.max(y0, -L); y1 = Math.min(y1, L);
+      } else { x0 = -2.2; x1 = 2.8; y0 = -2.5; y1 = 2.5; }
+      x0 = Math.min(x0, -0.3); x1 = Math.max(x1, 1.3); y0 = Math.min(y0, -0.6); y1 = Math.max(y1, 0.6);
+      // leave room for the launch arrow
+      const [vx, vy] = this.vel();
+      const tx = P0[0] + vx * ARROW, ty = P0[1] + vy * ARROW;
+      x0 = Math.min(x0, tx - 0.15); x1 = Math.max(x1, tx + 0.15); y0 = Math.min(y0, ty - 0.15); y1 = Math.max(y1, ty + 0.15);
+      return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, wx: (x1 - x0), wy: (y1 - y0) };
+    },
+    view(w, h) {
+      const c = this.cam, sc = Math.min(w / (c.wx * 1.18), (h - 30) / (c.wy * 1.18));
+      return { sc, map: (x, y) => [w / 2 + (x - c.cx) * sc, h / 2 + 8 - (y - c.cy) * sc], inv: (sx, sy) => [(sx - w / 2) / sc + c.cx, -(sy - h / 2 - 8) / sc + c.cy] };
+    },
+    step(dt) {
+      if (!this.dragging) {
+        const k = Math.min(1, dt * 2.5), c = this.cam, t = this.target;
+        for (const key of ["cx", "cy", "wx", "wy"]) c[key] += (t[key] - c[key]) * k;
+      }
+      if (this.crashed) return;
+      const r0 = Math.hypot(this.b.x, this.b.y);
+      if (!this.el.bound && r0 > 12) return;
+      const rate = this.el.bound ? Math.min(40, Math.max(0.6, this.el.period / 7)) : 1.4;
+      this.acc += dt * rate;
+      let n = Math.floor(this.acc / this.DT); this.acc -= n * this.DT;
+      n = Math.min(n, 200000);
+      let last = this.trail[this.trail.length - 1];
+      for (let i = 0; i < n; i++) {
+        verletStep(this.b, this.DT, 1);
+        const r = Math.hypot(this.b.x, this.b.y);
+        if (r < SUN_R) { this.crashed = true; this.trail.push([this.b.x, this.b.y]); break; }
+        if (Math.hypot(this.b.x - last[0], this.b.y - last[1]) > 0.02) { last = [this.b.x, this.b.y]; this.trail.push(last); }
+      }
+      if (this.trail.length > 4000) this.trail.splice(0, this.trail.length - 4000);
+    },
+    verdict() {
+      const el = this.el;
+      let v;
+      if (el.bound && el.rp < SUN_R) v = "Falls into the Sun.";
+      else if (el.e >= 1) v = `Escapes. e = ${fmt(el.e, 2)}: the path never closes.`;
+      else if (el.e < 0.01) v = "A circle, e ≈ 0. The two foci sit together.";
+      else v = `An ellipse, e = ${fmt(el.e, 2)}.`;
+      setText($("#ellipseVerdict"), v);
+    },
+    setFromWorld(wx, wy) {
+      const dx = (wx - P0[0]) / ARROW, dy = (wy - P0[1]) / ARROW;
+      this.speed = Math.max(0.1, Math.min(1.8, Math.hypot(dx, dy)));
+      this.ang = Math.atan2(dx, dy) * 180 / Math.PI;
+      this.reset();
+    },
+    draw() {
+      const { ctx, w, h } = ctxOf(elCanvas);
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      const { sc, map } = this.view(w, h), el = this.el;
+      const [sx0, sy0] = map(0, 0);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let k = 1; k <= 8; k++) { ctx.beginPath(); ctx.arc(sx0, sy0, k * sc, 0, Math.PI * 2); ctx.stroke(); }
+      // predicted path
+      const pts = conicPoints(el.p, el.e, el.w, 40, 720);
+      ctx.strokeStyle = rgba(C.text, 0.7); ctx.lineWidth = 1.4;
+      strokePts(ctx, pts, map);
+      // trail
+      if (this.trail.length > 1) {
+        ctx.strokeStyle = rgba(C.rust, 0.85); ctx.lineWidth = 2;
+        ctx.beginPath(); this.trail.forEach((p, j) => { const [x, y] = map(p[0], p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      }
+      const [px, py] = map(this.b.x, this.b.y);
+      if (el.bound && el.e >= 0.01 && el.rp > SUN_R) {
+        const cw = Math.cos(el.w), sw = Math.sin(el.w), f2 = [-2 * el.a * el.e * cw, -2 * el.a * el.e * sw];
+        const peri = [el.rp * cw, el.rp * sw], apo = [-el.ra * cw, -el.ra * sw];
+        const [f2x, f2y] = map(f2[0], f2[1]), [qx, qy] = map(peri[0], peri[1]), [ax, ay] = map(apo[0], apo[1]);
+        ctx.setLineDash([4, 5]); ctx.strokeStyle = rgba(C.text, 0.3); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
+        // the string from the planet to both foci
+        if (!this.crashed) {
+          ctx.strokeStyle = rgba(C.verd, 0.9); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(px, py); ctx.lineTo(f2x, f2y); ctx.stroke();
+        }
+        ctx.strokeStyle = C.verd; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(f2x, f2y, 5, 0, Math.PI * 2); ctx.moveTo(f2x - 8, f2y); ctx.lineTo(f2x + 8, f2y); ctx.moveTo(f2x, f2y - 8); ctx.lineTo(f2x, f2y + 8); ctx.stroke();
+        label(ctx, "empty focus", f2x, f2y + 18, C.verd, "center");
+        dot(ctx, qx, qy, 2.5, C.text); dot(ctx, ax, ay, 2.5, C.text);
+        const off = (x, y) => { const d = Math.hypot(x - sx0, y - sy0) || 1; return [x + (x - sx0) / d * 16, y + (y - sy0) / d * 16]; };
+        const [lqx, lqy] = off(qx, qy), [lax, lay] = off(ax, ay);
+        if (ax > -40 && ax < w + 40 && ay > 0 && ay < h) label(ctx, "aphelion", lax, lay, C.muted, "center");
+        label(ctx, "perihelion", lqx, lqy, C.muted, "center");
+      }
+      drawSun(ctx, sx0, sy0, Math.max(6, SUN_R * sc));
+      label(ctx, el.bound && el.e >= 0.01 ? "Sun, at a focus" : "Sun", sx0, sy0 + Math.max(6, SUN_R * sc) * 2.3 + 8, C.brass, "center");
+      // launch arrow at the start point
+      const [vx, vy] = this.vel(), [ox, oy] = map(P0[0], P0[1]), [tx, ty] = map(P0[0] + vx * ARROW, P0[1] + vy * ARROW);
+      ctx.setLineDash([2, 3]); ctx.strokeStyle = rgba(C.brass, 0.5); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      arrow(ctx, ox, oy, tx, ty, C.brass, 2.5, 11);
+      ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(tx, ty, 12, 0, Math.PI * 2); ctx.stroke();
+      if (!this.crashed) dot(ctx, px, py, 6, C.rust, C.plate);
+      // readout
+      let r = `e <b class="hot">${el.e >= 1 ? fmt(el.e, 2) + " (open)" : fmt(el.e, 3)}</b>`;
+      if (el.bound) {
+        r += `<br>a <b>${fmt(el.a, 2)}</b>`;
+        if (el.e >= 0.01 && el.rp > SUN_R && !this.crashed) {
+          const r1 = Math.hypot(this.b.x, this.b.y), cw = Math.cos(el.w), sw = Math.sin(el.w);
+          const r2 = Math.hypot(this.b.x + 2 * el.a * el.e * cw, this.b.y + 2 * el.a * el.e * sw);
+          r += `<br>r₁ + r₂ <b>${fmt(r1, 2)} + ${fmt(r2, 2)} = ${fmt(r1 + r2, 2)}</b><br>2a <b>${fmt(2 * el.a, 2)}</b>`;
+        }
+      }
+      setText($("#ellipseRead"), r);
+      if (!sizes.get(elCanvas)) return;
+      this._inv = this.view(w, h).inv;
+    }
+  };
+  function elPointer(e) {
+    const r = elCanvas.getBoundingClientRect();
+    if (!ch2._inv) return;
+    const [wx, wy] = ch2._inv(e.clientX - r.left, e.clientY - r.top);
+    ch2.setFromWorld(wx, wy);
+  }
+  elCanvas.addEventListener("pointerdown", e => { ch2.dragging = true; elCanvas.setPointerCapture(e.pointerId); elPointer(e); });
+  elCanvas.addEventListener("pointermove", e => { if (ch2.dragging) elPointer(e); });
+  const endDrag = () => { if (ch2.dragging) { ch2.dragging = false; ch2.target = ch2.fit(); } };
+  elCanvas.addEventListener("pointerup", endDrag);
+  elCanvas.addEventListener("pointercancel", endDrag);
+  elCanvas.addEventListener("keydown", e => {
+    const k = e.key;
+    if (k === "ArrowLeft") ch2.ang -= 3; else if (k === "ArrowRight") ch2.ang += 3;
+    else if (k === "ArrowUp") ch2.speed = Math.min(1.8, ch2.speed + 0.02);
+    else if (k === "ArrowDown") ch2.speed = Math.max(0.1, ch2.speed - 0.02);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+    if (ch2.ang > 180) ch2.ang -= 360; if (ch2.ang < -180) ch2.ang += 360;
+    ch2.reset();
+  });
+  $("#vSpeed").addEventListener("input", e => { ch2.speed = +e.target.value; ch2.reset(); });
+  $("#vAngle").addEventListener("input", e => { ch2.ang = +e.target.value; ch2.reset(); });
+  $$("#ePresets [data-e]").forEach(b => b.addEventListener("click", () => {
+    const e = +b.dataset.e;
+    ch2.speed = Math.sqrt(1 + e) * (e >= 1 ? 1.002 : 1); ch2.ang = 0; ch2.reset();
+  }));
+
+  /* ================= Chapter 3: equal areas ================= */
+  const N3 = 12, K3 = 400;
+  const ch3 = {
+    e: 0.5, acc: 0,
+    reset() {
+      this.T = keplerPeriod(1, 1); this.dt = this.T / (N3 * K3);
+      this.b = perihelionBody(1, this.e, 1); this.n = 0; this.acc = 0;
+      this.slices = Array.from({ length: N3 }, () => null);
+      this.ellipse = Math.PI * Math.sqrt(1 - this.e * this.e);
+      this.vmax = Math.sqrt((1 + this.e) / (1 - this.e)); this.vmin = Math.sqrt((1 - this.e) / (1 + this.e));
+      this.done = [];
+      $("#eOut").textContent = fmt(this.e, 2);
+      this.newSlice();
+    },
+    newSlice() {
+      const i = Math.floor(this.n / K3) % N3;
+      this.slices[i] = { i, pts: [[this.b.x, this.b.y]], area: 0, complete: false };
+      this.cur = i;
+    },
+    step(dt) {
+      this.acc += dt * this.T / 9;
+      let n = Math.floor(this.acc / this.dt); this.acc -= n * this.dt;
+      for (let k = 0; k < n; k++) {
+        const s = this.slices[this.cur], x0 = this.b.x, y0 = this.b.y;
+        verletStep(this.b, this.dt, 1); this.n++;
+        s.area += 0.5 * (x0 * this.b.y - y0 * this.b.x);
+        if (this.n % 4 === 0) s.pts.push([this.b.x, this.b.y]);
+        if (this.n % K3 === 0) {
+          s.pts.push([this.b.x, this.b.y]); s.complete = true;
+          this.done.push(s.area); if (this.done.length > N3) this.done.shift();
+          this.newSlice();
+        }
+      }
+      this.text();
+    },
+    text() {
+      const d = this.done;
+      let t = `Fastest speed, at perihelion, is <b>${fmt(this.vmax / this.vmin, 2)}×</b> the slowest, at aphelion.`;
+      if (d.length >= 2) {
+        const mean = d.reduce((a, b) => a + b, 0) / d.length, spread = (Math.max(...d) - Math.min(...d)) / mean;
+        t += ` The last ${d.length} wedges each cover <b>${fmt(100 * mean / this.ellipse, 2)}%</b> of the ellipse and differ by less than <b>${spread < 1e-6 ? "0.0001" : fmt(Math.max(spread * 100, 0.0001), 4)}%</b>.`;
+      }
+      setText($("#areaText"), t);
+    },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#areaCanvas"));
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      const e = this.e, bb = Math.sqrt(1 - e * e);
+      const sc = Math.min(w / (2 * 1.22), (h - 20) / (2 * bb * 1.22)), cx = w / 2 + e * sc, cy = h / 2 + 6;
+      const map = (x, y) => [cx + x * sc, cy - y * sc];
+      ctx.strokeStyle = rgba(C.text, 0.55); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.ellipse(cx - e * sc, cy, sc, bb * sc, 0, 0, Math.PI * 2); ctx.stroke();
+      for (const s of this.slices) {
+        if (!s || s.pts.length < 2) continue;
+        const col = s.i % 2 ? C.verd : C.brass, live = s.i === this.cur;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        for (const p of s.pts) { const [x, y] = map(p[0], p[1]); ctx.lineTo(x, y); }
+        if (live) { const [x, y] = map(this.b.x, this.b.y); ctx.lineTo(x, y); }
+        ctx.closePath();
+        ctx.fillStyle = rgba(col, live ? 0.55 : 0.32); ctx.fill();
+        ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 1; ctx.stroke();
+      }
+      drawSun(ctx, cx, cy, 7);
+      const [px, py] = map(this.b.x, this.b.y);
+      const vs = 0.22 * sc / 1.8;
+      arrow(ctx, px, py, px + this.b.vx * vs, py - this.b.vy * vs, C.text, 1.5, 8);
+      dot(ctx, px, py, 6, C.rust, C.plate);
+      const [qx, qy] = map(1 - e, 0), [ax, ay] = map(-1 - e, 0);
+      label(ctx, "perihelion", Math.min(qx + 8, w - 4), qy + 16, C.muted, qx + 80 > w ? "right" : "left");
+      label(ctx, "aphelion", Math.max(ax - 8, 4), ay + 16, C.muted, ax - 70 < 0 ? "left" : "right");
+      const v = Math.hypot(this.b.vx, this.b.vy);
+      setText($("#areaRead"), `slice <b>${this.cur + 1}</b> of 12<br>speed <b>${fmt(v, 2)}</b> × circular<br>e <b>${fmt(e, 2)}</b>`);
+      // bars
+      const B = ctxOf($("#areaBars")), bc = B.ctx, bw = B.w, bh = B.h;
+      bc.fillStyle = C.plate; bc.fillRect(0, 0, bw, bh);
+      const pad = 14, top = 26, base = bh - 22, gap = 4, bwid = (bw - 2 * pad - gap * (N3 - 1)) / N3, unit = this.ellipse / N3;
+      const yOf = v => base - (base - top) * Math.min(1.15, v) / 1.15;
+      bc.strokeStyle = rgba(C.text, 0.5); bc.setLineDash([3, 4]); bc.lineWidth = 1;
+      bc.beginPath(); bc.moveTo(pad, yOf(1)); bc.lineTo(bw - pad, yOf(1)); bc.stroke(); bc.setLineDash([]);
+      label(bc, "each wedge's area ÷ (ellipse ÷ 12)", pad, 12, C.muted);
+      for (let i = 0; i < N3; i++) {
+        const s = this.slices[i], x = pad + i * (bwid + gap);
+        if (!s) continue;
+        const val = s.area / unit, y = yOf(val);
+        bc.fillStyle = rgba(i % 2 ? C.verd : C.brass, s.complete ? 0.85 : 0.45);
+        bc.fillRect(x, y, bwid, base - y);
+        if (s.complete && bwid > 34) label(bc, fmt(val, 3), x + bwid / 2, y - 8, C.text, "center");
+        label(bc, String(i + 1), x + bwid / 2, base + 11, C.muted, "center");
+      }
+    }
+  };
+  $("#eRange").addEventListener("input", e => { ch3.e = +e.target.value; ch3.reset(); });
+
+  /* ================= Chapter 4: periods ================= */
+  const YEAR_S = 2; // one Earth year takes 2 seconds on screen
+  const PHASE = [0.4, 2.2, 4.0, 5.5, 1.3, 3.1];
+  const rows = $("#planetRows");
+  rows.innerHTML = PLANETS.map(p => `<tr><td>${p.name}</td><td>${p.a.toFixed(4)}</td><td>${p.T < 10 ? p.T.toFixed(4) : p.T.toFixed(3)}</td><td>${keplerRatio(p).toFixed(3)}</td></tr>`).join("") +
+    `<tr class="you" id="youRow"><td>Yours</td><td id="youA">–</td><td id="youT">timing…</td><td id="youK">–</td></tr>`;
+  const ch4 = {
+    a: 3, e: 0.3, t: 0, acc: 0, points: [],
+    reset() {
+      this.m = periodMeter(this.a, this.e, 4000); this.acc = 0; this.trail = []; this.k = 0;
+      this.formula = keplerPeriod(this.a, GM_SUN);
+      $("#aOut").textContent = fmt(this.a, 2) + " AU"; $("#e4Out").textContent = fmt(this.e, 2);
+      $("#youA").textContent = this.a.toFixed(2); $("#youT").textContent = "timing…"; $("#youK").textContent = "–";
+    },
+    step(dt) {
+      this.t += dt / YEAR_S;
+      this.acc += dt / YEAR_S;
+      let n = Math.floor(this.acc / this.m.dt); this.acc -= n * this.m.dt;
+      n = Math.min(n, 20000);
+      const before = this.m.crossings;
+      for (let i = 0; i < n; i++) {
+        meterStep(this.m); this.k++;
+        if (this.k % 8 === 0 && this.m.crossings === 0) this.trail.push([this.m.b.x, this.m.b.y]);
+      }
+      if (this.m.crossings > before && before === 0) {
+        const T = this.m.measured;
+        this.points = this.points.filter(p => !(Math.abs(p.a - this.a) < 1e-9 && Math.abs(p.e - this.e) < 1e-9));
+        this.points.push({ a: this.a, e: this.e, T });
+        if (this.points.length > 10) this.points.shift();
+        $("#youT").textContent = T.toFixed(3); $("#youK").textContent = (T * T / Math.pow(this.a, 3)).toFixed(3);
+      }
+    },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#orreryCanvas"));
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      const ra = this.a * (1 + this.e), rMax = Math.max(Math.sqrt(9.6), Math.sqrt(ra));
+      const K = (Math.min(w, h - 20) / 2 - 18) / rMax, cx = w / 2, cy = h / 2 + 10;
+      const map = (x, y) => { const r = Math.hypot(x, y), s = r > 0 ? Math.sqrt(r) * K / r : 0; return [cx + x * s, cy - y * s]; };
+      PLANETS.forEach((p, i) => {
+        const R = Math.sqrt(p.a) * K;
+        ctx.strokeStyle = rgba(C.text, 0.22); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      });
+      // your orbit
+      const el = { p: this.a * (1 - this.e * this.e) };
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(C.rust, 0.6); ctx.lineWidth = 1.2;
+      strokePts(ctx, conicPoints(el.p, this.e, 0, 100, 360), map); ctx.setLineDash([]);
+      if (this.trail.length > 1) {
+        ctx.strokeStyle = C.rust; ctx.lineWidth = 2; ctx.beginPath();
+        this.trail.forEach((q, j) => { const [x, y] = map(q[0], q[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      }
+      drawSun(ctx, cx, cy, 5);
+      PLANETS.forEach((p, i) => {
+        const th = PHASE[i] + 2 * Math.PI * this.t / p.T, R = Math.sqrt(p.a) * K;
+        const x = cx + R * Math.cos(th), y = cy - R * Math.sin(th);
+        dot(ctx, x, y, i >= 4 ? 5 : 3.5, C.brass);
+        if (i >= 2) label(ctx, p.name, x + 12 * Math.cos(th), y - 12 * Math.sin(th), C.text, Math.cos(th) >= 0 ? "left" : "right");
+      });
+      const [ux, uy] = map(this.m.b.x, this.m.b.y);
+      dot(ctx, ux, uy, 5.5, C.rust, C.plate);
+      label(ctx, "yours", ux + 8, uy + 10, C.rust);
+      const yr = this.m.crossings ? this.m.measured : null;
+      setText($("#orreryRead"), `1 year = ${YEAR_S} s · √distance scale<br>yours: a <b>${fmt(this.a, 2)}</b> AU, e <b>${fmt(this.e, 2)}</b><br>` +
+        (yr ? `measured T <b class="hot">${fmt(yr, 3)} yr</b><br>T² ÷ a³ <b>${fmt(yr * yr / Math.pow(this.a, 3), 3)}</b>` : `timing… <b>${fmt(this.m.b.t, 2)} yr</b> so far`));
+      this.drawPlot();
+    },
+    drawPlot() {
+      const { ctx, w, h } = ctxOf($("#lawCanvas"));
+      ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+      const L0 = -2, L1 = 3.5, padL = 48, padR = 16, padT = 30, padB = 42;
+      const pw = w - padL - padR, ph = h - padT - padB, side = Math.min(pw, ph);
+      const ox = padL + (pw - side) / 2, oy = padT + (ph - side) / 2 + side;
+      const X = v => ox + (Math.log10(v) - L0) / (L1 - L0) * side, Y = v => oy - (Math.log10(v) - L0) / (L1 - L0) * side;
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let d = L0; d <= 3; d++) {
+        const v = Math.pow(10, d);
+        ctx.beginPath(); ctx.moveTo(X(v), oy); ctx.lineTo(X(v), oy - side); ctx.moveTo(ox, Y(v)); ctx.lineTo(ox + side, Y(v)); ctx.stroke();
+        const t = d === 0 ? "1" : "10" + (d < 0 ? "⁻" : "") + "⁰¹²³⁴"[Math.abs(d)];
+        label(ctx, t, X(v), oy + 12, C.muted, "center"); label(ctx, t, ox - 6, Y(v), C.muted, "right");
+      }
+      ctx.strokeStyle = rgba(C.text, 0.5); ctx.strokeRect(ox + 0.5, oy - side + 0.5, side, side);
+      label(ctx, "a³  (AU³)", ox + side / 2, oy + 30, C.muted, "center");
+      ctx.save(); ctx.translate(14, oy - side / 2); ctx.rotate(-Math.PI / 2); label(ctx, "T²  (years²)", 0, 0, C.muted, "center"); ctx.restore();
+      label(ctx, "Kepler's third law, log scales", ox, padT - 14, C.text, "left", FELL(16, true));
+      // the line T² = a³
+      const lo = Math.pow(10, L0), hi = Math.pow(10, L1);
+      ctx.strokeStyle = rgba(C.brass, 0.55); ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(X(lo), Y(lo)); ctx.lineTo(X(hi), Y(hi)); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, "T² = a³", X(300), Y(300) - 14, C.brass, "right");
+      PLANETS.forEach((p, i) => {
+        const x = X(p.a ** 3), y = Y(p.T * p.T);
+        dot(ctx, x, y, 4.5, C.brass, C.plate);
+        const right = x + 70 > w;
+        label(ctx, p.name, right ? x - 8 : x + 8, y + (right ? -10 : (i % 2 ? 14 : 2)), C.text, right ? "right" : "left");
+      });
+      this.points.forEach((p, i) => {
+        const latest = i === this.points.length - 1;
+        dot(ctx, X(p.a ** 3), Y(p.T * p.T), latest ? 6 : 3.5, latest ? C.rust : rgba(C.rust, 0.6), latest ? C.plate : null);
+      });
+    }
+  };
+  $("#aRange").addEventListener("input", e => { ch4.a = +e.target.value; ch4.reset(); });
+  $("#e4Range").addEventListener("input", e => { ch4.e = +e.target.value; ch4.reset(); });
+
+  /* ================= Chapter 5: the Moon and Mercury ================= */
+  const MF = moonFall();
+  $("#moonAlong").textContent = fmt(MF.alongKm, 1);
+  $("#moonDrop").textContent = fmt(MF.dropMm, 1);
+  const EXAG_DEG = 6; // degrees of perihelion turn per drawn orbit
+  const EXAG = Math.round(EXAG_DEG * 3600 / (MERCURY.extraArcsecPerCentury / MERCURY.orbitsPerCentury));
+  const ch5 = {
+    th: 0.3, u: 0, M: 2 * Math.PI * 14.2, CH: 2.2, OM: 2 * Math.PI / 16,
+    step(dt) {
+      this.u += dt;
+      if (this.u > this.CH + 0.6) { this.th += this.OM * this.CH; this.u = 0; }
+      this.M += dt * 2 * Math.PI / 2.4;
+    },
+    draw() {
+      { // Moon
+        const { ctx, w, h } = ctxOf($("#moonCanvas"));
+        ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+        const Ro = Math.min(w, h - 90) * 0.38, cx = w / 2, cy = h / 2 + 6;
+        label(ctx, "The Moon is falling", 16, 22, C.text, "left", FELL(18, true));
+        ctx.strokeStyle = rgba(C.text, 0.3); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, Math.PI * 2); ctx.stroke();
+        dot(ctx, cx, cy, Math.max(3, Ro / MF.ratio), C.verd);
+        label(ctx, "Earth", cx, cy + 14, C.verd, "center");
+        const u = Math.min(this.u, this.CH), th0 = this.th, w0 = this.OM;
+        const p0 = [cx + Ro * Math.cos(th0), cy - Ro * Math.sin(th0)];
+        const tang = [-Math.sin(th0), -Math.cos(th0)]; // screen direction of motion (anticlockwise)
+        const along = Ro * w0 * u, endAlong = Ro * w0 * this.CH;
+        const ghost = [p0[0] + tang[0] * along, p0[1] + tang[1] * along];
+        const real = [cx + Ro * Math.cos(th0 + w0 * u), cy - Ro * Math.sin(th0 + w0 * u)];
+        ctx.setLineDash([5, 5]); ctx.strokeStyle = rgba(C.text, 0.55);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p0[0] + tang[0] * endAlong, p0[1] + tang[1] * endAlong); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, Ro, -th0, -(th0 + w0 * u), true); ctx.stroke();
+        ctx.strokeStyle = C.rust; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ghost[0], ghost[1]); ctx.lineTo(real[0], real[1]); ctx.stroke();
+        ctx.strokeStyle = rgba(C.text, 0.8); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(ghost[0], ghost[1], 4, 0, Math.PI * 2); ctx.stroke();
+        dot(ctx, real[0], real[1], 5, C.text, C.plate);
+        const gEnd = [p0[0] + tang[0] * endAlong, p0[1] + tang[1] * endAlong];
+        const side = gEnd[0] < cx ? "right" : "left";
+        ctx.font = MONO;
+        const tw = ctx.measureText("no gravity: straight on").width;
+        let lx = gEnd[0] + (side === "left" ? 8 : -8 - tw);
+        lx = Math.max(8, Math.min(w - 8 - tw, lx));
+        label(ctx, "no gravity: straight on", lx, gEnd[1] + (lx !== gEnd[0] + (side === "left" ? 8 : -8 - tw) ? 14 : 0), C.muted, "left");
+        if (u > 0.4) {
+          const mid = [(ghost[0] + real[0]) / 2, (ghost[1] + real[1]) / 2];
+          label(ctx, "fall", mid[0] + (mid[0] < cx ? -8 : 8), mid[1], C.rust, mid[0] < cx ? "right" : "left");
+        }
+        label(ctx, `each second: ${fmt(MF.alongKm, 2)} km along, ${fmt(MF.dropMm, 2)} mm down`, 16, h - 52, C.text);
+        label(ctx, "distance to scale, Moon enlarged", 16, h - 34, C.muted);
+        label(ctx, "fall drawn over about 4 days of orbit", 16, h - 16, C.muted);
+      }
+      { // Mercury
+        const { ctx, w, h } = ctxOf($("#mercuryCanvas"));
+        ctx.fillStyle = C.plate; ctx.fillRect(0, 0, w, h);
+        const e = MERCURY.e, A = Math.min(w, h - 120) * 0.34, Bm = A * Math.sqrt(1 - e * e), cx = w / 2, cy = h / 2 + 4;
+        label(ctx, "Mercury's turning orbit", 16, 22, C.text, "left", FELL(18, true));
+        const orbits = this.M / (2 * Math.PI), om = orbits * EXAG_DEG * Math.PI / 180;
+        const nGhost = Math.min(Math.floor(orbits), 40);
+        for (let k = nGhost; k >= 0; k--) {
+          const wk = om - k * EXAG_DEG * Math.PI / 180;
+          ctx.strokeStyle = k === 0 ? rgba(C.text, 0.7) : rgba(C.text, 0.32 * (1 - k / 44));
+          ctx.lineWidth = k === 0 ? 1.4 : 1;
+          ctx.beginPath(); ctx.ellipse(cx - A * e * Math.cos(wk), cy + A * e * Math.sin(wk), A, Bm, -wk, 0, Math.PI * 2); ctx.stroke();
+          const px = cx + A * (1 - e) * Math.cos(wk), py = cy - A * (1 - e) * Math.sin(wk);
+          dot(ctx, px, py, k === 0 ? 3 : 1.6, k === 0 ? C.brass : rgba(C.brass, 0.6));
+        }
+        drawSun(ctx, cx, cy, 6);
+        const E = solveKepler(this.M % (2 * Math.PI), e);
+        const xo = A * (Math.cos(E) - e), yo = Bm * Math.sin(E);
+        const mx = cx + xo * Math.cos(om) - yo * Math.sin(om), my = cy - (xo * Math.sin(om) + yo * Math.cos(om));
+        dot(ctx, mx, my, 5, C.rust, C.plate);
+        label(ctx, "• perihelion, orbit by orbit", 16, h - 52, C.brass);
+        label(ctx, `turn exaggerated about ${fmt(Math.round(EXAG / 100000) * 100000, 0)}×`, 16, h - 34, C.text);
+        label(ctx, `unexplained by Newton: ${MERCURY.extraArcsecPerCentury}″ per century`, 16, h - 16, C.muted);
+      }
+    }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  const atlasStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  document.querySelectorAll(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = document.getElementById("fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    document.querySelectorAll(".more-toggle").forEach(b => setMore(b, open));
+    if (save) atlasStore.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(atlasStore.get("atlas-full-explanations") === "1", false);
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  $("nav.chapters").addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+
+  // Initial states: two shots already landed, the circular shot in flight.
+  ch1.setKms(4, true); ch1.fire(); ch1.finish(ch1.shots[0], 1e6);
+  ch1.setKms(6.3, true); ch1.fire(); ch1.finish(ch1.shots[1], 1e6);
+  ch1.setKms(CANNON.circularKms, true); ch1.fire();
+  ch2.reset(); ch3.reset(); ch4.reset();
+  if (reduceMotion) {
+    // Start paused on informative frames.
+    ch0.t = ch0.total() - 3;
+    for (let i = 0; i < 400; i++) { ch1.step(1 / 60); ch2.step(1 / 60); ch3.step(1 / 60); }
+    for (let i = 0; i < 900; i++) ch4.step(1 / 60);
+    ch5.u = 1.8; ch5.M = 2 * Math.PI * 12.3;
+  }
+  setPlaying(playing);
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) sc.step(dt);
+    const ready = $$(`[data-scene="${current}"] canvas`).every(cv => { const z = sizes.get(cv); return z && z.w > 60 && z.h > 60; });
+    if (ready) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

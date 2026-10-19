@@ -1,0 +1,1281 @@
+<title>The Endless Tape</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a full-width band of punched paper tape under a fixed reading head; below it,
+   the level brief and the machine's rule card side by side. A desk at night: one dark look. */
+:root {
+  --desk: #0f171b;
+  --desk-2: #15212a;
+  --desk-3: #1c2b35;
+  --line: #2a3b46;
+  --paper: #e4dfcc;
+  --paper-2: #d6d0b9;
+  --ink: #18201f;
+  --text: #dfe7ea;
+  --muted: #98aab3;
+  --head: #e8c27a;
+  --sA: #7cc6d8;
+  --sB: #eba85a;
+  --sC: #c99be0;
+  --halt: #f1f4f5;
+  --yes: #93d4a1;
+  --no: #f09a8a;
+  --prog: #b9d3dc;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --cell: 46px;
+  color-scheme: dark;
+}
+@media (max-width: 640px) { :root { --cell: 36px; } }
+
+* { box-sizing: border-box; }
+html, body { background: var(--desk); color: var(--text); }
+body { font: 400 16px/1.55 var(--font-body); margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--head); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1200px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---- header ---- */
+header .wrap { padding-block: 28px 18px; display: flex; flex-direction: column; gap: 18px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+h1 { margin: 0; font: 700 clamp(30px, 5vw, 46px)/1.02 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.tagline { margin: 0; color: var(--muted); max-width: 46ch; }
+nav.levels { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+nav.levels button {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; min-height: 40px; border-radius: 8px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 14px;
+}
+nav.levels button .n { font: 500 12px var(--font-mono); color: var(--muted); }
+nav.levels button[aria-current="true"] { background: var(--desk-3); border-color: var(--head); color: var(--text); }
+nav.levels button.solved .n::after { content: " ✓"; color: var(--yes); }
+
+/* ---- stage: the tape ---- */
+.stage { background: linear-gradient(var(--desk-2), var(--desk-2)); border-block: 1px solid var(--line); }
+.stage[hidden] { display: none; }
+.tape-zone { position: relative; height: calc(var(--cell) * 3.3 + 24px); overflow: hidden; }
+[hidden] { display: none !important; }
+.tape {
+  position: absolute; left: 0; right: 0; top: calc(50% + 10px); height: calc(var(--cell) * 1.5);
+  transform: translateY(-50%);
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--paper-2) inset, 0 -1px 0 var(--paper-2) inset, 0 10px 30px rgba(0,0,0,0.35);
+}
+.track { position: absolute; top: 0; bottom: 0; display: flex; will-change: transform; }
+.track.slide { transition: transform var(--slide, 160ms) cubic-bezier(.3,.7,.2,1); }
+.cell {
+  position: relative; width: var(--cell); height: 100%; flex: 0 0 auto;
+  border-right: 1px dashed rgba(24,32,31,0.13);
+  display: grid; place-items: center;
+}
+.cell::before { /* sprocket feed hole: real punched tape has a small one in every row */
+  content: ""; position: absolute; top: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px;
+  border-radius: 50%; background: var(--desk-2); opacity: 0.7;
+}
+.cell .idx { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: 400 10px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.sym { width: calc(var(--cell) * 0.46); height: calc(var(--cell) * 0.46); border-radius: 50%; display: grid; place-items: center; position: relative; top: -2px; }
+.sym.one { background: var(--desk); box-shadow: inset 0 2px 3px rgba(0,0,0,0.6); }
+.sym.zero { border: 2px solid var(--ink); }
+.sym .g { position: absolute; top: 100%; margin-top: 1px; font: 500 11px var(--font-mono); color: var(--ink); }
+.sym.one .g { color: var(--ink); }
+.sym.punch { animation: punch 220ms ease-out; }
+@keyframes punch { from { transform: scale(0.3); } to { transform: scale(1); } }
+.cell.marked::after { /* the universal machine's mark for "the simulated head is here" */
+  content: ""; position: absolute; bottom: 14px; left: 50%; margin-left: -6px;
+  border: 6px solid transparent; border-bottom-color: #2d6f80;
+}
+.cell.prog { background: var(--prog); }
+.cell.sep { background: var(--ink); }
+.cell.slot { background: #cfe0c6; }
+.code { font: 500 calc(var(--cell) * 0.38) var(--font-mono); color: var(--ink); position: relative; top: -2px; }
+.code.st { width: calc(var(--cell) * 0.56); height: calc(var(--cell) * 0.56); border-radius: 6px; display: grid; place-items: center; color: var(--ink); }
+.code.blanksym { width: calc(var(--cell) * 0.34); height: calc(var(--cell) * 0.34); border: 1.5px dashed var(--ink); border-radius: 3px; }
+
+.head {
+  position: absolute; left: 50%; top: calc(50% + 10px); width: calc(var(--cell) + 8px); height: calc(var(--cell) * 1.5 + 14px);
+  transform: translate(-50%, -50%); border: 2px solid var(--head); border-radius: 8px; pointer-events: none;
+  transition: box-shadow 180ms ease;
+}
+.head.reading { box-shadow: 0 0 0 4px rgba(232,194,122,0.25), 0 0 24px rgba(232,194,122,0.35); }
+.head .tab {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font: 500 12px var(--font-mono); color: var(--muted);
+}
+.chip {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 7px;
+  font: 700 14px var(--font-mono); color: var(--desk); background: var(--halt);
+}
+.chip.A { background: var(--sA); } .chip.B { background: var(--sB); } .chip.C { background: var(--sC); }
+.chip.YES { background: var(--yes); } .chip.NO { background: var(--no); }
+.chip.H, .chip.HALT { background: var(--halt); }
+
+.stage-bar { padding-block: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.odometer { font: 400 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.odometer b { color: var(--text); font-weight: 500; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-items: center; }
+.btn {
+  min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--desk-3); color: var(--text); font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn.primary { background: var(--head); color: var(--desk); border-color: var(--head); font-weight: 700; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.ghost { background: transparent; }
+select.btn { appearance: none; padding-right: 14px; }
+.scrub { width: 100%; display: flex; align-items: center; gap: 10px; font: 400 12px var(--font-mono); color: var(--muted); }
+.scrub input { flex: 1; accent-color: var(--head); }
+.caption {
+  margin: 0; padding-block: 2px 0; font-size: 15px; color: var(--text); max-width: 70ch; min-height: 1.55em;
+}
+
+/* ---- main ---- */
+main .wrap { padding-block: 26px 48px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.brief { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.brief h2 { margin: 0; font: 700 26px/1.15 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.brief .lede { margin: 0; color: var(--text); max-width: 60ch; }
+.brief .note { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.label { font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tests { display: flex; flex-direction: column; gap: 6px; }
+.test {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; text-align: left;
+  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--desk-2);
+}
+.test .io { font: 400 13px var(--font-mono); color: var(--text); }
+.test .io .arrow { color: var(--muted); }
+.test .res { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+.test .res.ok { color: var(--yes); } .test .res.bad { color: var(--no); }
+.test .mark { font: 700 14px var(--font-mono); }
+.diff { font: 400 13px var(--font-mono); }
+.diff .x { background: rgba(240,154,138,0.25); color: var(--no); border-radius: 2px; }
+.row-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.field { height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--desk); font-family: var(--font-mono); width: 12ch; }
+.banner { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--yes); color: var(--yes); background: rgba(147,212,161,0.08); }
+.banner[hidden] { display: none; }
+.hint { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--desk-2); color: var(--text); font-size: 14px; border: 1px dashed var(--line); }
+.eli5 { border-left: 3px solid var(--head); background: var(--desk-2); border-radius: 0 8px 8px 0; padding: 10px 14px 12px; max-width: 60ch; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--head); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--text); }
+.more-toggle { align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 14px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--head); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.brief .more { display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+.essay .more { display: flex; flex-direction: column; gap: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
+.toprow { display: flex; justify-content: flex-end; }
+.fulltoggle { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--text); }
+.fulltoggle[aria-pressed="true"] { color: var(--head); border-color: var(--head); }
+
+/* rule card */
+.card { background: var(--desk-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card-head h3 { margin: 0; font: 700 18px var(--font-display); }
+.card-scroll { overflow-x: auto; }
+.rules { display: grid; grid-template-columns: auto auto auto auto; gap: 6px 14px; align-items: center; min-width: 560px; }
+.rules .th { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 2px; }
+.rule { display: contents; }
+.rule > * { padding-block: 5px; }
+.rule .when { display: flex; align-items: center; gap: 8px; padding-left: 8px; border-radius: 8px 0 0 8px; }
+.rule.firing > * { background: rgba(232,194,122,0.14); }
+.rule.firing .when { box-shadow: inset 2px 0 0 var(--head); }
+.rule.idle > * { opacity: 0.45; }
+.reads { display: inline-flex; align-items: center; gap: 6px; font: 400 13px var(--font-mono); color: var(--muted); }
+.mini { width: 22px; height: 22px; border-radius: 4px; background: var(--paper); display: inline-grid; place-items: center; flex: 0 0 auto; }
+.mini i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.mini i.one { background: var(--desk); } .mini i.zero { border: 2px solid var(--ink); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--line); background: var(--desk); }
+.seg.unset { border-style: dashed; border-color: var(--head); }
+.seg button {
+  min-width: 36px; height: 34px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+  color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 500 13px var(--font-mono);
+}
+.seg button[aria-pressed="true"] { background: var(--desk-3); border-color: var(--muted); color: var(--text); }
+.seg button .chip { min-width: 22px; height: 22px; font-size: 12px; padding: 0 5px; }
+.fixed { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; font: 500 13px var(--font-mono); color: var(--text); }
+.fixed .chip { min-width: 22px; height: 22px; font-size: 12px; padding: 0 5px; }
+.sealed {
+  border: 1px solid var(--line); border-radius: 10px; padding: 18px; background:
+  repeating-linear-gradient(135deg, transparent 0 10px, rgba(255,255,255,0.025) 10px 20px), var(--desk);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.memory { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font: 400 14px var(--font-mono); }
+.memory dt { color: var(--muted); } .memory dd { margin: 0; color: var(--text); }
+.compare { font: 400 14px var(--font-mono); display: grid; gap: 4px; }
+
+/* essay */
+.essay { max-width: 70ch; display: flex; flex-direction: column; gap: 18px; }
+.essay h2 { margin: 0; font: 700 32px/1.1 var(--font-display); text-wrap: balance; }
+.essay h3 { margin: 10px 0 0; font: 700 20px var(--font-display); }
+.essay p { margin: 0; }
+.essay .def { font-size: 19px; padding: 16px 18px; border-left: 3px solid var(--head); background: var(--desk-2); border-radius: 0 8px 8px 0; }
+.chain { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.chain .node { flex: 1 1 150px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--desk-2); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.chain .node b { font-family: var(--font-display); font-size: 16px; }
+.chain .to { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+.refs { font-size: 14px; color: var(--muted); padding-left: 18px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.essay ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* origins: a quiet length of tape at rest, and a timeline punched like the tape */
+.scene { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--desk-2); }
+.scene .paper { fill: var(--paper); }
+.scene .roll-ring { fill: none; stroke: var(--paper-2); stroke-width: 1.5; }
+.scene .core { fill: var(--desk-2); }
+.scene .rule-line { stroke: rgba(24,32,31,0.13); stroke-dasharray: 3 3; }
+.scene .sprocket { fill: var(--desk-2); opacity: 0.7; }
+.scene .one { fill: var(--desk); }
+.scene .zero { fill: none; stroke: var(--ink); stroke-width: 2; }
+.scene .frame { fill: none; stroke: var(--head); stroke-width: 2; }
+.scene .st { fill: var(--sA); }
+.scene .st-t { fill: var(--desk); font: 700 13px var(--font-mono); }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.timeline li { position: relative; display: grid; grid-template-columns: 4.5ch 1fr; gap: 14px; padding: 0 0 14px 34px; }
+.timeline li::before { /* the hole */
+  content: ""; position: absolute; left: 4px; top: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--desk); box-shadow: 0 0 0 4px var(--paper), inset 0 2px 3px rgba(0,0,0,0.6);
+}
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+.timeline .yr { font: 500 14px/1.55 var(--font-mono); color: var(--head); font-variant-numeric: tabular-nums; }
+.timeline p { margin: 0; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .track.slide { transition: none; }
+  .sym.punch { animation: none; }
+  .head { transition: none; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow"><button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button></div>
+    <div class="masthead">
+      <h1>The Endless Tape</h1>
+      <p class="tagline">How a strip of paper and a card of rules can compute anything a computer can.</p>
+    </div>
+    <nav class="levels" id="levels" aria-label="Levels"></nav>
+  </div>
+</header>
+
+<section class="stage" id="stage" aria-label="The machine">
+  <div class="tape-zone" id="tapeZone">
+    <div class="tape"><div class="track" id="track"></div></div>
+    <div class="head" id="head"><div class="tab"><span id="headState" class="chip A">A</span><span id="headNote">reading</span></div></div>
+  </div>
+  <div class="wrap stage-bar">
+    <div class="odometer" id="odometer" aria-live="polite"></div>
+    <div class="controls">
+      <button class="btn ghost" id="bReset" type="button">Reset</button>
+      <button class="btn" id="bBack" type="button" aria-label="Step back">◀ Step</button>
+      <button class="btn primary" id="bRun" type="button">Run</button>
+      <button class="btn" id="bStep" type="button" aria-label="Step forward">Step ▶</button>
+      <select class="btn" id="speed" aria-label="Speed"></select>
+    </div>
+    <div class="scrub" id="scrubRow"><span>step</span><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub through steps"><span id="scrubVal">0</span></div>
+    <p class="caption" id="caption"></p>
+  </div>
+</section>
+
+<main>
+  <div class="wrap" id="main"></div>
+</main>
+
+<script id="logic">
+/* ---------- pure logic: machines, tests, the universal machine ---------- */
+const B = '_';
+const HALTS = ['H', 'YES', 'NO'];
+const isHalt = (s) => HALTS.includes(s);
+
+function key(state, sym) { return state + ',' + sym; }
+
+function emptyTable(states, symbols) {
+  const t = {};
+  for (const s of states) for (const y of symbols) t[key(s, y)] = { w: null, m: null, n: null, lock: {} };
+  return t;
+}
+
+/** spec: { 'A,_': ['1','R','A'], ... } with '?' for a cell the player fills in. */
+function tableFrom(states, symbols, spec) {
+  const t = emptyTable(states, symbols);
+  for (const [k, v] of Object.entries(spec || {})) {
+    const [w, m, n] = v;
+    const row = t[k];
+    if (!row) continue;
+    if (w !== '?') { row.w = w; row.lock.w = true; }
+    if (m !== '?') { row.m = m; row.lock.m = true; }
+    if (n !== '?') { row.n = n; row.lock.n = true; }
+  }
+  return t;
+}
+
+class Machine {
+  constructor(table, input, start = 'A') {
+    this.table = table;
+    this.tape = new Map();
+    [...(input || '')].forEach((c, i) => { if (c !== B) this.tape.set(i, c); });
+    this.pos = 0; this.state = start; this.steps = 0;
+    this.halted = null; this.error = null; this.lastKey = null;
+    this.min = 0; this.max = Math.max(0, (input || '').length - 1);
+    this.history = [];
+    this.fired = new Set();
+  }
+  get(p) { return this.tape.get(p) ?? B; }
+  get done() { return !!(this.halted || this.error); }
+  peekRow() { return this.table[key(this.state, this.get(this.pos))]; }
+  step() {
+    if (this.done) return false;
+    const sym = this.get(this.pos);
+    const k = key(this.state, sym);
+    const row = this.table[k];
+    if (!row || row.w == null || row.m == null || row.n == null) {
+      this.error = { state: this.state, sym };
+      return false;
+    }
+    this.history.push({ pos: this.pos, state: this.state, prev: this.tape.get(this.pos) });
+    if (row.w === B) this.tape.delete(this.pos); else this.tape.set(this.pos, row.w);
+    this.pos += row.m === 'R' ? 1 : -1;
+    this.min = Math.min(this.min, this.pos); this.max = Math.max(this.max, this.pos);
+    this.lastKey = k; this.fired.add(k);
+    this.state = row.n; this.steps++;
+    if (isHalt(row.n)) this.halted = row.n;
+    return true;
+  }
+  back() {
+    const h = this.history.pop();
+    if (!h) return false;
+    this.pos = h.pos; this.state = h.state; this.steps--;
+    if (h.prev === undefined) this.tape.delete(h.pos); else this.tape.set(h.pos, h.prev);
+    this.halted = null; this.error = null; this.lastKey = null;
+    return true;
+  }
+  output() { return tapeString(this.tape); }
+  ones() { let n = 0; for (const v of this.tape.values()) if (v === '1') n++; return n; }
+}
+
+/** The written part of a tape, from its first to its last non-blank cell, blanks inside shown as _. */
+function tapeString(tape, filter = () => true) {
+  const ks = [...tape.keys()].filter(filter).filter((k) => strip(tape.get(k)) !== B).sort((a, b) => a - b);
+  if (!ks.length) return '';
+  let s = '';
+  for (let p = ks[0]; p <= ks[ks.length - 1]; p++) s += strip(tape.get(p) ?? B);
+  return s;
+}
+function strip(v) { return (v || B).replace('^', ''); }
+
+function runTest(table, test, limit = 200) {
+  const m = new Machine(table, test.input);
+  while (!m.done && m.steps < limit) m.step();
+  const out = m.output();
+  if (m.error) return { ok: false, kind: 'missing', m, out, msg: `No instruction for ${m.error.state} reading ${symName(m.error.sym)}. Fill in that row.` };
+  if (!m.halted) return { ok: false, kind: 'timeout', m, out, msg: `Hasn't halted after ${limit} steps.` };
+  if (test.halt) {
+    const ok = m.halted === test.halt;
+    return { ok, m, out, msg: ok ? `Halts on ${test.halt}.` : `Halts on ${m.halted}, expected ${test.halt}.` };
+  }
+  if (m.halted !== 'H') return { ok: false, m, out, msg: `Halts on ${m.halted}, expected HALT.` };
+  const ok = out === test.expect;
+  return { ok, m, out, msg: ok ? `Halts with ${show(out)} in ${m.steps} steps.` : 'diff' };
+}
+function show(s) { return s === '' ? '(blank tape)' : s; }
+function symName(y) { return y === B ? 'blank' : y; }
+
+/* ---------- the universal machine ----------
+   One fixed procedure that uses only its tape and a finite memory (which phase it is in,
+   plus at most five remembered symbols). That makes it a Turing machine itself; its rule
+   card would be long, so it stays sealed. The tape holds:
+     [program rules] # [state slot] [data, with the simulated head's cell marked ^]
+   Each rule is 5 cells, written so that reading leftward gives: state, reads, writes, move, next. */
+const ENC = { '_': '□', '0': '0', '1': '1', H: 'H', YES: 'Y', NO: 'N', A: 'A', B: 'B', C: 'C', L: 'L', R: 'R' };
+const DEC = { '□': '_', Y: 'YES', N: 'NO' };
+const dec = (c) => DEC[c] ?? c;
+const STATE_CODES = ['A', 'B', 'C'];
+const HALT_CODES = ['H', 'Y', 'N'];
+const DATA_START = 4;
+
+class Universal {
+  constructor(table, input) {
+    this.tape = new Map();
+    this.set(-2, '#'); this.set(-1, 'A');
+    let p = -3;
+    this.rules = 0;
+    for (const [k, r] of Object.entries(table)) {
+      if (r.w == null || r.m == null || r.n == null) continue;
+      const [q, s] = k.split(',');
+      this.set(p, ENC[q]); this.set(p - 1, ENC[s]); this.set(p - 2, ENC[r.w]); this.set(p - 3, ENC[r.m]); this.set(p - 4, ENC[r.n]);
+      p -= 5; this.rules++;
+    }
+    this.progStart = p + 1;
+    [...(input || '')].forEach((c, i) => { if (c !== B) this.set(DATA_START + i, c); });
+    this.set(DATA_START, (this.get(DATA_START)) + '^');
+    this.pos = DATA_START; this.phase = 'pick'; this.mem = {};
+    this.steps = 0; this.simSteps = 0; this.halted = null; this.error = null;
+  }
+  get(p) { return this.tape.get(p) ?? B; }
+  set(p, v) { if (v === B) this.tape.delete(p); else this.tape.set(p, v); }
+  get done() { return !!(this.halted || this.error); }
+  region(p) { return p < -2 && p >= this.progStart ? 'prog' : p === -2 ? 'sep' : p === -1 ? 'slot' : 'data'; }
+  get state() { return dec(this.get(-1)); }
+  step() {
+    if (this.done) return false;
+    this.steps++;
+    const c = this.get(this.pos);
+    const M = this.mem;
+    switch (this.phase) {
+      case 'pick': M.s = ENC[strip(c)]; this.phase = 'toSlot'; this.pos--; break;
+      case 'toSlot':
+        if (STATE_CODES.includes(c)) { M.q = c; this.phase = 'cross'; }
+        this.pos--; break;
+      case 'cross': this.phase = 'q'; this.pos--; break;
+      case 'q':
+        if (c === B) { this.error = `the program has no rule for ${dec(M.q)} reading ${symName(dec(M.s))}`; return false; }
+        M.match = c === M.q; this.phase = 's'; this.pos--; break;
+      case 's': M.match = M.match && c === M.s; this.phase = M.match ? 'w' : 'skipW'; this.pos--; break;
+      case 'w': M.w = c; this.phase = 'm'; this.pos--; break;
+      case 'm': M.m = c; this.phase = 'n'; this.pos--; break;
+      case 'n': M.n = c; this.phase = 'back'; this.pos++; break;
+      case 'skipW': this.phase = 'skipM'; this.pos--; break;
+      case 'skipM': this.phase = 'skipN'; this.pos--; break;
+      case 'skipN': this.phase = 'q'; this.pos--; break;
+      case 'back': if (c === '#') this.phase = 'slot'; this.pos++; break;
+      case 'slot': this.set(this.pos, M.n); this.phase = 'toMark'; this.pos++; break;
+      case 'toMark':
+        if (c.endsWith('^')) {
+          this.set(this.pos, dec(M.w));
+          this.pos += M.m === 'R' ? 1 : -1;
+          this.phase = 'mark';
+        } else this.pos++;
+        break;
+      case 'mark':
+        if (this.pos < 0) { this.error = 'the program walked off the left end of its data'; return false; }
+        this.set(this.pos, this.get(this.pos) + '^');
+        this.simSteps++;
+        if (HALT_CODES.includes(M.n)) this.halted = dec(M.n);
+        else { this.phase = 'pick'; this.mem = {}; }
+        break;
+    }
+    return true;
+  }
+  output() { return tapeString(this.tape, (k) => k >= 0); }
+  describe() {
+    const M = this.mem;
+    const look = { pick: 'reading the marked data cell', toSlot: 'walking left to the state slot', cross: 'crossing into the program',
+      q: 'comparing a rule’s state', s: 'comparing a rule’s symbol', w: 'copying what to write', m: 'copying which way to move', n: 'copying the next state',
+      skipW: 'skipping a rule that doesn’t match', skipM: 'skipping a rule that doesn’t match', skipN: 'skipping a rule that doesn’t match',
+      back: 'walking back to the state slot', slot: 'writing the new state', toMark: 'walking to the marked data cell', mark: 'moving the mark' };
+    return { doing: look[this.phase] ?? '', mem: M };
+  }
+}
+
+/* ---------- levels ---------- */
+const REF = {
+  erase: { 'A,_': ['_', 'R', 'H'], 'A,0': ['_', 'R', 'A'], 'A,1': ['_', 'R', 'A'] },
+  flip: { 'A,0': ['1', 'R', 'A'], 'A,1': ['0', 'R', 'A'], 'A,_': ['_', 'L', 'H'] },
+  parity: { 'A,0': ['0', 'R', 'A'], 'A,1': ['1', 'R', 'B'], 'B,0': ['0', 'R', 'B'], 'B,1': ['1', 'R', 'A'], 'A,_': ['_', 'L', 'YES'], 'B,_': ['_', 'L', 'NO'] },
+  add: { 'A,0': ['0', 'R', 'A'], 'A,1': ['1', 'R', 'A'], 'A,_': ['_', 'L', 'B'], 'B,1': ['0', 'L', 'B'], 'B,0': ['1', 'L', 'H'], 'B,_': ['1', 'L', 'H'] },
+};
+
+const LEVELS = [
+  {
+    id: 'endless', name: 'The tape never ends', kind: 'watch',
+    states: ['A'], symbols: ['_', '0', '1'], halts: ['H'],
+    spec: { 'A,_': ['1', 'R', 'A'], 'A,0': ['1', 'R', 'A'], 'A,1': ['1', 'R', 'A'] },
+    input: '', autorun: true,
+    lede: 'This machine has one instruction: on a blank square, punch a 1 and move right. It never stops, and it never runs out of tape. Drag the slider back, or let it run as long as you like.',
+    caption: 'The machine only ever sees one square. Everything else on the tape is memory it can come back to.',
+    note: 'No real computer has endless memory. The endless tape is the ideal; real machines get closer by adding more memory when they need it.',
+  },
+  {
+    id: 'erase', name: 'Erase', kind: 'puzzle',
+    states: ['A'], symbols: ['_', '0', '1'], halts: ['H'],
+    spec: { 'A,_': ['_', 'R', 'H'], 'A,0': ['_', 'R', 'A'], 'A,1': ['?', 'R', 'A'] },
+    tests: [{ input: '1011', expect: '' }, { input: '0', expect: '' }, { input: '111', expect: '' }],
+    lede: 'Wipe every bit off the tape, then stop at the first blank. One choice on the card is missing.',
+    caption: 'It doesn’t understand anything. It looks up the row for what it sees and does exactly what the row says.',
+    hints: ['Look at the row for A reading 0. What does it write? Reading a 1 should do the same.'],
+  },
+  {
+    id: 'flip', name: 'Flip', kind: 'puzzle',
+    states: ['A'], symbols: ['_', '0', '1'], halts: ['H'],
+    spec: { 'A,0': ['1', 'R', 'A'], 'A,1': ['?', 'R', '?'], 'A,_': ['_', 'L', 'H'] },
+    tests: [{ input: '1011', expect: '0100' }, { input: '0', expect: '1' }, { input: '111000', expect: '000111' }],
+    lede: 'Turn every 0 into a 1 and every 1 into a 0, then halt. Two choices are missing.',
+    caption: 'One state is enough when the machine never needs to remember anything.',
+    hints: ['Reading a 1, it should write the opposite.', 'After flipping, it should stay in A so it keeps going.'],
+  },
+  {
+    id: 'parity', name: 'Even or odd', kind: 'puzzle',
+    states: ['A', 'B'], symbols: ['_', '0', '1'], halts: ['YES', 'NO'],
+    spec: { 'A,0': ['0', 'R', 'A'], 'A,1': ['1', 'R', '?'], 'B,0': ['0', 'R', '?'], 'B,1': ['1', 'R', 'A'], 'A,_': ['_', 'L', '?'], 'B,_': ['_', 'L', 'NO'] },
+    tests: [{ input: '1011', halt: 'NO' }, { input: '11', halt: 'YES' }, { input: '0', halt: 'YES' }, { input: '10001', halt: 'YES' }, { input: '', halt: 'YES' }],
+    lede: 'Read the whole number, then halt on YES if it has an even count of 1s and NO if the count is odd. The tape isn’t changed: the answer is which way it halts.',
+    caption: 'A state is the machine’s only memory. Two states are enough to remember even or odd.',
+    hints: ['Think of A as “even so far” and B as “odd so far”.', 'Each 1 switches between them. Each 0 changes nothing.', 'At the end of the number, A means the count was even.'],
+  },
+  {
+    id: 'add', name: 'Add one', kind: 'puzzle',
+    states: ['A', 'B'], symbols: ['_', '0', '1'], halts: ['H'],
+    spec: {},
+    tests: [{ input: '1011', expect: '1100' }, { input: '111', expect: '1000' }, { input: '0', expect: '1' }, { input: '10', expect: '11' }],
+    lede: 'Add 1 to a binary number. The head starts on its first digit. This time the card is empty.',
+    caption: 'Carrying is a state that keeps going left, turning 1s into 0s, until it finds somewhere to put the 1.',
+    hints: ['Use A to walk right to the blank after the number, then step back left into B.', 'In B you are carrying: a 1 becomes 0 and you keep going left.', 'In B, a 0 or a blank becomes 1, and then you halt.'],
+  },
+  {
+    id: 'universal', name: 'One card, any program', kind: 'utm',
+    lede: 'Pick a program. Its card is written onto the tape as symbols, followed by an input. The sealed machine reads the program and carries it out, one simulated step at a time, walking back and forth between the two.',
+    caption: 'This card never changes. Change the tape, and it becomes a different machine.',
+  },
+  {
+    id: 'beaver', name: 'Busy beaver', kind: 'bonus',
+    states: ['A', 'B'], symbols: ['_', '1'], halts: ['H'],
+    spec: {},
+    lede: 'Two states, blanks and 1s only, starting on a blank tape. Write as many 1s as you can, but the machine must halt. The best possible with two states is 4.',
+    caption: 'Still running? For some machines, nobody can know in advance whether they will ever stop.',
+    note: 'This is the busy beaver game, from Tibor Radó in 1962. With five states the answer was only proven in 2024, by a large online collaboration: the best machine runs 47,176,870 steps before halting. Trying every machine fails because you can’t always tell which ones will never stop.',
+    hints: ['A machine that never chooses H can’t win. Pick one row that halts.', 'One solution: A on blank writes 1, moves right, goes to B. B on blank writes 1, moves left, goes to A. Can you finish it?'],
+  },
+  { id: 'meaning', name: 'What it means', kind: 'essay' },
+];
+</script>
+
+<script>
+/* ---------- page ---------- */
+const $ = (id) => document.getElementById(id);
+const SPEEDS = {
+  slow: { label: 'Slow', delay: 1100 },
+  normal: { label: 'Normal', delay: 300 },
+  fast: { label: 'Fast', perFrame: 2 },
+  turbo: { label: 'Very fast', perFrame: 14 },
+};
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const store = {
+  read() { try { return JSON.parse(localStorage.getItem('endless-tape.v1') || '{}'); } catch { return {}; } },
+  write(v) { try { localStorage.setItem('endless-tape.v1', JSON.stringify(v)); } catch { /* storage refused: progress lasts this visit */ } },
+};
+const saved = store.read();
+saved.tables = saved.tables || {};
+saved.solved = saved.solved || [];
+
+const S = {
+  level: -1, table: null, machine: null, input: '', running: false, speed: 'normal', timer: 0,
+  maxSeen: 0, results: null, hintsShown: 0, utmProgram: 'add', utmInput: '1011', direct: null,
+};
+
+/* ---- helpers ---- */
+function clone(t) { return JSON.parse(JSON.stringify(t)); }
+/* Origins sits before level 0 and is unnumbered, so S.level is -1 there and LEVELS keep their numbers. */
+const ORIGINS = { id: 'origins', name: 'Origins', kind: 'origins' };
+function lvl() { return S.level < 0 ? ORIGINS : LEVELS[S.level]; }
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function chip(s) { return `<span class="chip ${esc(s)}">${s === 'H' ? 'HALT' : esc(s)}</span>`; }
+function mini(sym) { return `<span class="mini">${sym === '1' ? '<i class="one"></i>' : sym === '0' ? '<i class="zero"></i>' : ''}</span>`; }
+
+/* ---- "Simply put" toggles ---- */
+const SIMPLY = {
+  origins: 'Long ago, a “computer” was a person who did sums by following rules. A young mathematician imagined the simplest rule-follower possible: a long paper strip read one square at a time, and a small card of rules. With it he showed that no single step-by-step method can answer every question of a certain kind about logic.',
+  endless: 'The machine looks at one square of a paper strip at a time and does what its rule card says. This one has just one rule: punch a 1 and move one square right. The strip never runs out, so it can keep going forever.',
+  erase: 'The machine reads one square, looks up what to do on its card, and does exactly that. Here its job is to wipe every mark off the strip and stop at the first empty square. One choice on the card is missing, so you fill it in.',
+  flip: 'Now the job is to swap every 0 for a 1 and every 1 for a 0, then stop. The machine doesn’t need to remember anything to do this. Fill in the two missing choices on the card.',
+  parity: 'The machine walks along a row of 0s and 1s and must say whether it saw an even or an odd number of 1s. Its only memory is which mode it is in, like a light switch it flips each time it sees a 1. At the end, the switch gives the answer.',
+  add: 'Add one to a number written in 0s and 1s, carrying the way you do when you add on paper. Walk to the end, then go back turning 1s into 0s until you find a place to put the 1. This time you write the whole card yourself.',
+  universal: 'One special machine has a card that never changes. Write another machine’s card onto the strip, and the special machine reads it and does exactly what that other machine would do. It is slow, but this one machine can stand in for any of the others.',
+  beaver: 'With only two modes, try to make the machine write as many 1s as it can on an empty strip, but it must stop in the end. The best possible is 4. For bigger machines the record is very hard to find, because you can’t always tell whether a machine will ever stop.',
+  meaning: 'As far as anyone knows, a paper strip, a reader that sees one square, and a card of rules can carry out any step-by-step recipe. One special card can even run every other card, which is the idea behind computers that run any program. Real computers don’t have endless paper, and some questions can’t be answered by any machine at all.',
+};
+let fullOpen = false;
+try { fullOpen = localStorage.getItem('atlas-full-explanations') === '1'; } catch { /* storage refused */ }
+function simplyHTML(id) {
+  return `<div class="eli5"><span class="eli5-label">Simply put</span><p>${esc(SIMPLY[id])}</p></div><button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>`;
+}
+function openMore(btn, open) {
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+  const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+}
+let moreCount = 0;
+function wireMore(root) {
+  root.querySelectorAll('.more-toggle').forEach((b) => {
+    if (b.dataset.wired) return;
+    b.dataset.wired = '1';
+    const id = 'more' + (moreCount++); b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => openMore(b, b.getAttribute('aria-expanded') !== 'true'));
+    openMore(b, fullOpen);
+  });
+}
+function setFullOpen(open, save) {
+  fullOpen = open;
+  const fb = $('fullAll');
+  fb.setAttribute('aria-pressed', String(open));
+  fb.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+  document.querySelectorAll('.more-toggle').forEach((b) => openMore(b, open));
+  if (save) { try { localStorage.setItem('atlas-full-explanations', open ? '1' : '0'); } catch { /* storage refused */ } }
+}
+
+/* ---- tape rendering ---- */
+let cellCount = 0;
+function cellsNeeded() { const w = $('tapeZone').clientWidth; const c = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell')) || 46; return { n: Math.ceil(w / c) + 6, c }; }
+
+function symHTML(v, region) {
+  const marked = v.endsWith && v.endsWith('^');
+  const s = marked ? v.slice(0, -1) : v;
+  if (region && region !== 'data') {
+    if (region === 'sep') return '';
+    if (s === '□') return '<span class="code blanksym" title="blank"></span>';
+    if (s === '0') return '<span class="sym zero"></span>';
+    if (s === '1') return '<span class="sym one"></span>';
+    if (s === 'L') return '<span class="code">←</span>';
+    if (s === 'R') return '<span class="code">→</span>';
+    const color = { A: 'var(--sA)', B: 'var(--sB)', C: 'var(--sC)', H: 'var(--halt)', Y: 'var(--yes)', N: 'var(--no)' }[s] || 'transparent';
+    return `<span class="code st" style="background:${color}">${esc(s)}</span>`;
+  }
+  if (s === '1') return '<span class="sym one"><span class="g">1</span></span>';
+  if (s === '0') return '<span class="sym zero"><span class="g">0</span></span>';
+  return '';
+}
+
+function renderTape(center, opts = {}) {
+  const m = S.machine;
+  if (!m) return;
+  const { n, c } = cellsNeeded();
+  const half = Math.floor(n / 2);
+  const track = $('track');
+  const zone = $('tapeZone');
+  const offset = zone.clientWidth / 2 - c / 2 - half * c;
+  let html = '';
+  for (let i = -half; i <= half; i++) {
+    const p = center + i;
+    const v = m.get(p);
+    const region = m.region ? m.region(p) : null;
+    const cls = ['cell'];
+    if (region && region !== 'data') cls.push(region);
+    if (typeof v === 'string' && v.endsWith('^')) cls.push('marked');
+    let inner = symHTML(v, region);
+    if (opts.punchAt === p) inner = inner.replace('class="sym', 'class="sym punch');
+    html += `<div class="${cls.join(' ')}">${inner}<span class="idx">${p}</span></div>`;
+  }
+  track.innerHTML = html;
+  track.classList.remove('slide');
+  const from = opts.slideFrom ?? 0;
+  track.style.transform = `translateX(${offset + from * c}px)`;
+  if (from && !reduced) {
+    void track.offsetWidth;
+    track.style.setProperty('--slide', (opts.slideMs || 160) + 'ms');
+    track.classList.add('slide');
+    track.style.transform = `translateX(${offset}px)`;
+  } else {
+    track.style.transform = `translateX(${offset}px)`;
+  }
+}
+
+function renderHead(reading) {
+  const m = S.machine;
+  const st = m.halted || m.state;
+  const h = $('headState');
+  h.className = 'chip ' + st;
+  h.textContent = st === 'H' ? 'HALT' : st;
+  $('headNote').textContent = m.error ? 'stuck' : m.halted ? 'halted' : 'state';
+  $('head').classList.toggle('reading', !!reading);
+}
+
+function renderOdometer() {
+  const m = S.machine;
+  const L = lvl();
+  let html;
+  if (L.kind === 'utm') {
+    html = `<span>sealed machine steps <b>${m.steps.toLocaleString()}</b></span><span>simulated steps <b>${m.simSteps}</b></span><span>program <b>${m.rules} rules</b> on the tape</span>`;
+  } else {
+    const used = m.max - m.min + 1;
+    html = `<span>steps <b>${m.steps.toLocaleString()}</b></span><span>head at <b>${m.pos}</b></span><span>tape used <b>${used.toLocaleString()} cells</b></span><span>beyond that <b>blank, forever</b></span>`;
+  }
+  $('odometer').innerHTML = html;
+  const scrub = $('scrub');
+  const canScrub = L.kind !== 'utm';
+  $('scrubRow').hidden = !canScrub;
+  if (canScrub) {
+    S.maxSeen = Math.max(S.maxSeen, m.steps);
+    scrub.max = String(S.maxSeen);
+    scrub.value = String(m.steps);
+    $('scrubVal').textContent = m.steps;
+  }
+  $('bBack').disabled = L.kind === 'utm' || m.steps === 0;
+  $('bStep').disabled = m.done;
+  $('bRun').disabled = m.done;
+  $('bRun').textContent = S.running ? 'Pause' : 'Run';
+}
+
+function setCaption(text) { $('caption').textContent = text || ''; }
+
+function renderAll(opts = {}) {
+  renderTape(S.machine.pos, opts);
+  renderHead(opts.reading);
+  renderOdometer();
+  markFiring();
+  if (lvl().kind === 'utm') renderUTMPanel();
+  if (S.machine.done) onDone();
+}
+
+/* ---- running ---- */
+function stopRun() { S.running = false; clearTimeout(S.timer); cancelAnimationFrame(S.timer); if (S.machine) renderOdometer(); }
+
+function stepOnce(animated) {
+  const m = S.machine;
+  if (m.done) return;
+  const before = m.pos;
+  if (!animated) { m.step(); return; }
+  const sp = S.speed;
+  if (sp === 'slow' && !reduced) {
+    // read → look up → write → move → change state, one thing at a time
+    renderHead(true);
+    markFiring(m.peekRow ? key(m.state, m.get(m.pos)) : null);
+    setTimeout(() => {
+      const ok = m.step();
+      if (!ok) { renderAll(); return; }
+      renderTape(before, { punchAt: before });
+      setTimeout(() => {
+        renderTape(m.pos, { slideFrom: m.pos > before ? 1 : -1, slideMs: 260 });
+        setTimeout(() => { renderHead(false); renderOdometer(); markFiring(); if (m.done) onDone(); }, 280);
+      }, 280);
+    }, 260);
+  } else {
+    m.step();
+    renderTape(m.pos, { slideFrom: m.pos > before ? 1 : m.pos < before ? -1 : 0, punchAt: before });
+    renderHead(false); renderOdometer(); markFiring();
+    if (lvl().kind === 'utm') renderUTMPanel();
+    if (m.done) onDone();
+  }
+}
+
+/** Stop a run that has gone on too long, and say only what is known: it hasn't halted yet. */
+function overLimit() {
+  const L = lvl();
+  const m = S.machine;
+  const lim = L.kind === 'bonus' ? 500 : L.kind === 'puzzle' ? 1000 : Infinity;
+  if (m.done || m.steps < lim) return false;
+  stopRun();
+  setCaption(L.kind === 'bonus'
+    ? `Hasn’t halted after ${lim} steps. For this card you can probably reason out why, but for some cards nobody can know in advance.`
+    : `Hasn’t halted after ${lim.toLocaleString()} steps. Look for the row that keeps sending it the same way.`);
+  return true;
+}
+
+function loop() {
+  if (!S.running) return;
+  const m = S.machine;
+  if (m.done) { stopRun(); return; }
+  if (overLimit()) return;
+  const sp = SPEEDS[S.speed];
+  if (sp.delay) {
+    stepOnce(true);
+    S.timer = setTimeout(loop, sp.delay);
+  } else {
+    for (let i = 0; i < sp.perFrame && !m.done; i++) m.step();
+    renderAll();
+    if (overLimit()) return;
+    S.timer = requestAnimationFrame(loop);
+  }
+}
+
+function toggleRun() {
+  if (S.running) { stopRun(); return; }
+  if (S.machine.done) return;
+  S.running = true; renderOdometer(); loop();
+}
+
+/* ---- machine setup ---- */
+function newMachine() {
+  stopRun();
+  const L = lvl();
+  if (L.kind === 'utm') {
+    const t = programTable(S.utmProgram);
+    S.machine = new Universal(t, S.utmInput);
+    S.direct = runTest(t, { input: S.utmInput, expect: null }, 2000);
+  } else {
+    S.machine = new Machine(S.table, L.kind === 'bonus' ? '' : S.input);
+  }
+  S.maxSeen = 0;
+  renderAll();
+}
+
+function seek(k) {
+  stopRun();
+  const L = lvl();
+  S.machine = new Machine(S.table, L.kind === 'bonus' ? '' : S.input);
+  while (S.machine.steps < k && !S.machine.done) S.machine.step();
+  renderAll();
+}
+
+function onDone() {
+  const m = S.machine;
+  if (!S.running && !m.done) return;
+  stopRun();
+  const L = lvl();
+  if (m.error) setCaption(typeof m.error === 'string' ? `Stopped: ${m.error}.` : `Stuck: there’s no instruction for ${m.error.state} reading ${symName(m.error.sym)}. Fill in that row on the card.`);
+  else if (m.halted && L.kind === 'bonus') {
+    if (m.ones() >= 4 && !saved.solved.includes(L.id)) { saved.solved.push(L.id); store.write(saved); renderNav(); }
+    setCaption(`Halted after ${m.steps} steps with ${m.ones()} ones on the tape.${m.ones() >= 4 ? ' That’s the best any two-state machine can do.' : ''}`);
+  } else if (m.halted && L.kind !== 'utm') setCaption(`Halted on ${m.halted === 'H' ? 'HALT' : m.halted} after ${m.steps} steps.`);
+}
+
+/* ---- rule card ---- */
+function markFiring(forceKey) {
+  const m = S.machine;
+  const k = forceKey ?? m?.lastKey;
+  document.querySelectorAll('.rule').forEach((r) => {
+    r.classList.toggle('firing', !!k && r.dataset.key === k);
+    r.classList.toggle('idle', !!(m && m.fired && m.done && m.fired.size && !m.fired.has(r.dataset.key)));
+  });
+}
+
+function renderCard(container) {
+  const L = lvl();
+  const card = el('section', 'card');
+  card.setAttribute('aria-label', 'Rule card');
+  const editable = L.kind !== 'watch';
+  card.appendChild(el('div', 'card-head', `<h3>The rule card</h3><span class="label">${L.states.length} state${L.states.length > 1 ? 's' : ''} · ${editable ? 'choose the dashed ones' : 'read only'}</span>`));
+  const scroll = el('div', 'card-scroll');
+  const grid = el('div', 'rules');
+  grid.innerHTML = '<div class="th">In state · reading</div><div class="th">Write</div><div class="th">Head moves</div><div class="th">Then</div>';
+  for (const st of L.states) {
+    for (const sy of L.symbols) {
+      const k = key(st, sy);
+      const row = S.table[k];
+      const r = el('div', 'rule');
+      r.dataset.key = k;
+      r.appendChild(el('div', 'when', `${chip(st)}<span class="reads">${mini(sy)}${sy === '_' ? 'blank' : sy}</span>`));
+      r.appendChild(field(k, row, 'w', L.symbols.map((s) => ({ v: s, html: `${mini(s)}${s === '_' ? '' : s}`, label: s === '_' ? 'write blank' : `write ${s}` })), editable));
+      r.appendChild(field(k, row, 'm', [{ v: 'L', html: '← left', label: 'head moves left' }, { v: 'R', html: 'right →', label: 'head moves right' }], editable));
+      r.appendChild(field(k, row, 'n', [...L.states, ...L.halts].map((s) => ({ v: s, html: chip(s), label: s === 'H' ? 'halt' : `go to ${s}` })), editable));
+      grid.appendChild(r);
+    }
+  }
+  scroll.appendChild(grid);
+  card.appendChild(scroll);
+  if (editable) {
+    const tools = el('div', 'row-inline');
+    const clear = el('button', 'btn ghost', 'Clear my choices');
+    clear.type = 'button';
+    clear.addEventListener('click', () => { S.table = tableFrom(L.states, L.symbols, L.spec); persistTable(); rebuild(); });
+    tools.appendChild(clear);
+    card.appendChild(tools);
+  }
+  container.appendChild(card);
+}
+
+function field(k, row, f, options, editable) {
+  const wrapEl = el('div');
+  if (row.lock[f] || !editable) {
+    const opt = options.find((o) => o.v === row[f]);
+    wrapEl.appendChild(el('span', 'fixed', opt ? opt.html : '—'));
+    return wrapEl;
+  }
+  const seg = el('div', 'seg' + (row[f] == null ? ' unset' : ''));
+  seg.setAttribute('role', 'group');
+  for (const o of options) {
+    const b = el('button', '', o.html);
+    b.type = 'button';
+    b.setAttribute('aria-label', o.label);
+    b.setAttribute('aria-pressed', String(row[f] === o.v));
+    b.addEventListener('click', () => {
+      row[f] = o.v;
+      persistTable();
+      seg.classList.remove('unset');
+      seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      S.results = null;
+      newMachine();
+      renderTests();
+    });
+    seg.appendChild(b);
+  }
+  wrapEl.appendChild(seg);
+  return wrapEl;
+}
+
+function persistTable() {
+  const L = lvl();
+  saved.tables[L.id] = Object.fromEntries(Object.entries(S.table).map(([k, r]) => [k, [r.w, r.m, r.n]]));
+  store.write(saved);
+}
+
+function loadTable(L) {
+  const t = tableFrom(L.states, L.symbols, L.spec);
+  const mine = saved.tables[L.id];
+  if (mine && L.kind !== 'watch') {
+    for (const [k, v] of Object.entries(mine)) {
+      const r = t[k];
+      if (!r) continue;
+      ['w', 'm', 'n'].forEach((f, i) => { if (!r.lock[f] && v[i] != null) r[f] = v[i]; });
+    }
+  }
+  return t;
+}
+
+/* ---- brief & tests ---- */
+function renderBrief(container) {
+  const L = lvl();
+  const brief = el('section', 'brief');
+  brief.appendChild(el('div', 'label', `Level ${S.level} of ${LEVELS.length - 1}`));
+  brief.appendChild(el('h2', '', esc(L.name)));
+  brief.insertAdjacentHTML('beforeend', simplyHTML(L.id));
+  const more = el('div', 'more'); more.hidden = true;
+  brief.appendChild(more);
+  more.appendChild(el('p', 'lede', esc(L.lede)));
+  if (L.note) more.appendChild(el('p', 'note', esc(L.note)));
+
+  if (L.kind === 'puzzle') {
+    const tryRow = el('div', 'row-inline');
+    tryRow.innerHTML = `<label class="label" for="inputField">Your own input</label><input id="inputField" class="field" inputmode="numeric" pattern="[01]*" maxlength="16" value="${esc(S.input)}"><button class="btn" id="loadInput" type="button">Put on tape</button>`;
+    brief.appendChild(tryRow);
+    const tl = el('div', 'label', 'Tests');
+    brief.appendChild(tl);
+    brief.appendChild(el('div', 'tests', '')).id = 'tests';
+    const actions = el('div', 'row-inline');
+    actions.innerHTML = `<button class="btn primary" id="runTests" type="button">Check all tests</button><button class="btn ghost" id="hintBtn" type="button">Show a hint</button>`;
+    brief.appendChild(actions);
+    brief.appendChild(el('div', '', '')).id = 'hints';
+    const ban = el('div', 'banner', '');
+    ban.id = 'banner'; ban.hidden = true;
+    brief.appendChild(ban);
+  }
+  if (L.kind === 'bonus') {
+    const actions = el('div', 'row-inline');
+    actions.innerHTML = `<button class="btn ghost" id="hintBtn" type="button">Show a hint</button>`;
+    brief.appendChild(actions);
+    brief.appendChild(el('div', '', '')).id = 'hints';
+  }
+  if (L.kind === 'watch') {
+    const next = el('div', 'row-inline');
+    next.innerHTML = `<button class="btn" id="nextLevel" type="button">Next: ${esc(LEVELS[S.level + 1].name)} →</button>`;
+    brief.appendChild(next);
+  }
+  container.appendChild(brief);
+}
+
+function renderTests() {
+  const box = $('tests');
+  if (!box) return;
+  const L = lvl();
+  box.innerHTML = '';
+  L.tests.forEach((t, i) => {
+    const res = S.results?.[i];
+    const b = el('button', 'test');
+    b.type = 'button';
+    const want = t.halt ? `halt on ${t.halt}` : show(t.expect);
+    b.innerHTML = `<span class="mark">${res ? (res.ok ? '<span style="color:var(--yes)">✓</span>' : '<span style="color:var(--no)">✗</span>') : '·'}</span><span class="io">${esc(show(t.input))} <span class="arrow">→</span> ${esc(want)}</span>`;
+    if (res) {
+      const r = el('div', 'res ' + (res.ok ? 'ok' : 'bad'));
+      if (res.msg === 'diff') r.innerHTML = `Halts with <span class="diff">${diffHTML(res.out, t.expect)}</span>, expected <span class="diff">${esc(show(t.expect))}</span>. Click to watch it.`;
+      else r.textContent = res.msg + (res.ok ? '' : ' Click to watch it.');
+      b.appendChild(r);
+    }
+    b.setAttribute('aria-label', `Test ${i + 1}: input ${show(t.input)}, wants ${want}. Click to put it on the tape.`);
+    b.addEventListener('click', () => { S.input = t.input; const f = $('inputField'); if (f) f.value = t.input; newMachine(); setCaption(`Loaded ${show(t.input)}. Press Run or Step.`); });
+    box.appendChild(b);
+  });
+}
+
+function diffHTML(got, want) {
+  if (got === '') return '(blank tape)';
+  let s = '';
+  for (let i = 0; i < got.length; i++) s += got[i] === want[i] ? esc(got[i]) : `<span class="x">${esc(got[i])}</span>`;
+  return s;
+}
+
+function checkTests() {
+  const L = lvl();
+  S.results = L.tests.map((t) => runTest(S.table, t));
+  renderTests();
+  const all = S.results.every((r) => r.ok);
+  const ban = $('banner');
+  if (all) {
+    if (!saved.solved.includes(L.id)) { saved.solved.push(L.id); store.write(saved); renderNav(); }
+    const next = LEVELS[S.level + 1];
+    ban.hidden = false;
+    ban.innerHTML = `All ${L.tests.length} tests pass. <button class="btn" id="nextFromBanner" type="button" style="margin-left:8px">Next: ${esc(next.name)} →</button>`;
+    $('nextFromBanner').addEventListener('click', () => goLevel(S.level + 1));
+  } else {
+    ban.hidden = true;
+    const firstBad = S.results.findIndex((r) => !r.ok);
+    S.input = L.tests[firstBad].input;
+    newMachine();
+    setCaption(`Test ${firstBad + 1} is on the tape. Step through it to see where it goes wrong.`);
+  }
+}
+
+function showHint() {
+  const L = lvl();
+  const box = $('hints');
+  if (!L.hints || S.hintsShown >= L.hints.length) return;
+  box.appendChild(el('p', 'hint', esc(L.hints[S.hintsShown])));
+  S.hintsShown++;
+  if (S.hintsShown >= L.hints.length) $('hintBtn').disabled = true;
+}
+
+/* ---- universal level ---- */
+const PROGRAMS = {
+  flip: { name: 'Flip', level: 'flip', inputs: ['1011', '0110', '1'] },
+  parity: { name: 'Even or odd', level: 'parity', inputs: ['1011', '11', '10001'] },
+  add: { name: 'Add one', level: 'add', inputs: ['1011', '111', '10'] },
+};
+
+function programTable(id) {
+  const P = PROGRAMS[id];
+  const L = LEVELS.find((l) => l.id === P.level);
+  if (saved.solved.includes(L.id) && saved.tables[L.id]) {
+    const t = loadTable(L);
+    if (L.tests.every((tc) => runTest(t, tc).ok)) return t;
+  }
+  return tableFrom(L.states, L.symbols, REF[P.level]);
+}
+function programSource(id) {
+  const L = LEVELS.find((l) => l.id === PROGRAMS[id].level);
+  return saved.solved.includes(L.id) ? 'your own card' : 'a reference card (solve the level to use yours)';
+}
+
+function renderUTM(container) {
+  const L = lvl();
+  const brief = el('section', 'brief');
+  brief.appendChild(el('div', 'label', `Level ${S.level} of ${LEVELS.length - 1}`));
+  brief.appendChild(el('h2', '', esc(L.name)));
+  brief.insertAdjacentHTML('beforeend', simplyHTML(L.id));
+  const more = el('div', 'more'); more.hidden = true;
+  brief.appendChild(more);
+  more.appendChild(el('p', 'lede', esc(L.lede)));
+  const pick = el('div', 'row-inline');
+  pick.innerHTML = `<span class="label">Program</span>` + Object.entries(PROGRAMS).map(([id, p]) =>
+    `<button class="btn ${id === S.utmProgram ? 'primary' : ''}" type="button" data-prog="${id}">${esc(p.name)}</button>`).join('');
+  brief.appendChild(pick);
+  const inp = el('div', 'row-inline');
+  inp.innerHTML = `<label class="label" for="utmInput">Input</label><input id="utmInput" class="field" inputmode="numeric" pattern="[01]*" maxlength="8" value="${esc(S.utmInput)}"><button class="btn" id="utmLoad" type="button">Write tape</button>`;
+  brief.appendChild(inp);
+  more.appendChild(el('p', 'note', `On the tape: the program’s rules (blue-grey, five cells each: next state, move, write, reads, state), a dark divider, the green state slot, then the data. The small triangle marks the simulated head. Running ${esc(programSource(S.utmProgram))}. Try Very fast.`));
+  container.appendChild(brief);
+
+  const card = el('section', 'card');
+  card.innerHTML = `<div class="card-head"><h3>The universal card</h3><span class="label">sealed · never changes</span></div>
+    <div class="sealed">
+      <p class="note" style="margin:0">It has a fixed set of states, like every Turing machine, and it uses only the tape. Its card is long, so it stays sealed. Small universal machines have been written out in full; Marvin Minsky’s from 1962 needs just 7 states and 4 symbols.</p>
+      <dl class="memory" id="utmMemory"></dl>
+    </div>
+    <div class="compare" id="utmCompare"></div>`;
+  container.appendChild(card);
+
+  pick.querySelectorAll('[data-prog]').forEach((b) => b.addEventListener('click', () => {
+    S.utmProgram = b.dataset.prog; S.utmInput = PROGRAMS[S.utmProgram].inputs[0]; rebuild();
+  }));
+  $('utmLoad').addEventListener('click', () => {
+    const v = $('utmInput').value.replace(/[^01]/g, '').slice(0, 8);
+    S.utmInput = v; $('utmInput').value = v; newMachine();
+  });
+}
+
+function renderUTMPanel() {
+  const m = S.machine;
+  const memEl = $('utmMemory');
+  if (!memEl) return;
+  const d = m.describe();
+  const M = d.mem;
+  const fmt = (c) => (c == null ? '—' : c === '□' ? 'blank' : c === 'L' ? '← left' : c === 'R' ? 'right →' : dec(c));
+  memEl.innerHTML = `<dt>doing</dt><dd>${m.done ? (m.error ? 'stopped' : 'halted') : esc(d.doing)}</dd>
+    <dt>remembers</dt><dd>state ${fmt(M.q)} · reading ${fmt(M.s)}</dd>
+    <dt>found</dt><dd>write ${fmt(M.w)} · move ${fmt(M.m)} · then ${fmt(M.n)}</dd>`;
+  const cmp = $('utmCompare');
+  if (m.done && !m.error) {
+    const direct = S.direct;
+    const same = S.direct.m.halted === m.halted && (direct.out === m.output());
+    const val = (h, out) => (h === 'YES' || h === 'NO' ? `halts on ${h}` : `tape reads ${show(out)}`);
+    cmp.innerHTML = `<span>Program run directly: ${esc(val(direct.m.halted, direct.out))} in ${direct.m.steps} steps</span>
+      <span>Universal machine: ${esc(val(m.halted, m.output()))} in ${m.steps.toLocaleString()} steps</span>
+      <span style="color:${same ? 'var(--yes)' : 'var(--no)'}">${same ? 'Same answer. Different program next time, same sealed card.' : 'The answers differ.'}</span>`;
+    setCaption(`Same card, different tape, different machine. It took ${Math.round(m.steps / Math.max(1, m.simSteps))} of its own steps per simulated step: universal, but slow.`);
+  } else if (m.error) {
+    cmp.innerHTML = `<span style="color:var(--no)">Stopped: ${esc(m.error)}.</span>`;
+  } else cmp.innerHTML = '';
+}
+
+/* ---- essay ---- */
+function renderEssay(container) {
+  container.innerHTML = `<article class="essay">
+    <div class="label">Level ${LEVELS.length - 1} of ${LEVELS.length - 1}</div>
+    <h2>What “Turing complete” means</h2>
+    ${simplyHTML('meaning')}
+    <div class="more" hidden>
+    <p>You’ve now seen the whole idea. A Turing machine is a tape, a head that sees one square, and a card of rules. Alan Turing described it in 1936 to pin down what “following a procedure” means.</p>
+    <p>Then came the surprise from level ${LEVELS.findIndex((l) => l.id === 'universal')}. One fixed card, the universal machine, can read any other card off the tape and do what that card would do. You don’t need a new machine for each job, only a new tape.</p>
+    <p class="def">A system is <b>Turing complete</b> if it can imitate any Turing machine, given enough memory and time. The usual way to show it is to build the universal machine inside it.</p>
+    <div class="chain" role="list">
+      <div class="node" role="listitem"><b>A rule card</b>One machine, one job: flip, count, add.</div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>The universal card</b>Reads any card from the tape and runs it.</div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>Any program</b>Code in any ordinary language can be translated into a rule card, and back.</div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>Anything that hosts it</b>Your phone, most programming languages, and Conway’s Game of Life.</div>
+    </div>
+    <h3>Where the Game of Life comes in</h3>
+    <p>The world in The Unwritten follows one tiny rule, yet it is Turing complete. Gliders carry bits across the grid, and their collisions act as logic. Berlekamp, Conway and Guy sketched the proof in 1982. Paul Rendell built a working Turing machine out of Life patterns in 2000, and later a universal one whose tape keeps growing as it needs more.</p>
+    <h3>The honest small print</h3>
+    <ul>
+      <li>The endless tape is an ideal. A real computer has finite memory, so strictly it is a very large finite machine. It acts Turing complete for every problem that fits.</li>
+      <li>“Anything a computer can do, a Turing machine can do” is the Church–Turing thesis. It is a thesis, not a theorem: nobody has found a counterexample, but it can’t be proved.</li>
+      <li>Being Turing complete brings a limit with it: no procedure can decide, for every machine, whether it will halt. That’s why the tests say “hasn’t halted after 200 steps”, never “never halts”.</li>
+      <li>Universal doesn’t mean fast. The sealed card took dozens of its own steps for each step of your program.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ol class="refs">
+      <li>D. Hilbert, W. Ackermann, <i>Grundzüge der theoretischen Logik</i>, 1928.</li>
+      <li>A. M. Turing, “On Computable Numbers, with an Application to the Entscheidungsproblem”, 1936.</li>
+      <li>A. Church, “An Unsolvable Problem of Elementary Number Theory”, 1936; “A Note on the Entscheidungsproblem”, 1936.</li>
+      <li>E. L. Post, “Finite Combinatory Processes. Formulation 1”, 1936.</li>
+      <li>J. von Neumann, “First Draft of a Report on the EDVAC”, 1945.</li>
+      <li>F. C. Williams, T. Kilburn, “Electronic Digital Computers”, <i>Nature</i>, 1948.</li>
+      <li>M. Minsky, <i>Computation: Finite and Infinite Machines</i>, 1967.</li>
+      <li>E. Berlekamp, J. Conway, R. Guy, <i>Winning Ways for Your Mathematical Plays</i>, 1982.</li>
+      <li>P. Rendell, “A Turing Machine in Conway’s Game of Life”, 2000; “A Universal Turing Machine in Conway’s Game of Life”, 2011.</li>
+      <li>T. Radó, “On Non-Computable Functions”, 1962. The bbchallenge collaboration, proof of the fifth busy beaver value, 2024.</li>
+    </ol>
+    </div>
+  </article>`;
+}
+
+/* ---- origins ---- */
+function originsScene() {
+  // A static length of tape coming off a roll, under the reading head. Nothing moves.
+  const bits = '1011_0110_110__';
+  const c = 40, y0 = 56, h = 64;
+  let cells = '';
+  for (let i = 0; i < bits.length; i++) {
+    const x = 20 + i * c, cx = x + c / 2, b = bits[i];
+    cells += `<line class="rule-line" x1="${x + c}" y1="${y0}" x2="${x + c}" y2="${y0 + h}"/><circle class="sprocket" cx="${cx}" cy="${y0 + 8}" r="2.5"/>`;
+    if (b === '1') cells += `<circle class="one" cx="${cx}" cy="${y0 + 36}" r="9"/>`;
+    if (b === '0') cells += `<circle class="zero" cx="${cx}" cy="${y0 + 36}" r="8"/>`;
+  }
+  const hx = 20 + 5 * c;
+  return `<svg class="scene" viewBox="0 0 680 176" role="img" aria-label="A strip of punched paper tape unrolling from a spool, under a reading head">
+    <defs><linearGradient id="oFade" x1="0" x2="1"><stop offset="0" style="stop-color:var(--desk-2);stop-opacity:1"/><stop offset="1" style="stop-color:var(--desk-2);stop-opacity:0"/></linearGradient></defs>
+    <rect class="paper" x="0" y="${y0}" width="600" height="${h}"/>
+    ${cells}
+    <rect x="0" y="${y0 - 2}" width="90" height="${h + 4}" fill="url(#oFade)"/>
+    <circle class="paper" cx="606" cy="${y0 + h / 2}" r="52"/>
+    <circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="42"/><circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="32"/><circle class="roll-ring" cx="606" cy="${y0 + h / 2}" r="22"/>
+    <circle class="core" cx="606" cy="${y0 + h / 2}" r="11"/>
+    <rect class="frame" x="${hx - 4}" y="${y0 - 7}" width="${c + 8}" height="${h + 14}" rx="8"/>
+    <rect class="st" x="${hx + c / 2 - 12}" y="${y0 - 40}" width="24" height="24" rx="6"/><text class="st-t" x="${hx + c / 2}" y="${y0 - 23.5}" text-anchor="middle">A</text>
+  </svg>`;
+}
+
+function renderOrigins(container) {
+  container.innerHTML = `<article class="essay">
+    <div class="label">Origins</div>
+    <h2>A question about following rules</h2>
+    ${simplyHTML('origins')}
+    <div class="more" hidden>
+    <p>In 1928 David Hilbert and Wilhelm Ackermann asked the <i>Entscheidungsproblem</i>, the “decision problem”: is there a definite procedure that can decide, for any statement of logic, whether it can be proved?</p>
+    <p>Back then a “computer” was a person who calculated by following rules. In 1936 Alan Turing, a young fellow of King’s College, Cambridge, pictured the simplest possible one: a strip of paper read one square at a time, and only a few states of mind. With it he showed the answer is no.</p>
+    <p>The surprise came along the way. One machine, handed another’s rules written on its tape, could imitate it exactly. In Princeton, Alonzo Church reached the same no with a completely different tool, the lambda calculus, and Turing soon went to work with him there.</p>
+    <h3>Timeline</h3>
+    <ol class="timeline">
+      <li><span class="yr">1928</span><p>Hilbert and Ackermann pose the decision problem.</p></li>
+      <li><span class="yr">1936</span><p>Church answers no with the lambda calculus; Emil Post describes a model much like Turing’s.</p></li>
+      <li><span class="yr">1936</span><p>Turing’s “On Computable Numbers” answers no, and introduces the universal machine.</p></li>
+      <li><span class="yr">1945</span><p>John von Neumann’s EDVAC report describes a computer that keeps its program in memory.</p></li>
+      <li><span class="yr">1948</span><p>In June, the Manchester Baby runs the first stored program.</p></li>
+    </ol>
+    <p>In the eight levels ahead you’ll write rule cards for Turing’s paper machine, then watch one sealed card run them all.</p>
+    </div>
+    ${originsScene()}
+    <div class="row-inline"><button class="btn primary" id="beginBtn" type="button">Begin →</button></div>
+  </article>`;
+  $('beginBtn').addEventListener('click', () => goLevel(0));
+}
+
+/* ---- navigation ---- */
+function renderNav() {
+  const nav = $('levels');
+  nav.innerHTML = '';
+  const o = el('button', '', esc(ORIGINS.name));
+  o.type = 'button';
+  o.setAttribute('aria-current', String(S.level < 0));
+  o.addEventListener('click', () => goLevel(-1));
+  nav.appendChild(o);
+  LEVELS.forEach((L, i) => {
+    const b = el('button', saved.solved.includes(L.id) ? 'solved' : '', `<span class="n">${i}</span>${esc(L.name)}`);
+    b.type = 'button';
+    b.setAttribute('aria-current', String(i === S.level));
+    b.addEventListener('click', () => goLevel(i));
+    nav.appendChild(b);
+  });
+}
+
+function rebuild() {
+  const L = lvl();
+  const main = $('main');
+  main.innerHTML = '';
+  $('stage').hidden = L.kind === 'essay' || L.kind === 'origins';
+  if (L.kind === 'essay') { renderEssay(main); wireMore(main); return; }
+  if (L.kind === 'origins') { renderOrigins(main); wireMore(main); return; }
+  const grid = el('div', 'grid');
+  main.appendChild(grid);
+  if (L.kind === 'utm') renderUTM(grid);
+  else { renderBrief(grid); renderCard(grid); }
+  wireMore(main);
+  setCaption(L.caption);
+  bindBrief();
+  renderTests();
+  newMachine();
+  if (L.autorun && !reduced) { S.speed = 'normal'; $('speed').value = 'normal'; toggleRun(); }
+}
+
+function bindBrief() {
+  $('runTests')?.addEventListener('click', checkTests);
+  $('hintBtn')?.addEventListener('click', showHint);
+  $('nextLevel')?.addEventListener('click', () => goLevel(S.level + 1));
+  $('loadInput')?.addEventListener('click', () => {
+    const v = $('inputField').value.replace(/[^01]/g, '').slice(0, 16);
+    $('inputField').value = v; S.input = v; newMachine(); setCaption(`Loaded ${show(v)}.`);
+  });
+}
+
+function goLevel(i) {
+  stopRun();
+  S.level = Math.max(-1, Math.min(LEVELS.length - 1, i));
+  const L = lvl();
+  S.results = null; S.hintsShown = 0;
+  if (L.states) { S.table = loadTable(L); S.input = L.tests ? L.tests[0].input : (L.input || ''); }
+  renderNav();
+  rebuild();
+  const cur = $('levels').querySelector('[aria-current="true"]');
+  cur?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  try { history.replaceState(null, '', '#' + L.id); } catch { /* not allowed in some frames */ }
+}
+
+/* ---- boot ---- */
+function boot() {
+  setFullOpen(fullOpen, false);
+  $('fullAll').addEventListener('click', () => setFullOpen(!fullOpen, true));
+  const sel = $('speed');
+  for (const [id, sp] of Object.entries(SPEEDS)) { const o = document.createElement('option'); o.value = id; o.textContent = sp.label; sel.appendChild(o); }
+  sel.value = S.speed;
+  sel.addEventListener('change', () => { S.speed = sel.value; if (S.running) { stopRun(); toggleRun(); } });
+  $('bRun').addEventListener('click', toggleRun);
+  $('bStep').addEventListener('click', () => { stopRun(); stepOnce(true); });
+  $('bBack').addEventListener('click', () => { stopRun(); if (S.machine.back) { S.machine.back(); renderAll(); } });
+  $('bReset').addEventListener('click', () => { newMachine(); setCaption(lvl().caption); });
+  $('scrub').addEventListener('input', (e) => seek(parseInt(e.target.value, 10) || 0));
+  window.addEventListener('resize', () => { if (S.machine) renderTape(S.machine.pos); });
+  const fromHash = LEVELS.findIndex((l) => '#' + l.id === location.hash);
+  goLevel(fromHash >= 0 ? fromHash : -1);
+}
+boot();
+</script>

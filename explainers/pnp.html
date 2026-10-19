@@ -1,0 +1,1535 @@
+<title>Easy to Check, Hard to Solve</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arvo:ital,wght@0,400;0,700;1,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* One light look from the puzzle page and the marking desk: squared paper, blue-black
+   ink, a yellow highlighter, a green tick, a red cross, three coloured pencils. */
+:root {
+  --page: #e6eaee;
+  --page-2: #d9dfe5;
+  --sheet: #fbfcfd;
+  --grid: #dbe3ea;
+  --ink: #17212c;
+  --muted: #4f5d6b;
+  --faint: #7f8c99;
+  --line: #c4cdd6;
+  --line-2: #9aa7b4;
+  --accent: #1f4796;
+  --accent-2: #173a7c;
+  --accent-soft: #dbe4f5;
+  --on-accent: #ffffff;
+  --hl: #ffe25e;
+  --hl-soft: #fff3b0;
+  --good: #1d7a4a;
+  --good-soft: #d8efe1;
+  --bad: #c0392b;
+  --bad-soft: #f7dcd8;
+  --c0: #d4473b;
+  --c1: #2b6fbd;
+  --c2: #dc9f12;
+  --node: #ffffff;
+  --mat: #2c5249;
+  --mat-2: #366257;
+  --mat-line: #4a776b;
+  --s-n2: #2b6fbd;
+  --s-n3: #1d8a6a;
+  --s-exp: #c0392b;
+  --font-display: "Arvo", "Rockwell", "Roboto Slab", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--page); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* header */
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 6px; font: 500 12px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 700 clamp(32px, 5.4vw, 54px)/1.02 var(--font-display); letter-spacing: -0.01em; }
+h1 .tick { color: var(--good); }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; font-size: 17px; }
+nav.chapters { display: flex; overflow-x: auto; border-bottom: 2px solid var(--ink); margin-top: 14px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 7px; min-height: 44px; padding: 10px 13px;
+  background: transparent; border: 0; color: var(--muted); font-size: 15px; position: relative;
+}
+nav.chapters button .n { font: 600 13px var(--font-mono); color: var(--faint); }
+nav.chapters button[aria-current="true"] { color: var(--ink); font-weight: 700; }
+nav.chapters button[aria-current="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 6px; height: 9px; background: var(--hl); z-index: -1; }
+nav.chapters button[aria-current="true"] .n { color: var(--ink); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters { position: relative; z-index: 0; }
+
+main .wrap { padding-top: 18px; padding-bottom: 56px; }
+.ch { display: flex; flex-direction: column; gap: 20px; }
+
+/* stage: a sheet of squared paper */
+.stage {
+  background-color: var(--sheet);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px; background-position: -1px -1px;
+  border: 1px solid var(--line-2); padding: 16px; position: relative; min-width: 0;
+  box-shadow: 0 1px 0 var(--line), 4px 4px 0 var(--page-2);
+}
+.stage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.stage-title { margin: 0; font: 700 23px/1.15 var(--font-display); }
+.stage-sub { margin: 0; color: var(--muted); font-size: 15px; }
+.panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 880px) { .panel { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.prose { min-width: 0; }
+.prose h2 { margin: 0 0 10px; font: 700 28px/1.1 var(--font-display); }
+.prose h3 { margin: 18px 0 6px; font: 700 17px/1.3 var(--font-body); }
+.prose p { margin: 0 0 12px; max-width: 64ch; }
+.prose .note { color: var(--muted); font-size: 15px; }
+.label { font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.aside { border-left: 3px solid var(--ink); padding: 4px 0 4px 16px; min-width: 0; }
+.aside p { margin: 0 0 10px; font-size: 15px; }
+.aside p:last-child { margin-bottom: 0; }
+mark { background: linear-gradient(transparent 35%, var(--hl) 35%, var(--hl) 90%, transparent 90%); color: inherit; padding: 0 1px; }
+
+/* controls */
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  min-height: 42px; padding: 0 14px; border-radius: 3px; border: 1.5px solid var(--ink);
+  background: var(--sheet); color: var(--ink); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { background: var(--hl-soft); }
+.btn.primary { background: var(--ink); color: var(--sheet); font-weight: 700; }
+.btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:disabled:hover { background: var(--sheet); }
+.btn.primary:disabled:hover { background: var(--ink); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; background: var(--sheet); }
+.seg button { min-height: 40px; padding: 0 12px; border: 0; background: transparent; font-size: 14px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); font-weight: 700; }
+.field { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+input[type=range] { accent-color: var(--accent); min-height: 40px; }
+.counters { display: flex; flex-wrap: wrap; gap: 4px 20px; font: 500 14px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.counters b { color: var(--ink); font-weight: 600; font-size: 18px; }
+.msg { margin: 10px 0 0; min-height: 1.55em; font-size: 15px; }
+.msg.good { color: var(--good); font-weight: 700; }
+.msg.bad { color: var(--bad); font-weight: 700; }
+
+/* 0 origins */
+#scene { display: block; width: 100%; height: clamp(250px, 40vw, 420px); background: var(--mat); }
+.scene-cap { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.timeline { list-style: none; margin: 0 0 14px; padding: 0; }
+.timeline li { position: relative; display: grid; grid-template-columns: 6.2ch minmax(0, 1fr); gap: 10px; padding: 0 0 12px 24px; }
+.timeline li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 11px; height: 11px; border: 2px solid var(--ink); background: var(--sheet); }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 21px; bottom: 1px; width: 2px; background: var(--line-2); }
+.timeline .yr { font: 600 14px/1.55 var(--font-mono); color: var(--accent); }
+.timeline p { margin: 0; font-size: 15px; }
+
+/* 1 subset sum */
+.ss-top { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px 18px; margin-bottom: 14px; }
+.target { border: 2px solid var(--ink); background: var(--sheet); padding: 6px 16px 8px; min-width: 130px; }
+.target .k { font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.target .v { font: 700 40px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.sumbox { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.sumbox .v { font: 600 26px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.sumbox .v.hit { color: var(--good); }
+.sumbox .v.over { color: var(--bad); }
+.sumbox .k { font-size: 14px; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile {
+  position: relative; min-height: 58px; border: 1.5px solid var(--ink); background: var(--sheet); border-radius: 3px;
+  font: 600 22px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); transition: transform 120ms ease, background 120ms ease;
+}
+.tile[aria-pressed="true"] { background: var(--ink); color: var(--sheet); transform: translateY(-2px); box-shadow: 0 3px 0 var(--line-2); }
+.tile.claim { background: linear-gradient(transparent 18%, var(--hl) 18%, var(--hl) 82%, transparent 82%), var(--sheet); color: var(--ink); }
+.tile.claim.adding { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tile.claim.added::after { content: "+"; position: absolute; top: 2px; right: 5px; font: 600 12px var(--font-mono); color: var(--accent); }
+.tile.sol { box-shadow: inset 0 -5px 0 var(--good); }
+.tile:disabled { cursor: default; }
+.verdict { display: inline-block; margin-left: 6px; padding: 0 8px; font: 700 15px var(--font-body); border-radius: 2px; }
+.verdict.ok { background: var(--good-soft); color: var(--good); }
+.verdict.no { background: var(--bad-soft); color: var(--bad); }
+
+/* 2 growth */
+.g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; }
+@media (max-width: 880px) { .g2 { grid-template-columns: minmax(0, 1fr); } }
+.lamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.lamp { width: 36px; height: 46px; border: 1.5px solid var(--ink); background: var(--sheet); display: flex; align-items: center; justify-content: center; font: 500 12px var(--font-mono); color: var(--faint); border-radius: 2px; }
+.lamp.on { background: var(--ink); color: var(--sheet); }
+.lamp.found { background: var(--good); border-color: var(--good); color: #fff; }
+.odo { font: 600 30px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.odo small { font-size: 15px; color: var(--muted); font-weight: 500; }
+.meter { height: 12px; border: 1.5px solid var(--ink); background: var(--sheet); margin: 6px 0 4px; position: relative; overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hl); width: 0; }
+#chart { display: block; width: 100%; height: clamp(240px, 32vw, 330px); background: var(--sheet); border: 1.5px solid var(--ink); touch-action: pan-y; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+.legend span::before { content: ""; display: inline-block; width: 16px; height: 4px; margin-right: 6px; vertical-align: middle; background: var(--sw); }
+table.times { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+table.times th, table.times td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.times td.mono { white-space: nowrap; }
+table.times th { font: 600 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+table.times tr.exp td { color: var(--bad); font-weight: 700; }
+
+/* 3 colouring */
+.colour-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 880px) { .colour-wrap { grid-template-columns: minmax(0, 1fr); } }
+svg.graph { display: block; width: 100%; height: auto; max-height: 440px; background: var(--sheet); border: 1.5px solid var(--ink); }
+svg.graph .edge { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; }
+svg.graph .edge.clash { stroke: var(--bad); stroke-width: 6; stroke-dasharray: 2 9; }
+svg.graph .edge.loop { stroke: var(--bad); stroke-width: 7; }
+svg.graph .node { cursor: pointer; }
+svg.graph .node circle.body { stroke: var(--ink); stroke-width: 3; }
+svg.graph .node:focus { outline: none; }
+svg.graph .node:focus-visible circle.ring { stroke: var(--accent); stroke-width: 4; }
+svg.graph .node circle.ring { fill: none; stroke: transparent; }
+svg.graph .node.probe circle.ring { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 4 4; }
+svg.graph text { font: 600 13px var(--font-mono); fill: var(--muted); pointer-events: none; }
+.palette { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.swatch { display: inline-flex; align-items: center; gap: 6px; }
+.swatch i { width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 50%; display: inline-block; }
+
+/* 4 reduction */
+.red-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+@media (max-width: 880px) { .red-wrap { grid-template-columns: minmax(0, 1fr); } }
+svg.graph .slot { stroke: var(--line-2); stroke-width: 2.5; stroke-dasharray: 5 7; }
+svg.graph .slot.on { stroke: var(--ink); stroke-width: 4; stroke-dasharray: none; }
+svg.graph .slot.sel { stroke: var(--accent); stroke-width: 6; }
+svg.graph .hit { stroke: transparent; stroke-width: 26; cursor: pointer; fill: none; }
+svg.graph .hit:focus { outline: none; }
+svg.graph .hit:focus-visible { stroke: rgba(31,71,150,0.18); }
+.clauses { border: 1.5px solid var(--ink); background: var(--sheet); max-height: 380px; overflow: auto; padding: 8px 10px; }
+.cgroup { margin: 0 0 10px; }
+.cgroup h4 { margin: 4px 0 6px; font: 600 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.clist { display: flex; flex-wrap: wrap; gap: 5px; }
+.cl { font: 500 12.5px/1.2 var(--font-mono); padding: 4px 6px; border: 1px solid var(--line-2); background: var(--sheet); white-space: nowrap; }
+.cl.sel { background: var(--accent-soft); border-color: var(--accent); }
+.cl.sat { border-color: var(--good); box-shadow: inset 3px 0 0 var(--good); }
+.cl.unsat { border-color: var(--bad); background: var(--bad-soft); }
+.lit { display: inline-flex; align-items: center; gap: 2px; }
+.lit i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid var(--ink); }
+.or { color: var(--faint); margin: 0 3px; }
+.big3 { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 6px 0 10px; font: 500 14px var(--font-mono); color: var(--muted); }
+.big3 b { color: var(--ink); font-size: 20px; font-weight: 600; }
+
+/* 5 summary */
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.cols3 > div { padding: 14px 18px 4px 0; }
+.cols3 > div + div { border-left: 1px solid var(--line-2); padding-left: 18px; }
+@media (max-width: 880px) { .cols3 { grid-template-columns: minmax(0, 1fr); } .cols3 > div + div { border-left: 0; border-top: 1px solid var(--line-2); padding-left: 0; } }
+.cols3 h3 { margin: 0 0 6px; font: 700 19px/1.2 var(--font-display); }
+.cols3 p { margin: 0 0 10px; font-size: 15px; }
+.sources { margin: 0; padding-left: 20px; font-size: 15px; }
+.sources li { margin-bottom: 8px; }
+.smallprint li { margin-bottom: 6px; font-size: 15px; }
+.smallprint { padding-left: 20px; margin: 0; }
+
+@media (max-width: 520px) {
+  .stage { padding: 12px; }
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tile { font-size: 19px; }
+  .lamp { width: 30px; height: 40px; }
+  .target .v { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--line-2); border-radius: 3px; background: var(--sheet);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.eli5 { border-left: 3px solid var(--accent); background: var(--sheet); border-radius: 0 3px 3px 0; padding: 10px 14px 12px; margin: 0 0 12px; max-width: 64ch; box-shadow: 0 1px 0 var(--line); }
+.eli5-label { display: block; font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.prose .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--line-2); border-radius: 3px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); background: var(--hl-soft); }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Easy to check, hard to solve</h1>
+      <p class="tagline">P versus NP: can every puzzle whose answer is quick to check also be solved quickly? Nobody knows.</p>
+    </div>
+    <nav class="chapters" id="nav" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<section class="ch" data-ch="0" aria-labelledby="h0">
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h0">Two puzzles on one desk</h2>
+      <p class="stage-sub">Left: someone has to find where each piece goes. Right: someone only has to look.</p>
+    </div>
+    <canvas id="scene" role="img" aria-label="A cutting mat with two jigsaw puzzles. The left one, labelled solve, is half done, and a loose piece keeps trying wrong places before it fits. The right one, labelled check, is complete, and a single sweep of light confirms it with a tick."></canvas>
+    <p class="scene-cap" id="sceneCap">Pieces tried on the left: 0. Looks needed on the right: one.</p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Some puzzles are hard to solve but easy to check, like a jigsaw: finding where every piece goes takes ages, but one look tells you it is finished. People have asked whether every puzzle that is easy to check is secretly easy to solve too. Nobody knows the answer yet.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In March 1956 the logician Kurt Gödel wrote a letter to John von Neumann, who was then seriously ill. In it Gödel asked, in effect, how quickly a machine could <em>find</em> a proof of a mathematical statement, compared with checking one. If proofs of length n could always be found in roughly n or n² steps, he wrote, much of a mathematician's work on yes-or-no questions could be handed to machines. The letter became widely known only in the late 1980s.</p>
+        <p>By then the question had been asked again in computer science. Programmers kept meeting problems that seemed to need a search through every possibility: timetables, delivery routes, packing. In 1965 Jack Edmonds, working on how to pair things up efficiently, argued that a method counts as good when its running time grows like a polynomial in the size of the input. In 1971 Stephen Cook, and independently Leonid Levin in Moscow, showed that certain problems are complete: a fast method for one would give a fast method for every problem whose answers are quick to check. In 1972 Richard Karp showed that 21 well-known problems are complete in this sense.</p>
+        <p>Whether those fast methods exist is still an open question.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">Timeline</p>
+      <ol class="timeline">
+        <li><span class="yr">1956</span><p>Gödel's letter to von Neumann asks how fast proofs can be found.</p></li>
+        <li><span class="yr">1965</span><p>Edmonds, "Paths, trees, and flowers": polynomial time as the mark of an efficient method.</p></li>
+        <li><span class="yr">1971</span><p>Cook, "The complexity of theorem-proving procedures": the first NP-complete problem.</p></li>
+        <li><span class="yr">1972–73</span><p>Karp lists 21 NP-complete problems. Levin's independent paper appears in 1973.</p></li>
+        <li><span class="yr">2000</span><p>The Clay Mathematics Institute names P vs NP one of seven Millennium Prize Problems, with $1 million for a solution.</p></li>
+      </ol>
+      <button class="btn primary" type="button" data-go="1">Begin</button>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-ch="1" aria-labelledby="h1s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h1s">Hit the target</h2>
+      <p class="stage-sub">Tap numbers to pick them. Make your pick add up to exactly the target.</p>
+    </div>
+    <div class="ss-top">
+      <div class="target"><div class="k">Target</div><div class="v mono" id="ssTarget">0</div></div>
+      <div class="sumbox"><div class="v" id="ssSum">0</div><div class="k" id="ssSumK">Your pick adds up to this.</div></div>
+    </div>
+    <div class="tiles" id="ssTiles" role="group" aria-label="Numbers"></div>
+    <div class="bar">
+      <button class="btn primary" type="button" id="ssClaim">Check a claimed answer</button>
+      <button class="btn" type="button" id="ssClear">Clear my pick</button>
+      <button class="btn" type="button" id="ssNew">New puzzle</button>
+      <span class="field">Size
+        <span class="seg" id="ssSize" role="group" aria-label="How many numbers">
+          <button type="button" data-n="8" aria-pressed="false">8</button><button type="button" data-n="12" aria-pressed="true">12</button><button type="button" data-n="16" aria-pressed="false">16</button>
+        </span>
+      </span>
+    </div>
+    <p class="msg" id="ssMsg" aria-live="polite"></p>
+    <div class="counters" id="ssCount"></div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Checking is a few additions</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pick some numbers that add up to the target. Finding the right pick can take lots and lots of tries. But if a friend shows you a pick, you just add it up once to see if they are right.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This puzzle is called <strong>subset sum</strong>. Finding a pick that hits the target means trying combinations, and the number of possible picks doubles with every number you add. With 12 numbers there are 4,096 possible picks. With 16 there are 65,536.</p>
+        <p>Now press <strong>Check a claimed answer</strong>. Someone hands you a pick. To check it you add up the highlighted numbers once and compare with the target. That takes as many additions as there are numbers in the pick, and it never needs a search. Some claims are wrong, and checking catches those just as fast.</p>
+        <p>Problems like this, where a proposed answer can be checked quickly, form the class called <strong>NP</strong>. Problems that can be <em>solved</em> quickly form the class <strong>P</strong>.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">What "quickly" means</p>
+      <p>Computer scientists call a method fast when its number of steps grows like a polynomial in the size of the input: n, n², n³ and so on. Doubling with every extra item is exponential, and it is slow in this sense.</p>
+      <p>Every problem in P is also in NP: if you can solve it fast, you can check an answer by solving it again. The open question is whether the reverse holds.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-ch="2" aria-labelledby="h2s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h2s">Try every pick</h2>
+      <p class="stage-sub">The plain way to solve subset sum: count through all 2<sup>n</sup> picks until one hits.</p>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="bar">
+          <label class="field" for="bfN">n = <b class="mono" id="bfNv">12</b></label>
+          <input type="range" id="bfN" min="4" max="22" value="12" aria-label="How many numbers">
+        </div>
+        <p class="label" style="margin-top:8px">Current pick (lit = in)</p>
+        <div class="lamps" id="bfLamps" aria-hidden="true"></div>
+        <div class="odo" id="bfOdo">0 <small>of 4,096 picks tried</small></div>
+        <div class="meter" aria-hidden="true"><i id="bfMeter"></i></div>
+        <p class="stage-sub" id="bfSum">Target 0.</p>
+        <div class="bar" style="margin-top:10px">
+          <button class="btn primary" type="button" id="bfRun">Search</button>
+          <button class="btn" type="button" id="bfReset">Reset</button>
+          <span class="seg" id="bfSpeed" role="group" aria-label="Speed">
+            <button type="button" data-s="1" aria-pressed="false">Slow</button><button type="button" data-s="40" aria-pressed="true">Fast</button><button type="button" data-s="4000" aria-pressed="false">Very fast</button>
+          </span>
+        </div>
+        <p class="msg" id="bfMsg" aria-live="polite"></p>
+      </div>
+      <div>
+        <div class="bar" style="justify-content:space-between">
+          <label class="field" for="gN">Size n = <b class="mono" id="gNv">80</b></label>
+          <span class="seg" id="gScale" role="group" aria-label="Chart scale">
+            <button type="button" data-s="lin" aria-pressed="false">Plain scale</button><button type="button" data-s="log" aria-pressed="true">Powers of ten</button>
+          </span>
+        </div>
+        <input type="range" id="gN" min="1" max="100" value="80" style="width:100%" aria-label="Size n for the time table">
+        <canvas id="chart" role="img" aria-label="Chart of steps against n for n squared, n cubed and 2 to the n."></canvas>
+        <div class="legend"><span style="--sw:var(--s-n2)">n² steps</span><span style="--sw:var(--s-n3)">n³ steps</span><span style="--sw:var(--s-exp)">2ⁿ steps</span></div>
+        <table class="times" aria-live="polite">
+          <thead><tr><th>Method</th><th>Steps</th><th>At a billion a second</th></tr></thead>
+          <tbody id="gTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Doubling outruns everything</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The simple way to solve it is to try every possible pick. Each extra number doubles how many picks there are, so the work grows very fast. With about ninety numbers, even a super-fast computer trying them all would need longer than the universe has existed.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each extra number doubles the picks to try. A method that takes n² or n³ steps barely notices a bigger input; 2<sup>n</sup> explodes.</p>
+        <p>Suppose a computer checks a billion picks every second. With 50 numbers, trying all 2<sup>50</sup> picks takes about 13 days. With <strong>80 numbers</strong> it takes about <strong>38 million years</strong>. With <strong>89 numbers</strong> it takes about 20 billion years, longer than the age of the universe, about 13.8 billion years. An n³ method on 89 numbers would finish in under a thousandth of a second.</p>
+        <p class="note">Read the chart: drag the slider or point at the chart to read off any n.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">Honest small print</p>
+      <p>Trying every pick is the plainest method, not the best known. Cleverer searches split the list in half and need roughly 2<sup>n/2</sup> steps, which is still exponential. When the numbers themselves are small, as in chapter 1, a table method is fast. Subset sum is hard in general when the numbers have many digits.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-ch="3" aria-labelledby="h3s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h3s">Colour the map</h2>
+      <p class="stage-sub">Each dot is a region; each line is a shared border. Neighbours must get different colours.</p>
+    </div>
+    <div class="bar" style="margin-bottom:12px">
+      <span class="seg" id="mapPick" role="group" aria-label="Choose a map"></span>
+    </div>
+    <div class="colour-wrap">
+      <svg class="graph" id="mapSvg" viewBox="0 0 600 400" role="group" aria-label="Map to colour"></svg>
+      <div>
+        <div class="palette" id="mapPalette"></div>
+        <p class="stage-sub" id="mapHow">Tap a region to change its colour.</p>
+        <div class="counters" style="margin:10px 0" id="mapCount"></div>
+        <div class="bar">
+          <button class="btn primary" type="button" id="mapAuto">Run the quick method</button>
+          <button class="btn" type="button" id="mapClear">Clear</button>
+        </div>
+        <p class="msg" id="mapMsg" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Sometimes there is a shortcut</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Colour a map so that neighbours never share a colour. With two colours there is a quick trick that always gets the answer. With three colours nobody knows a quick way that works on every map, so the computer may have to try, get stuck and back up again and again.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>With <strong>two colours</strong> there is a fast method. Colour any region, give its neighbours the other colour, their neighbours the first colour, and keep spreading. Either every border ends up fine, or two neighbours are forced to share a colour. In that case the method has found a loop with an odd number of regions, and no 2-colouring can exist. The work grows roughly with the number of borders, so 2-colouring is in P.</p>
+        <p>With <strong>three colours</strong> no such method is known. The search in the game tries colours region by region and backs up when it gets stuck. On small maps that is fine. On large maps the backing up can grow exponentially, and nobody has found a method that avoids this on every map.</p>
+        <p>Hard-looking problems sometimes do have shortcuts. The shortest route between two towns can be found fast (Dijkstra's method, 1959). The shortest round trip through many towns, the travelling salesman problem, has no known fast method.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">Try this</p>
+      <p>On <strong>One extra border</strong>, try two colours by hand, then run the quick method and watch it find the odd loop.</p>
+      <p>On <strong>The eleven</strong>, try three colours. It has no triangle of mutual neighbours, yet three colours are not enough. The search proves it by ruling out every possibility.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-ch="4" aria-labelledby="h4s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h4s">Turn a map into a logic puzzle</h2>
+      <p class="stage-sub">Tap the dashed lines to add or remove borders. The clauses rewrite themselves.</p>
+    </div>
+    <div class="red-wrap">
+      <div>
+        <svg class="graph" id="redSvg" viewBox="0 0 420 380" role="group" aria-label="Five regions with possible borders"></svg>
+        <div class="bar" style="margin-top:10px">
+          <button class="btn" type="button" id="redRing">Ring of five</button>
+          <button class="btn" type="button" id="redK4">Four all touching</button>
+        </div>
+      </div>
+      <div>
+        <div class="big3"><span><b id="redVars">15</b> switches</span><span><b id="redCl">0</b> clauses</span><span><b id="redE">0</b> borders</span></div>
+        <div class="bar" style="margin-bottom:10px">
+          <button class="btn primary" type="button" id="redSolve">Solve the clauses</button>
+        </div>
+        <p class="msg" id="redMsg" aria-live="polite"></p>
+        <div class="clauses" id="redClauses" aria-label="Clauses"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>One problem to rule them all</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Any puzzle that is quick to check can be quickly turned into one special puzzle made of on-off switches and rules. So a quick way to solve that one puzzle would quickly solve all of them. Nobody has found such a way, and nobody has proved there is none.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Give every region three on-off switches: "A is red", "A is blue", "A is yellow". Then write rules, called clauses, that every switch setting must obey. Each region gets at least one colour (one clause) and never two (three clauses). Each border gets three clauses: its two regions are not both red, not both blue, not both yellow. A switch setting that obeys every clause is exactly a valid 3-colouring. Finding one is the <strong>satisfiability problem</strong>, SAT.</p>
+        <p>The translation is quick: 4 clauses per region and 3 per border. Cook and Levin showed that <em>every</em> problem in NP can be translated into SAT in this kind of quick way. Karp and others then translated SAT into 3-colouring, subset sum, the travelling salesman problem and thousands more. Such problems are called <strong>NP-complete</strong>.</p>
+        <p>So a fast method for any single NP-complete problem would give a fast method for every problem in NP, and P would equal NP. Nobody has found one, and nobody has proved that none exists. Most researchers believe P ≠ NP. It remains unproven.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">What about codes and passwords?</p>
+      <p>Much of today's public-key cryptography relies on problems such as factoring large numbers being hard. Factoring is in NP, but it is not known to be NP-complete, and most researchers doubt that it is.</p>
+      <p>A practical fast method for all of NP would break such schemes. The reverse does not follow: a proof that P ≠ NP would not by itself show that factoring is hard.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-ch="5" aria-labelledby="h5s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h5s">What it means</h2>
+      <p class="stage-sub">The question in one line: is every problem that is quick to check also quick to solve?</p>
+    </div>
+    <div class="cols3">
+      <div><h3>Checking is easy</h3><p>For subset sum, map colouring and SAT, a proposed answer can be checked in a few quick steps. That is what puts them in NP.</p></div>
+      <div><h3>Solving looks hard</h3><p>The known general methods all slow down exponentially in the worst case. Some problems that look hard do have shortcuts, like 2-colouring. For NP-complete problems none has been found.</p></div>
+      <div><h3>One key opens all</h3><p>Every NP problem translates quickly into SAT, and SAT into every other NP-complete problem. A fast method for one would solve all of NP fast. Whether it exists is open.</p></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Small print</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Checking an answer is often easy, while finding it seems hard. Whether answers that are quick to check can always be found quickly too is one of the biggest unsolved questions in maths. Most experts guess not, but nobody has proved it either way.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul class="smallprint">
+          <li>P and NP are formally defined for yes-or-no questions answered by an idealised computer. This game uses everyday wording and small puzzles.</li>
+          <li>"Fast" means polynomial time in the worst case. A polynomial like n<sup>100</sup> is fast in theory but useless in practice, and many NP-complete problems are solved well in practice on typical inputs.</li>
+          <li>The puzzles here are tiny, so the computer finishes every search instantly. The trouble only shows at large sizes.</li>
+          <li>Subset sum with small numbers is easy with a table method. The time figures in chapter 2 count plain brute force at a billion picks a second.</li>
+          <li>P vs NP is unsolved. Most researchers expect P ≠ NP; no proof exists either way. The Clay Mathematics Institute offers $1 million for a correct solution.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">Sources</p>
+      <ul class="sources">
+        <li>J. Edmonds, "Paths, trees, and flowers", <em>Canadian Journal of Mathematics</em> 17 (1965).</li>
+        <li>S. A. Cook, "The complexity of theorem-proving procedures", <em>Proceedings of the 3rd ACM Symposium on Theory of Computing</em> (STOC 1971).</li>
+        <li>R. M. Karp, "Reducibility among combinatorial problems", in <em>Complexity of Computer Computations</em> (Plenum, 1972).</li>
+        <li>L. A. Levin, "Universal sequential search problems", <em>Problems of Information Transmission</em> 9 (1973).</li>
+        <li>M. R. Garey and D. S. Johnson, <em>Computers and Intractability: A Guide to the Theory of NP-Completeness</em> (W. H. Freeman, 1979).</li>
+        <li>M. Sipser, "The history and status of the P versus NP question", <em>STOC 1992</em>. Discusses Gödel's 1956 letter.</li>
+        <li>Clay Mathematics Institute, Millennium Prize Problems (announced 2000).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+<script id="logic">
+/* Pure logic: no DOM, no clock, no unseeded randomness. Everything is seeded and deterministic. */
+'use strict';
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- subset sum ---------- */
+function makeSubsetInstance(n, seed) {
+  const R = rng((seed * 7919 + n * 104729) >>> 0);
+  const nums = [];
+  const seen = {};
+  while (nums.length < n) {
+    const v = 3 + Math.floor(R() * 97); // 3..99
+    if (!seen[v]) { seen[v] = 1; nums.push(v); }
+  }
+  const k = Math.max(2, Math.round(n * 0.4));
+  const idx = [];
+  for (let i = 0; i < n; i++) idx.push(i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  const planted = idx.slice(0, k).sort(function (a, b) { return a - b; });
+  let target = 0;
+  for (const i of planted) target += nums[i];
+  return { nums: nums, target: target, planted: planted };
+}
+
+function sumOf(nums, idxs) { let s = 0; for (const i of idxs) s += nums[i]; return s; }
+
+/* A claimed answer is a list of positions. It is correct when the positions are
+   distinct, in range, and the numbers there add up to the target. */
+function checkSubset(nums, target, idxs) {
+  if (!Array.isArray(idxs)) return false;
+  const used = {};
+  let s = 0;
+  for (const i of idxs) {
+    if (!Number.isInteger(i) || i < 0 || i >= nums.length || used[i]) return false;
+    used[i] = 1; s += nums[i];
+  }
+  return s === target;
+}
+
+function maskToIdx(mask, n) { const out = []; for (let i = 0; i < n; i++) if (Math.floor(mask / Math.pow(2, i)) % 2 === 1) out.push(i); return out; }
+function idxToMask(idxs) { let m = 0; for (const i of idxs) m += Math.pow(2, i); return m; }
+
+/* Brute force: try subsets in counting order 0, 1, 2, ... 2^n - 1. */
+function bruteForce(nums, target) {
+  const n = nums.length, total = Math.pow(2, n);
+  for (let mask = 0; mask < total; mask++) {
+    let s = 0;
+    for (let i = 0; i < n; i++) if ((mask >>> i) & 1) s += nums[i];
+    if (s === target) return { found: true, mask: mask, idxs: maskToIdx(mask, n), tried: mask + 1 };
+  }
+  return { found: false, mask: -1, idxs: null, tried: total };
+}
+
+/* Table method: which sums are reachable. Fast here only because the numbers are small. */
+function dpSubsetSum(nums, target) {
+  if (target < 0) return false;
+  const can = new Uint8Array(target + 1);
+  can[0] = 1;
+  for (const v of nums) for (let s = target; s >= v; s--) if (can[s - v]) can[s] = 1;
+  return can[target] === 1;
+}
+
+/* A claimed answer for chapter 1: honest most of the time, sometimes one number off. */
+function claimFor(inst, k) {
+  if (k % 3 !== 2) return { idxs: inst.planted.slice(), honest: true };
+  const R = rng(9001 + k * 31);
+  const inSet = {}; for (const i of inst.planted) inSet[i] = 1;
+  const outside = []; for (let i = 0; i < inst.nums.length; i++) if (!inSet[i]) outside.push(i);
+  const idxs = inst.planted.slice();
+  if (!outside.length) { idxs.pop(); return { idxs: idxs, honest: false }; }
+  const drop = Math.floor(R() * idxs.length);
+  idxs[drop] = outside[Math.floor(R() * outside.length)];
+  idxs.sort(function (a, b) { return a - b; });
+  return { idxs: idxs, honest: false }; // values are distinct, so the sum changed
+}
+
+/* ---------- growth ---------- */
+const SECONDS_PER_YEAR = 365.25 * 86400;
+const AGE_OF_UNIVERSE_YEARS = 13.8e9;
+const RATE = 1e9; // subsets checked per second in the thought experiment
+function stepsFor(n) { return { n2: n * n, n3: n * n * n, exp: Math.pow(2, n) }; }
+function secondsAt(steps, rate) { return steps / (rate || RATE); }
+function yearsAt(steps, rate) { return secondsAt(steps, rate) / SECONDS_PER_YEAR; }
+function firstNBeyondUniverse(rate) { let n = 1; while (yearsAt(Math.pow(2, n), rate) <= AGE_OF_UNIVERSE_YEARS) n++; return n; }
+
+/* ---------- graphs ---------- */
+function adjacency(g) {
+  const adj = []; for (let i = 0; i < g.n; i++) adj.push([]);
+  for (const e of g.edges) { adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); }
+  return adj;
+}
+function isProperColouring(g, col, k) {
+  if (!col || col.length !== g.n) return false;
+  for (const c of col) if (!Number.isInteger(c) || c < 0 || c >= k) return false;
+  for (const e of g.edges) if (col[e[0]] === col[e[1]]) return false;
+  return true;
+}
+function clashes(g, col) {
+  const out = [];
+  g.edges.forEach(function (e, i) { if (col[e[0]] != null && col[e[0]] >= 0 && col[e[0]] === col[e[1]]) out.push(i); });
+  return out;
+}
+
+/* The fast 2-colouring method (breadth-first). Either a colouring, or an odd loop
+   that proves none exists. steps[] lists each vertex as it gets its colour. */
+function twoColour(g) {
+  const adj = adjacency(g), col = new Array(g.n).fill(-1), par = new Array(g.n).fill(-1), depth = new Array(g.n).fill(0);
+  const steps = [];
+  for (let s = 0; s < g.n; s++) {
+    if (col[s] !== -1) continue;
+    col[s] = 0; steps.push({ v: s, c: 0, from: -1 });
+    const q = [s];
+    for (let h = 0; h < q.length; h++) {
+      const u = q[h];
+      for (const w of adj[u]) {
+        if (col[w] === -1) {
+          col[w] = 1 - col[u]; par[w] = u; depth[w] = depth[u] + 1;
+          steps.push({ v: w, c: col[w], from: u }); q.push(w);
+        } else if (col[w] === col[u]) {
+          // walk both ends up the search tree to their meeting point
+          let a = u, b = w; const pa = [a], pb = [b];
+          while (depth[a] > depth[b]) { a = par[a]; pa.push(a); }
+          while (depth[b] > depth[a]) { b = par[b]; pb.push(b); }
+          while (a !== b) { a = par[a]; pa.push(a); b = par[b]; pb.push(b); }
+          pb.pop();
+          const cycle = pa.concat(pb.reverse());
+          return { ok: false, colours: col, steps: steps, cycle: cycle, clash: [u, w] };
+        }
+      }
+    }
+  }
+  return { ok: true, colours: col, steps: steps, cycle: null };
+}
+
+/* Brute force: every one of k^n colourings, in counting order. */
+function bruteColour(g, k) {
+  const col = new Array(g.n).fill(0);
+  const total = Math.pow(k, g.n);
+  for (let t = 0; t < total; t++) {
+    let x = t; for (let i = 0; i < g.n; i++) { col[i] = x % k; x = Math.floor(x / k); }
+    if (isProperColouring(g, col, k)) return col.slice();
+  }
+  return null;
+}
+
+/* Backtracking search with a trace, for the animation in chapter 3. */
+function searchColour(g, k, maxTrace) {
+  const adj = adjacency(g), col = new Array(g.n).fill(-1), trace = [];
+  let tries = 0;
+  const cap = maxTrace || 4000;
+  function rec(v) {
+    if (v === g.n) return true;
+    for (let c = 0; c < k; c++) {
+      tries++;
+      let okc = true;
+      for (const w of adj[v]) if (col[w] === c) { okc = false; break; }
+      if (trace.length < cap) trace.push({ v: v, c: c, ok: okc });
+      if (!okc) continue;
+      col[v] = c;
+      if (rec(v + 1)) return true;
+      col[v] = -1;
+      if (trace.length < cap) trace.push({ v: v, c: -1, ok: true });
+    }
+    return false;
+  }
+  const found = rec(0);
+  return { found: found, colours: found ? col.slice() : null, tries: tries, trace: trace };
+}
+
+function randomGraph(n, p, R) {
+  const edges = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (R() < p) edges.push([i, j]);
+  return { n: n, edges: edges };
+}
+
+/* ---------- 3-colouring as clauses ---------- */
+// variable for "vertex v has colour c" is v*3 + c + 1
+function varOf(v, c) { return v * 3 + c + 1; }
+function encode3Col(g) {
+  const clauses = [];
+  for (let v = 0; v < g.n; v++) {
+    clauses.push({ lits: [varOf(v, 0), varOf(v, 1), varOf(v, 2)], kind: 'some', v: v });
+    for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) clauses.push({ lits: [-varOf(v, a), -varOf(v, b)], kind: 'one', v: v });
+  }
+  g.edges.forEach(function (e, i) {
+    for (let c = 0; c < 3; c++) clauses.push({ lits: [-varOf(e[0], c), -varOf(e[1], c)], kind: 'edge', edge: i, c: c });
+  });
+  return { nVars: g.n * 3, clauses: clauses };
+}
+
+/* A tiny DPLL: unit propagation plus splitting. assign[x] is 1, -1 or 0 (unset). */
+function dpll(nVars, clauses) {
+  const cl = clauses.map(function (c) { return c.lits ? c.lits : c; });
+  const assign = new Int8Array(nVars + 1);
+  const stats = { decisions: 0, units: 0, conflicts: 0 };
+  function val(l) { const a = assign[Math.abs(l)]; return a === 0 ? 0 : (l > 0 ? a : -a); }
+  function propagate(trail) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const c of cl) {
+        let sat = false, unset = 0, last = 0;
+        for (const l of c) { const x = val(l); if (x === 1) { sat = true; break; } if (x === 0) { unset++; last = l; } }
+        if (sat) continue;
+        if (unset === 0) { stats.conflicts++; return false; }
+        if (unset === 1) { assign[Math.abs(last)] = last > 0 ? 1 : -1; trail.push(Math.abs(last)); stats.units++; changed = true; }
+      }
+    }
+    return true;
+  }
+  function solve() {
+    const trail = [];
+    if (!propagate(trail)) { for (const x of trail) assign[x] = 0; return false; }
+    let pick = 0;
+    for (let x = 1; x <= nVars; x++) if (assign[x] === 0) { pick = x; break; }
+    if (!pick) return true;
+    for (const s of [1, -1]) {
+      stats.decisions++;
+      assign[pick] = s;
+      if (solve()) return true;
+      assign[pick] = 0;
+    }
+    for (const x of trail) assign[x] = 0;
+    return false;
+  }
+  const sat = solve();
+  if (sat) for (let x = 1; x <= nVars; x++) if (assign[x] === 0) assign[x] = -1;
+  return { sat: sat, assign: sat ? Array.from(assign) : null, stats: stats };
+}
+function clauseSatisfied(lits, assign) { for (const l of lits) { const a = assign[Math.abs(l)]; if ((l > 0 && a === 1) || (l < 0 && a === -1)) return true; } return false; }
+function decodeColouring(assign, n) {
+  const col = [];
+  for (let v = 0; v < n; v++) { let c = -1; for (let k = 0; k < 3; k++) if (assign[varOf(v, k)] === 1) c = k; col.push(c); }
+  return col;
+}
+
+/* ---------- the chapter 3 maps ---------- */
+function gridGraph(rows, cols) {
+  const edges = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const v = r * cols + c;
+    if (c + 1 < cols) edges.push([v, v + 1]);
+    if (r + 1 < rows) edges.push([v, v + cols]);
+  }
+  return { n: rows * cols, edges: edges };
+}
+const PUZZLES = (function () {
+  const grid = gridGraph(3, 4);
+  const almost = gridGraph(3, 5); almost.edges = almost.edges.concat([[0, 4]]); // closes a loop of five along the top
+  const petersen = { n: 10, edges: [] };
+  for (let i = 0; i < 5; i++) { petersen.edges.push([i, (i + 1) % 5]); petersen.edges.push([i, i + 5]); petersen.edges.push([5 + i, 5 + (i + 2) % 5]); }
+  const grotzsch = { n: 11, edges: [] };
+  for (let i = 0; i < 5; i++) {
+    grotzsch.edges.push([i, (i + 1) % 5]);
+    grotzsch.edges.push([5 + i, (i + 4) % 5]); grotzsch.edges.push([5 + i, (i + 1) % 5]);
+    grotzsch.edges.push([5 + i, 10]);
+  }
+  return [
+    { id: 'grid', k: 2, name: 'Twelve fields', g: grid },
+    { id: 'almost', k: 2, name: 'One extra border', g: almost },
+    { id: 'petersen', k: 3, name: 'Star in a ring', g: petersen },
+    { id: 'grotzsch', k: 3, name: 'The eleven', g: grotzsch }
+  ];
+})();
+</script>
+<script>
+'use strict';
+const $ = function (s, r) { return (r || document).querySelector(s); };
+const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+const reduce = (function () { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function fmtInt(x) { return Math.round(x).toLocaleString('en-US'); }
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+function sup(n) { return String(n).split('').map(function (d) { return SUP[d] || d; }).join(''); }
+function fmtSteps(x) {
+  if (x < 1e15) return fmtInt(x);
+  const e = Math.floor(Math.log10(x)); const m = x / Math.pow(10, e);
+  return m.toFixed(2) + ' × 10' + sup(e);
+}
+function fmtDuration(sec) {
+  if (sec < 1e-6) return 'under a microsecond';
+  if (sec < 1e-3) return (sec * 1e6).toFixed(sec < 1e-5 ? 1 : 0) + ' microseconds';
+  if (sec < 1) return (sec * 1e3).toFixed(sec < 1e-2 ? 1 : 0) + ' milliseconds';
+  if (sec < 60) return sec.toFixed(1) + ' seconds';
+  if (sec < 3600) return (sec / 60).toFixed(1) + ' minutes';
+  if (sec < 86400) return (sec / 3600).toFixed(1) + ' hours';
+  const y = sec / SECONDS_PER_YEAR;
+  if (y < 1) return (sec / 86400).toFixed(0) + ' days';
+  let s;
+  if (y < 1e3) s = y.toFixed(y < 10 ? 1 : 0) + ' years';
+  else if (y < 1e6) s = (y / 1e3).toFixed(1) + ' thousand years';
+  else if (y < 1e9) s = (y / 1e6).toFixed(y < 1e7 ? 1 : 0) + ' million years';
+  else if (y < 1e12) s = (y / 1e9).toFixed(1) + ' billion years';
+  else s = fmtSteps(y) + ' years';
+  if (y > AGE_OF_UNIVERSE_YEARS) { const k = y / AGE_OF_UNIVERSE_YEARS; s += ', ' + (k < 10 ? k.toFixed(1) : fmtSteps(Math.round(k))) + ' × the age of the universe'; }
+  return s;
+}
+function setPressed(group, btn) { $$('button', group).forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); }); }
+
+const S = { ch: -1 };
+const NAMES = ['Origins', 'Check vs solve', 'Explosive growth', 'Shortcuts', 'One for all', 'What it means'];
+const NCH = NAMES.length;
+const enter = {}, leave = {};
+
+/* ================= 0: the desk ================= */
+const scene = { raf: 0, last: 0, t: 0, tries: 0, seq: null, step: 0, phaseT: 0, placed: {}, scan: 0, tick: 0, hold: 0 };
+const PC = 4, PR = 3;
+const pieceEdges = (function () {
+  const R = rng(1956), h = [], v = [];
+  for (let r = 0; r < PR; r++) { h.push([]); v.push([]); for (let c = 0; c < PC; c++) { h[r].push(R() < 0.5 ? 1 : -1); v[r].push(R() < 0.5 ? 1 : -1); } }
+  return { h: h, v: v };
+})();
+const MISSING = [1, 5, 6, 8, 11]; // cell ids r*PC + c
+function sides(c, r) {
+  return {
+    top: r === 0 ? 0 : -pieceEdges.h[r - 1][c],
+    right: c === PC - 1 ? 0 : pieceEdges.v[r][c],
+    bottom: r === PR - 1 ? 0 : pieceEdges.h[r][c],
+    left: c === 0 ? 0 : -pieceEdges.v[r][c - 1]
+  };
+}
+function piecePath(ctx, s, sd) {
+  const k = 0.27 * s;
+  function edge(x0, y0, x1, y1, nx, ny, sign) {
+    if (!sign) { ctx.lineTo(x1, y1); return; }
+    const p = function (t) { return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]; };
+    const a = p(0.36), b = p(0.64), ca = p(0.22), cb = p(0.78);
+    ctx.lineTo(a[0], a[1]);
+    ctx.bezierCurveTo(ca[0] + nx * k * sign, ca[1] + ny * k * sign, cb[0] + nx * k * sign, cb[1] + ny * k * sign, b[0], b[1]);
+    ctx.lineTo(x1, y1);
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  edge(0, 0, s, 0, 0, -1, sd.top);
+  edge(s, 0, s, s, 1, 0, sd.right);
+  edge(s, s, 0, s, 0, 1, sd.bottom);
+  edge(0, s, 0, 0, -1, 0, sd.left);
+  ctx.closePath();
+}
+function drawPicture(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#8fbcd9'); g.addColorStop(0.55, '#e3eef0'); g.addColorStop(0.56, '#e3eef0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#f1bf4c'; ctx.beginPath(); ctx.arc(w * 0.74, h * 0.26, h * 0.12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7fa37a'; ctx.beginPath(); ctx.moveTo(0, h * 0.62);
+  ctx.bezierCurveTo(w * 0.25, h * 0.36, w * 0.45, h * 0.42, w * 0.62, h * 0.58); ctx.bezierCurveTo(w * 0.8, h * 0.46, w * 0.9, h * 0.44, w, h * 0.52);
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+  ctx.fillStyle = '#4c7a55'; ctx.beginPath(); ctx.moveTo(0, h * 0.8);
+  ctx.bezierCurveTo(w * 0.3, h * 0.6, w * 0.6, h * 0.66, w, h * 0.74); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+  ctx.fillStyle = '#3f7ea5'; ctx.fillRect(0, h * 0.88, w, h * 0.12);
+  ctx.fillStyle = '#b5473a'; ctx.fillRect(w * 0.2, h * 0.58, w * 0.08, h * 0.08);
+  ctx.fillStyle = '#6f2b24'; ctx.beginPath(); ctx.moveTo(w * 0.19, h * 0.58); ctx.lineTo(w * 0.24, h * 0.51); ctx.lineTo(w * 0.29, h * 0.58); ctx.fill();
+}
+function drawPiece(ctx, cell, x, y, s, rot, alpha) {
+  const c = cell % PC, r = Math.floor(cell / PC), sd = sides(c, r);
+  ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.rotate(rot || 0); ctx.translate(-s / 2, -s / 2);
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  piecePath(ctx, s, sd);
+  ctx.save(); ctx.clip(); ctx.translate(-c * s, -r * s); drawPicture(ctx, PC * s, PR * s); ctx.restore();
+  piecePath(ctx, s, sd);
+  ctx.lineWidth = Math.max(1, s / 50); ctx.strokeStyle = 'rgba(20,30,30,0.55)'; ctx.stroke();
+  ctx.restore();
+}
+function sceneGeom(W, H) {
+  const narrow = W < 600;
+  const bw = narrow ? Math.min(W * 0.44, H * 0.5 * PC / PR) : Math.min(W * 0.34, H * 0.6 * PC / PR), s = bw / PC;
+  const top = Math.max(H * (narrow ? 0.15 : 0.2), 36);
+  const lx = W * (narrow ? 0.04 : 0.05), rx = W * (narrow ? 0.96 : 0.95) - bw;
+  const mid0 = lx + bw + s * 0.25, mid1 = rx - s * 0.25;
+  const loose = MISSING.map(function (cell, i) {
+    if (narrow) return { x: lx + s * 0.2 + i * s * 1.3, y: top + s * PR + s * 0.55 + (i % 2) * s * 0.35, rot: ((i * 37) % 7 - 3) * 0.09 };
+    const col = i % 2, row = Math.floor(i / 2);
+    const mx = mid0 + (mid1 - mid0 - s) * (col ? 0.85 : 0.1) + (row % 2 ? s * 0.12 : 0);
+    const my = top + row * s * 1.08 + (col ? s * 0.35 : 0);
+    return { x: mx, y: Math.min(my, H - s * 1.15), rot: ((i * 37) % 7 - 3) * 0.09 };
+  });
+  return { s: s, bw: bw, bh: s * PR, top: top, lx: lx, rx: rx, loose: loose };
+}
+function cellXY(g, cell, bx) { return { x: bx + (cell % PC) * g.s, y: g.top + Math.floor(cell / PC) * g.s }; }
+function buildSeq() {
+  // each missing piece: try up to two wrong empty slots, then the right one
+  const seq = [], empty = MISSING.slice();
+  MISSING.forEach(function (cell, i) {
+    const wrong = empty.filter(function (e) { return e !== cell; }).slice(0, (i % 3 === 2) ? 1 : 2);
+    if (i === MISSING.length - 1) wrong.length = 0;
+    seq.push({ cell: cell, li: i, targets: wrong.concat([cell]) });
+    empty.splice(empty.indexOf(cell), 1);
+  });
+  return seq;
+}
+function sceneReset() { scene.seq = buildSeq(); scene.step = 0; scene.sub = 0; scene.phaseT = 0; scene.placed = {}; scene.tries = 0; scene.hold = 0; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+const scap = $('#sceneCap');
+let lastCap = '';
+function sceneDraw(dt) {
+  const cv = $('#scene'); if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = sceneGeom(W, H), s = g.s;
+  // cutting mat
+  ctx.fillStyle = css('--mat'); ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = css('--mat-line'); ctx.lineWidth = 1;
+  const step = Math.max(14, s / 3);
+  for (let x = step; x < W; x += step) { ctx.globalAlpha = (Math.round(x / step) % 5 === 0) ? 0.9 : 0.35; ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step) { ctx.globalAlpha = (Math.round(y / step) % 5 === 0) ? 0.9 : 0.35; ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // labels on masking tape
+  function tape(x, y, text, tilt) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    const fs = Math.max(13, Math.min(22, s * 0.3));
+    ctx.font = '700 ' + fs + 'px ' + css('--font-display');
+    const w = ctx.measureText(text).width + fs * 1.2;
+    ctx.fillStyle = 'rgba(240,232,200,0.92)'; ctx.fillRect(-w / 2, -fs * 0.85, w, fs * 1.6);
+    ctx.fillStyle = '#17212c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+  // boards
+  [g.lx, g.rx].forEach(function (bx) {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(bx + 4, g.top + 5, g.bw, g.bh);
+    ctx.fillStyle = '#1f3b34'; ctx.fillRect(bx - 3, g.top - 3, g.bw + 6, g.bh + 6);
+  });
+  tape(g.lx + g.bw / 2, g.top - Math.max(18, s * 0.32), 'SOLVE', -0.03);
+  tape(g.rx + g.bw / 2, g.top - Math.max(18, s * 0.32), 'CHECK', 0.025);
+  // left board: placed pieces, empty slots
+  for (let cell = 0; cell < PC * PR; cell++) {
+    const p = cellXY(g, cell, g.lx);
+    if (MISSING.indexOf(cell) < 0 || scene.placed[cell]) drawPiece(ctx, cell, p.x, p.y, s, 0, 1);
+    else {
+      ctx.save(); ctx.translate(p.x, p.y); piecePath(ctx, s, sides(cell % PC, Math.floor(cell / PC)));
+      ctx.fillStyle = '#18302a'; ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(220,235,225,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+  }
+  // right board: complete
+  for (let cell = 0; cell < PC * PR; cell++) { const p = cellXY(g, cell, g.rx); drawPiece(ctx, cell, p.x, p.y, s, 0, 1); }
+  // advance the solver's hand
+  let moving = null;
+  if (!reduce) {
+    scene.phaseT += dt;
+    const cur = scene.seq[scene.step];
+    if (cur) {
+      const MOVE = 0.75, WIG = 0.55, n = cur.targets.length;
+      const per = MOVE + WIG;
+      const k = Math.min(n - 1, Math.floor(scene.phaseT / per));
+      const local = scene.phaseT - k * per;
+      const from = k === 0 ? g.loose[cur.li] : cellXY(g, cur.targets[k - 1], g.lx);
+      const to = cellXY(g, cur.targets[k], g.lx);
+      const fromRot = k === 0 ? g.loose[cur.li].rot : 0;
+      if (local < MOVE) {
+        const u = ease(local / MOVE);
+        moving = { x: lerp(from.x, to.x, u), y: lerp(from.y, to.y, u) - Math.sin(u * Math.PI) * s * 0.25, rot: lerp(fromRot, 0, u), lift: 1 };
+      } else {
+        const w = (local - MOVE) / WIG;
+        const wrong = k < n - 1;
+        moving = { x: to.x + (wrong ? Math.sin(w * Math.PI * 6) * s * 0.06 : 0), y: to.y - (wrong ? s * 0.06 : 0), rot: wrong ? Math.sin(w * Math.PI * 4) * 0.08 : 0, lift: wrong ? 1 : 0 };
+        if (!cur.counted) cur.counted = {};
+        if (!cur.counted[k]) { cur.counted[k] = 1; scene.tries++; }
+      }
+      if (scene.phaseT >= n * per) { scene.placed[cur.cell] = 1; scene.step++; scene.phaseT = 0; moving = null; }
+    } else {
+      scene.hold += dt;
+      if (scene.hold > 2.6) sceneReset();
+    }
+  } else {
+    scene.placed = { 1: 1, 5: 1, 6: 1 }; scene.tries = 7;
+  }
+  // loose pieces still waiting
+  scene.seq.forEach(function (it, i) {
+    if (scene.placed[it.cell] || (i === scene.step && moving)) return;
+    const l = g.loose[i]; drawPiece(ctx, it.cell, l.x, l.y, s, l.rot, 1);
+  });
+  if (moving) {
+    const cur = scene.seq[scene.step];
+    if (moving.lift) { ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.fillRect(moving.x + s * 0.12, moving.y + s * 0.16, s, s); ctx.restore(); }
+    drawPiece(ctx, cur.cell, moving.x, moving.y, s, moving.rot, 1);
+  }
+  // the checker's single sweep
+  if (!reduce) { scene.scan = (scene.scan + dt / 3.2) % 1; } else scene.scan = 0.9;
+  const sp = scene.scan;
+  if (sp < 0.5) {
+    const x = g.rx + g.bw * (sp / 0.5);
+    const grd = ctx.createLinearGradient(x - s * 0.6, 0, x, 0);
+    grd.addColorStop(0, 'rgba(255,226,94,0)'); grd.addColorStop(1, 'rgba(255,226,94,0.55)');
+    ctx.fillStyle = grd; ctx.fillRect(Math.max(g.rx, x - s * 0.6), g.top, Math.min(s * 0.6, x - g.rx), g.bh);
+    ctx.fillStyle = 'rgba(255,226,94,0.95)'; ctx.fillRect(x - 1.5, g.top - 4, 3, g.bh + 8);
+  } else {
+    const a = Math.min(1, (sp - 0.5) / 0.08);
+    ctx.save(); ctx.globalAlpha = a;
+    const cx = g.rx + g.bw * 0.5, cy = g.top + g.bh * 0.5, r = s * 0.62;
+    ctx.fillStyle = 'rgba(251,252,253,0.92)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1d7a4a'; ctx.lineWidth = Math.max(4, s * 0.1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + r * 0.02); ctx.lineTo(cx - r * 0.1, cy + r * 0.36); ctx.lineTo(cx + r * 0.5, cy - r * 0.34); ctx.stroke();
+    ctx.restore();
+  }
+  const cap = 'Places tried on the left so far: ' + scene.tries + '. Looks needed on the right: one.';
+  if (cap !== lastCap) { scap.textContent = cap; lastCap = cap; }
+}
+function sceneLoop(ts) {
+  const dt = scene.last ? Math.min(0.05, (ts - scene.last) / 1000) : 0;
+  scene.last = ts; sceneDraw(dt);
+  scene.raf = reduce ? 0 : requestAnimationFrame(sceneLoop);
+}
+sceneReset();
+enter[0] = function () { scene.last = 0; if (!scene.raf) scene.raf = requestAnimationFrame(sceneLoop); };
+leave[0] = function () { if (scene.raf) cancelAnimationFrame(scene.raf); scene.raf = 0; };
+
+/* ================= 1: subset sum by hand ================= */
+const ss = { n: 12, seed: 1, inst: null, sel: [], seen: {}, nSeen: 0, claimK: 0, busy: false, timer: 0, solved: false };
+function ssMask() { return idxToMask(ss.sel); }
+function ssNew() {
+  ss.inst = makeSubsetInstance(ss.n, ss.seed);
+  ss.sel = []; ss.seen = {}; ss.nSeen = 0; ss.solved = false; ss.busy = false;
+  if (ss.timer) { clearTimeout(ss.timer); ss.timer = 0; }
+  $('#ssTarget').textContent = ss.inst.target;
+  const box = $('#ssTiles'); box.innerHTML = '';
+  ss.inst.nums.forEach(function (v, i) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.textContent = v; b.dataset.i = i; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', 'Number ' + v);
+    b.addEventListener('click', function () { ssToggle(i); });
+    box.appendChild(b);
+  });
+  $('#ssMsg').textContent = ''; $('#ssMsg').className = 'msg';
+  ssRender();
+}
+function ssToggle(i) {
+  if (ss.busy) return;
+  ssClearClaim();
+  const k = ss.sel.indexOf(i);
+  if (k >= 0) ss.sel.splice(k, 1); else ss.sel.push(i);
+  ss.sel.sort(function (a, b) { return a - b; });
+  const m = ssMask();
+  if (ss.sel.length && !ss.seen[m]) { ss.seen[m] = 1; ss.nSeen++; }
+  const sum = sumOf(ss.inst.nums, ss.sel);
+  const msg = $('#ssMsg');
+  if (ss.sel.length && checkSubset(ss.inst.nums, ss.inst.target, ss.sel)) {
+    ss.solved = true;
+    msg.className = 'msg good';
+    msg.textContent = 'Exactly ' + ss.inst.target + '. Solved. You looked at ' + fmtInt(ss.nSeen) + ' of the ' + fmtInt(Math.pow(2, ss.n)) + ' possible picks on the way.';
+  } else if (sum > ss.inst.target) { msg.className = 'msg'; msg.textContent = 'Over by ' + (sum - ss.inst.target) + '. Take something out.'; }
+  else { msg.className = 'msg'; msg.textContent = ss.sel.length ? (ss.inst.target - sum) + ' to go.' : ''; }
+  ssRender();
+}
+function ssClearClaim() { $$('#ssTiles .tile').forEach(function (t) { t.classList.remove('claim', 'adding', 'added'); }); }
+function ssRender(claimSum) {
+  const sum = claimSum != null ? claimSum : sumOf(ss.inst.nums, ss.sel);
+  const v = $('#ssSum');
+  v.textContent = sum;
+  v.className = 'v' + (sum === ss.inst.target && (claimSum != null || ss.sel.length) ? ' hit' : (sum > ss.inst.target ? ' over' : ''));
+  $('#ssSumK').textContent = claimSum != null ? 'Running total of the claimed pick.' : 'Your pick adds up to this (' + ss.sel.length + ' numbers).';
+  $$('#ssTiles .tile').forEach(function (t) { t.setAttribute('aria-pressed', ss.sel.indexOf(+t.dataset.i) >= 0 ? 'true' : 'false'); });
+  $('#ssCount').innerHTML = '<span>Picks you have looked at <b>' + fmtInt(ss.nSeen) + '</b></span><span>Possible picks <b>' + fmtInt(Math.pow(2, ss.n)) + '</b></span>';
+}
+function ssClaim() {
+  if (ss.busy) return;
+  const claim = claimFor(ss.inst, ss.claimK++);
+  ss.sel = []; ssRender(); ssClearClaim();
+  const tiles = $$('#ssTiles .tile');
+  claim.idxs.forEach(function (i) { tiles[i].classList.add('claim'); tiles[i].setAttribute('aria-pressed', 'false'); });
+  ss.busy = true; tiles.forEach(function (t) { t.disabled = true; });
+  const msg = $('#ssMsg'); msg.className = 'msg'; msg.textContent = 'Checking the highlighted pick...';
+  let k = 0, run = 0;
+  function finish() {
+    const ok = checkSubset(ss.inst.nums, ss.inst.target, claim.idxs);
+    ss.busy = false; tiles.forEach(function (t) { t.disabled = false; t.classList.remove('adding'); });
+    msg.className = 'msg ' + (ok ? 'good' : 'bad');
+    msg.innerHTML = (ok ? 'Correct: ' : 'Wrong: ') + claim.idxs.map(function (i) { return ss.inst.nums[i]; }).join(' + ') + ' = ' + run +
+      (ok ? '' : ', not ' + ss.inst.target) + '. Checked with ' + (claim.idxs.length - 1) + ' additions and one comparison.';
+    ssRender(run);
+  }
+  function stepAdd() {
+    if (k > 0) tiles[claim.idxs[k - 1]].classList.replace('adding', 'added');
+    if (k >= claim.idxs.length) { finish(); return; }
+    const i = claim.idxs[k];
+    tiles[i].classList.add('adding'); run += ss.inst.nums[i]; ssRender(run); k++;
+    ss.timer = setTimeout(stepAdd, reduce ? 0 : 380);
+  }
+  if (reduce) { run = sumOf(ss.inst.nums, claim.idxs); finish(); } else stepAdd();
+}
+$('#ssClaim').addEventListener('click', ssClaim);
+$('#ssClear').addEventListener('click', function () { if (ss.busy) return; ss.sel = []; ssClearClaim(); $('#ssMsg').textContent = ''; ssRender(); });
+$('#ssNew').addEventListener('click', function () { ss.seed++; ssNew(); });
+$$('#ssSize button').forEach(function (b) { b.addEventListener('click', function () { setPressed($('#ssSize'), b); ss.n = +b.dataset.n; ssNew(); }); });
+ssNew();
+
+/* ================= 2: brute force and growth ================= */
+const bf = { n: 12, inst: null, res: null, mask: 0, running: false, rate: 40, acc: 0, raf: 0, last: 0, done: false };
+function bfSetup() {
+  bf.inst = makeSubsetInstance(bf.n, 3);
+  bf.res = bruteForce(bf.inst.nums, bf.inst.target);
+  bf.mask = 0; bf.done = false; bfStop();
+  const L = $('#bfLamps'); L.innerHTML = '';
+  for (let i = 0; i < bf.n; i++) { const d = document.createElement('div'); d.className = 'lamp'; d.textContent = bf.inst.nums[i]; L.appendChild(d); }
+  $('#bfNv').textContent = bf.n; $('#bfMsg').textContent = ''; $('#bfMsg').className = 'msg';
+  bfRender();
+}
+function bfRender() {
+  const lamps = $$('#bfLamps .lamp'), n = bf.n;
+  for (let i = 0; i < n; i++) { const on = Math.floor(bf.mask / Math.pow(2, i)) % 2 === 1; lamps[i].className = 'lamp' + (on ? (bf.done ? ' found' : ' on') : ''); }
+  const total = Math.pow(2, n), tried = bf.done ? bf.res.tried : bf.mask;
+  $('#bfOdo').innerHTML = fmtInt(tried) + ' <small>of ' + fmtInt(total) + ' picks tried</small>';
+  $('#bfMeter').style.width = (100 * tried / total).toFixed(2) + '%';
+  const sum = sumOf(bf.inst.nums, maskToIdx(bf.mask, n));
+  $('#bfSum').textContent = 'Target ' + bf.inst.target + '. This pick adds to ' + sum + '.';
+}
+function bfStop() { bf.running = false; if (bf.raf) cancelAnimationFrame(bf.raf); bf.raf = 0; $('#bfRun').textContent = bf.done ? 'Search again' : (bf.mask ? 'Resume' : 'Search'); }
+function bfLoop(ts) {
+  const dt = bf.last ? Math.min(0.1, (ts - bf.last) / 1000) : 0; bf.last = ts;
+  bf.acc += dt * bf.rate;
+  const k = Math.floor(bf.acc); bf.acc -= k;
+  const goal = bf.res.mask;
+  bf.mask = Math.min(goal, bf.mask + k);
+  if (bf.mask >= goal) {
+    bf.done = true; bfStop(); bfRender();
+    const m = $('#bfMsg'); m.className = 'msg good';
+    m.textContent = 'Hit after ' + fmtInt(bf.res.tried) + ' tries: ' + bf.res.idxs.map(function (i) { return bf.inst.nums[i]; }).join(' + ') + ' = ' + bf.inst.target + '. Checking that answer takes ' + (bf.res.idxs.length - 1) + ' additions.';
+    return;
+  }
+  bfRender();
+  bf.raf = requestAnimationFrame(bfLoop);
+}
+$('#bfRun').addEventListener('click', function () {
+  if (bf.running) { bfStop(); return; }
+  if (bf.done) { bf.mask = 0; bf.done = false; $('#bfMsg').textContent = ''; $('#bfMsg').className = 'msg'; }
+  if (reduce) { bf.mask = bf.res.mask; bf.last = 0; bfLoop(0); return; }
+  bf.running = true; bf.last = 0; bf.acc = 0; $('#bfRun').textContent = 'Pause';
+  bf.raf = requestAnimationFrame(bfLoop);
+});
+$('#bfReset').addEventListener('click', function () { bfSetup(); });
+$('#bfN').addEventListener('input', function () { bf.n = +this.value; bfSetup(); });
+$$('#bfSpeed button').forEach(function (b) { b.addEventListener('click', function () { setPressed($('#bfSpeed'), b); bf.rate = +b.dataset.s * (b.dataset.s === '1' ? 3 : 1); }); });
+bfSetup();
+
+const gr = { n: 80, scale: 'log' };
+function grRange() { return gr.scale === 'log' ? { x0: 1, x1: 100 } : { x0: 1, x1: 30 }; }
+function grDraw() {
+  const cv = $('#chart'); const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const padL = W < 420 ? 44 : 56, padR = 12, padT = 14, padB = 30;
+  const rg = grRange(), log = gr.scale === 'log';
+  const yMax = log ? 31 : Math.pow(2, rg.x1);
+  const X = function (n) { return padL + (n - rg.x0) / (rg.x1 - rg.x0) * (W - padL - padR); };
+  const Y = function (v) { const t = log ? Math.log10(Math.max(1, v)) / yMax : v / yMax; return H - padB - t * (H - padT - padB); };
+  ctx.font = '500 11px ' + css('--font-mono'); ctx.fillStyle = css('--muted'); ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  if (log) {
+    for (let e = 0; e <= 30; e += 5) { const y = Y(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText('10' + sup(e), padL - 6, y); }
+  } else {
+    for (let k = 0; k <= 4; k++) { const v = yMax * k / 4; const y = Y(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(k ? (v / 1e9).toFixed(2).replace(/\.?0+$/, '') + ' bn' : '0', padL - 6, y); }
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const xstep = log ? 10 : 5;
+  for (let n = 0; n <= rg.x1; n += xstep) { if (n < rg.x0) continue; const x = X(n); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.fillText(String(n), x, H - padB + 6); }
+  // reference lines (log only)
+  if (log) {
+    const refs = [[1e9, 'one second'], [AGE_OF_UNIVERSE_YEARS * SECONDS_PER_YEAR * RATE, 'age of the universe']];
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = css('--faint'); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = css('--muted');
+    refs.forEach(function (r) { const y = Y(r[0]); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(r[1] + ' at 10⁹/s', padL + 6, y - 2); });
+    ctx.setLineDash([]);
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(padL, padT - 2, W - padL - padR, H - padT - padB + 2); ctx.clip();
+  [['n2', '--s-n2'], ['n3', '--s-n3'], ['exp', '--s-exp']].forEach(function (s) {
+    ctx.strokeStyle = css(s[1]); ctx.lineWidth = 3; ctx.beginPath();
+    for (let n = rg.x0; n <= rg.x1; n += 0.25) { const v = stepsFor(n)[s[0]]; const x = X(n), y = Y(v); if (n === rg.x0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
+  });
+  ctx.restore();
+  // marker
+  const nn = Math.min(rg.x1, Math.max(rg.x0, gr.n)), mx = X(nn);
+  ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, H - padB); ctx.stroke();
+  const st = stepsFor(nn);
+  [['n2', '--s-n2'], ['n3', '--s-n3'], ['exp', '--s-exp']].forEach(function (s) {
+    const y = Y(st[s[0]]); if (y < padT - 1) return;
+    ctx.fillStyle = css(s[1]); ctx.beginPath(); ctx.arc(mx, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+  ctx.fillStyle = css('--ink'); ctx.font = '600 12px ' + css('--font-mono'); ctx.textBaseline = 'top';
+  ctx.textAlign = mx > W - 70 ? 'right' : 'left'; ctx.fillText('n = ' + gr.n, mx + (mx > W - 70 ? -6 : 6), padT + 2);
+}
+function grTable() {
+  const st = stepsFor(gr.n);
+  const rows = [['n² method', st.n2, ''], ['n³ method', st.n3, ''], ['Every pick, 2ⁿ', st.exp, 'exp']];
+  $('#gTable').innerHTML = rows.map(function (r) { return '<tr class="' + r[2] + '"><td>' + r[0] + '</td><td class="mono">' + fmtSteps(r[1]) + '</td><td>' + esc(fmtDuration(secondsAt(r[1], RATE))) + '</td></tr>'; }).join('');
+  $('#gNv').textContent = gr.n;
+}
+function grUpdate() { grTable(); grDraw(); }
+$('#gN').addEventListener('input', function () { gr.n = +this.value; grUpdate(); });
+$$('#gScale button').forEach(function (b) { b.addEventListener('click', function () { setPressed($('#gScale'), b); gr.scale = b.dataset.s; if (gr.scale === 'lin' && gr.n > 30) { gr.n = 30; $('#gN').value = 30; } grUpdate(); }); });
+(function () {
+  const cv = $('#chart');
+  function pick(e) {
+    const r = cv.getBoundingClientRect(), W = r.width, padL = W < 420 ? 44 : 56, padR = 12, rg = grRange();
+    const t = (e.clientX - r.left - padL) / (W - padL - padR);
+    const n = Math.round(rg.x0 + t * (rg.x1 - rg.x0));
+    if (n >= rg.x0 && n <= rg.x1 && n !== gr.n) { gr.n = n; $('#gN').value = n; grUpdate(); }
+  }
+  cv.addEventListener('pointermove', pick); cv.addEventListener('pointerdown', pick);
+})();
+enter[2] = function () { grUpdate(); };
+leave[2] = function () { bfStop(); };
+grTable();
+
+/* ================= 3: map colouring ================= */
+const LAYOUT = (function () {
+  const out = {};
+  out.grid = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out.grid.push([120 + c * 120, 90 + r * 110]);
+  out.almost = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) out.almost.push([70 + c * 115, 140 + r * 100]);
+  const ang = function (i) { return (-90 + 72 * i) * Math.PI / 180; };
+  out.petersen = []; for (let i = 0; i < 5; i++) out.petersen.push([300 + 165 * Math.cos(ang(i)), 210 + 165 * Math.sin(ang(i)) * 0.98]);
+  for (let i = 0; i < 5; i++) out.petersen.push([300 + 80 * Math.cos(ang(i)), 210 + 80 * Math.sin(ang(i))]);
+  out.grotzsch = []; for (let i = 0; i < 5; i++) out.grotzsch.push([300 + 175 * Math.cos(ang(i)), 212 + 175 * Math.sin(ang(i)) * 0.98]);
+  for (let i = 0; i < 5; i++) out.grotzsch.push([300 + 92 * Math.cos(ang(i)), 212 + 92 * Math.sin(ang(i))]);
+  out.grotzsch.push([300, 212]);
+  return out;
+})();
+const COLV = ['--c0', '--c1', '--c2'];
+const COLN = ['red', 'blue', 'yellow'];
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function glyph(g, c, x, y) {
+  // shape inside each colour, so colours are not the only cue
+  if (c === 0) el('circle', { cx: x, cy: y, r: 5, fill: '#fff' }, g);
+  else if (c === 1) el('rect', { x: x - 5, y: y - 5, width: 10, height: 10, fill: '#fff' }, g);
+  else if (c === 2) el('path', { d: 'M' + x + ' ' + (y - 7) + 'L' + (x + 7) + ' ' + (y + 5) + 'L' + (x - 7) + ' ' + (y + 5) + 'Z', fill: '#17212c' }, g);
+}
+const mp = { idx: 0, col: [], loop: null, anim: 0, probe: -1, tries: 0 };
+function mpPuzzle() { return PUZZLES[mp.idx]; }
+function edgePath(p, e) {
+  const L = LAYOUT[p.id], a = L[e[0]], b = L[e[1]];
+  if (p.id === 'almost' && e[0] === 0 && e[1] === 4) return 'M' + a[0] + ' ' + a[1] + 'C' + a[0] + ' 20 ' + b[0] + ' 20 ' + b[0] + ' ' + b[1];
+  return 'M' + a[0] + ' ' + a[1] + 'L' + b[0] + ' ' + b[1];
+}
+function mpBuild() {
+  const p = mpPuzzle(), svg = $('#mapSvg'); svg.innerHTML = '';
+  mp.col = new Array(p.g.n).fill(-1); mp.loop = null; mp.probe = -1; mp.tries = 0;
+  const eg = el('g', {}, svg);
+  p.g.edges.forEach(function (e, i) { el('path', { d: edgePath(p, e), class: 'edge', 'data-e': i }, eg); });
+  const ng = el('g', {}, svg);
+  LAYOUT[p.id].forEach(function (pt, v) {
+    const g = el('g', { class: 'node', tabindex: '0', role: 'button', 'data-v': v }, ng);
+    el('circle', { class: 'ring', cx: pt[0], cy: pt[1], r: 30 }, g);
+    el('circle', { class: 'body', cx: pt[0], cy: pt[1], r: 22, fill: css('--node') }, g);
+    el('circle', { cx: pt[0], cy: pt[1], r: 34, fill: 'transparent' }, g); // bigger touch target
+    el('g', { class: 'gl' }, g);
+    g.addEventListener('click', function () { mpTap(v); });
+    g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); mpTap(v); } });
+  });
+  $('#mapPalette').innerHTML = 'Colours: ' + COLV.slice(0, p.k).map(function (c, i) { return '<span class="swatch"><i style="background:var(' + c + ')"></i>' + COLN[i] + '</span>'; }).join(' ');
+  $('#mapAuto').textContent = p.k === 2 ? 'Run the quick method' : 'Run the search';
+  $('#mapMsg').textContent = ''; $('#mapMsg').className = 'msg';
+  mpRender();
+}
+function mpRender() {
+  const p = mpPuzzle(), cl = clashes(p.g, mp.col);
+  $$('#mapSvg .edge').forEach(function (e) {
+    const i = +e.dataset.e, ed = p.g.edges[i];
+    let onLoop = false;
+    if (mp.loop) for (let k = 0; k < mp.loop.length; k++) { const a = mp.loop[k], b = mp.loop[(k + 1) % mp.loop.length]; if ((ed[0] === a && ed[1] === b) || (ed[0] === b && ed[1] === a)) onLoop = true; }
+    e.setAttribute('class', 'edge' + (onLoop ? ' loop' : (cl.indexOf(i) >= 0 ? ' clash' : '')));
+  });
+  $$('#mapSvg .node').forEach(function (g) {
+    const v = +g.dataset.v, c = mp.col[v], pt = LAYOUT[p.id][v];
+    $('circle.body', g).setAttribute('fill', c >= 0 ? css(COLV[c]) : css('--node'));
+    const gl = $('g.gl', g); gl.innerHTML = ''; if (c >= 0) glyph(gl, c, pt[0], pt[1]);
+    g.setAttribute('class', 'node' + (mp.probe === v ? ' probe' : ''));
+    g.setAttribute('aria-label', 'Region ' + (v + 1) + ', ' + (c >= 0 ? COLN[c] : 'uncoloured'));
+  });
+  const done = mp.col.filter(function (c) { return c >= 0; }).length;
+  $('#mapCount').innerHTML = '<span>Coloured <b>' + done + '/' + p.g.n + '</b></span><span>Clashes <b>' + cl.length + '</b></span>' + (mp.tries ? '<span>Search tries <b>' + fmtInt(mp.tries) + '</b></span>' : '');
+  return { done: done, clashes: cl.length };
+}
+function mpStop() { if (mp.anim) { clearTimeout(mp.anim); mp.anim = 0; } mp.probe = -1; }
+function mpTap(v) {
+  const p = mpPuzzle();
+  mpStop(); mp.loop = null; mp.tries = 0;
+  mp.col[v] = mp.col[v] + 1 >= p.k ? -1 : mp.col[v] + 1;
+  const r = mpRender(), msg = $('#mapMsg');
+  if (r.done === p.g.n && !r.clashes) { msg.className = 'msg good'; msg.textContent = 'Every border separates two different colours. A valid ' + p.k + '-colouring.'; }
+  else if (r.clashes) { msg.className = 'msg'; msg.textContent = r.clashes === 1 ? 'One border has the same colour on both sides.' : r.clashes + ' borders have the same colour on both sides.'; }
+  else { msg.className = 'msg'; msg.textContent = ''; }
+}
+function mpAuto() {
+  const p = mpPuzzle(), msg = $('#mapMsg');
+  mpStop(); mp.col.fill(-1); mp.loop = null; mp.tries = 0;
+  msg.className = 'msg';
+  if (p.k === 2) {
+    const res = twoColour(p.g);
+    let i = 0;
+    msg.textContent = 'Spreading colours outward from region 1...';
+    const tick = function () {
+      if (i < res.steps.length) {
+        const s = res.steps[i++]; mp.col[s.v] = s.c; mp.probe = s.v; mpRender();
+        mp.anim = setTimeout(tick, reduce ? 0 : 260); return;
+      }
+      mp.probe = -1; mp.anim = 0;
+      if (res.ok) { mpRender(); msg.className = 'msg good'; msg.textContent = 'Done in ' + res.steps.length + ' steps, one per region, looking at each border. No search needed.'; }
+      else {
+        mp.loop = res.cycle; mpRender(); msg.className = 'msg bad';
+        msg.textContent = 'Two neighbours are forced to share a colour. They sit on a loop of ' + res.cycle.length + ' regions, marked in red. An odd loop can never alternate two colours, so this map has no 2-colouring.';
+      }
+    };
+    if (reduce) { res.steps.forEach(function (s) { mp.col[s.v] = s.c; }); i = res.steps.length; }
+    tick();
+  } else {
+    const res = searchColour(p.g, p.k, 20000);
+    let i = 0, tries = 0;
+    const per = Math.max(1, Math.round(res.trace.length / 160));
+    msg.textContent = 'Trying colours region by region, backing up at dead ends...';
+    const tick = function () {
+      for (let k = 0; k < per && i < res.trace.length; k++) {
+        const ev = res.trace[i++];
+        if (ev.c >= 0) { tries++; mp.col[ev.v] = ev.ok ? ev.c : -1; } else mp.col[ev.v] = -1;
+        mp.probe = ev.v;
+      }
+      mp.tries = tries; mpRender();
+      if (i < res.trace.length) { mp.anim = setTimeout(tick, reduce ? 0 : 60); return; }
+      mp.anim = 0; mp.probe = -1; mp.tries = res.tries;
+      if (res.found) { mp.col = res.colours.slice(); mpRender(); msg.className = 'msg good'; msg.textContent = 'Found a 3-colouring after ' + fmtInt(res.tries) + ' tries.'; }
+      else { mp.col.fill(-1); mpRender(); msg.className = 'msg bad'; msg.textContent = 'Every possibility ruled out after ' + fmtInt(res.tries) + ' tries. Three colours are not enough for this map. (It can be done with four.)'; }
+    };
+    if (reduce) { i = res.trace.length; }
+    tick();
+  }
+}
+(function () {
+  const seg = $('#mapPick');
+  PUZZLES.forEach(function (p, i) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    b.textContent = p.k + ' colours: ' + p.name;
+    b.addEventListener('click', function () { mpStop(); setPressed(seg, b); mp.idx = i; mpBuild(); });
+    seg.appendChild(b);
+  });
+})();
+$('#mapAuto').addEventListener('click', mpAuto);
+$('#mapClear').addEventListener('click', function () { mpStop(); mp.col.fill(-1); mp.loop = null; mp.tries = 0; $('#mapMsg').textContent = ''; mpRender(); });
+leave[3] = function () { mpStop(); mpRender(); };
+mpBuild();
+
+/* ================= 4: 3-colouring to clauses ================= */
+const RN = ['A', 'B', 'C', 'D', 'E'];
+const RPOS = (function () { const o = []; for (let i = 0; i < 5; i++) { const a = (-90 + 72 * i) * Math.PI / 180; o.push([210 + 140 * Math.cos(a), 200 + 140 * Math.sin(a)]); } return o; })();
+const RSLOTS = (function () { const o = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) o.push([i, j]); return o; })();
+const rd = { on: {}, sel: -1, col: null, sat: null };
+function rdSetEdges(list) { rd.on = {}; list.forEach(function (e) { rd.on[e[0] + '-' + e[1]] = 1; }); rd.sel = -1; rd.col = null; rd.sat = null; rdRender(); }
+function rdGraph() { const edges = RSLOTS.filter(function (e) { return rd.on[e[0] + '-' + e[1]]; }); return { n: 5, edges: edges }; }
+function litHTML(l) {
+  const v = Math.floor((Math.abs(l) - 1) / 3), c = (Math.abs(l) - 1) % 3;
+  return '<span class="lit">' + (l < 0 ? '¬' : '') + RN[v] + '<i style="background:var(' + COLV[c] + ')"></i></span>';
+}
+function rdBuildSvg() {
+  const svg = $('#redSvg'); svg.innerHTML = '';
+  const sg = el('g', {}, svg), hg = el('g', {}, svg);
+  RSLOTS.forEach(function (e, i) {
+    const a = RPOS[e[0]], b = RPOS[e[1]];
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'slot', 'data-s': i }, sg);
+    const h = el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'hit', 'data-s': i, tabindex: '0', role: 'button' }, hg);
+    const act = function () { const k = e[0] + '-' + e[1]; if (rd.on[k]) { delete rd.on[k]; rd.sel = -1; } else { rd.on[k] = 1; rd.sel = i; } rd.col = null; rd.sat = null; $('#redMsg').textContent = ''; $('#redMsg').className = 'msg'; rdRender(); };
+    h.addEventListener('click', act);
+    h.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+  });
+  const ng = el('g', {}, svg);
+  RPOS.forEach(function (pt, v) {
+    const g = el('g', { class: 'rnode', 'data-v': v }, ng);
+    el('circle', { cx: pt[0], cy: pt[1], r: 25, fill: css('--node'), stroke: css('--ink'), 'stroke-width': 3, class: 'body' }, g);
+    el('g', { class: 'gl' }, g);
+    const t = el('text', { x: pt[0], y: pt[1] + (pt[1] < 200 ? -36 : 46), 'text-anchor': 'middle' }, g); t.textContent = RN[v];
+    t.setAttribute('style', 'font: 700 18px var(--font-display); fill: var(--ink)');
+  });
+}
+function rdRender() {
+  const g = rdGraph(), enc = encode3Col(g);
+  $$('#redSvg line.slot').forEach(function (l) { const i = +l.dataset.s, e = RSLOTS[i], on = !!rd.on[e[0] + '-' + e[1]]; l.setAttribute('class', 'slot' + (on ? ' on' : '') + (on && i === rd.sel ? ' sel' : '')); });
+  $$('#redSvg line.hit').forEach(function (l) { const e = RSLOTS[+l.dataset.s], on = !!rd.on[e[0] + '-' + e[1]]; l.setAttribute('aria-pressed', on ? 'true' : 'false'); l.setAttribute('aria-label', 'Border ' + RN[e[0]] + '–' + RN[e[1]] + (on ? ', present' : ', absent')); });
+  $$('#redSvg .rnode').forEach(function (n) {
+    const v = +n.dataset.v, c = rd.col ? rd.col[v] : -1, pt = RPOS[v];
+    $('circle.body', n).setAttribute('fill', c >= 0 ? css(COLV[c]) : css('--node'));
+    const gl = $('g.gl', n); gl.innerHTML = ''; if (c >= 0) glyph(gl, c, pt[0], pt[1]);
+  });
+  $('#redVars').textContent = enc.nVars; $('#redCl').textContent = enc.clauses.length; $('#redE').textContent = g.edges.length;
+  const selEdge = rd.sel >= 0 ? RSLOTS[rd.sel] : null;
+  const selIdx = selEdge ? g.edges.findIndex(function (e) { return e[0] === selEdge[0] && e[1] === selEdge[1]; }) : -1;
+  const groups = [['some', 'Each region has a colour (1 per region)'], ['one', 'No region has two colours (3 per region)'], ['edge', 'Neighbours differ (3 per border)']];
+  $('#redClauses').innerHTML = groups.map(function (gr) {
+    const items = enc.clauses.filter(function (c) { return c.kind === gr[0]; });
+    if (!items.length) return '<div class="cgroup"><h4>' + gr[1] + '</h4><p class="stage-sub" style="font-size:14px">No borders yet. Tap a dashed line.</p></div>';
+    return '<div class="cgroup"><h4>' + gr[1] + '</h4><div class="clist">' + items.map(function (c) {
+      let cls = 'cl';
+      if (c.kind === 'edge' && c.edge === selIdx) cls += ' sel';
+      if (rd.sat) cls += clauseSatisfied(c.lits, rd.sat) ? ' sat' : ' unsat';
+      return '<span class="' + cls + '">' + c.lits.map(litHTML).join('<span class="or">or</span>') + '</span>';
+    }).join('') + '</div></div>';
+  }).join('');
+}
+$('#redSolve').addEventListener('click', function () {
+  const g = rdGraph(), enc = encode3Col(g), res = dpll(enc.nVars, enc.clauses), direct = bruteColour(g, 3), msg = $('#redMsg');
+  const agree = (direct !== null) === res.sat ? ' A direct search of all 243 colourings agrees.' : ' (Warning: direct search disagrees.)';
+  if (res.sat) {
+    rd.sat = res.assign; rd.col = decodeColouring(res.assign, 5);
+    msg.className = 'msg good';
+    msg.textContent = 'All ' + enc.clauses.length + ' clauses satisfied (' + res.stats.decisions + ' guesses, ' + res.stats.units + ' forced steps). Read the switches back as colours: a valid 3-colouring.' + agree;
+  } else {
+    rd.sat = null; rd.col = null;
+    msg.className = 'msg bad';
+    msg.textContent = 'No switch setting satisfies all ' + enc.clauses.length + ' clauses (' + res.stats.decisions + ' guesses tried). So this map cannot be 3-coloured.' + agree;
+  }
+  rdRender();
+});
+$('#redRing').addEventListener('click', function () { rdSetEdges([[0, 1], [1, 2], [2, 3], [3, 4], [0, 4]]); $('#redMsg').textContent = ''; });
+$('#redK4').addEventListener('click', function () { rdSetEdges([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3], [3, 4]]); $('#redMsg').textContent = ''; });
+rdBuildSvg();
+rdSetEdges([[0, 1], [1, 2], [2, 3], [3, 4], [0, 4], [0, 2]]);
+
+/* ================= navigation ================= */
+const nav = $('#nav');
+NAMES.forEach(function (name, i) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.ch = String(i);
+  b.innerHTML = '<span class="n">' + i + '</span>' + esc(name);
+  b.addEventListener('click', function () { go(i, true); });
+  nav.appendChild(b);
+});
+function chapterFromHash() {
+  const m = /^#(?:chapter-)?(\d+)$/.exec(location.hash || '');
+  if (m) { const n = parseInt(m[1], 10); if (n >= 0 && n < NCH) return n; }
+  return 0;
+}
+function go(n, push) {
+  if (n === S.ch) return;
+  if (S.ch >= 0 && leave[S.ch]) leave[S.ch]();
+  S.ch = n;
+  $$('section.ch').forEach(function (s) { s.hidden = s.dataset.ch !== String(n); });
+  $$('button', nav).forEach(function (b) { b.setAttribute('aria-current', b.dataset.ch === String(n) ? 'true' : 'false'); });
+  const nb = $('button[data-ch="' + n + '"]', nav);
+  if (nb && nb.scrollIntoView) nb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (push) { try { history.replaceState(null, '', '#' + n); } catch (e) { /* ignore */ } }
+  if (enter[n]) enter[n]();
+}
+$$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(parseInt(b.dataset.go, 10), true); window.scrollTo(0, 0); }); });
+
+/* ---------- "Simply put" toggles ---------- */
+const store = {
+  get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+};
+function setMore(btn, open) {
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+  const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+}
+$$('.more-toggle').forEach(function (b, i) {
+  const id = 'more' + i; b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+  b.addEventListener('click', function () { setMore(b, b.getAttribute('aria-expanded') !== 'true'); });
+});
+const fullBtn = $('#fullAll');
+function setAll(open, save) {
+  fullBtn.setAttribute('aria-pressed', String(open));
+  fullBtn.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+  $$('.more-toggle').forEach(function (b) { setMore(b, open); });
+  if (save) store.set('atlas-full-explanations', open ? '1' : '0');
+}
+fullBtn.addEventListener('click', function () { setAll(fullBtn.getAttribute('aria-pressed') !== 'true', true); });
+setAll(store.get('atlas-full-explanations') === '1', false);
+document.addEventListener('keydown', function (e) {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); go((S.ch + 1) % NCH, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go((S.ch + NCH - 1) % NCH, true); }
+});
+window.addEventListener('hashchange', function () { const n = chapterFromHash(); if (n !== S.ch) go(n, false); });
+window.addEventListener('resize', function () { if (S.ch === 0) sceneDraw(0); if (S.ch === 2) grDraw(); });
+go(chapterFromHash(), false);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (S.ch === 0) sceneDraw(0); if (S.ch === 2) grDraw(); });
+</script>

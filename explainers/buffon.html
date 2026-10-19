@@ -1,0 +1,1348 @@
+<title>Needles and Pi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+French+Canon:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A Paris study in the 1770s: Prussian-blue walls, oak floorboards, steel sewing needles,
+   vermilion for a needle that lands across a join, verdigris for the drawn charts. One dark look. */
+:root {
+  --night: #0b1520;
+  --prussian-1: #10202e;
+  --prussian-2: #16293a;
+  --prussian-3: #1d3449;
+  --rule: #2c465d;
+  --rule-soft: #213a4f;
+  --text: #e9edf0;
+  --muted: #a3b4c3;
+  --steel: #dfe6ec;
+  --steel-dim: #8796a3;
+  --vermilion: #ff7448;
+  --vermilion-dim: #a8482b;
+  --verdigris: #74c9b0;
+  --gilt: #e2c26c;
+  --oak-0: #2a190c;
+  --oak-1: #4d3119;
+  --oak-2: #5d3c1f;
+  --oak-3: #6c4725;
+  --oak-grain: #3d2612;
+  --paper: #e8dcc0;
+  --paper-ink: #2b2a33;
+  --font-display: "IM Fell French Canon", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header { border-bottom: 1px solid var(--rule-soft); background: linear-gradient(var(--prussian-1), var(--night)); }
+header .wrap { padding-top: 20px; }
+.topline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.full-toggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 3px;
+  background: transparent; color: var(--muted); font: 500 13px var(--font-mono);
+}
+.full-toggle[aria-pressed="true"] { color: var(--gilt); border-color: var(--gilt); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 24px; }
+h1 { margin: 0; font: 400 clamp(40px, 6.4vw, 66px)/1 var(--font-display); letter-spacing: 0.005em; }
+h1 i { color: var(--vermilion); }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 0; overflow-x: auto; margin-top: 14px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--steel-dim); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { color: var(--text); border-bottom-color: var(--vermilion); }
+nav.chapters button[aria-current="true"] .n { color: var(--vermilion); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; padding-top: 18px; padding-bottom: 44px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--oak-0); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(540px, 76vh, 780px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.chart { background: var(--prussian-1); border-top: 1px solid var(--rule); }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1 { grid-template-rows: minmax(0, 1fr) 170px; }
+.s2 { grid-template-rows: minmax(0, 1fr) 190px; }
+.s2 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.s2 .pair .cv + .cv { border-left: 1px solid var(--rule); }
+.s3 { grid-template-rows: minmax(0, 1fr); background: var(--prussian-1); }
+.s4 { grid-template-rows: minmax(0, 1fr) 160px; background: var(--prussian-1); }
+.s5 { grid-template-rows: minmax(0, 1fr); }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; background: var(--prussian-1); border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 1px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--gilt); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 980px) {
+  .scene { height: 620px; }
+  .s0 { height: auto; grid-template-rows: 400px auto; }
+  .s1 { grid-template-rows: minmax(0, 1fr) 160px; }
+  .s2 { height: 700px; grid-template-rows: minmax(0, 1fr) 360px; }
+  .s2 .pair { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
+  .s2 .pair .cv + .cv { border-left: 0; border-top: 1px solid var(--rule); }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 540px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .s2 { height: 680px; }
+  .s4 { grid-template-rows: minmax(0, 1fr) 150px; }
+}
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 4px 8px;
+  background: color-mix(in srgb, var(--night) 82%, transparent); border-left: 2px solid var(--vermilion);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--text); font-weight: 500; }
+.tool { position: absolute; right: 10px; top: 10px; z-index: 2; }
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--rule); background: var(--prussian-3); color: var(--text); font-size: 15px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { border-color: var(--vermilion); }
+.btn[aria-pressed="true"] { border-color: var(--gilt); color: var(--gilt); background: var(--prussian-2); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* brief */
+.brief { background: var(--prussian-2); border: 1px solid var(--rule); padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--vermilion); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.08 var(--font-display); }
+.brief h3 { margin: 16px 0 6px; font: 400 21px/1.15 var(--font-display); color: var(--gilt); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+
+.eli5 { margin: 0 0 14px; padding: 12px 14px 4px; background: var(--prussian-1); border-left: 3px solid var(--gilt); }
+.eli5-label { display: block; margin-bottom: 4px; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gilt); }
+.eli5 p { font-size: 17px; line-height: 1.5; margin-bottom: 10px; }
+.more-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; margin: 4px 0 10px; padding: 8px 12px;
+  border: 1px dashed var(--rule); border-radius: 3px; background: transparent; color: var(--muted); font-size: 14px; text-align: left;
+}
+.more-toggle::before { content: "+"; font: 500 15px var(--font-mono); color: var(--gilt); width: 12px; }
+.more-toggle[aria-expanded="true"]::before { content: "\2212"; }
+.more-toggle:hover { color: var(--text); border-color: var(--muted); }
+.more { padding-top: 2px; }
+
+.ctl { margin: 12px 0; }
+.ctl label, .ctl .lab { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+.ctl output { font: 500 13px var(--font-mono); color: var(--text); text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--vermilion); background: transparent; }
+.next { margin-top: 16px; width: 100%; }
+.stat { margin: 10px 0 12px; padding: 10px 12px; border-left: 2px solid var(--verdigris); background: var(--prussian-1);
+  font: 400 13px/1.65 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat b { color: var(--text); font-weight: 500; }
+.stat .v { color: var(--vermilion); }
+.formula { display: block; margin: 0 0 12px; padding: 8px 12px; background: var(--prussian-1); font: 400 15px var(--font-mono); color: var(--text); }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="topline">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="full-toggle" id="fullToggle" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Needles and <i>Pi</i></h1>
+      <p class="tagline">Drop needles on a floor of planks, count how many land across a crack, and the number &pi; falls out.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Drop needles</button>
+      <button type="button" data-go="2"><span class="n">2</span>Why &pi; appears</button>
+      <button type="button" data-go="3"><span class="n">3</span>How fast does it learn?</button>
+      <button type="button" data-go="4"><span class="n">4</span>Monte Carlo today</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive scene">
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A wooden floor of parallel planks seen from above. Sewing needles drop one at a time; those that land across a join turn red, and a slip of paper keeps a tally."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1733</b><span>Buffon brings the <i>franc-carreau</i> coin game and the needle question to the Paris Académie des sciences.</span></li>
+        <li><b>1777</b><span>He publishes the solution in his <i>Essai d'arithmétique morale</i>.</span></li>
+        <li><b>1812</b><span>Laplace, in <i>Théorie analytique des probabilités</i>, proposes dropping needles to estimate &pi;.</span></li>
+        <li><b>1860</b><span>Barbier shows any curve of the same length crosses as often, on average.</span></li>
+        <li><b>1901</b><span>Lazzarini reports &pi; &asymp; 355/113 from 3,408 tosses, a result now widely doubted.</span></li>
+        <li><b>1949</b><span>Metropolis and Ulam publish &ldquo;The Monte Carlo Method&rdquo;.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv">
+        <canvas id="cv1" role="img" aria-label="Needles scattered on planks. Red needles cross a join."></canvas>
+        <div class="readout" id="ro1" aria-live="polite"></div>
+      </div>
+      <div class="cv chart"><canvas id="cv1c" role="img" aria-label="Running estimate of pi against the number of needles dropped."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv">
+        <canvas id="cv2" role="img" aria-label="Bent noodles dropped on planks. Each crossing point is marked."></canvas>
+        <div class="readout" id="ro2" aria-live="polite"></div>
+      </div>
+      <div class="pair chart">
+        <div class="cv"><canvas id="cv2a" role="img" aria-label="A needle turning through all angles. Its height across the planks is the length times the sine of the angle; the average of the sine over half a turn is 2 over pi."></canvas></div>
+        <div class="cv"><canvas id="cv2b" role="img" aria-label="How many lines each drop crossed, as bars, with the average compared to the straight needle and to the formula."></canvas></div>
+      </div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Error of the pi estimate against number of drops, both on logarithmic axes. Many runs fall along a line of slope minus one half. Lazzarini's 1901 claim sits far below the band."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Random points in a square; those inside a quarter circle are coloured. Four times the fraction inside estimates pi."></canvas>
+        <div class="readout" id="ro4" aria-live="polite"></div></div>
+      <div class="cv chart"><canvas id="cv4c" role="img" aria-label="Running estimate of pi from the square, against number of points."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A floor of needles with the rule written over it: pi is about two times needle length times drops, over gap times crossings."></canvas></div>
+    </div>
+
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+  </section>
+
+  <aside class="briefs" aria-live="off">
+
+    <!-- 0 Origins -->
+    <article class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 &middot; Origins</p>
+      <h2>A needle on the floorboards</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>Drop a sewing needle on a floor made of long boards. Sometimes it lands across a crack between two boards, sometimes it doesn't.</p>
+        <p>How often it lands across turns out to be tied to &pi;, the number that links a circle's width to the distance around it.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1733 Georges-Louis Leclerc, later the Comte de Buffon, a naturalist with a taste for mathematics, brought a parlour question to the Paris Académie royale des sciences. People bet on whether a coin tossed onto a tiled floor would land clear of the joins, a game called <i>franc-carreau</i>. Buffon asked the same of a needle dropped on a floor of parallel planks: how likely is it to land across a join?</p>
+        <p>Until then, probability was mostly counting: faces of dice, hands of cards, outcomes you could list. A needle can land at any spot and any angle, so there is nothing to list. Buffon answered with geometry, comparing areas of possibilities instead of counting cases. He published the full solution in 1777 in his <i>Essai d'arithmétique morale</i>, and the answer contained &pi;.</p>
+        <p>In 1812 Laplace turned the result around: drop many needles, count the crossings, and you can estimate &pi;. Using chance to compute a fixed number came back in the 1940s at Los Alamos, where it was named the Monte Carlo method, after the casino.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <!-- 1 Drop needles -->
+    <article class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 &middot; Drop needles</p>
+      <h2>Count the crossings</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>Drop needles on the boards and count how many land across a crack. With needles as long as a board is wide, about 64 in every 100 cross.</p>
+        <p>That share comes from &pi;, so counting crossings lets you work &pi; out backwards.</p></div>
+      <div class="row">
+        <button type="button" class="btn" id="d1">Drop 1</button>
+        <button type="button" class="btn" id="d10">Drop 10</button>
+        <button type="button" class="btn" id="d100">Drop 100</button>
+        <button type="button" class="btn" id="d10k">Drop 10,000</button>
+        <button type="button" class="btn primary" id="pour1" aria-pressed="false">Keep dropping</button>
+        <button type="button" class="btn" id="reset1">Clear floor</button>
+      </div>
+      <div class="ctl">
+        <label for="len1">Needle length &ell; as a share of the gap d <output id="len1v">1.00</output></label>
+        <input type="range" id="len1" min="0.2" max="1" step="0.05" value="1">
+      </div>
+      <div class="stat" id="stat1" aria-live="polite"></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The joins are lines a distance <i>d</i> apart. Each needle has length <i>&ell;</i>, no longer than <i>d</i>, so it crosses at most one line. Where it lands and how it is turned are both random.</p>
+        <p>Buffon's answer: the chance a needle crosses a line is</p>
+        <span class="formula">P(cross) = 2&ell; / (&pi;d)</span>
+        <p>Turn that around. If <i>h</i> of your <i>n</i> needles cross, then <i>h/n</i> is close to <i>P</i>, so</p>
+        <span class="formula">&pi; &asymp; 2&ell;n / (d&middot;h)</span>
+        <p>The chart under the floor plots this estimate after every drop. Early on it jumps around; later it settles near &pi;, slowly. Changing the needle length clears the floor, because the formula needs one fixed length.</p>
+        <p class="note">The randomness is a seeded pseudo-random generator, so a run repeats exactly. Each needle's angle comes from a random point in a half-disc, so the simulation never uses &pi; to throw a needle.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="2">Next: why &pi; appears</button>
+    </article>
+
+    <!-- 2 Why pi appears -->
+    <article class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 &middot; Why &pi; appears</p>
+      <h2>Bend the needle into a noodle</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>A tilted needle reaches across less of a board, so it crosses less often. Averaging over every tilt is what brings the circle's number in.</p>
+        <p>Bend the needle into any wiggly noodle and it still crosses just as often on average, because only its length matters. A ring as wide as a board always crosses exactly twice, and that settles the answer.</p></div>
+      <div class="ctl"><span class="lab">Shape</span>
+        <div class="row" id="shape2" role="group" aria-label="Noodle shape">
+          <button type="button" class="btn small" data-shape="straight" aria-pressed="false">Straight</button>
+          <button type="button" class="btn small" data-shape="curve" aria-pressed="true">Curve</button>
+          <button type="button" class="btn small" data-shape="zigzag" aria-pressed="false">Zigzag</button>
+          <button type="button" class="btn small" data-shape="ring" aria-pressed="false">Ring, width d</button>
+        </div>
+      </div>
+      <div class="ctl" id="bendCtl">
+        <label for="bend2">Bend <output id="bend2v">60%</output></label>
+        <input type="range" id="bend2" min="0" max="1" step="0.05" value="0.6">
+      </div>
+      <div class="ctl" id="lenCtl">
+        <label for="len2">Length, in gaps d <output id="len2v">2.00</output></label>
+        <input type="range" id="len2" min="0.5" max="3.1" step="0.1" value="2">
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="d2">Drop 100</button>
+        <button type="button" class="btn" id="d2k">Drop 10,000</button>
+        <button type="button" class="btn primary" id="pour2" aria-pressed="false">Keep dropping</button>
+        <button type="button" class="btn" id="reset2">Clear</button>
+      </div>
+      <div class="stat" id="stat2" aria-live="polite"></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>The angle</h3>
+        <p>Turn a needle of length &ell; to an angle &theta; from the lines. Its reach across the planks is &ell;&nbsp;sin&nbsp;&theta;, and at that angle the chance of crossing is that reach divided by the gap: &ell;&nbsp;sin&nbsp;&theta;&nbsp;/&nbsp;d. Every angle is equally likely, so you average sin&nbsp;&theta; over half a turn. That average is 2/&pi; (the left chart below). The &pi; enters because angles live on a circle.</p>
+        <h3>Barbier's noodle</h3>
+        <p>In 1860 Joseph-Émile Barbier gave a slicker argument. Cut any curve into tiny straight pieces. Each piece crosses, on average, a number of lines proportional to its length, and averages add up even when the pieces are joined. So for any curve, average crossings = <i>c</i> &times; length, with the same constant <i>c</i>.</p>
+        <p>Now pick the one curve where the answer is obvious: a circle of diameter <i>d</i>. However it lands, it meets the lines at exactly two points. Its length is &pi;d, so <i>c</i> = 2/(&pi;d). A straight needle of length &ell; then averages 2&ell;/(&pi;d) crossings, and when &ell; &le; d that is the chance of a crossing.</p>
+        <p class="note">Bends here are made of short straight segments; a noodle that touches a line at a single point counts once. Rings are drawn and counted as true circles.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="3">Next: how fast does it learn?</button>
+    </article>
+
+    <!-- 3 How fast -->
+    <article class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 &middot; How fast does it learn &pi;?</p>
+      <h2>A hundred times the work per digit</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>Each new needle helps a little less than the one before. To get one more correct digit of &pi; you need about a hundred times as many drops.</p>
+        <p>So when one experimenter reported six correct digits from a few thousand drops, people became suspicious.</p></div>
+      <div class="row">
+        <button type="button" class="btn primary" id="run3">Run 16 new experiments</button>
+      </div>
+      <div class="stat" id="stat3" aria-live="polite"></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The chart follows 16 separate runs of up to a million drops each, with needles as long as the gap. Both axes are logarithmic: each step right is ten times more drops, each step down is an error ten times smaller.</p>
+        <p>The runs fall along a straight line with slope about &minus;&frac12;. That means the typical error shrinks like 1/&radic;n, here about 2.4/&radic;n. Cutting the error by 10, one more correct digit, takes 10&sup2; = 100 times as many drops. This is the usual rate for averages of independent random tries.</p>
+        <h3>Lazzarini, 1901</h3>
+        <p id="lazText">Mario Lazzarini reported 3,408 tosses of a needle five-sixths as long as the gap, with 1,808 crossings. That gives 355/113 = 3.1415929&hellip;, off by less than 0.0000003.</p>
+        <p id="lazText2"></p>
+        <p>Lee Badger examined this in 1994 and argued the numbers fit a convenient stopping point far too well. Nobody can prove what happened; the point is that an honest run of that size is very unlikely to land so close unless it was set up and stopped to do so.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="4">Next: Monte Carlo today</button>
+    </article>
+
+    <!-- 4 Monte Carlo -->
+    <article class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 &middot; Monte Carlo today</p>
+      <h2>Rain on a square</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>Sprinkle sand evenly over a square with a quarter of a circle drawn in it. The share of grains inside the curve is close to &pi; divided by 4.</p>
+        <p>Scientists use the same trick, lots of random tries, to work out problems too tangled to solve by hand.</p></div>
+      <div class="row">
+        <button type="button" class="btn" id="d4">Add 100</button>
+        <button type="button" class="btn" id="d4k">Add 10,000</button>
+        <button type="button" class="btn primary" id="pour4" aria-pressed="false">Keep adding</button>
+        <button type="button" class="btn" id="reset4">Clear</button>
+      </div>
+      <div class="stat" id="stat4" aria-live="polite"></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The square has side 1 and the quarter circle has radius 1, so the curved part covers &pi;/4 of the square. Scatter points uniformly, and four times the share that lands inside estimates &pi;. It learns at the same 1/&radic;n pace as the needles, with a typical error near 1.6/&radic;n.</p>
+        <p>The idea got its name in the 1940s at Los Alamos, where Stanisław Ulam, John von Neumann and Nicholas Metropolis used random sampling, run on early electronic computers, to study how neutrons travel through material. Metropolis and Ulam published &ldquo;The Monte Carlo Method&rdquo; in 1949; the name points to the casino.</p>
+        <p>Today physicists use Monte Carlo to follow particles and radiation through detectors and shielding, and banks use it to price options and measure risk by simulating many possible paths for markets.</p>
+        <p class="note">For &pi; itself this is a poor method. Exact formulas have produced trillions of digits; random sampling at this pace would need about 100 times more points for each new digit.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <!-- 5 What it means -->
+    <article class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 &middot; What it means</p>
+      <h2>Chance can measure a fixed number</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span>
+        <p>Random throws, counted patiently, can measure something that isn't random at all, like &pi;.</p>
+        <p>It works, but slowly: every extra digit costs a hundred times more throws.</p></div>
+      <ul>
+        <li>A needle no longer than the gap crosses a line with chance 2&ell;/(&pi;d).</li>
+        <li>&pi; appears because the needle's angle is spread around a circle; Barbier's ring makes it plain.</li>
+        <li>The estimate's error shrinks like 1/&radic;n.</li>
+        <li>The same idea, random sampling, is the Monte Carlo method used across science and finance.</li>
+      </ul>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>Real needles bounce, roll and stick; Buffon's answer assumes a perfectly random position and angle, which the simulation provides exactly.</li>
+          <li>The randomness is pseudo-random and seeded, so every run here can be repeated. Angles come from random points in a disc, so &pi; is never used to throw a needle. The theory lines on the charts do use &pi;.</li>
+          <li>The floor is endless in the maths; on screen, needles near the edge are cut off but still counted correctly.</li>
+          <li>Bent noodles are chains of short straight pieces. Barbier's result holds for these exactly, as it does for smooth curves.</li>
+          <li>The chances quoted for Lazzarini's result are computed here from the standard binomial formula; they describe a model of the experiment, not what he actually did.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ol class="sources">
+          <li>G.-L. Leclerc, Comte de Buffon (1777). <i>Essai d'arithmétique morale</i>. Supplément à l'Histoire naturelle, vol. 4.</li>
+          <li>P.-S. Laplace (1812). <i>Théorie analytique des probabilités</i>. Paris.</li>
+          <li>J.-É. Barbier (1860). Note sur le problème de l'aiguille et le jeu du joint couvert. <i>Journal de mathématiques pures et appliquées</i>, 2e série, 5.</li>
+          <li>M. Lazzarini (1901). <i>Periodico di Matematica</i>.</li>
+          <li>L. Badger (1994). Lazzarini's lucky approximation of &pi;. <i>Mathematics Magazine</i> 67.</li>
+          <li>N. Metropolis &amp; S. Ulam (1949). The Monte Carlo method. <i>Journal of the American Statistical Association</i> 44.</li>
+        </ol>
+      </div>
+      <button type="button" class="btn next" data-go="0">Back to Origins</button>
+    </article>
+  </aside>
+</main>
+<script id="logic">
+"use strict";
+/* Pure logic for Needles and Pi. No DOM. Floor lines sit at y = k * d for every integer k. */
+
+// Seeded pseudo-random numbers in [0, 1).
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// A uniformly random direction, found without using pi: pick a random point in a
+// (half) disc and point the needle at it. half = true gives angles in [0, 180 degrees).
+function randomDirection(rng, half) {
+  for (;;) {
+    const u = 2 * rng() - 1, v = half ? rng() : 2 * rng() - 1;
+    const r2 = u * u + v * v;
+    if (r2 > 1e-12 && r2 <= 1) { const r = Math.sqrt(r2); return [u / r, v / r]; }
+  }
+}
+
+// Straight needle: centre height y, direction (c, s), length L, line spacing d.
+// It crosses (or touches) a line when its centre is within (L/2)|sin| of the nearest line.
+function needleCrosses(y, s, L, d) {
+  const m = ((y % d) + d) % d;
+  const dist = Math.min(m, d - m);
+  return dist <= (L / 2) * Math.abs(s) ? 1 : 0;
+}
+
+// Number of lines k*d inside the half-open interval (lo, hi].
+function linesBetween(ya, yb, d) {
+  const lo = Math.min(ya, yb), hi = Math.max(ya, yb);
+  return Math.floor(hi / d) - Math.floor(lo / d);
+}
+
+// Crossings of an open polyline [[x, y], ...] with the lines.
+function polylineCrossings(pts, d) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) n += linesBetween(pts[i - 1][1], pts[i][1], d);
+  return n;
+}
+
+// Points where a circle (centre height yc, radius r) meets the lines.
+// A line through the circle gives 2 points; a tangent line gives 1 touching point.
+function circleCrossings(yc, r, d) {
+  let n = 0;
+  const k0 = Math.ceil((yc - r) / d - 1e-12), k1 = Math.floor((yc + r) / d + 1e-12);
+  for (let k = k0; k <= k1; k++) {
+    const dist = Math.abs(k * d - yc);
+    if (Math.abs(dist - r) <= 1e-12 * Math.max(1, d)) n += 1;
+    else if (dist < r) n += 2;
+  }
+  return n;
+}
+
+// One needle on a W x H floor (floor units). Returns centre, direction and whether it crosses.
+function dropNeedle(rng, L, d, W, H) {
+  const x = rng() * W, y = rng() * H;
+  const [c, s] = randomDirection(rng, true);
+  return { x, y, c, s, hit: needleCrosses(y, s, L, d) };
+}
+
+// Fast run: drop n needles, return the number that cross.
+function simulateNeedles(seed, n, L, d) {
+  const rng = mulberry32(seed);
+  let hits = 0;
+  for (let i = 0; i < n; i++) {
+    const y = rng() * d;
+    const s = randomDirection(rng, true)[1];
+    hits += needleCrosses(y, s, L, d);
+  }
+  return hits;
+}
+
+const crossProbability = (L, d) => 2 * L / (Math.PI * d);            // for L <= d
+const estimatePi = (n, hits, L, d) => hits > 0 ? 2 * L * n / (d * hits) : NaN;
+
+/* ---------- noodles (Barbier) ---------- */
+// Shapes are polylines of total length L built from equal segments, centred on their bounding box.
+// kind: "straight" | "curve" | "zigzag" | "ring"; bend in [0, 1].
+function noodleShape(kind, L, bend) {
+  if (kind === "ring") return { kind, L, r: L / (2 * Math.PI), pts: null };
+  let pts = [[0, 0]];
+  if (kind === "straight" || bend <= 0) {
+    pts.push([L, 0]);
+  } else if (kind === "curve") {
+    const N = 48, seg = L / N, turn = bend * 1.85 * Math.PI;
+    let x = 0, y = 0, a = -turn / 2;
+    for (let i = 0; i < N; i++) {
+      const ah = a + turn / N / 2;
+      x += seg * Math.cos(ah); y += seg * Math.sin(ah); a += turn / N;
+      pts.push([x, y]);
+    }
+  } else { // zigzag
+    const N = 8, seg = L / N, ang = bend * 1.35;   // up to about 77 degrees
+    let x = 0, y = 0;
+    for (let i = 0; i < N; i++) {
+      x += seg * Math.cos(ang); y += seg * Math.sin(ang) * (i % 2 ? -1 : 1);
+      pts.push([x, y]);
+    }
+  }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  pts = pts.map(([x, y]) => [x - cx, y - cy]);
+  return { kind, L, pts };
+}
+
+function polylineLength(pts) {
+  let s = 0;
+  for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return s;
+}
+
+// Drop a noodle at (x, y) with a uniformly random rotation. Returns placed points (or ring) and crossings.
+function dropNoodle(rng, shape, d, W, H) {
+  const x = rng() * W, y = rng() * H;
+  const [c, s] = randomDirection(rng, false);
+  if (shape.kind === "ring") return { x, y, c, s, r: shape.r, pts: null, hits: circleCrossings(y, shape.r, d) };
+  const pts = shape.pts.map(([px, py]) => [x + c * px - s * py, y + s * px + c * py]);
+  return { x, y, c, s, pts, hits: polylineCrossings(pts, d) };
+}
+
+// Fast run: total crossings and histogram of crossings per drop.
+function simulateNoodle(seed, shape, n, d) {
+  const rng = mulberry32(seed);
+  let total = 0;
+  const hist = [];
+  for (let i = 0; i < n; i++) {
+    const h = dropNoodle(rng, shape, d, 1, d).hits;
+    total += h; hist[h] = (hist[h] || 0) + 1;
+  }
+  for (let i = 0; i < hist.length; i++) hist[i] = hist[i] || 0;
+  return { total, mean: total / n, hist };
+}
+
+// Barbier: any curve of length L crosses 2L/(pi d) lines on average.
+const barbierMean = (L, d) => 2 * L / (Math.PI * d);
+
+/* ---------- Monte Carlo in a square ---------- */
+function simulateQuarter(seed, n) {
+  const rng = mulberry32(seed);
+  let inside = 0;
+  for (let i = 0; i < n; i++) { const x = rng(), y = rng(); if (x * x + y * y <= 1) inside++; }
+  return inside;
+}
+const quarterEstimate = (n, inside) => n > 0 ? 4 * inside / n : NaN;
+
+/* ---------- how fast it learns ---------- */
+// Log-spaced drop counts from 10 to maxN, perStep points per factor of ten.
+function checkpoints(maxN, perStep) {
+  const out = [], top = Math.log10(maxN);
+  for (let i = 0; ; i++) {
+    const e = 1 + i / perStep; if (e > top + 1e-9) break;
+    const n = Math.round(Math.pow(10, e));
+    if (!out.length || n > out[out.length - 1]) out.push(n);
+  }
+  return out;
+}
+
+// Several independent needle runs; error of each estimate at each checkpoint, plus the RMS error.
+function errorStudy(seed, runs, cps, L, d) {
+  const errs = cps.map(() => []);
+  for (let r = 0; r < runs; r++) {
+    const rng = mulberry32(seed + 7919 * r);
+    let n = 0, hits = 0, j = 0;
+    while (j < cps.length) {
+      const y = rng() * d, s = randomDirection(rng, true)[1];
+      hits += needleCrosses(y, s, L, d); n++;
+      if (n === cps[j]) { errs[j].push(estimatePi(n, hits, L, d) - Math.PI); j++; }
+    }
+  }
+  const rms = errs.map(e => Math.sqrt(e.reduce((a, b) => a + (isFinite(b) ? b * b : 0), 0) / e.length));
+  return { cps, errs, rms };
+}
+
+// Least-squares slope of log10(y) against log10(x).
+function fitSlope(xs, ys) {
+  const X = xs.map(Math.log10), Y = ys.map(Math.log10), n = X.length;
+  const mx = X.reduce((a, b) => a + b, 0) / n, my = Y.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0;
+  for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) * (X[i] - mx); }
+  return sxy / sxx;
+}
+
+// Typical (standard) error of the needle estimate after n drops, from the binomial spread.
+function needleSD(n, L, d) {
+  const p = crossProbability(L, d);
+  return Math.PI * Math.sqrt((1 - p) / (p * n));
+}
+
+/* ---------- Lazzarini's 1901 report ---------- */
+function lgamma(x) {
+  const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = c[0];
+  const t = x + g + 0.5;
+  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function binomPmf(n, k, p) {
+  if (k < 0 || k > n) return 0;
+  return Math.exp(lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+
+// The estimate for a given count is (2 * ratio * n) / h. Which count lands closest to pi?
+function closestReachable(n, ratio) {
+  let best = null;
+  for (let h = 1; h <= n; h++) {
+    const est = 2 * ratio * n / h, err = Math.abs(est - Math.PI);
+    if (!best || err < best.err) best = { h, est, err };
+  }
+  return best;
+}
+
+// Chance of hitting h = 113k at some checkpoint n = 213k (k = 1..K) if you check after each batch
+// of 213 drops and stop the first time the estimate equals 355/113 (needle 5/6 of the gap).
+function stopWhenLuckyChance(K) {
+  const p = crossProbability(5, 6), B = 213;
+  const step = []; for (let j = 0; j <= B; j++) step.push(binomPmf(B, j, p));
+  let dist = new Float64Array(1); dist[0] = 1;
+  let caught = 0;
+  for (let k = 1; k <= K; k++) {
+    const next = new Float64Array(dist.length + B);
+    for (let h = 0; h < dist.length; h++) { const m = dist[h]; if (m < 1e-300) continue; for (let j = 0; j <= B; j++) next[h + j] += m * step[j]; }
+    caught += next[113 * k]; next[113 * k] = 0;
+    dist = next;
+  }
+  return caught;
+}
+
+function lazzarini() {
+  const n = 3408, h = 1808, ratio = 5 / 6;
+  const est = 2 * ratio * n / h;                  // = 355/113
+  const err = Math.abs(est - Math.PI);
+  const p = crossProbability(5, 6);
+  const sd = needleSD(n, 5, 6);
+  const exactChance = binomPmf(n, h, p);           // only h = 1808 is that close
+  const reach = closestReachable(n, ratio);
+  const fairDrops = Math.pow(sd * Math.sqrt(n) / err, 2); // drops for the typical error to be that small
+  const unitReach = closestReachable(n, 1);        // needle as long as the gap, same 3,408 drops
+  return { n, h, ratio, est, err, p, sd, exactChance, reach, fairDrops, unitReach, stopChance: stopWhenLuckyChance(16) };
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const rs = getComputedStyle(document.documentElement);
+  const tok = n => rs.getPropertyValue(n).trim();
+  const C = {
+    night: tok("--night"), p1: tok("--prussian-1"), p2: tok("--prussian-2"), p3: tok("--prussian-3"),
+    rule: tok("--rule"), ruleSoft: tok("--rule-soft"), text: tok("--text"), muted: tok("--muted"),
+    steel: tok("--steel"), steelDim: tok("--steel-dim"), verm: tok("--vermilion"), vermDim: tok("--vermilion-dim"),
+    verd: tok("--verdigris"), gilt: tok("--gilt"),
+    oak0: tok("--oak-0"), oak1: tok("--oak-1"), oak2: tok("--oak-2"), oak3: tok("--oak-3"), grain: tok("--oak-grain"),
+    paper: tok("--paper"), ink: tok("--paper-ink")
+  };
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const SERIF = '"IM Fell French Canon", "Iowan Old Style", Palatino, Georgia, serif';
+  const SANS = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const PI = Math.PI;
+  let playing = !reduceMotion;
+
+  function fit(cv) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: r.width, H: r.height, dpr };
+  }
+  const commas = x => Math.round(x).toLocaleString("en-GB");
+  const fx = (x, d) => isFinite(x) ? x.toFixed(d) : "–";
+  function txt(ctx, s, x, y, color, font, align, base) {
+    ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+
+  /* ================= oak floor (shared) ================= */
+  const floorCache = new Map();
+  // A floor of m horizontal planks filling W x H. Joins (the lines) at y = k * H/m.
+  function floorTexture(W, H, m, dpr, warm) {
+    const key = [Math.round(W), Math.round(H), m, dpr, warm ? 1 : 0].join("x");
+    if (floorCache.has(key)) return floorCache.get(key);
+    if (floorCache.size > 12) floorCache.clear();
+    const oc = document.createElement("canvas");
+    oc.width = Math.max(1, Math.round(W * dpr)); oc.height = Math.max(1, Math.round(H * dpr));
+    const g = oc.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rng = mulberry32(1777 + m);
+    const dp = H / m, tones = [C.oak1, C.oak2, C.oak3, C.oak2];
+    for (let k = -1; k <= m; k++) {
+      const y0 = k * dp;
+      g.fillStyle = tones[(k + 4) % 4]; g.fillRect(0, y0, W, dp);
+      // grain: long gentle strokes along the plank
+      g.strokeStyle = C.grain; g.lineCap = "round";
+      const lines = Math.round(dp / 7);
+      for (let i = 0; i < lines; i++) {
+        const yy = y0 + dp * (0.08 + 0.84 * rng()), amp = 1 + rng() * 3, ph = rng() * 6, wl = 140 + rng() * 260;
+        g.globalAlpha = 0.18 + rng() * 0.25; g.lineWidth = 0.6 + rng() * 1.1;
+        g.beginPath();
+        for (let x = 0; x <= W; x += 12) { const y = yy + amp * Math.sin(x / wl * 6.283 + ph); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      // a knot or two
+      for (let i = 0; i < 2; i++) if (rng() < 0.6) {
+        const kx = rng() * W, ky = y0 + dp * (0.3 + 0.4 * rng()), kr = 3 + rng() * 6;
+        g.globalAlpha = 0.35; g.strokeStyle = C.grain; g.lineWidth = 1;
+        for (let j = 0; j < 3; j++) { g.beginPath(); g.ellipse(kx, ky, kr * (1 + j * 0.9) * 2.2, kr * (1 + j * 0.6) * 0.6, 0, 0, 6.283); g.stroke(); }
+      }
+      g.globalAlpha = 1;
+    }
+    // joins: the lines that count
+    for (let k = 0; k <= m; k++) {
+      const y = k * dp;
+      g.fillStyle = C.oak0; g.fillRect(0, y - 1.5, W, 3);
+      g.fillStyle = "rgba(255,230,190,0.10)"; g.fillRect(0, y + 1.5, W, 1);
+    }
+    if (warm) {
+      const rg = g.createRadialGradient(W * 0.32, H * 0.35, 10, W * 0.32, H * 0.35, Math.max(W, H) * 0.85);
+      rg.addColorStop(0, "rgba(255,200,120,0.16)"); rg.addColorStop(0.5, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(5,8,14,0.55)");
+      g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    } else {
+      const vg = g.createLinearGradient(0, 0, 0, H);
+      vg.addColorStop(0, "rgba(5,10,18,0.25)"); vg.addColorStop(0.5, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(5,10,18,0.25)");
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    }
+    floorCache.set(key, oc);
+    return oc;
+  }
+  function drawFloor(ctx, W, H, m, dpr, warm) { ctx.drawImage(floorTexture(W, H, m, dpr, warm), 0, 0, W, H); }
+
+  // Straight needle in pixels: centre (x, y), direction (c, s), length len. t in [0,1] = landing progress.
+  function needlePath(ctx, x, y, c, s, len) {
+    ctx.moveTo(x - c * len / 2, y - s * len / 2); ctx.lineTo(x + c * len / 2, y + s * len / 2);
+  }
+  function drawNeedles(ctx, list, toPx, len, lw) {
+    // shadows
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(10,5,2,0.55)"; ctx.lineWidth = lw + 1.4; ctx.beginPath();
+    for (const n of list) { if (n.t < 1) continue; const p = toPx(n); needlePath(ctx, p.x + 1.2, p.y + 1.6, n.c, n.s, len); }
+    ctx.stroke();
+    for (const [col, want] of [[C.steel, 0], [C.verm, 1]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (const n of list) { if (n.t < 1 || n.hit !== want) continue; const p = toPx(n); needlePath(ctx, p.x, p.y, n.c, n.s, len); }
+      ctx.stroke();
+    }
+    // eyes, on the larger needles
+    if (len > 40) {
+      ctx.fillStyle = C.oak0;
+      for (const n of list) { if (n.t < 1) continue; const p = toPx(n); ctx.beginPath(); ctx.ellipse(p.x - n.c * (len / 2 - 4), p.y - n.s * (len / 2 - 4), 1.6, 0.7, Math.atan2(n.s, n.c), 0, 6.283); ctx.fill(); }
+    }
+    // falling ones
+    for (const n of list) {
+      if (n.t >= 1) continue;
+      const p = toPx(n), e = n.t, lift = (1 - e) * (1 - e);
+      const sc = 1 + 0.35 * lift, rot = 0.5 * lift;
+      const c = Math.cos(rot) * n.c - Math.sin(rot) * n.s, s = Math.sin(rot) * n.c + Math.cos(rot) * n.s;
+      ctx.globalAlpha = 0.35 + 0.65 * e;
+      ctx.strokeStyle = "rgba(10,5,2,0.45)"; ctx.lineWidth = lw + 2; ctx.beginPath(); needlePath(ctx, p.x + 2 + 14 * lift, p.y + 3 + 18 * lift, c, s, len * sc); ctx.stroke();
+      ctx.strokeStyle = e > 0.85 && n.hit ? C.verm : C.steel; ctx.lineWidth = lw * (1 + 0.4 * lift); ctx.beginPath(); needlePath(ctx, p.x, p.y, c, s, len * sc); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Running-estimate chart on a log x axis, with a +-2 sd band around pi.
+  function drawEstimateChart(cv, hist, n, sdAt, label) {
+    const { ctx, W, H } = fit(cv);
+    ctx.fillStyle = C.p1; ctx.fillRect(0, 0, W, H);
+    const L = 46, R = 14, T = 26, B = 24, pw = W - L - R, ph = H - T - B;
+    const xmax = Math.max(100, n), lx = v => L + pw * Math.log10(Math.max(1, v)) / Math.log10(xmax);
+    const span = 0.9, ly = v => T + ph * (1 - (v - (PI - span)) / (2 * span));
+    // band
+    ctx.fillStyle = "rgba(116,201,176,0.10)"; ctx.beginPath();
+    const xs = []; for (let i = 0; i <= 60; i++) xs.push(Math.pow(xmax, i / 60));
+    xs.forEach((v, i) => { const y = ly(Math.min(PI + span, PI + 2 * sdAt(v))); i ? ctx.lineTo(lx(v), y) : ctx.moveTo(lx(v), y); });
+    for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(lx(xs[i]), ly(Math.max(PI - span, PI - 2 * sdAt(xs[i]))));
+    ctx.fill();
+    // grid
+    ctx.strokeStyle = C.ruleSoft; ctx.lineWidth = 1;
+    for (let e = 0; Math.pow(10, e) <= xmax; e++) {
+      const x = lx(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+      txt(ctx, ["1", "10", "100", "1k", "10k", "100k", "1M", "10M"][e] || "", x, H - 7, C.muted, `11px ${MONO}`, "center");
+    }
+    for (const v of [2.4, 2.8, 3.2, 3.6, 4.0]) { if (v < PI - span || v > PI + span) continue; const y = ly(v); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); txt(ctx, v.toFixed(1), L - 6, y + 4, C.muted, `11px ${MONO}`, "right"); }
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = C.gilt; ctx.beginPath(); ctx.moveTo(L, ly(PI)); ctx.lineTo(L + pw, ly(PI)); ctx.stroke(); ctx.setLineDash([]);
+    txt(ctx, "π", L + pw - 2, ly(PI) - 5, C.gilt, `italic 15px ${SERIF}`, "right");
+    // estimate
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+    ctx.strokeStyle = C.verd; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.beginPath();
+    let started = false;
+    for (const [k, est] of hist) { if (!isFinite(est)) continue; const x = lx(k), y = ly(Math.max(PI - span - 0.2, Math.min(PI + span + 0.2, est))); started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; }
+    ctx.stroke(); ctx.restore();
+    txt(ctx, label, L, 16, C.muted, `12px ${MONO}`);
+    txt(ctx, "drops →", L + pw, 16, C.muted, `11px ${MONO}`, "right");
+  }
+  function pushHist(hist, n, est) {
+    const last = hist.length ? hist[hist.length - 1][0] : 0;
+    if (n <= 300 || n >= last * 1.006) hist.push([n, est]);
+  }
+
+  /* ================= chapter 0: the study floor ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0"), m = 4, rng0 = mulberry32(1733);
+    let needles = [], clock = 0, cycle = 0, fade = 1;
+    const MAXN = 13;
+    function reset() { needles = []; cycle++; fade = 1; }
+    function add() { const nd = dropNeedle(rng0, 0.82, 1, 1, m); nd.t = reduceMotion ? 1 : 0; needles.push(nd); }
+    if (reduceMotion) for (let i = 0; i < 9; i++) add();
+    return {
+      enter() {},
+      step(dt) {
+        clock += dt;
+        for (const n of needles) n.t = Math.min(1, n.t + dt * 2.2);
+        if (needles.length >= MAXN) { fade -= dt * 0.5; if (fade <= 0) reset(); }
+        else if (clock > 1.1) { clock = 0; add(); }
+      },
+      draw() {
+        const { ctx, W, H, dpr } = fit(cv);
+        drawFloor(ctx, W, H, m, dpr, true);
+        const dp = H / m, len = 0.82 * dp;
+        ctx.globalAlpha = Math.max(0, fade);
+        drawNeedles(ctx, needles, n => ({ x: W * 0.06 + n.x * W * 0.62, y: n.y * dp }), len, 2.2);
+        ctx.globalAlpha = 1;
+        // tally slip
+        const pw = Math.min(210, W * 0.42), phh = 104, px = W - pw - Math.max(14, W * 0.04), py = H - phh - 16;
+        ctx.save(); ctx.translate(px + pw / 2, py + phh / 2); ctx.rotate(-0.035);
+        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(-pw / 2 + 4, -phh / 2 + 5, pw, phh);
+        ctx.fillStyle = C.paper; ctx.fillRect(-pw / 2, -phh / 2, pw, phh);
+        ctx.strokeStyle = "rgba(60,50,40,0.25)"; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-pw / 2 + 10, -phh / 2 + i * 26); ctx.lineTo(pw / 2 - 10, -phh / 2 + i * 26); ctx.stroke(); }
+        const landed = needles.filter(n => n.t >= 1), hits = landed.filter(n => n.hit).length;
+        txt(ctx, "dropped", -pw / 2 + 12, -phh / 2 + 22, C.ink, `italic 16px ${SERIF}`);
+        txt(ctx, "across", -pw / 2 + 12, -phh / 2 + 48, C.ink, `italic 16px ${SERIF}`);
+        const tally = (k, y, col) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+          let x = -pw / 2 + 78;
+          for (let i = 0; i < k; i++) {
+            const g = Math.floor(i / 5), j = i % 5, gx = x + g * 34;
+            if (j < 4) { ctx.beginPath(); ctx.moveTo(gx + j * 6, y - 13); ctx.lineTo(gx + j * 6 + 1, y + 1); ctx.stroke(); }
+            else { ctx.beginPath(); ctx.moveTo(gx - 3, y - 4); ctx.lineTo(gx + 22, y - 10); ctx.stroke(); }
+          }
+        };
+        tally(landed.length, -phh / 2 + 22, C.ink); tally(hits, -phh / 2 + 48, C.vermDim);
+        const est = hits ? 2 * 0.82 * landed.length / hits : NaN;
+        txt(ctx, hits ? `π ≈ ${est.toFixed(2)}` : "π ≈ ?", -pw / 2 + 12, -phh / 2 + 78, C.ink, `16px ${SERIF}`);
+        txt(ctx, "tally " + (cycle + 1), pw / 2 - 12, -phh / 2 + 96, "rgba(43,42,51,0.55)", `10px ${MONO}`, "right");
+        ctx.restore();
+      }
+    };
+  })();
+
+  /* ================= chapter 1: drop needles ================= */
+  const lastRun = { n: 0, hits: 0, L: 1 };
+  const ch1 = (() => {
+    const cv = $("#cv1"), cvc = $("#cv1c"), m = 5, KEEP = 900;
+    let L = 1, rng, needles, n, hits, hist, pouring = false, rate = 0, acc = 0;
+    function reset() { rng = mulberry32(1777); needles = []; n = 0; hits = 0; hist = []; acc = 0; update(); }
+    function drop(k, animate) {
+      for (let i = 0; i < k; i++) {
+        const nd = dropNeedle(rng, L, 1, 1, m);
+        nd.t = animate && !reduceMotion && i >= k - 30 ? 0 : 1;
+        n++; hits += nd.hit; pushHist(hist, n, estimatePi(n, hits, L, 1));
+        needles.push(nd);
+      }
+      if (needles.length > KEEP) needles.splice(0, needles.length - KEEP);
+      update();
+    }
+    function update() {
+      const est = estimatePi(n, hits, L, 1), p = crossProbability(L, 1);
+      Object.assign(lastRun, { n, hits, L });
+      $("#stat1").innerHTML =
+        `Dropped <b>${commas(n)}</b> &middot; across a join <b class="v">${commas(hits)}</b> (${n ? (100 * hits / n).toFixed(1) : "–"}%)<br>` +
+        `Expected share 2&ell;/(&pi;d) = <b>${(100 * p).toFixed(1)}%</b><br>` +
+        `Estimate 2&ell;n/(d&middot;h) = <b>${hits ? est.toFixed(4) : "–"}</b>` + (hits ? ` &middot; off by ${Math.abs(est - PI).toFixed(4)}` : "");
+      $("#ro1").innerHTML = `n <b>${commas(n)}</b> &nbsp;h <b>${commas(hits)}</b> &nbsp;&pi; &asymp; <b>${hits ? est.toFixed(4) : "?"}</b>`;
+    }
+    function setPour(p) { pouring = p; rate = 6; const b = $("#pour1"); b.setAttribute("aria-pressed", String(p)); b.textContent = p ? "Stop" : "Keep dropping"; if (p && !playing) setPlaying(true); }
+    $("#d1").onclick = () => drop(1, true);
+    $("#d10").onclick = () => drop(10, true);
+    $("#d100").onclick = () => drop(100, true);
+    $("#d10k").onclick = () => drop(10000, true);
+    $("#pour1").onclick = () => setPour(!pouring);
+    $("#reset1").onclick = () => { setPour(false); reset(); };
+    $("#len1").addEventListener("input", e => { L = +e.target.value; $("#len1v").textContent = L.toFixed(2); reset(); });
+    reset(); drop(reduceMotion ? 60 : 12, false);
+    return {
+      leave() { setPour(false); },
+      enter() {},
+      step(dt) {
+        for (const nd of needles) if (nd.t < 1) nd.t = Math.min(1, nd.t + dt * 3.5);
+        if (pouring) { rate = Math.min(4000, rate * Math.pow(1.7, dt)); acc += rate * dt; const k = Math.floor(acc); if (k) { acc -= k; drop(k, true); } }
+      },
+      draw() {
+        const { ctx, W, H, dpr } = fit(cv);
+        drawFloor(ctx, W, H, m, dpr, false);
+        const dp = H / m;
+        drawNeedles(ctx, needles, nd => ({ x: nd.x * W, y: nd.y * dp }), L * dp, dp > 90 ? 2.4 : 1.8);
+        // gap marker
+        ctx.strokeStyle = C.gilt; ctx.fillStyle = C.gilt; ctx.lineWidth = 1.2;
+        const gx = W - 22; ctx.beginPath(); ctx.moveTo(gx, dp * 2 + 3); ctx.lineTo(gx, dp * 3 - 3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gx - 5, dp * 2 + 3); ctx.lineTo(gx + 5, dp * 2 + 3); ctx.moveTo(gx - 5, dp * 3 - 3); ctx.lineTo(gx + 5, dp * 3 - 3); ctx.stroke();
+        txt(ctx, "d", gx - 8, dp * 2.5 + 5, C.gilt, `italic 18px ${SERIF}`, "right");
+        drawEstimateChart(cvc, hist, n, v => needleSD(v, L, 1), "π estimate, shaded: typical spread (±2 sd)");
+      }
+    };
+  })();
+
+  /* ================= chapter 2: noodles ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2"), cva = $("#cv2a"), cvb = $("#cv2b"), m = 5, KEEP = 160;
+    let kind = "curve", bend = 0.6, len = 2, shape, rng, rngS, drops, n, total, hist, straightTotal, pouring = false, rate = 0, acc = 0, theta = 0.5;
+    function build() { shape = noodleShape(kind, kind === "ring" ? PI : len, bend); }
+    function reset() { build(); rng = mulberry32(1860); rngS = mulberry32(1901); drops = []; n = 0; total = 0; hist = []; straightTotal = 0; acc = 0; update(); }
+    function drop(k, animate) {
+      const straight = noodleShape("straight", shape.L, 0);
+      for (let i = 0; i < k; i++) {
+        const d = dropNoodle(rng, shape, 1, 1, m);
+        d.t = animate && !reduceMotion && i >= k - 12 ? 0 : 1;
+        n++; total += d.hits; hist[d.hits] = (hist[d.hits] || 0) + 1;
+        straightTotal += dropNoodle(rngS, straight, 1, 1, m).hits;
+        drops.push(d);
+      }
+      if (drops.length > KEEP) drops.splice(0, drops.length - KEEP);
+      update();
+    }
+    function update() {
+      const Lc = shape.L, pred = barbierMean(Lc, 1);
+      const nm = { straight: "straight needle", curve: "curved noodle", zigzag: "zigzag noodle", ring: "ring of diameter d" }[kind];
+      $("#stat2").innerHTML =
+        `Your ${nm}, length <b>${Lc.toFixed(2)}d</b>, ${commas(n)} drops<br>` +
+        `Average crossings: <b class="v">${n ? (total / n).toFixed(3) : "–"}</b><br>` +
+        `Straight needle, same length: <b>${n ? (straightTotal / n).toFixed(3) : "–"}</b><br>` +
+        `Barbier 2L/(&pi;d): <b>${pred.toFixed(3)}</b>`;
+      $("#ro2").innerHTML = `drops <b>${commas(n)}</b> &nbsp;mean crossings <b>${n ? (total / n).toFixed(3) : "?"}</b>`;
+      $("#bendCtl").hidden = kind === "straight" || kind === "ring";
+      $("#len2").disabled = kind === "ring";
+      $("#len2v").textContent = kind === "ring" ? "π (fixed)" : len.toFixed(2);
+    }
+    function setPour(p) { pouring = p; rate = 5; const b = $("#pour2"); b.setAttribute("aria-pressed", String(p)); b.textContent = p ? "Stop" : "Keep dropping"; if (p && !playing) setPlaying(true); }
+    $$("#shape2 [data-shape]").forEach(b => b.addEventListener("click", () => {
+      kind = b.dataset.shape;
+      $$("#shape2 [data-shape]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      reset(); drop(reduceMotion ? 40 : 8, false);
+    }));
+    $("#bend2").addEventListener("input", e => { bend = +e.target.value; $("#bend2v").textContent = Math.round(bend * 100) + "%"; reset(); drop(8, false); });
+    $("#len2").addEventListener("input", e => { len = +e.target.value; reset(); drop(8, false); });
+    $("#d2").onclick = () => drop(100, true);
+    $("#d2k").onclick = () => drop(10000, true);
+    $("#pour2").onclick = () => setPour(!pouring);
+    $("#reset2").onclick = () => { setPour(false); reset(); };
+    reset(); drop(reduceMotion ? 40 : 10, false);
+
+    function crossingPoints(d, toPx) {
+      const out = [];
+      if (!d.pts) {
+        for (let k = Math.ceil(d.y - d.r); k <= Math.floor(d.y + d.r); k++) {
+          const dy = k - d.y, w = Math.sqrt(Math.max(0, d.r * d.r - dy * dy));
+          out.push(toPx(d.x, d.y, -w, dy)); if (w > 0) out.push(toPx(d.x, d.y, w, dy));
+        }
+        return out;
+      }
+      for (let i = 1; i < d.pts.length; i++) {
+        const a = d.pts[i - 1], b = d.pts[i];
+        const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]);
+        for (let k = Math.floor(lo) + 1; k <= Math.floor(hi); k++) {
+          const t = (k - a[1]) / (b[1] - a[1]);
+          out.push(toPx(d.x, d.y, a[0] + t * (b[0] - a[0]) - d.x, k - d.y));
+        }
+      }
+      return out;
+    }
+    return {
+      leave() { setPour(false); },
+      enter() {},
+      step(dt) {
+        theta = (theta + dt * 0.45) % PI;
+        for (const d of drops) if (d.t < 1) d.t = Math.min(1, d.t + dt * 3);
+        if (pouring) { rate = Math.min(3000, rate * Math.pow(1.7, dt)); acc += rate * dt; const k = Math.floor(acc); if (k) { acc -= k; drop(k, true); } }
+      },
+      draw() {
+        const { ctx, W, H, dpr } = fit(cv);
+        drawFloor(ctx, W, H, m, dpr, false);
+        const dp = H / m;
+        // placed points are in plank units with x as a fraction of width; convert offsets with dp.
+        const toPx = (cx, cy, ox, oy) => [cx * W + ox * dp, (cy + oy) * dp];
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const recent = drops.length - 40;
+        drops.forEach((d, i) => {
+          const fade = i < recent ? 0.45 : 1, e = d.t, lift = (1 - e) * (1 - e);
+          ctx.globalAlpha = fade * (0.3 + 0.7 * e);
+          const off = 2 + 16 * lift;
+          const path = (dx, dy) => {
+            ctx.beginPath();
+            if (!d.pts) { const [x, y] = toPx(d.x, d.y, 0, 0); ctx.arc(x + dx, y + dy, d.r * dp, 0, 2 * PI); }
+            else d.pts.forEach(([px, py], j) => { const [x, y] = toPx(d.x, d.y, px - d.x, 0); const yy = py * dp; j ? ctx.lineTo(x + dx, yy + dy) : ctx.moveTo(x + dx, yy + dy); });
+          };
+          ctx.strokeStyle = "rgba(10,5,2,0.5)"; ctx.lineWidth = 3.4; path(off * 0.7, off); ctx.stroke();
+          ctx.strokeStyle = d.hits && e > 0.85 ? C.verm : C.steel; ctx.lineWidth = 2.2; path(0, 0); ctx.stroke();
+          if (e >= 1 && i >= recent) {
+            ctx.fillStyle = C.gilt;
+            for (const [x, y] of crossingPoints(d, toPx)) { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 2 * PI); ctx.fill(); }
+          }
+          ctx.globalAlpha = 1;
+        });
+        this.drawAngle(); this.drawHist();
+      },
+      drawAngle() {
+        const { ctx, W, H } = fit(cva);
+        ctx.fillStyle = C.p1; ctx.fillRect(0, 0, W, H);
+        const split = W * 0.38, gap = Math.min(H - 70, split - 30), cx = split / 2, cy = H / 2 + 8;
+        // band
+        ctx.fillStyle = "rgba(108,71,37,0.35)"; ctx.fillRect(10, cy - gap / 2, split - 20, gap);
+        ctx.fillStyle = C.oak0; ctx.fillRect(10, cy - gap / 2 - 1.5, split - 20, 3); ctx.fillRect(10, cy + gap / 2 - 1.5, split - 20, 3);
+        const c = Math.cos(theta), s = Math.sin(theta), len = gap;
+        ctx.strokeStyle = C.steel; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); needlePath(ctx, cx, cy, c, -s, len); ctx.stroke();
+        // reach bracket
+        const bx = Math.min(split - 14, cx + Math.abs(c) * len / 2 + 14);
+        ctx.strokeStyle = C.verm; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, cy - s * len / 2); ctx.lineTo(bx, cy + s * len / 2); ctx.stroke();
+        txt(ctx, "ℓ sin θ", 12, 18, C.verm, `12px ${MONO}`);
+        txt(ctx, `θ = ${Math.round(theta * 180 / PI)}°`, 12, H - 10, C.muted, `12px ${MONO}`);
+        // curve of sin
+        const L = split + 34, R = 12, T = 30, B = 26, pw = W - L - R, ph = H - T - B;
+        const X = a => L + pw * a / PI, Y = v => T + ph * (1 - v);
+        ctx.fillStyle = "rgba(116,201,176,0.16)"; ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+        for (let i = 0; i <= 60; i++) ctx.lineTo(X(PI * i / 60), Y(Math.sin(PI * i / 60)));
+        ctx.lineTo(X(PI), Y(0)); ctx.fill();
+        ctx.strokeStyle = C.verd; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const a = PI * i / 60; i ? ctx.lineTo(X(a), Y(Math.sin(a))) : ctx.moveTo(X(a), Y(Math.sin(a))); }
+        ctx.stroke();
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + pw, Y(0)); ctx.moveTo(L, Y(0)); ctx.lineTo(L, Y(1)); ctx.stroke();
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = C.gilt; ctx.beginPath(); ctx.moveTo(L, Y(2 / PI)); ctx.lineTo(L + pw, Y(2 / PI)); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "average 2/π ≈ 0.64", L + pw, Y(2 / PI) - 6, C.gilt, `12px ${MONO}`, "right");
+        ctx.fillStyle = C.verm; ctx.beginPath(); ctx.arc(X(theta), Y(s), 5, 0, 2 * PI); ctx.fill();
+        txt(ctx, "sin θ, over half a turn", L, 18, C.muted, `12px ${MONO}`);
+        txt(ctx, "0°", L, H - 8, C.muted, `11px ${MONO}`, "center"); txt(ctx, "180°", L + pw, H - 8, C.muted, `11px ${MONO}`, "right");
+        txt(ctx, "1", L - 6, Y(1) + 4, C.muted, `11px ${MONO}`, "right");
+      },
+      drawHist() {
+        const { ctx, W, H } = fit(cvb);
+        ctx.fillStyle = C.p1; ctx.fillRect(0, 0, W, H);
+        txt(ctx, "crossings per drop", 14, 18, C.muted, `12px ${MONO}`);
+        const maxK = Math.max(4, hist.length - 1), L = 14, R = 14, T = 34, B = 40, pw = W - L - R, ph = H - T - B;
+        const bw = pw / (maxK + 1);
+        for (let k = 0; k <= maxK; k++) {
+          const f = n ? (hist[k] || 0) / n : 0, x = L + k * bw;
+          ctx.fillStyle = k === 0 ? C.steelDim : C.verm;
+          ctx.fillRect(x + bw * 0.14, T + ph * (1 - f), bw * 0.72, ph * f);
+          txt(ctx, String(k), x + bw / 2, T + ph + 15, C.muted, `11px ${MONO}`, "center");
+          if (f > 0) txt(ctx, (100 * f).toFixed(0) + "%", x + bw / 2, T + ph * (1 - f) - 4, C.text, `11px ${MONO}`, "center");
+        }
+        const pred = barbierMean(shape.L, 1);
+        const mean = n ? total / n : NaN;
+        txt(ctx, `mean ${fx(mean, 3)}  ·  formula ${pred.toFixed(3)}`, L, H - 6, C.text, `12px ${MONO}`);
+      }
+    };
+  })();
+
+  /* ================= chapter 3: error vs n ================= */
+  const LZ = lazzarini();
+  {
+    const pct = x => (100 * x).toFixed(x < 0.1 ? 1 : 0) + "%";
+    $("#lazText2").innerHTML =
+      `In a model of his setup, the estimate after 3,408 drops can only be 5,680 divided by a whole number of crossings. ` +
+      `Exactly 1,808 crossings gives 355/113. Notice 3,408 = 16 &times; 213 and 1,808 = 16 &times; 113: the setup makes 355/113 reachable. ` +
+      `Even then, the chance of landing on exactly that count is about <b>${pct(LZ.exactChance)}</b>. ` +
+      `With a needle as long as the gap and the same 3,408 drops, no count comes that close at all (the best is off by ${LZ.unitReach.err.toFixed(4)}). ` +
+      `The typical error for his setup is about ${LZ.sd.toFixed(2)}; reaching his accuracy honestly would take around 10<sup>${Math.round(Math.log10(LZ.fairDrops))}</sup> drops. ` +
+      `If you instead checked after every 213 tosses and stopped the first time you hit 355/113, the chance of a hit by 3,408 tosses rises to about <b>${pct(LZ.stopChance)}</b>.`;
+  }
+  const ch3 = (() => {
+    const cv = $("#cv3"), R = 16, cps = checkpoints(1e6, 6);
+    let seed = 2026, runs, J, errs, done;
+    function start() {
+      runs = []; for (let r = 0; r < R; r++) runs.push({ rng: mulberry32(seed * 131 + r), n: 0, hits: 0 });
+      errs = runs.map(() => []); J = 0; done = false; update();
+    }
+    function work(budget) {
+      while (!done && budget > 0) {
+        const target = cps[J]; let all = true;
+        for (let r = 0; r < R; r++) {
+          const run = runs[r];
+          while (run.n < target && budget > 0) {
+            const y = run.rng(), s = randomDirection(run.rng, true)[1];
+            run.hits += needleCrosses(y, s, 1, 1); run.n++; budget--;
+          }
+          if (run.n === target) { if (errs[r].length === J) errs[r].push(Math.abs(estimatePi(run.n, run.hits, 1, 1) - PI)); }
+          else all = false;
+        }
+        if (all) { J++; if (J >= cps.length) done = true; }
+      }
+      update();
+    }
+    function rms(j) { let s = 0, c = 0; for (const e of errs) if (e.length > j && isFinite(e[j])) { s += e[j] * e[j]; c++; } return c ? Math.sqrt(s / c) : NaN; }
+    function update() {
+      const k = Math.min(...errs.map(e => e.length));
+      const xs = cps.slice(0, k), ys = xs.map((_, j) => rms(j));
+      const slope = k >= 6 ? fitSlope(xs, ys) : NaN;
+      $("#stat3").innerHTML =
+        `Drops per run so far: <b>${commas(k ? cps[k - 1] : 0)}</b><br>` +
+        `Fitted slope of typical error: <b class="v">${isFinite(slope) ? slope.toFixed(2) : "…"}</b> (theory &minus;0.50)<br>` +
+        `Typical error at 1M drops: <b>${k === cps.length ? ys[k - 1].toFixed(4) : "…"}</b> (theory ${needleSD(1e6, 1, 1).toFixed(4)})<br>` +
+        `Lazzarini: <b>${LZ.err.toExponential(1)}</b> off after 3,408`;
+    }
+    $("#run3").onclick = () => { seed++; start(); if (reduceMotion) work(2e7); };
+    start();
+    return {
+      enter() { if (reduceMotion && !done) work(2e7); },
+      step() { if (!done) work(300000); },
+      tick() { if (!done && !playing) work(300000); },
+      draw() {
+        const { ctx, W, H } = fit(cv);
+        ctx.fillStyle = C.p1; ctx.fillRect(0, 0, W, H);
+        const L = 58, Rr = 18, T = 40, B = 40, pw = W - L - Rr, ph = H - T - B;
+        const ex0 = 1, ex1 = 6, ey0 = -7, ey1 = 0.6;
+        const X = n => L + pw * (Math.log10(n) - ex0) / (ex1 - ex0), Y = e => T + ph * (1 - (Math.log10(Math.max(1e-7, e)) - ey0) / (ey1 - ey0));
+        ctx.strokeStyle = C.ruleSoft; ctx.lineWidth = 1;
+        for (let e = ex0; e <= ex1; e++) { const x = X(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke(); txt(ctx, ["", "10", "100", "1k", "10k", "100k", "1M"][e], x, H - 16, C.muted, `11px ${MONO}`, "center"); }
+        for (let e = ey0; e <= 0; e++) { const y = Y(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); txt(ctx, e === 0 ? "1" : e >= -3 ? String(Math.pow(10, e)) : `1e${e}`, L - 6, y + 4, C.muted, `11px ${MONO}`, "right"); }
+        txt(ctx, "error |estimate − π|, log scale", L, 22, C.muted, `12px ${MONO}`);
+        txt(ctx, "drops →", L + pw, H - 3, C.muted, `11px ${MONO}`, "right");
+        ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+        // runs
+        ctx.strokeStyle = "rgba(223,230,236,0.28)"; ctx.lineWidth = 1;
+        for (const e of errs) { ctx.beginPath(); e.forEach((v, j) => { const x = X(cps[j]), y = Y(v); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
+        // theory
+        ctx.setLineDash([6, 4]); ctx.strokeStyle = C.gilt; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(10), Y(needleSD(10, 1, 1))); ctx.lineTo(X(1e6), Y(needleSD(1e6, 1, 1))); ctx.stroke(); ctx.setLineDash([]);
+        // RMS
+        const k = Math.min(...errs.map(e => e.length));
+        ctx.strokeStyle = C.verd; ctx.lineWidth = 3; ctx.beginPath();
+        for (let j = 0; j < k; j++) { const x = X(cps[j]), y = Y(rms(j)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+        ctx.restore();
+        // legend, in the empty lower-left corner
+        const lgx = L + 14, lgy = Y(1e-5);
+        ctx.fillStyle = "rgba(16,32,46,0.85)"; ctx.fillRect(lgx - 8, lgy - 18, 250, 70);
+        ctx.strokeStyle = "rgba(223,230,236,0.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lgx, lgy - 4); ctx.lineTo(lgx + 24, lgy - 4); ctx.stroke();
+        txt(ctx, "one run", lgx + 32, lgy, C.muted, `12px ${MONO}`);
+        ctx.strokeStyle = C.verd; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lgx, lgy + 16); ctx.lineTo(lgx + 24, lgy + 16); ctx.stroke();
+        txt(ctx, "typical error, 16 runs", lgx + 32, lgy + 20, C.verd, `12px ${MONO}`);
+        ctx.setLineDash([6, 4]); ctx.strokeStyle = C.gilt; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lgx, lgy + 36); ctx.lineTo(lgx + 24, lgy + 36); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "theory 2.4/√n, slope −½", lgx + 32, lgy + 40, C.gilt, `12px ${MONO}`);
+        // Lazzarini
+        const lx = X(LZ.n), ly = Y(LZ.err), sy = Y(LZ.sd);
+        ctx.strokeStyle = C.vermDim; ctx.setLineDash([2, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(lx, sy); ctx.lineTo(lx, ly); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.verm; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, sy, 5, 0, 2 * PI); ctx.stroke();
+        ctx.fillStyle = C.verm; ctx.beginPath(); ctx.arc(lx, ly, 6, 0, 2 * PI); ctx.fill();
+        ctx.font = `13px ${MONO}`;
+        const right = lx + 12 + ctx.measureText("Lazzarini 1901: 355/113").width < W - 6;
+        txt(ctx, right ? "Lazzarini 1901: 355/113" : "Lazzarini 1901", lx + (right ? 12 : -12), ly - 4, C.verm, `13px ${MONO}`, right ? "left" : "right");
+        txt(ctx, right ? "3,408 drops, off by 2.7e-7" : "355/113, 3,408 drops", lx + (right ? 12 : -12), ly + 13, C.muted, `11px ${MONO}`, right ? "left" : "right");
+        txt(ctx, "typical for his setup", lx - 10, sy + 18, C.muted, `11px ${MONO}`, "right");
+      }
+    };
+  })();
+
+  /* ================= chapter 4: quarter circle ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4"), cvc = $("#cv4c"), STORE = 60000;
+    let rng, pts, stored, n, inside, hist, pouring = false, rate = 0, acc = 0, layer = null, layerKey = "", painted = 0;
+    function reset() { rng = mulberry32(1949); pts = new Float32Array(STORE * 2); stored = 0; n = 0; inside = 0; hist = []; painted = 0; layerKey = ""; acc = 0; update(); }
+    function add(k) {
+      for (let i = 0; i < k; i++) {
+        const x = rng(), y = rng();
+        n++; if (x * x + y * y <= 1) inside++;
+        if (stored < STORE) { pts[2 * stored] = x; pts[2 * stored + 1] = y; stored++; }
+        pushHist(hist, n, quarterEstimate(n, inside));
+      }
+      update();
+    }
+    function update() {
+      const est = quarterEstimate(n, inside);
+      $("#stat4").innerHTML =
+        `Points <b>${commas(n)}</b> &middot; inside the curve <b class="v">${commas(inside)}</b><br>` +
+        `Share inside <b>${n ? (inside / n).toFixed(4) : "–"}</b> (&pi;/4 = ${(PI / 4).toFixed(4)})<br>` +
+        `Estimate 4 &times; share = <b>${n ? est.toFixed(4) : "–"}</b>` + (n ? ` &middot; off by ${Math.abs(est - PI).toFixed(4)}` : "");
+      $("#ro4").innerHTML = `n <b>${commas(n)}</b> &nbsp;&pi; &asymp; <b>${n ? est.toFixed(4) : "?"}</b>`;
+    }
+    function setPour(p) { pouring = p; rate = 40; const b = $("#pour4"); b.setAttribute("aria-pressed", String(p)); b.textContent = p ? "Stop" : "Keep adding"; if (p && !playing) setPlaying(true); }
+    $("#d4").onclick = () => add(100);
+    $("#d4k").onclick = () => add(10000);
+    $("#pour4").onclick = () => setPour(!pouring);
+    $("#reset4").onclick = () => { setPour(false); reset(); };
+    reset(); add(400);
+    return {
+      leave() { setPour(false); },
+      enter() {},
+      step(dt) { if (pouring) { rate = Math.min(20000, rate * Math.pow(1.8, dt)); acc += rate * dt; const k = Math.floor(acc); if (k) { acc -= k; add(k); } } },
+      draw() {
+        const { ctx, W, H, dpr } = fit(cv);
+        ctx.fillStyle = C.p1; ctx.fillRect(0, 0, W, H);
+        const S = Math.min(W - 40, H - 70), ox = (W - S) / 2, oy = (H - S) / 2 + 14;
+        const key = [W, H, dpr].join("x");
+        if (!layer || layerKey !== key) {
+          layer = layer || document.createElement("canvas");
+          layer.width = Math.round(W * dpr); layer.height = Math.round(H * dpr); layerKey = key; painted = 0;
+        }
+        const g = layer.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (painted > stored) { g.clearRect(0, 0, W, H); painted = 0; }
+        const r = n > 20000 ? 0.9 : n > 3000 ? 1.3 : 1.9;
+        for (let i = painted; i < stored; i++) {
+          const x = pts[2 * i], y = pts[2 * i + 1];
+          g.fillStyle = x * x + y * y <= 1 ? C.verm : C.steelDim;
+          g.fillRect(ox + x * S - r / 2, oy + S - y * S - r / 2, r, r);
+        }
+        painted = stored;
+        ctx.drawImage(layer, 0, 0, W, H);
+        ctx.strokeStyle = C.steel; ctx.lineWidth = 1.5; ctx.strokeRect(ox, oy, S, S);
+        ctx.strokeStyle = C.gilt; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy + S, S, -PI / 2, 0); ctx.stroke();
+        txt(ctx, "area π/4", ox + S * 0.3, oy + S * 0.72, C.text, `italic 20px ${SERIF}`, "center");
+        txt(ctx, "1", ox + S / 2, oy + S + 18, C.muted, `12px ${MONO}`, "center");
+        if (n > STORE) txt(ctx, `showing first ${commas(STORE)} points`, ox + S, oy - 8, C.muted, `11px ${MONO}`, "right");
+        drawEstimateChart(cvc, hist, n, v => 4 * Math.sqrt((PI / 4) * (1 - PI / 4) / v), "π estimate from the square, shaded: ±2 sd");
+      },
+      resized() { painted = stored + 1; }
+    };
+  })();
+
+  /* ================= chapter 5: summary floor ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5"), m = 6, list = [];
+    const rng = mulberry32(1812);
+    for (let i = 0; i < 260; i++) { const nd = dropNeedle(rng, 0.8, 1, 1, m); nd.t = 1; list.push(nd); }
+    return {
+      enter() {}, step() {},
+      draw() {
+        const { ctx, W, H, dpr } = fit(cv);
+        drawFloor(ctx, W, H, m, dpr, true);
+        const dp = H / m;
+        drawNeedles(ctx, list, nd => ({ x: nd.x * W, y: nd.y * dp }), 0.8 * dp, 1.6);
+        const bw = Math.min(W - 32, 520), bh = 150, bx = (W - bw) / 2, by = (H - bh) / 2;
+        ctx.fillStyle = "rgba(11,21,32,0.9)"; ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = C.gilt; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        const big = bw < 400 ? 22 : 30, fxm = bx + bw * 0.62, half = Math.min(bw * 0.3, 170);
+        txt(ctx, "π ≈", bx + bw * 0.2, by + 74, C.gilt, `italic ${big + 4}px ${SERIF}`, "center");
+        txt(ctx, "2ℓ × drops", fxm, by + 58, C.text, `${big}px ${SERIF}`, "center");
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fxm - half, by + 68); ctx.lineTo(fxm + half, by + 68); ctx.stroke();
+        txt(ctx, "d × crossings", fxm, by + 70 + big + 2, C.text, `${big}px ${SERIF}`, "center");
+        const yours = lastRun.hits ? `your run: ${commas(lastRun.n)} needles, π ≈ ${(2 * lastRun.L * lastRun.n / lastRun.hits).toFixed(4)}` : "drop needles in chapter 1 to make your own estimate";
+        txt(ctx, yours, W / 2, by + bh - 14, C.muted, `12px ${MONO}`, "center");
+      }
+    };
+  })();
+
+  /* ================= chapters, toggles, loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const N_CH = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    if (scenes[current] && scenes[current].leave && current !== n) scenes[current].leave();
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    scenes[n].draw();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const t = e.target, tag = t && t.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : N_CH - 1)) % N_CH, true);
+  });
+
+  // "Simply put" layer: per-chapter toggles plus one header switch, remembered.
+  const KEY = "atlas.fullExplanations";
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const box = btn.nextElementSibling; if (box && box.classList.contains("more")) box.hidden = !open;
+  }
+  function setAll(open, save) {
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    const t = $("#fullToggle"); t.setAttribute("aria-pressed", String(open)); t.textContent = "Full explanations: " + (open ? "on" : "off");
+    if (save) { try { localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* storage unavailable */ } }
+  }
+  $$(".more-toggle").forEach(b => b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true")));
+  $("#fullToggle").addEventListener("click", () => setAll($("#fullToggle").getAttribute("aria-pressed") !== "true", true));
+  let startOpen = false;
+  try { startOpen = localStorage.getItem(KEY) === "1"; } catch (e) { startOpen = false; }
+  setAll(startOpen, false);
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  setPlaying(playing);
+
+  const fromHash = () => { const mm = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return mm ? +mm[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const k = fromHash(); if (k !== null) show(k, false); });
+  window.addEventListener("resize", () => { if (ch4.resized) ch4.resized(); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) sc.step(dt); else if (sc.tick) sc.tick();
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

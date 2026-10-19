@@ -1,0 +1,1325 @@
+<title>Newcomb's Boxes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unica+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A physics lab office after hours, around 1960: a green-black room, a walnut table,
+   one brass lamp, a glass box and a sealed steel box. Money is banknote green.
+   Taking one box is lamp amber; taking both is steel blue (they differ in lightness too). */
+:root {
+  --room: #0d1412;
+  --room-2: #131d1a;
+  --room-3: #1b2824;
+  --rule: #2e403a;
+  --grid: #21302b;
+  --text: #ece6d4;
+  --muted: #a7b0a5;
+  --lamp: #f7dc95;
+  --brass: #c99a45;
+  --wood: #4b3424;
+  --wood-2: #33231a;
+  --wood-3: #241811;
+  --glass: #a8d6d2;
+  --steel: #3b4651;
+  --steel-2: #2a323b;
+  --steel-3: #56636f;
+  --cash: #8ec58a;
+  --cash-2: #5d8f5b;
+  --paper: #ece2c8;
+  --one: #f0b457;
+  --two: #78aedb;
+  --zero: #c77b63;
+  --font-display: "Unica One", "Futura", "Century Gothic", "Avenir Next Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--room); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header .wrap { padding-top: 24px; padding-bottom: 4px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; text-transform: uppercase; font: 400 clamp(36px, 6.2vw, 64px)/1 var(--font-display); color: var(--lamp); letter-spacing: 0.04em; }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--room-3); border-color: var(--lamp); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--room-2); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 740px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--lamp); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 580px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 500px; }
+  .s0 { height: auto; grid-template-rows: 290px auto; }
+  .s2 { height: 620px; }
+  .s3 { height: 560px; }
+  .s4 { height: 600px; }
+  .s5 { height: 470px; }
+}
+
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--room-3); color: var(--text); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--lamp); }
+.btn[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); background: var(--room); }
+.btn.one { border-color: var(--one); }
+.btn.two { border-color: var(--two); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+
+.brief { background: var(--room-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--lamp); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { text-transform: uppercase; margin: 4px 0 10px; font: 400 32px/1.05 var(--font-display); letter-spacing: 0.03em; }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.status { min-height: 3.1em; font-weight: 700; }
+
+.ctl { margin: 12px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+.ctl output { font: 500 14px var(--font-mono); color: var(--text); }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--lamp); background: transparent; }
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; color: var(--muted); }
+.seed input { width: 9ch; min-height: 40px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 2px;
+  background: var(--room); font: 500 14px var(--font-mono); }
+
+table.rec { width: 100%; border-collapse: collapse; margin: 10px 0 8px; font-size: 14px; }
+table.rec th, table.rec td { padding: 6px 4px; border-bottom: 1px solid var(--grid); text-align: right; font-variant-numeric: tabular-nums; }
+table.rec th { font: 500 12px var(--font-mono); color: var(--muted); }
+table.rec th:first-child, table.rec td:first-child { text-align: left; }
+table.rec td { font-family: var(--font-mono); font-size: 13px; }
+table.rec td:first-child { font-family: var(--font-body); font-size: 14px; }
+.k { display: inline-block; width: 12px; height: 12px; border-radius: 1px; vertical-align: -1px; margin-right: 6px; }
+.k.one { background: var(--one); } .k.two { background: var(--two); } .k.cash { background: var(--cash); }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+.reply { border-left: 3px solid var(--rule); padding: 2px 0 2px 12px; color: var(--muted); font-size: 15px; }
+.reply b { color: var(--text); }
+
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); border-color: var(--lamp); }
+.fulltoggle[aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp); }
+.eli5 { border-left: 3px solid var(--lamp); background: var(--room-3); border-radius: 2px; padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lamp); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--lamp); }
+.more-toggle::before { content: "+ "; color: var(--lamp); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule); padding-top: 12px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Newcomb's Boxes</h1>
+      <p class="tagline">A predictor has already filled two boxes. Take one, or take both? Decision theory's great split.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Play</button>
+      <button type="button" data-go="2"><span class="n">2</span>The one-boxer's case</button>
+      <button type="button" data-go="3"><span class="n">3</span>The two-boxer's case</button>
+      <button type="button" data-go="4"><span class="n">4</span>Where the split comes from</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A dim office at night. A brass lamp hangs over a walnut table. On the table sit a glass box holding a stack of banknotes marked $1,000 and a sealed steel box marked B. Dust drifts in the lamplight."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>c. 1960</b><span>William Newcomb, a physicist at Livermore, devises the puzzle.</span></li>
+        <li><b>1969</b><span>Robert Nozick publishes it in the volume of essays for Carl G. Hempel.</span></li>
+        <li><b>1973</b><span>Martin Gardner's July column in <i>Scientific American</i>. Many letters follow.</span></li>
+        <li><b>1979</b><span>David Lewis: <i>Prisoners' Dilemma is a Newcomb Problem</i>.</span></li>
+        <li><b>1999</b><span>James Joyce, <i>The Foundations of Causal Decision Theory</i>.</span></li>
+        <li><b>2020</b><span>The PhilPapers survey finds philosophers still divided.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Box A, made of glass, holds $1,000. Box B is sealed. A card shows the Predictor's accuracy. After you choose, box B opens and your winnings are shown. A strip along the bottom records your plays."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A chart of expected winnings against the Predictor's accuracy. The one-box line rises from $0 to $1,000,000; the two-box line falls from $1,001,000 to $1,000. They cross at 50.05 percent. Below, two grids of 1,000 squares show simulated players; a square is green when box B held the million."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A two by two payoff table. Columns: box B full, box B empty. Rows: take only B, take both. In each column, taking both pays $1,000 more. Below, a friend's view of box B from behind."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A causal diagram for the chosen variant, and two panels comparing the options: one by which choice is good news, one by which choice causes better outcomes."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A balance with expected value on one pan and dominance on the other, hanging level. Below, the approximate split among philosophers in the 2020 PhilPapers survey, and your own record."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine a mind-reader who guesses what you will pick before you pick it. A scientist made up a puzzle about that, and a philosopher shared it with the world. Almost everyone thinks the answer is obvious, yet people split nearly half and half over what that answer is.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Around 1960, William Newcomb, a theoretical physicist at the Livermore laboratory in California (now Lawrence Livermore National Laboratory), made up a puzzle about prediction and choice. He did not publish it. The philosopher Robert Nozick did, in 1969, in an essay called "Newcomb's Problem and Two Principles of Choice", written for a volume in honour of the philosopher of science Carl G. Hempel.</p>
+        <p>Decision theory then rested on two rules that seemed to work together. Pick the act with the best expected payoff. And if one act gives you more however the world turns out, take that one. Newcomb's boxes set the two rules against each other.</p>
+        <p>Nozick observed that almost everyone finds the right choice clear and obvious, yet people divide almost evenly over which choice that is. In July 1973 Martin Gardner put the puzzle in his <i>Scientific American</i> column, and readers sent in many letters.</p>
+        <p>Here you will play it, hear each side's best case, and try versions that pull intuitions one way or the other.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Play</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Box A is see-through and holds a little money. Box B is closed, and holds a fortune only if a very good guesser predicted you would take just box B. The money is already inside before you choose: take only box B, or take both.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Box A is glass and holds $1,000. Box B is sealed. Before you arrived, the Predictor put $1,000,000 in B if it predicted you would take only B, and nothing if it predicted you would take both. Its record is excellent. The money is already in place.</p>
+        <p class="note">Keys 1 and 2 choose. The outcome comes from a seeded generator: the same seed, accuracy and choices give the same rounds.</p>
+      </div>
+      <div class="ctl">
+        <label for="acc1"><span>Predictor's accuracy</span><output id="acc1Out">99.0%</output></label>
+        <input type="range" id="acc1" min="500" max="999" step="1" value="990">
+      </div>
+      <p class="status" id="playStatus" aria-live="polite">The boxes are filled and sealed. Choose.</p>
+      <div class="row" id="chooseRow">
+        <button type="button" class="btn one" id="takeOne">Take only box B</button>
+        <button type="button" class="btn two" id="takeTwo">Take both boxes</button>
+      </div>
+      <div class="row" id="againRow" hidden>
+        <button type="button" class="btn primary" id="againBtn">Next round</button>
+      </div>
+      <table class="rec" aria-label="Your record">
+        <thead><tr><th>Choice</th><th>Plays</th><th>Average</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td><span class="k one"></span>Only B</td><td id="rOneN">0</td><td id="rOneAvg">-</td><td id="rOneTot">$0</td></tr>
+          <tr><td><span class="k two"></span>Both</td><td id="rTwoN">0</td><td id="rTwoAvg">-</td><td id="rTwoTot">$0</td></tr>
+        </tbody>
+      </table>
+      <p class="mono" id="rHits">Predictor right: 0 of 0</p>
+      <div class="seed"><label for="seed1">Seed</label><input id="seed1" type="number" inputmode="numeric" min="1" max="999999" value="1960"><button type="button" class="btn small" id="clearRec">Clear record</button></div>
+      <button type="button" class="btn primary next" data-go="2">Next: the one-boxer's case</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>The one-boxer's case</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One side says: look at what happens to people. The guesser is almost always right, so people who take only box B nearly always walk away rich. The other side answers that the money was already there, so each of them could have had a little more.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Take the Predictor's record seriously. If it is right with chance <i>p</i>, then:</p>
+        <p class="mono">EV(only B) = p × $1,000,000<br>EV(both) = (1 − p) × $1,000,000 + $1,000</p>
+        <p>The lines cross at <i>p</i> = 50.05%. Above that, people who take only B expect more. At 99% it is $990,000 against $11,000.</p>
+      </div>
+      <div class="ctl">
+        <label for="acc2"><span>Predictor's accuracy</span><output id="acc2Out">90.0%</output></label>
+        <input type="range" id="acc2" min="0" max="1000" step="1" value="900">
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="runBtn">Run 1,000 of each</button>
+        <button type="button" class="btn small" id="runReset">Reset</button>
+      </div>
+      <div class="seed"><label for="seed2">Seed</label><input id="seed2" type="number" inputmode="numeric" min="1" max="999999" value="1969"></div>
+      <p class="mono" id="runRead" aria-live="polite"></p>
+      <p class="reply"><b>Two-boxers reply:</b> the one-boxers are rich because the Predictor chose to reward people like them. Each of them faced boxes that were already filled, and each would have walked away with $1,000 more by taking both.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: the two-boxer's case</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The two-boxer's case</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The other side says: the money is already in the boxes, and choosing now cannot change that. Whatever box B holds, taking both gets you a little extra on top. The first side answers that people who reason this way almost always find box B empty.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The Predictor has finished. Box B is full or it is empty, and nothing you do now changes which. So look at each possibility in turn.</p>
+      </div>
+      <div class="row" role="group" aria-label="Suppose box B is">
+        <button type="button" class="btn small" data-state="full" aria-pressed="false">Suppose B is full</button>
+        <button type="button" class="btn small" data-state="empty" aria-pressed="false">Suppose B is empty</button>
+      </div>
+      <p class="status" id="domText" aria-live="polite" style="margin-top:12px">Whichever column is true, the bottom row pays $1,000 more. Taking both <i>dominates</i>.</p>
+      <div class="row"><button type="button" class="btn" id="friendBtn" aria-pressed="false">Let a friend look inside B</button></div>
+      <p style="margin-top:12px" id="friendText">Imagine a friend on the far side of the table who can see into box B. They want the best for you.</p>
+      <p class="reply"><b>One-boxers reply:</b> the friend would say "take both" to everyone, and the people who follow that advice almost always find B empty. This is sometimes called the "why ain'cha rich?" argument.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: where the split comes from</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Where the split comes from</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The two sides are asking different questions. One asks which choice would be the best news to hear about yourself; the other asks which choice actually makes things turn out better. Changing the story a little pulls people one way or the other, and thinkers still disagree.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>There are two ways to ask "what should I do?"</p>
+        <ul>
+          <li><b style="color:var(--one)">Which choice is good news?</b> Evidential decision theory weighs each act by what it tells you about the world.</li>
+          <li><b style="color:var(--two)">Which choice causes better outcomes?</b> Causal decision theory weighs each act only by what it brings about.</li>
+        </ul>
+        <p class="note">Later views ask the question in other ways. Functional decision theory (Eliezer Yudkowsky and Nate Soares, 2017) asks which output of your decision procedure would be best, given that the Predictor models that same procedure. It takes only B, even with glass boxes, and smokes in the lesion case. It has critics too, and evidential and causal views both still have defenders.</p>
+      </div>
+      <div class="row" role="group" aria-label="Variant" id="varRow">
+        <button type="button" class="btn small" data-var="standard" aria-pressed="true">Standard</button>
+        <button type="button" class="btn small" data-var="transparent" aria-pressed="false">Glass boxes</button>
+        <button type="button" class="btn small" data-var="weak" aria-pressed="false">60% predictor</button>
+        <button type="button" class="btn small" data-var="copy" aria-pressed="false">Exact copy</button>
+        <button type="button" class="btn small" data-var="lesion" aria-pressed="false">Smoking lesion</button>
+      </div>
+      <p style="margin-top:12px" id="varText"></p>
+      <div class="ctl" id="qCtl">
+        <label for="qIn"><span>Your guess that B is already full</span><output id="qOut">50%</output></label>
+        <input type="range" id="qIn" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="row" id="seeRow" role="group" aria-label="Through the glass you see" hidden>
+        <button type="button" class="btn small" data-see="full" aria-pressed="true">You see B full</button>
+        <button type="button" class="btn small" data-see="empty" aria-pressed="false">You see B empty</button>
+      </div>
+      <p class="note" id="varNote"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two good rules for making choices, which usually agree, point opposite ways here. Each side has strong reasons, and each has versions of the puzzle that are awkward for it. The question is still open, so what you think is up to you.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Two principles that usually agree, maximise expected value and follow dominance, give opposite advice here.</li>
+          <li>One-boxers point to results: people who take one box end up rich. Two-boxers point to the moment of choice: the money is fixed, and both boxes hold more than one.</li>
+          <li>The split traces back to the question you ask: what your act is evidence of, or what your act causes.</li>
+          <li>Variants move intuitions in both directions, so each side has cases that are awkward for it.</li>
+        </ul>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>No real predictor is used. The game draws whether the Predictor was right from a seeded generator after you choose, with chance equal to the accuracy you set. A real predictor would have to read you in advance.</li>
+          <li>Payoffs are in dollars and treated as value. Real people do not value a million dollars as a thousand times a thousand.</li>
+          <li>The causal diagrams and the smoking-lesion numbers are simplified illustrations.</li>
+          <li>Survey figures are rounded and approximate. Many respondents chose other answers, such as "the question is unclear" or "agnostic".</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>R. Nozick, "Newcomb's Problem and Two Principles of Choice", in N. Rescher (ed.), <i>Essays in Honor of Carl G. Hempel</i>, Reidel, 1969.</li>
+          <li>M. Gardner, "Mathematical Games", <i>Scientific American</i>, July 1973.</li>
+          <li>D. Lewis, "Prisoners' Dilemma is a Newcomb Problem", <i>Philosophy &amp; Public Affairs</i> 8 (1979).</li>
+          <li>J. M. Joyce, <i>The Foundations of Causal Decision Theory</i>, Cambridge University Press, 1999.</li>
+          <li>E. Yudkowsky and N. Soares, "Functional Decision Theory: A New Theory of Instrumental Rationality", arXiv, 2017.</li>
+          <li>D. Bourget and D. J. Chalmers, "Philosophers on Philosophy: The 2020 PhilPapers Survey", <i>Philosophers' Imprint</i> 23 (2023).</li>
+        </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Play again</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for Newcomb's Boxes. No DOM. All chance goes through the seeded mulberry32
+   generator, so every run is reproducible. */
+const A_CASH = 1000;        // transparent box A
+const M_CASH = 1000000;     // box B when the Predictor expects one-boxing
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const CHOICES = ["one", "two"];
+function otherChoice(c) { return c === "one" ? "two" : "one"; }
+
+/* What you take home, given your choice and what the Predictor predicted. */
+function boxB(predicted) { return predicted === "one" ? M_CASH : 0; }
+function payoff(choice, predicted) { return choice === "one" ? boxB(predicted) : boxB(predicted) + A_CASH; }
+
+/* Expected value when the Predictor is right with chance p. */
+function evOne(p) { return p * M_CASH; }
+function evTwo(p) { return (1 - p) * M_CASH + A_CASH; }
+function ev(choice, p) { return choice === "one" ? evOne(p) : evTwo(p); }
+/* The same thing by direct enumeration of what the Predictor might have predicted. */
+function evEnumerate(choice, p) {
+  let s = 0;
+  for (const predicted of CHOICES) s += (predicted === choice ? p : 1 - p) * payoff(choice, predicted);
+  return s;
+}
+/* Accuracy at which both strategies have equal expected value: p*M = (1-p)*M + A. */
+function crossover() { return (M_CASH + A_CASH) / (2 * M_CASH); }
+
+/* One round. The generator decides whether the Predictor was right. */
+function playRound(choice, p, rng) {
+  const correct = rng() < p;
+  const predicted = correct ? choice : otherChoice(choice);
+  return { choice, predicted, correct, boxB: boxB(predicted), payoff: payoff(choice, predicted) };
+}
+
+/* n players who all make the same choice. Separate streams per strategy. */
+function streamSeed(seed, choice) { return ((seed >>> 0) ^ (choice === "one" ? 0x1F123BB5 : 0x5BD1E995)) >>> 0; }
+function simulate(choice, n, p, seed) {
+  const rng = mulberry32(streamSeed(seed, choice));
+  const full = new Uint8Array(n);
+  let total = 0, fullCount = 0;
+  for (let i = 0; i < n; i++) {
+    const r = playRound(choice, p, rng);
+    total += r.payoff;
+    if (r.boxB > 0) { full[i] = 1; fullCount++; }
+  }
+  return { choice, n, p, total, mean: n ? total / n : 0, fullCount, full };
+}
+
+/* The record of your plays. Pure: returns a new record. */
+function emptyRecord() { return { plays: 0, hits: 0, one: { n: 0, total: 0 }, two: { n: 0, total: 0 }, history: [] }; }
+function addPlay(rec, r) {
+  const next = {
+    plays: rec.plays + 1,
+    hits: rec.hits + (r.correct ? 1 : 0),
+    one: Object.assign({}, rec.one),
+    two: Object.assign({}, rec.two),
+    history: rec.history.concat([{ choice: r.choice, full: r.boxB > 0, payoff: r.payoff }]).slice(-60)
+  };
+  next[r.choice].n += 1;
+  next[r.choice].total += r.payoff;
+  return next;
+}
+function recordMean(rec, choice) { const s = rec[choice]; return s.n ? s.total / s.n : null; }
+
+/* The 2x2 payoff table: rows are your choices, columns what is in B. */
+const STATES = ["full", "empty"];
+function cell(choice, state) { return payoff(choice, state === "full" ? "one" : "two"); }
+function payoffTable() {
+  return CHOICES.map(choice => ({ choice, cells: STATES.map(state => ({ state, value: cell(choice, state) })) }));
+}
+/* Dominance: in every state, taking both pays exactly A more than taking one. */
+function dominanceByState() { return STATES.map(state => ({ state, gain: cell("two", state) - cell("one", state) })); }
+function dominanceHolds() { return dominanceByState().every(d => d.gain === A_CASH); }
+
+/* Smoking lesion, made-up illustrative numbers. Utility in points. */
+const LESION = { prior: 0.2, smokeIfLesion: 0.9, smokeIfNone: 0.2, cancerIfLesion: 0.8, cancerIfNone: 0.05, enjoy: 100, cancer: -10000 };
+function lesionGiven(smoke) {
+  const L = LESION, ps = smoke ? L.smokeIfLesion : 1 - L.smokeIfLesion, pn = smoke ? L.smokeIfNone : 1 - L.smokeIfNone;
+  return L.prior * ps / (L.prior * ps + (1 - L.prior) * pn);
+}
+function cancerGiven(pLesion) { return pLesion * LESION.cancerIfLesion + (1 - pLesion) * LESION.cancerIfNone; }
+function lesionValue(smoke, causal) {
+  const pl = causal ? LESION.prior : lesionGiven(smoke);
+  return (smoke ? LESION.enjoy : 0) + cancerGiven(pl) * LESION.cancer;
+}
+
+/* Each variant scored both ways. q is your credence that B is already full (used by the causal question). */
+function variantValues(id, opts) {
+  const q = opts && opts.q != null ? opts.q : 0.5;
+  const see = opts && opts.see ? opts.see : "full";
+  const nc = (pEDT, qCDT) => ({
+    labels: ["Only B", "Both"], unit: "$",
+    edt: [evOne(pEDT), evTwo(pEDT)],
+    cdt: [qCDT * M_CASH, qCDT * M_CASH + A_CASH]
+  });
+  if (id === "standard") return nc(0.99, q);
+  if (id === "weak") return nc(0.6, q);
+  if (id === "copy") return nc(1, q);
+  if (id === "transparent") {
+    const b = see === "full" ? M_CASH : 0;
+    return { labels: ["Only B", "Both"], unit: "$", edt: [b, b + A_CASH], cdt: [b, b + A_CASH] };
+  }
+  if (id === "lesion") return {
+    labels: ["Smoke", "Don't"], unit: "pts",
+    edt: [lesionValue(true, false), lesionValue(false, false)],
+    cdt: [lesionValue(true, true), lesionValue(false, true)]
+  };
+  throw new Error("unknown variant " + id);
+}
+function preferred(vals) { return vals[0] > vals[1] ? 0 : vals[1] > vals[0] ? 1 : -1; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const C = {};
+  ["room", "room-2", "room-3", "rule", "grid", "text", "muted", "lamp", "brass", "wood", "wood-2", "wood-3", "glass",
+   "steel", "steel-2", "steel-3", "cash", "cash-2", "paper", "one", "two", "zero"].forEach(k => { C[k] = rs.getPropertyValue("--" + k).trim(); });
+  const DISPLAY = '"Unica One", Futura, "Century Gothic", sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function rgba(hex, a) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const money = v => (v < 0 ? "−$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-US");
+  const short = v => { const a = Math.abs(v); const s = a >= 1e6 ? (a / 1e6).toFixed(a % 1e6 ? 3 : 0).replace(/\.?0+$/, "") + "M" : a >= 1e3 ? Math.round(a / 1e3) + "k" : String(Math.round(a)); return (v < 0 ? "−$" : "$") + s; };
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, s, maxW, size, family, weight) {
+    let f = size;
+    ctx.font = `${weight || 400} ${f}px ${family}`;
+    while (f > 9 && ctx.measureText(s).width > maxW) { f -= 1; ctx.font = `${weight || 400} ${f}px ${family}`; }
+    return ctx.font;
+  }
+
+  /* ---- the room: wall, table, lamp ---- */
+  function drawRoom(ctx, w, h, tableY, lampX, sway, glow) {
+    ctx.fillStyle = C.room; ctx.fillRect(0, 0, w, tableY);
+    // wall panelling
+    ctx.strokeStyle = rgba(C.grid, 0.9); ctx.lineWidth = 1;
+    const pw = Math.max(60, w / 9);
+    for (let x = (w % pw) / 2; x < w; x += pw) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, tableY); ctx.stroke(); }
+    // table
+    const tg = ctx.createLinearGradient(0, tableY, 0, h);
+    tg.addColorStop(0, C.wood); tg.addColorStop(0.25, C["wood-2"]); tg.addColorStop(1, C["wood-3"]);
+    ctx.fillStyle = tg; ctx.fillRect(0, tableY, w, h - tableY);
+    ctx.strokeStyle = rgba(C.wood, 0.5);
+    for (let i = 1; i < 7; i++) { const y = tableY + (h - tableY) * (i / 7) ** 1.4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + 3 * Math.sin(i)); ctx.stroke(); }
+    ctx.fillStyle = rgba(C.lamp, 0.12); ctx.fillRect(0, tableY, w, 2);
+    // light pool
+    const ax = lampX + Math.sin(sway) * tableY * 0.9;
+    const pool = ctx.createRadialGradient(ax, tableY + 10, 10, ax, tableY + 10, Math.max(w, h) * 0.55);
+    pool.addColorStop(0, rgba(C.lamp, 0.22 * glow)); pool.addColorStop(0.5, rgba(C.lamp, 0.06 * glow)); pool.addColorStop(1, rgba(C.lamp, 0));
+    ctx.fillStyle = pool; ctx.fillRect(0, 0, w, h);
+    // lamp: cord, shade, cone
+    const top = 0, len = Math.max(40, tableY * 0.32);
+    const lx = lampX + Math.sin(sway) * len, ly = top + Math.cos(sway) * len;
+    ctx.strokeStyle = C.steel; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lampX, top); ctx.lineTo(lx, ly); ctx.stroke();
+    const sw = Math.min(110, w * 0.2), sh = sw * 0.42;
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(-sway);
+    const cone = ctx.createLinearGradient(0, sh, 0, tableY);
+    cone.addColorStop(0, rgba(C.lamp, 0.2 * glow)); cone.addColorStop(1, rgba(C.lamp, 0));
+    ctx.fillStyle = cone;
+    ctx.beginPath(); ctx.moveTo(-sw * 0.48, sh); ctx.lineTo(sw * 0.48, sh); ctx.lineTo(sw * 2.2, tableY - ly); ctx.lineTo(-sw * 2.2, tableY - ly); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.brass;
+    ctx.beginPath(); ctx.moveTo(-sw * 0.16, 0); ctx.lineTo(sw * 0.16, 0); ctx.lineTo(sw * 0.5, sh); ctx.lineTo(-sw * 0.5, sh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = rgba("#000000", 0.25);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw * 0.16, 0); ctx.lineTo(sw * 0.5, sh); ctx.lineTo(sw * 0.1, sh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.ellipse(0, sh, sw * 0.2, sw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    return { lx, ly: ly + sh };
+  }
+
+  function bundle(ctx, x, y, bw, bh, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = C["cash-2"]; ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = C.cash; ctx.fillRect(x, y, bw, bh * 0.72);
+    ctx.fillStyle = C.paper; ctx.fillRect(x + bw * 0.42, y, bw * 0.16, bh);
+    ctx.strokeStyle = rgba("#000000", 0.25); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+    ctx.restore();
+  }
+
+  /* Box A: a glass cube with a stack of notes. (x, y) is the bottom-left of the front face. */
+  function drawBoxA(ctx, x, y, s, alpha, label) {
+    const h = s * 0.82, dx = s * 0.22, dy = -s * 0.14;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = rgba("#000000", 0.3); ctx.beginPath(); ctx.ellipse(x + s / 2 + dx / 2, y + 2, s * 0.62, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    // back edges
+    ctx.strokeStyle = rgba(C.glass, 0.35); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + s + dx, y + dy); ctx.stroke();
+    // notes inside
+    const nb = s * 0.5, nh = s * 0.07;
+    for (let i = 0; i < 3; i++) bundle(ctx, x + s * 0.26 + dx * 0.4, y - nh * (i + 1) - s * 0.04 + dy * 0.4, nb, nh, 1);
+    // glass faces
+    ctx.fillStyle = rgba(C.glass, 0.08); ctx.fillRect(x, y - h, s, h);
+    ctx.fillStyle = rgba(C.glass, 0.12);
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.lineTo(x + s, y - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rgba(C.glass, 0.85); ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y - h, s, h);
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.lineTo(x + s, y - h);
+    ctx.moveTo(x + s + dx, y - h + dy); ctx.lineTo(x + s + dx, y + dy); ctx.lineTo(x + s, y); ctx.stroke();
+    // glint
+    ctx.strokeStyle = rgba("#ffffff", 0.25); ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - h * 0.85); ctx.lineTo(x + s * 0.28, y - h * 0.55); ctx.stroke();
+    if (label !== false) {
+      text(ctx, "A", x + 8, y - h + 8, `400 ${Math.round(s * 0.2)}px ${DISPLAY}`, C.glass, "left", "top");
+      text(ctx, "$1,000", x + s / 2, y + Math.max(16, s * 0.16), `500 ${Math.max(11, Math.round(s * 0.11))}px ${MONO}`, C.cash, "center", "top");
+    }
+    ctx.restore();
+  }
+
+  /* Box B: a sealed steel box. lid 0..1 opens it; content "full" | "empty" | null; glass=true for the transparent variant. */
+  function drawBoxB(ctx, x, y, s, alpha, lid, content, opts) {
+    opts = opts || {};
+    const h = s * 0.82, dx = s * 0.22, dy = -s * 0.14;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = rgba("#000000", 0.35); ctx.beginPath(); ctx.ellipse(x + s / 2 + dx / 2, y + 2, s * 0.62, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    const showInside = lid > 0.02 || opts.glass;
+    const drawContents = () => {
+      if (content === "full") {
+        const rise = opts.glass ? 0 : lid * h * 0.45;
+        const nb = s * 0.26, nh = s * 0.1;
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
+          bundle(ctx, x + s * 0.08 + c * (nb + s * 0.03) + dx * 0.3, y - s * 0.04 - (r + 1) * nh - rise * (r / 4) + dy * 0.3, nb, nh * 0.92, 1);
+        }
+      }
+    };
+    if (opts.glass) {
+      ctx.strokeStyle = rgba(C.glass, 0.35); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + s + dx, y + dy); ctx.stroke();
+      drawContents();
+      ctx.fillStyle = rgba(C.glass, 0.08); ctx.fillRect(x, y - h, s, h);
+      ctx.strokeStyle = rgba(C.glass, 0.85); ctx.lineWidth = 1.5; ctx.strokeRect(x, y - h, s, h);
+      ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.lineTo(x + s, y - h);
+      ctx.moveTo(x + s + dx, y - h + dy); ctx.lineTo(x + s + dx, y + dy); ctx.lineTo(x + s, y); ctx.stroke();
+      text(ctx, "B", x + 8, y - h + 8, `400 ${Math.round(s * 0.2)}px ${DISPLAY}`, C.glass, "left", "top");
+      ctx.restore(); return;
+    }
+    // side face
+    ctx.fillStyle = C["steel-2"];
+    ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x + s + dx, y + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.lineTo(x + s, y - h); ctx.closePath(); ctx.fill();
+    // opening (when lid lifts)
+    if (showInside) {
+      ctx.fillStyle = "#07090b";
+      ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + dx, y - h + dy); ctx.lineTo(x + s + dx, y - h + dy); ctx.lineTo(x + s, y - h); ctx.closePath(); ctx.fill();
+      drawContents();
+    }
+    // front face
+    const fg = ctx.createLinearGradient(x, y - h, x, y);
+    fg.addColorStop(0, C["steel-3"]); fg.addColorStop(1, C.steel);
+    ctx.fillStyle = fg; ctx.fillRect(x, y - h, s, h);
+    ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.strokeRect(x + s * 0.06, y - h + s * 0.06, s * 0.88, h - s * 0.12);
+    text(ctx, "B", x + s / 2, y - h / 2, `400 ${Math.round(s * 0.36)}px ${DISPLAY}`, C.lamp, "center", "middle");
+    // lid
+    const lift = lid * h * 0.75;
+    ctx.save();
+    ctx.translate(x + s / 2 + dx / 2, y - h + dy / 2 - lift);
+    ctx.rotate(-lid * 0.18);
+    ctx.fillStyle = C["steel-3"];
+    ctx.beginPath(); ctx.moveTo(-s / 2 - dx / 2, -dy / 2); ctx.lineTo(-s / 2 + dx / 2, dy / 2); ctx.lineTo(s / 2 + dx / 2, dy / 2); ctx.lineTo(s / 2 - dx / 2, -dy / 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.steel; ctx.fillRect(-s / 2 - dx / 2, -dy / 2, s, s * 0.06);
+    ctx.fillStyle = C.brass; ctx.fillRect(-s * 0.08, -dy / 2 - s * 0.02, s * 0.16, s * 0.04);
+    ctx.restore();
+    if (lid > 0.6 && content === "empty") {
+      text(ctx, "empty", x + s / 2 + dx / 2, y - h + dy / 2 - 6 - lift * 0.15, `500 ${Math.max(11, Math.round(s * 0.11))}px ${MONO}`, C.muted, "center", "bottom");
+    }
+    ctx.restore();
+  }
+
+  /* ================= Chapter 0: Origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    let t = 0;
+    const motes = Array.from({ length: 36 }, (_, i) => ({ x: ((i * 0.6180339) % 1), y: ((i * 0.37 + 0.11) % 1), s: 0.6 + (i % 5) * 0.25, v: 0.01 + (i % 7) * 0.004 }));
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const tableY = h * 0.6, cx = w / 2;
+        const sway = reduceMotion ? 0 : Math.sin(t * 0.7) * 0.035;
+        const glow = reduceMotion ? 1 : 0.92 + 0.08 * Math.sin(t * 2.3) * Math.sin(t * 0.37);
+        drawRoom(ctx, w, h, tableY, cx, sway, glow);
+        // a chalkboard on the wall, with the two payoff rules as faint lines
+        const bw = Math.min(w * 0.3, 260), bh = bw * 0.5, bx = w * 0.06, by = tableY * 0.22;
+        if (w > 420) {
+          ctx.fillStyle = "#18241f"; ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = C.wood; ctx.lineWidth = 4; ctx.strokeRect(bx, by, bw, bh);
+          ctx.strokeStyle = rgba(C.paper, 0.35); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(bx + 14, by + bh - 14); ctx.lineTo(bx + bw - 14, by + 16);
+          ctx.moveTo(bx + 14, by + 16); ctx.lineTo(bx + bw - 14, by + bh - 18); ctx.stroke();
+          text(ctx, "1 box", bx + bw - 16, by + 30, `500 11px ${MONO}`, rgba(C.one, 0.8), "right");
+          text(ctx, "2 boxes", bx + 16, by + 30, `500 11px ${MONO}`, rgba(C.two, 0.8), "left");
+        }
+        // boxes
+        const s = Math.min(w * 0.2, 170);
+        drawBoxA(ctx, cx - s * 1.35, tableY + s * 0.42, s, 1);
+        drawBoxB(ctx, cx + s * 0.15, tableY + s * 0.42, s, 1, 0, null);
+        // a typed page on the table
+        ctx.save(); ctx.translate(cx + s * 1.55, tableY + s * 0.5); ctx.rotate(0.12);
+        if (cx + s * 2.2 < w) {
+          ctx.fillStyle = C.paper; ctx.fillRect(-s * 0.3, -s * 0.36, s * 0.6, s * 0.4);
+          ctx.strokeStyle = rgba("#2a2a2a", 0.5); ctx.lineWidth = 1;
+          for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-s * 0.24, -s * 0.3 + i * s * 0.055); ctx.lineTo(-s * 0.24 + s * (i === 5 ? 0.24 : 0.48), -s * 0.3 + i * s * 0.055); ctx.stroke(); }
+        }
+        ctx.restore();
+        // dust in the light
+        const ax = cx + Math.sin(sway) * tableY * 0.5;
+        for (const m of motes) {
+          const yy = ((m.y + t * m.v) % 1);
+          const spread = 0.2 + 0.6 * yy;
+          const xx = ax + (m.x - 0.5) * w * 0.5 * spread + Math.sin(t * 0.5 + m.x * 9) * 6;
+          ctx.fillStyle = rgba(C.lamp, 0.35 * (1 - yy) + 0.05);
+          ctx.beginPath(); ctx.arc(xx, tableY * (0.25 + 0.7 * yy), m.s, 0, Math.PI * 2); ctx.fill();
+        }
+        text(ctx, "?", cx + s * 0.65 + s * 0.11, tableY + s * 0.42 + Math.max(16, s * 0.16), `500 ${Math.max(11, Math.round(s * 0.11))}px ${MONO}`, C.muted, "center", "top");
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: Play ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    let p = 0.99, seed = 1960, rng = mulberry32(seed);
+    let rec = emptyRecord();
+    let phase = "choose", round = null, rt = 0, t = 0;
+    const status = $("#playStatus");
+    function choose(choice) {
+      if (phase !== "choose") return;
+      round = playRound(choice, p, rng);
+      rec = addPlay(rec, round);
+      phase = "reveal"; rt = reduceMotion ? 1 : 0;
+      $("#chooseRow").hidden = true; $("#againRow").hidden = false;
+      const what = round.choice === "one" ? "You took only box B." : "You took both boxes.";
+      const pred = round.predicted === "one" ? "only B" : "both";
+      status.textContent = `${what} The Predictor had predicted ${pred}, so B held ${money(round.boxB)}. You win ${money(round.payoff)}.`;
+      renderRecord();
+      $("#againBtn").focus({ preventScroll: true });
+    }
+    function reseal() {
+      phase = "choose"; round = null;
+      $("#chooseRow").hidden = false; $("#againRow").hidden = true;
+      status.textContent = "The boxes are filled and sealed again. Choose.";
+      $("#takeOne").focus({ preventScroll: true });
+    }
+    function renderRecord() {
+      for (const c of CHOICES) {
+        const k = c === "one" ? "One" : "Two", m = recordMean(rec, c);
+        $("#r" + k + "N").textContent = rec[c].n;
+        $("#r" + k + "Avg").textContent = m == null ? "-" : money(m);
+        $("#r" + k + "Tot").textContent = money(rec[c].total);
+      }
+      $("#rHits").textContent = `Predictor right: ${rec.hits} of ${rec.plays}`;
+    }
+    $("#takeOne").addEventListener("click", () => choose("one"));
+    $("#takeTwo").addEventListener("click", () => choose("two"));
+    $("#againBtn").addEventListener("click", reseal);
+    $("#acc1").addEventListener("input", e => { p = +e.target.value / 1000; $("#acc1Out").textContent = (p * 100).toFixed(1) + "%"; });
+    $("#seed1").addEventListener("change", e => { seed = clamp(Math.round(+e.target.value) || 1, 1, 999999); e.target.value = seed; rng = mulberry32(seed); rec = emptyRecord(); renderRecord(); if (phase !== "choose") reseal(); status.textContent = `New seed ${seed}. Record cleared. Choose.`; });
+    $("#clearRec").addEventListener("click", () => { rng = mulberry32(seed); rec = emptyRecord(); renderRecord(); if (phase !== "choose") reseal(); status.textContent = "Record cleared and seed restarted. Choose."; });
+    renderRecord();
+    return {
+      key(k) { if (k === "1") choose("one"); else if (k === "2") choose("two"); },
+      get record() { return rec; },
+      step(dt) { if (!reduceMotion) t += dt; if (phase === "reveal" && rt < 1) rt = Math.min(1, rt + dt / 1.8); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 520;
+        const stripH = 64;
+        const tableY = (h - stripH) * 0.58, cx = w / 2;
+        drawRoom(ctx, w, h, tableY, cx, reduceMotion ? 0 : Math.sin(t * 0.6) * 0.02, 1);
+        // predictor card
+        const cw = narrow ? 150 : 200;
+        ctx.fillStyle = rgba(C.paper, 0.94); ctx.fillRect(12, 12, cw, narrow ? 58 : 66);
+        text(ctx, "THE PREDICTOR", 22, 30, `500 ${narrow ? 10 : 11}px ${MONO}`, "#3a3326");
+        text(ctx, `${(p * 100).toFixed(1)}% RIGHT`, 22, narrow ? 52 : 56, `400 ${narrow ? 20 : 26}px ${DISPLAY}`, "#1d1a14");
+        // boxes
+        const s = Math.min(w * (narrow ? 0.3 : 0.22), (h - stripH) * 0.3, 190);
+        const baseY = tableY + s * 0.45;
+        const ax = cx - s * 1.3, bx = cx + s * 0.15;
+        const reveal = phase === "reveal" ? rt : 0;
+        const lid = phase === "reveal" ? ease(clamp((reveal - 0.1) / 0.45, 0, 1)) : 0;
+        const tookA = round && round.choice === "two";
+        const aAlpha = round && !tookA ? 1 - 0.6 * ease(clamp(reveal / 0.3, 0, 1)) : 1;
+        drawBoxA(ctx, ax, baseY, s, aAlpha);
+        drawBoxB(ctx, bx, baseY, s, 1, lid, round ? (round.boxB ? "full" : "empty") : null);
+        if (!round) text(ctx, "sealed", bx + s / 2, baseY + Math.max(16, s * 0.16), `500 ${Math.max(11, Math.round(s * 0.11))}px ${MONO}`, C.muted, "center", "top");
+        else text(ctx, round.boxB ? "$1,000,000" : "$0", bx + s / 2, baseY + Math.max(16, s * 0.16), `500 ${Math.max(11, Math.round(s * 0.11))}px ${MONO}`, round.boxB ? C.cash : C.zero, "center", "top");
+        // what you took
+        if (round) {
+          const q = ease(clamp(reveal / 0.3, 0, 1));
+          ctx.save(); ctx.globalAlpha = q;
+          ctx.strokeStyle = round.choice === "one" ? C.one : C.two; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+          const pad = 10, top = baseY - s * 0.82 - s * 0.2 - 4, bot = baseY + s * 0.36;
+          const left = (round.choice === "one" ? bx : ax) - pad, right = bx + s * 1.22 + pad;
+          ctx.strokeRect(left, top, right - left, bot - top);
+          ctx.setLineDash([]);
+          text(ctx, round.choice === "one" ? "YOU TAKE B" : "YOU TAKE BOTH", left + 4, top - 6, `500 11px ${MONO}`, round.choice === "one" ? C.one : C.two);
+          if (round.choice === "one") text(ctx, "left behind", ax + s / 2, baseY - s * 0.98, `500 11px ${MONO}`, C.muted, "center");
+          ctx.restore();
+          const q2 = ease(clamp((reveal - 0.6) / 0.3, 0, 1));
+          if (q2 > 0) {
+            ctx.save(); ctx.globalAlpha = q2;
+            const y = h - stripH - 18;
+            text(ctx, "YOU WIN", cx, y - (narrow ? 34 : 44), `500 11px ${MONO}`, C.muted, "center");
+            ctx.font = fitFont(ctx, money(round.payoff), w - 32, narrow ? 34 : 48, DISPLAY);
+            ctx.fillStyle = round.payoff >= M_CASH ? C.cash : round.payoff > 0 ? C.text : C.zero; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+            ctx.fillText(money(round.payoff), cx, y);
+            text(ctx, `Predicted: ${round.predicted === "one" ? "only B" : "both"}  ·  ${round.correct ? "right" : "wrong"}`, w - 14, 30, `500 ${narrow ? 10 : 12}px ${MONO}`, round.correct ? C.text : C.zero, "right");
+            ctx.restore();
+          }
+        } else {
+          text(ctx, "Filled before you arrived", w - 14, 30, `500 ${narrow ? 10 : 12}px ${MONO}`, C.muted, "right");
+        }
+        // history strip
+        const sy = h - stripH;
+        ctx.fillStyle = rgba(C.room, 0.85); ctx.fillRect(0, sy, w, stripH);
+        ctx.fillStyle = C.rule; ctx.fillRect(0, sy, w, 1);
+        text(ctx, "YOUR PLAYS", 14, sy + 18, `500 10px ${MONO}`, C.muted);
+        const hist = rec.history, cell = narrow ? 11 : 14, gap = 3;
+        const maxN = Math.floor((w - 28) / (cell + gap));
+        const shown = hist.slice(-maxN);
+        shown.forEach((p2, i) => {
+          const x = 14 + i * (cell + gap), y = sy + 28;
+          ctx.fillStyle = p2.choice === "one" ? C.one : C.two; ctx.fillRect(x, y, cell, 4);
+          if (p2.full) { ctx.fillStyle = C.cash; ctx.fillRect(x, y + 7, cell, cell + 6); }
+          else { ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 7.5, cell - 1, cell + 5); }
+        });
+        if (!shown.length) text(ctx, "Each play: top bar is your choice, green block means B held the million.", 14, sy + 42, `400 ${narrow ? 11 : 13}px ${BODY}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the one-boxer's case ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    let p = 0.9, seed = 1969, sims = null, shown = 0;
+    const N = 1000;
+    function read() {
+      const el = $("#runRead");
+      if (!sims) { el.textContent = `At ${(p * 100).toFixed(1)}%: EV(only B) ${money(evOne(p))}, EV(both) ${money(evTwo(p))}.`; return; }
+      el.innerHTML = `${(sims.one.p * 100).toFixed(1)}%, seed ${seed}:<br>Only B: average ${money(sims.one.mean)} (EV ${money(evOne(sims.one.p))})<br>Both: average ${money(sims.two.mean)} (EV ${money(evTwo(sims.two.p))})`;
+    }
+    $("#acc2").addEventListener("input", e => { p = +e.target.value / 1000; $("#acc2Out").textContent = (p * 100).toFixed(1) + "%"; if (!sims) read(); });
+    $("#seed2").addEventListener("change", e => { seed = clamp(Math.round(+e.target.value) || 1, 1, 999999); e.target.value = seed; });
+    $("#runBtn").addEventListener("click", () => { sims = { one: simulate("one", N, p, seed), two: simulate("two", N, p, seed) }; shown = reduceMotion ? N : 0; read(); });
+    $("#runReset").addEventListener("click", () => { sims = null; shown = 0; read(); });
+    read();
+    return {
+      step(dt) { if (sims && shown < N) shown = Math.min(N, shown + dt * 520); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 520;
+        ctx.fillStyle = C["room-2"]; ctx.fillRect(0, 0, w, h);
+        // chart
+        const padL = narrow ? 52 : 70, padR = 18, top = 30;
+        const chartH = h * (narrow ? 0.46 : 0.5);
+        const x0 = padL, x1 = w - padR, y0 = top + chartH - 30, y1 = top + 6;
+        const X = v => x0 + (x1 - x0) * v, Y = v => y0 - (y0 - y1) * (v / 1001000);
+        text(ctx, "EXPECTED WINNINGS BY PREDICTOR ACCURACY", x0, 18, `500 ${narrow ? 9.5 : 11}px ${MONO}`, C.muted);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (const v of [0, 250000, 500000, 750000, 1000000]) {
+          ctx.beginPath(); ctx.moveTo(x0, Y(v) + 0.5); ctx.lineTo(x1, Y(v) + 0.5); ctx.stroke();
+          text(ctx, short(v), x0 - 6, Y(v), `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted, "right", "middle");
+        }
+        for (const v of [0, 0.25, 0.5, 0.75, 1]) text(ctx, Math.round(v * 100) + "%", X(v), y0 + 16, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted, "center");
+        const xc = crossover();
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = rgba(C.text, 0.4);
+        ctx.beginPath(); ctx.moveTo(X(xc), y1); ctx.lineTo(X(xc), Y(evOne(xc)) - 8); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, "cross at 50.05%", X(xc) + 6, y1 + 10, `500 ${narrow ? 10 : 11}px ${MONO}`, C.text);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.one; ctx.beginPath(); ctx.moveTo(X(0), Y(evOne(0))); ctx.lineTo(X(1), Y(evOne(1))); ctx.stroke();
+        ctx.strokeStyle = C.two; ctx.beginPath(); ctx.moveTo(X(0), Y(evTwo(0))); ctx.lineTo(X(1), Y(evTwo(1))); ctx.stroke();
+        text(ctx, "only B", X(0.7) - 8, Y(evOne(0.7)) - 10, `700 ${narrow ? 12 : 14}px ${BODY}`, C.one, "right");
+        text(ctx, "both", X(0.86), Y(evTwo(0.86)) + 20, `700 ${narrow ? 12 : 14}px ${BODY}`, C.two, "right");
+        // zoom inset around the crossing, in the free triangle below it
+        const zx0 = X(0.37), zx1 = X(0.63), zy1 = Y(330000), zy0 = y0 - 4;
+        if (zx1 - zx0 > 90 && zy0 - zy1 > 50) {
+          ctx.fillStyle = C.room; ctx.fillRect(zx0, zy1, zx1 - zx0, zy0 - zy1);
+          ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(zx0 + 0.5, zy1 + 0.5, zx1 - zx0 - 1, zy0 - zy1 - 1);
+          const lo = 0.4985, hi = 0.5025, vlo = 497500, vhi = 502500;
+          const ZX = v => zx0 + 6 + (zx1 - zx0 - 12) * (v - lo) / (hi - lo), ZY = v => zy0 - 6 - (zy0 - zy1 - 22) * (v - vlo) / (vhi - vlo);
+          text(ctx, "ZOOM ×250", zx0 + 6, zy1 + 13, `500 9.5px ${MONO}`, C.muted);
+          ctx.save(); ctx.beginPath(); ctx.rect(zx0 + 1, zy1 + 16, zx1 - zx0 - 2, zy0 - zy1 - 17); ctx.clip();
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.text, 0.4); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ZX(xc), zy1 + 16); ctx.lineTo(ZX(xc), zy0); ctx.stroke(); ctx.setLineDash([]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = C.one; ctx.beginPath(); ctx.moveTo(ZX(lo), ZY(evOne(lo))); ctx.lineTo(ZX(hi), ZY(evOne(hi))); ctx.stroke();
+          ctx.strokeStyle = C.two; ctx.beginPath(); ctx.moveTo(ZX(lo), ZY(evTwo(lo))); ctx.lineTo(ZX(hi), ZY(evTwo(hi))); ctx.stroke();
+          ctx.restore();
+          text(ctx, "50%", ZX(0.5), zy0 - 4, `500 9px ${MONO}`, C.muted, "center");
+        }
+        // marker at current p
+        const mp = sims ? sims.one.p : p;
+        ctx.strokeStyle = rgba(C.lamp, 0.6); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(X(mp) + 0.5, y1); ctx.lineTo(X(mp) + 0.5, y0); ctx.stroke();
+        for (const [v, col] of [[evOne(mp), C.one], [evTwo(mp), C.two]]) {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(mp), Y(v), 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = C["room-2"]; ctx.lineWidth = 2; ctx.stroke();
+        }
+        // grids
+        const gy = top + chartH + (narrow ? 8 : 14);
+        const gap = narrow ? 14 : 30;
+        const gw = (w - 28 - gap) / 2;
+        const cols = 40, rows = 25;
+        const cell = Math.max(2, Math.min(gw / cols, (h - gy - 84) / rows));
+        const gridW = cell * cols, gridH = cell * rows;
+        [["one", C.one, "1,000 PLAYERS WHO TAKE ONLY B"], ["two", C.two, "1,000 PLAYERS WHO TAKE BOTH"]].forEach(([k, col, label], gi) => {
+          const gx = 14 + gi * (gw + gap) + (gw - gridW) / 2;
+          ctx.font = fitFont(ctx, label, gw, narrow ? 10 : 11, MONO, 500);
+          ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(label, gx, gy + 12);
+          const top2 = gy + 20;
+          const sim = sims && sims[k];
+          for (let i = 0; i < N; i++) {
+            const r = Math.floor(i / cols), c = i % cols;
+            const on = sim && i < shown;
+            ctx.fillStyle = !on ? C.grid : sim.full[i] ? C.cash : rgba(C.zero, 0.55);
+            ctx.fillRect(gx + c * cell, top2 + r * cell, Math.max(1, cell - 1), Math.max(1, cell - 1));
+          }
+          const yb = top2 + gridH + 18;
+          if (sim) {
+            const done = Math.floor(shown);
+            let tot = 0; for (let i = 0; i < done; i++) tot += (sim.full[i] ? M_CASH : 0) + (k === "two" ? A_CASH : 0);
+            const mean = done ? tot / done : 0;
+            text(ctx, `average ${money(mean)}`, gx, yb, `500 ${narrow ? 11 : 13}px ${MONO}`, C.text);
+            text(ctx, `B full for ${done ? sim.full.slice(0, done).reduce((a, b) => a + b, 0) : 0} of ${done}`, gx, yb + 18, `500 ${narrow ? 10 : 12}px ${MONO}`, C.muted);
+          } else {
+            text(ctx, "press Run", gx, yb, `500 ${narrow ? 11 : 13}px ${MONO}`, C.muted);
+          }
+        });
+        { const ly = h - 14, f = `500 ${narrow ? 10 : 11}px ${MONO}`;
+          ctx.fillStyle = C.cash; ctx.fillRect(14, ly - 9, 10, 10); text(ctx, "B held $1M", 29, ly, f, C.muted);
+          ctx.fillStyle = rgba(C.zero, 0.55); ctx.fillRect(narrow ? 110 : 130, ly - 9, 10, 10); text(ctx, "B was empty", narrow ? 125 : 145, ly, f, C.muted); }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: the two-boxer's case ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    let state = null, friend = false, ft = 0, t = 0;
+    const domText = $("#domText");
+    function setState(s) {
+      state = state === s ? null : s;
+      $$("[data-state]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+      if (!state) domText.innerHTML = "Whichever column is true, the bottom row pays $1,000 more. Taking both <i>dominates</i>.";
+      else if (state === "full") domText.textContent = "If B is full: only B gives $1,000,000, both gives $1,001,000. Both wins by $1,000.";
+      else domText.textContent = "If B is empty: only B gives $0, both gives $1,000. Both wins by $1,000.";
+      if (friend) friendLine();
+    }
+    function friendLine() {
+      const seen = state || "full";
+      $("#friendText").textContent = `Your friend sees that B is ${seen}. Either way they say the same thing: "Take both. The extra $1,000 is free." Whatever they see, they would never advise you to leave box A behind.`;
+    }
+    $$("[data-state]").forEach(b => b.addEventListener("click", () => setState(b.dataset.state)));
+    $("#friendBtn").addEventListener("click", e => {
+      friend = !friend; e.currentTarget.setAttribute("aria-pressed", String(friend));
+      if (friend) friendLine(); else $("#friendText").textContent = "Imagine a friend on the far side of the table who can see into box B. They want the best for you.";
+    });
+    return {
+      step(dt) { if (!reduceMotion) t += dt; ft = reduceMotion ? (friend ? 1 : 0) : clamp(ft + (friend ? dt : -dt) * 2.5, 0, 1); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 520;
+        ctx.fillStyle = C["room-2"]; ctx.fillRect(0, 0, w, h);
+        // table geometry
+        const labW = narrow ? 78 : 150;
+        const tx = 14 + labW, tw = w - 28 - labW, colW = tw / 2;
+        const headH = narrow ? 100 : 136, rowH = narrow ? 64 : 82;
+        const ty = 14;
+        STATES.forEach((st, ci) => {
+          const x = tx + ci * colW;
+          const lit = state === null || state === st;
+          ctx.fillStyle = lit && state === st ? rgba(C.lamp, 0.08) : "transparent";
+          ctx.fillRect(x + 2, ty, colW - 4, headH + rowH * 2 + 8);
+          const s = Math.min(colW * 0.4, (headH - 34) / 0.96);
+          drawBoxB(ctx, x + colW / 2 - s * 0.6, ty + headH - 26, s, lit ? 1 : 0.35, 0, st, { glass: true });
+          text(ctx, st === "full" ? "B IS FULL" : "B IS EMPTY", x + colW / 2, ty + headH - 8, `500 ${narrow ? 10 : 12}px ${MONO}`, lit ? C.text : C.muted, "center");
+        });
+        const rowsDef = [["one", "Take only B", C.one], ["two", "Take both", C.two]];
+        const table = payoffTable();
+        rowsDef.forEach(([k, label, col], ri) => {
+          const y = ty + headH + 8 + ri * rowH;
+          ctx.fillStyle = col; ctx.fillRect(14, y + 8, 4, rowH - 16);
+          ctx.font = fitFont(ctx, label, labW - 16, narrow ? 13 : 16, BODY, 700);
+          ctx.fillStyle = C.text; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(label, 24, y + rowH / 2);
+          table[ri].cells.forEach((c, ci) => {
+            const x = tx + ci * colW;
+            const lit = state === null || state === c.state;
+            ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 4.5, y + 4.5, colW - 9, rowH - 9);
+            const v = money(c.value);
+            ctx.font = fitFont(ctx, v, colW - 24, narrow ? 18 : 26, DISPLAY);
+            ctx.fillStyle = lit ? (c.value >= M_CASH ? C.cash : c.value > 0 ? C.text : C.zero) : rgba(C.muted, 0.5);
+            ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(v, x + colW / 2, y + rowH / 2);
+          });
+        });
+        // dominance arrows
+        const pulse = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(t * 3);
+        STATES.forEach((st, ci) => {
+          const lit = state === null || state === st;
+          const x = tx + ci * colW + colW - (narrow ? 14 : 22);
+          const ya = ty + headH + 8 + rowH * 0.6, yb = ty + headH + 8 + rowH * 1.4;
+          ctx.strokeStyle = rgba(C.two, lit ? pulse : 0.3); ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, ya); ctx.lineTo(x, yb - 6); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x - 5, yb - 8); ctx.lineTo(x + 5, yb - 8); ctx.lineTo(x, yb); ctx.closePath(); ctx.fill();
+          if (!narrow) text(ctx, "+$1,000", x - 6, (ya + yb) / 2, `500 11px ${MONO}`, lit ? C.two : C.muted, "right", "middle");
+        });
+        // friend's view
+        const fy = ty + headH + 8 + rowH * 2 + (narrow ? 18 : 26);
+        const fh = h - fy - 12;
+        if (fh > 80) {
+          ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(14.5, fy + 0.5, w - 29, fh - 1);
+          text(ctx, "THE FRIEND'S SIDE OF THE TABLE", 26, fy + 18, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+          const s = Math.min(fh * 0.5, w * 0.22, 150);
+          const bx = narrow ? 30 : w * 0.16, by = fy + 30 + (fh - 30) / 2 + s * 0.41;
+          const seen = state || "full";
+          // the back of B, with a window that opens as the friend looks
+          ctx.fillStyle = C["steel-2"]; ctx.fillRect(bx, by - s * 0.82, s, s * 0.82);
+          ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.strokeRect(bx + 0.5, by - s * 0.82 + 0.5, s - 1, s * 0.82 - 1);
+          const ww = s * 0.8 * ft, wx = bx + (s - ww) / 2, wy = by - s * 0.72, wh = s * 0.62;
+          if (ft > 0.01) {
+            ctx.fillStyle = "#07090b"; ctx.fillRect(wx, wy, ww, wh);
+            if (seen === "full") { ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip(); for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) bundle(ctx, bx + s * 0.1 + c * s * 0.28, wy + wh - (r + 1) * s * 0.13, s * 0.25, s * 0.12, 1); ctx.restore(); }
+            else text(ctx, "empty", wx + ww / 2, wy + wh / 2, `500 11px ${MONO}`, C.muted, "center", "middle");
+          }
+          text(ctx, friend ? `B is ${seen}` : "closed", bx + s / 2, by + 16, `500 11px ${MONO}`, C.muted, "center");
+          // eye-line from the friend's side (no figure drawn)
+          if (ft > 0.01) {
+            ctx.save(); ctx.globalAlpha = ft;
+            const qx = bx + s + 24, qw = w - qx - 30;
+            ctx.strokeStyle = rgba(C.lamp, 0.4); ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(bx + s - 4, wy + wh / 2); ctx.lineTo(qx, wy + wh / 2); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = C.paper; ctx.fillRect(qx, wy, qw, wh);
+            ctx.font = fitFont(ctx, "“TAKE BOTH.”", qw - 20, narrow ? 22 : 34, DISPLAY);
+            ctx.fillStyle = "#1d1a14"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("“TAKE BOTH.”", qx + qw / 2, wy + wh * 0.42);
+            ctx.font = fitFont(ctx, seen === "full" ? "You get $1,001,000 instead of $1,000,000." : "You get $1,000 instead of nothing.", qw - 16, narrow ? 11 : 13, BODY);
+            ctx.fillStyle = "#3a3326"; ctx.fillText(seen === "full" ? "You get $1,001,000 instead of $1,000,000." : "You get $1,000 instead of nothing.", qx + qw / 2, wy + wh * 0.78);
+            ctx.restore();
+          } else {
+            const qx = bx + s + 24;
+            ctx.font = fitFont(ctx, "Press “Let a friend look inside B”.", w - qx - 30, narrow ? 12 : 14, BODY);
+            ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Press “Let a friend look inside B”.", qx, wy + wh / 2);
+          }
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: where the split comes from ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    let variant = "standard", q = 0.5, see = "full", t = 0;
+    const TEXT = {
+      standard: ["The original. The Predictor is right 99% of the time. Taking only B is strong evidence that B is full. It has no effect on what B holds.",
+        "Good news: only B, by $990,000 to $11,000. Causes: both, by exactly $1,000, whatever your guess about B."],
+      transparent: ["Both boxes are glass. You see what is in B before you choose. Now your choice tells you nothing new about B, so both questions say take both.",
+        "Some one-boxers still take only B here, reasoning that a person who would leave $1,000 on the table is the kind of person who finds B full."],
+      weak: ["The Predictor is right only 60% of the time. Expected value still favours only B, $600,000 to $401,000, since the cross-over is at 50.05%.",
+        "The evidence your choice gives is weaker, and some people who one-box against a near-perfect predictor take both here."],
+      copy: ["The Predictor is an exact copy of you, placed in the same situation. Its choice fills the boxes, and it will choose as you do. Your choice still cannot reach the copy's, which is already made.",
+        "David Lewis argued in 1979 that a prisoner's dilemma played against someone just like you has this same shape."],
+      lesion: ["No predictor. Suppose a gene causes both a liking for smoking and cancer, and smoking itself does no harm. You enjoy smoking. Smoking is bad news, since smokers more often carry the gene. It does not cause cancer.",
+        "Here many people side with the causal answer. Evidential theorists reply that once you notice your own urge, the act itself adds no further news (the \"tickle defence\"). Numbers are made up for illustration."]
+    };
+    function render() {
+      $$("[data-var]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.var === variant)));
+      $("#varText").textContent = TEXT[variant][0];
+      $("#varNote").textContent = TEXT[variant][1];
+      $("#qCtl").hidden = !(variant === "standard" || variant === "weak" || variant === "copy");
+      $("#seeRow").hidden = variant !== "transparent";
+      $$("[data-see]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.see === see)));
+    }
+    $$("[data-var]").forEach(b => b.addEventListener("click", () => { variant = b.dataset.var; render(); }));
+    $$("[data-see]").forEach(b => b.addEventListener("click", () => { see = b.dataset.see; render(); }));
+    $("#qIn").addEventListener("input", e => { q = +e.target.value / 100; $("#qOut").textContent = e.target.value + "%"; });
+    render();
+
+    const DIAG = {
+      newcomb: { nodes: { you: [0.12, 0.25, "Your make-up"], pred: [0.5, 0.12, "Prediction"], b: [0.88, 0.25, "Box B"], act: [0.3, 0.78, "Your choice"], pay: [0.75, 0.78, "Payout"] },
+        edges: [["you", "pred"], ["pred", "b"], ["you", "act"], ["act", "pay", "cause"], ["b", "pay"]], news: ["act", "b"] },
+      transparent: { nodes: { you: [0.12, 0.25, "Your make-up"], pred: [0.5, 0.12, "Prediction"], b: [0.88, 0.25, "Box B"], act: [0.3, 0.78, "Your choice"], pay: [0.75, 0.78, "Payout"] },
+        edges: [["you", "pred"], ["pred", "b"], ["you", "act"], ["act", "pay", "cause"], ["b", "pay"], ["b", "act", "see"]], news: null },
+      copy: { nodes: { you: [0.12, 0.25, "Shared program"], pred: [0.5, 0.12, "Copy's choice"], b: [0.88, 0.25, "Box B"], act: [0.3, 0.78, "Your choice"], pay: [0.75, 0.78, "Payout"] },
+        edges: [["you", "pred"], ["pred", "b"], ["you", "act"], ["act", "pay", "cause"], ["b", "pay"]], news: ["act", "b"] },
+      lesion: { nodes: { you: [0.12, 0.25, "Gene"], pred: [0.5, 0.12, "Cancer risk"], b: [0.88, 0.25, "Cancer"], act: [0.3, 0.78, "Smoking"], pay: [0.75, 0.78, "Enjoyment"] },
+        edges: [["you", "pred"], ["pred", "b"], ["you", "act"], ["act", "pay", "cause"]], news: ["act", "b"] }
+    };
+    function arrow(ctx, x0, y0, x1, y1, col, width, dash) {
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * 7, y1 - Math.sin(a) * 7); ctx.stroke(); ctx.setLineDash([]);
+      if (dash) return;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * 10, y1 - Math.sin(a - 0.4) * 10); ctx.lineTo(x1 - Math.cos(a + 0.4) * 10, y1 - Math.sin(a + 0.4) * 10); ctx.closePath(); ctx.fill();
+    }
+    function bars(ctx, x, y, w, h, title, col, vals, labels, unit) {
+      const narrow = w < 220;
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.fillStyle = col; ctx.fillRect(x, y, w, 3);
+      ctx.font = fitFont(ctx, title, w - 20, narrow ? 13 : 16, BODY, 700);
+      ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(title, x + 10, y + 24);
+      const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
+      const bx = x + 10, bw = w - 20, zero = bx + bw * (-lo / span);
+      const best = preferred(vals);
+      vals.forEach((v, i) => {
+        const slot = Math.min(90, (h - 44) / 2);
+        const bh = Math.max(10, Math.min(40, slot - 30));
+        const yy = y + 40 + i * slot + Math.max(0, ((h - 44) - 2 * slot) / 2);
+        text(ctx, labels[i], bx, yy + 10, `700 ${narrow ? 12 : 13}px ${BODY}`, C.text);
+        const val = unit === "$" ? money(v) : (v < 0 ? "−" : "") + Math.round(Math.abs(v)).toLocaleString("en-US") + " pts";
+        text(ctx, val + (i === best ? "  higher" : ""), bx + bw, yy + 10, `500 ${narrow ? 10 : 12}px ${MONO}`, i === best ? col : C.muted, "right");
+        const x0 = Math.min(zero, bx + bw * ((v - lo) / span)), x1b = Math.max(zero, bx + bw * ((v - lo) / span));
+        ctx.fillStyle = C.grid; ctx.fillRect(bx, yy + 16, bw, bh);
+        ctx.fillStyle = i === best ? col : rgba(col, 0.4);
+        ctx.fillRect(x0, yy + 16, Math.max(2, x1b - x0), bh);
+        if (lo < 0) { ctx.fillStyle = C.text; ctx.fillRect(zero - 0.5, yy + 13, 1, bh + 6); }
+      });
+    }
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 520;
+        ctx.fillStyle = C["room-2"]; ctx.fillRect(0, 0, w, h);
+        const key = variant === "transparent" ? "transparent" : variant === "copy" ? "copy" : variant === "lesion" ? "lesion" : "newcomb";
+        const D = DIAG[key];
+        const dh = h * (narrow ? 0.4 : 0.44), dx0 = 20, dw = w - 40, dy0 = 34;
+        text(ctx, "WHAT CAUSES WHAT", 14, 20, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const P = k => [dx0 + D.nodes[k][0] * dw, dy0 + D.nodes[k][1] * (dh - 40)];
+        const nw = narrow ? 96 : 140, nh = narrow ? 30 : 36;
+        const edgePt = (a, b) => { // point on node a's box edge towards b
+          const [ax, ay] = P(a), [bx, by] = P(b), dx = bx - ax, dy = by - ay;
+          const sc = Math.min((nw / 2 + 2) / Math.abs(dx || 1e-9), (nh / 2 + 2) / Math.abs(dy || 1e-9));
+          return [ax + dx * sc, ay + dy * sc];
+        };
+        for (const [a, b, kind] of D.edges) {
+          const [sx, sy] = edgePt(a, b), [ex, ey] = edgePt(b, a);
+          arrow(ctx, sx, sy, ex, ey, kind === "cause" ? C.two : kind === "see" ? C.glass : rgba(C.text, 0.55), kind === "cause" ? 3 : 1.5);
+        }
+        if (D.news) {
+          const [sx, sy] = edgePt(D.news[0], D.news[1]), [ex, ey] = edgePt(D.news[1], D.news[0]);
+          const off = reduceMotion ? 0 : -(t * 12) % 14;
+          ctx.lineDashOffset = off; arrow(ctx, sx, sy, ex, ey, C.one, 2, [6, 8]); ctx.lineDashOffset = 0;
+          const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+          ctx.font = `500 ${narrow ? 10 : 11}px ${MONO}`;
+          const lbl = "evidence, no cause"; const lw = ctx.measureText(lbl).width + 10;
+          ctx.fillStyle = C["room-2"]; ctx.fillRect(mx - lw / 2, my - 9, lw, 18);
+          text(ctx, lbl, mx, my, `500 ${narrow ? 10 : 11}px ${MONO}`, C.one, "center", "middle");
+        }
+        for (const k of Object.keys(D.nodes)) {
+          const [x, y] = P(k);
+          const isAct = k === "act";
+          ctx.fillStyle = isAct ? C["room-3"] : C.room; ctx.fillRect(x - nw / 2, y - nh / 2, nw, nh);
+          ctx.strokeStyle = isAct ? C.lamp : C.rule; ctx.lineWidth = isAct ? 2 : 1; ctx.strokeRect(x - nw / 2 + 0.5, y - nh / 2 + 0.5, nw - 1, nh - 1);
+          ctx.font = fitFont(ctx, D.nodes[k][2], nw - 10, narrow ? 12 : 14, BODY, isAct ? 700 : 400);
+          ctx.fillStyle = C.text; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(D.nodes[k][2], x, y);
+        }
+        if (variant === "transparent") {
+          const [x, y] = P("b");
+          text(ctx, see === "full" ? "you see $1M" : "you see $0", x, y + nh / 2 + 14, `500 ${narrow ? 10 : 11}px ${MONO}`, C.glass, "center");
+        }
+        if (variant === "weak" || variant === "standard" || variant === "copy") {
+          const [x, y] = P("pred");
+          text(ctx, variant === "weak" ? "right 60%" : variant === "copy" ? "always matches" : "right 99%", x, y + nh / 2 + 14, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted, "center");
+        }
+        // two panels
+        const V = variantValues(variant, { q, see });
+        const py = dy0 + dh + (narrow ? 4 : 10), ph = h - py - 14;
+        if (narrow) {
+          const hh = (ph - 10) / 2;
+          bars(ctx, 14, py, w - 28, hh, "Which choice is good news?", C.one, V.edt, V.labels, V.unit);
+          bars(ctx, 14, py + hh + 10, w - 28, hh, "Which choice causes better outcomes?", C.two, V.cdt, V.labels, V.unit);
+        } else {
+          const pw = (w - 28 - 14) / 2;
+          bars(ctx, 14, py, pw, ph, "Which choice is good news?", C.one, V.edt, V.labels, V.unit);
+          bars(ctx, 14 + pw + 14, py, pw, ph, "Which choice causes better outcomes?", C.two, V.cdt, V.labels, V.unit);
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: what it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    let t = 0;
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const narrow = w < 520;
+        ctx.fillStyle = C["room-2"]; ctx.fillRect(0, 0, w, h);
+        // a balance that never settles on a side
+        const cx = w / 2, topY = 40, beam = Math.min(w * 0.33, 300);
+        const tilt = reduceMotion ? 0 : Math.sin(t * 0.8) * 0.06 * Math.sin(t * 0.23);
+        const sh = h * 0.46;
+        ctx.fillStyle = C.brass;
+        ctx.fillRect(cx - 3, topY, 6, sh - topY);
+        ctx.fillRect(cx - 50, sh, 100, 8);
+        ctx.beginPath(); ctx.moveTo(cx - 10, topY + 4); ctx.lineTo(cx + 10, topY + 4); ctx.lineTo(cx, topY - 12); ctx.closePath(); ctx.fill();
+        const ex = Math.cos(tilt) * beam, ey = Math.sin(tilt) * beam;
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(cx - ex, topY - ey); ctx.lineTo(cx + ex, topY + ey); ctx.stroke(); ctx.lineCap = "butt";
+        const pan = (px, py, col, title, sub, boxes) => {
+          const drop = sh * 0.42;
+          ctx.strokeStyle = rgba(C.brass, 0.8); ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - beam * 0.32, py + drop); ctx.moveTo(px, py); ctx.lineTo(px + beam * 0.32, py + drop); ctx.stroke();
+          ctx.fillStyle = C.brass; ctx.beginPath(); ctx.ellipse(px, py + drop, beam * 0.36, 7, 0, 0, Math.PI * 2); ctx.fill();
+          const s = Math.min(beam * 0.24, 56);
+          if (boxes === 1) drawBoxB(ctx, px - s * 0.6, py + drop - 4, s, 1, 0, null);
+          else { drawBoxA(ctx, px - s * 1.15, py + drop - 4, s, 1, false); drawBoxB(ctx, px + s * 0.05, py + drop - 4, s, 1, 0, null); }
+          ctx.font = fitFont(ctx, title, Math.min(beam * 0.95, 2 * Math.min(px, w - px) - 8), narrow ? 14 : 17, BODY, 700);
+          ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(title, px, py + drop + 30);
+          ctx.font = fitFont(ctx, sub, beam * 0.95, narrow ? 11 : 13, BODY);
+          ctx.fillStyle = C.muted; ctx.fillText(sub, px, py + drop + 48);
+        };
+        pan(cx - ex, topY - ey, C.one, "Expected value", "take only B", 1);
+        pan(cx + ex, topY + ey, C.two, "Dominance", "take both", 2);
+        // survey bar
+        const by = h * 0.66, bx = 20, bw = w - 40;
+        { const cap = narrow ? "PHILPAPERS 2020 SURVEY (APPROXIMATE)" : "PHILPAPERS SURVEY 2020, PROFESSIONAL PHILOSOPHERS (APPROXIMATE)"; ctx.font = fitFont(ctx, cap, bw, 11, MONO, 500); ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(cap, bx, by - 10); }
+        const parts = [[0.39, C.two, "two boxes ~39%"], [0.31, C.one, "one box ~31%"], [0.30, C.grid, "other ~30%"]];
+        let x = bx;
+        parts.forEach(([f, col, lbl]) => {
+          const ww = bw * f;
+          ctx.fillStyle = col; ctx.fillRect(x, by, ww - 2, 26);
+          ctx.font = fitFont(ctx, lbl, ww - 10, narrow ? 11 : 13, MONO, 500);
+          ctx.fillStyle = col === C.grid ? C.text : C.room; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(lbl, x + 6, by + 13);
+          x += ww;
+        });
+        // your record
+        const r = ch1.record;
+        const ry = by + 62;
+        text(ctx, "YOUR PLAYS IN THIS VISIT", bx, ry, `500 ${narrow ? 9 : 11}px ${MONO}`, C.muted);
+        const line = r.plays ? `only B ${r.one.n}×, average ${r.one.n ? money(r.one.total / r.one.n) : "-"}   ·   both ${r.two.n}×, average ${r.two.n ? money(r.two.total / r.two.n) : "-"}` : "None yet. Chapter 1 keeps a record.";
+        ctx.font = fitFont(ctx, line, bw, narrow ? 12 : 14, MONO, 500);
+        ctx.fillStyle = C.text; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(line, bx, ry + 22);
+      }
+    };
+  })();
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fxStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) fxStore.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(fxStore.get("atlas-full-explanations") === "1", false);
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (current === 1 && (e.key === "1" || e.key === "2")) { ch1.key(e.key); return; }
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

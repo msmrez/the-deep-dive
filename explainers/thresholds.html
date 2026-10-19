@@ -1,0 +1,1279 @@
+<title>Tipping Points</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Staatliches&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A town square after dark: wet paving slabs, sodium street lamps, a fountain,
+   and the red of a hand-painted placard. Lamp amber = has joined. Stone grey = still waiting.
+   Placard red = thresholds and the point where a crowd stops. Fountain teal = the line y = x. */
+:root {
+  --night: #10151c;
+  --night-2: #161d27;
+  --night-3: #1f2834;
+  --rule: #364252;
+  --grid: #263141;
+  --slab: #1a222d;
+  --slab-line: #2a3443;
+  --text: #ece7da;
+  --muted: #a9b1bb;
+  --lamp: #f3a536;
+  --lamp-2: #b87a22;
+  --glow: #ffd58a;
+  --stone: #7f8996;
+  --stone-2: #4e5866;
+  --signal: #e8563f;
+  --signal-2: #9b3526;
+  --teal: #6cc3b5;
+  --teal-2: #3e7f76;
+  --water: #234a5c;
+  --paper: #e9e3d3;
+  --font-display: "Staatliches", "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--lamp); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--signal-2); }
+h1 { margin: 0; font: 400 clamp(46px, 7vw, 78px)/0.95 var(--font-display); color: var(--lamp); letter-spacing: 0.02em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--lamp-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--lamp-2); border-bottom-color: var(--night-2); background: var(--night-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--night-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(360px, 56vh, 540px); }
+.s1 .cv { height: clamp(460px, 62vh, 600px); }
+.s2 .cv { height: clamp(440px, 62vh, 600px); }
+.s3 .cv { height: clamp(480px, 64vh, 620px); }
+.s4 .cv { height: clamp(460px, 62vh, 600px); }
+@media (max-width: 560px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 600px; }
+  .s2 .cv { height: 640px; }
+  .s3 .cv { height: 600px; }
+  .s4 .cv { height: 660px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--night-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--lamp); color: var(--lamp); }
+.btn[aria-pressed="true"] { border-color: var(--lamp); background: var(--night); color: var(--lamp); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 2.6ch; text-align: center; font: 500 18px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--lamp); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--signal-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 26px/1 var(--font-display); color: var(--lamp); margin-bottom: 4px; letter-spacing: 0.03em; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--night-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--lamp); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 38px/1 var(--font-display); letter-spacing: 0.02em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 24px/1.1 var(--font-display); margin: 16px 0 6px; color: var(--lamp); letter-spacing: 0.02em; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--night); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--lamp); background: var(--night); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lamp); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--lamp); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--night); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 30px/1.05 var(--font-display); color: var(--lamp); letter-spacing: 0.02em; }
+.readout .red { color: var(--signal); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
+
+/* chapter 5 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); min-width: 0; }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 44px/1 var(--font-display); color: var(--lamp); margin: 8px 0 6px; letter-spacing: 0.02em; }
+.ledger .entry .fig.red { color: var(--signal); }
+.ledger .entry .fig.teal { color: var(--teal); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry .btn, .ledger .entry a.btn { margin-top: 10px; display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Tipping Points</h1>
+      <p class="tagline">A hundred people, one rule each: join once enough others have. Set the thresholds and watch a crowd tip, or not.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The square</button>
+      <button data-go="2"><span class="n">2</span>The staircase</button>
+      <button data-go="3"><span class="n">3</span>Networks</button>
+      <button data-go="4"><span class="n">4</span>Same average</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A town square at night seen from above: paving slabs, a fountain, four street lamps and a scattering of people shown as small round markers. One marker lights up, then the next, then the next, in a chain."></canvas></div>
+      <ol class="timeline">
+        <li><b>1971</b>Thomas Schelling's "Dynamic Models of Segregation": mild preferences, stark patterns.</li>
+        <li><b>1973</b>Mark Granovetter's "The Strength of Weak Ties" on how acquaintances link groups.</li>
+        <li><b>1978</b>Granovetter's "Threshold Models of Collective Behavior" in the <i>American Journal of Sociology</i>.</li>
+        <li><b>1978</b>Schelling's book <i>Micromotives and Macrobehavior</i>.</li>
+        <li><b>1998</b>Duncan Watts and Steven Strogatz describe "small-world" networks.</li>
+        <li><b>2002</b>Watts publishes "A simple model of global cascades on random networks".</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="One hundred people in a ten by ten square, each labelled with their threshold. People who have joined glow amber. Beside them, a chart of how many have joined after each round."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Crowd presets">
+          <span class="lbl">Crowd</span>
+          <button class="btn small" data-preset="uniform" aria-pressed="true">0, 1, 2 … 99</button>
+          <button class="btn small" data-preset="onechange" aria-pressed="false">Change one: 1 → 2</button>
+          <button class="btn small" data-preset="flat" aria-pressed="false">All 50</button>
+          <button class="btn small" data-preset="mix" aria-pressed="false">Seeded mix</button>
+        </div>
+        <div class="grp" role="group" aria-label="Choose a person">
+          <span class="lbl">Person</span>
+          <span class="stepper"><button class="btn small" id="selPrev" aria-label="Previous person">&#9664;</button><output id="selOut">#2</output><button class="btn small" id="selNext" aria-label="Next person">&#9654;</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Threshold of the chosen person">
+          <span class="lbl">Their threshold</span>
+          <span class="stepper"><button class="btn small" id="thMinus" aria-label="Lower threshold">&minus;</button><output id="thOut">1</output><button class="btn small" id="thPlus" aria-label="Raise threshold">+</button></span>
+        </div>
+        <div class="grp" role="group" aria-label="Run the crowd">
+          <button class="btn primary" id="run1">Run</button>
+          <button class="btn small" id="step1">Step</button>
+          <button class="btn small" id="reset1">Reset</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: the number of people whose threshold is at most x, drawn as a staircase against the diagonal line y equals x, with the bouncing path of the crowd from zero to the first crossing. Right: how many people end up joining as the spread of thresholds changes, with a sudden jump."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="mu">Average threshold <b id="muO">25</b></label><input type="range" id="mu" min="0" max="60" step="0.5" value="25"></div>
+        <div class="slider"><label for="sg">Spread (standard deviation) <b id="sgO">12.0</b></label><input type="range" id="sg" min="0" max="40" step="0.1" value="12"></div>
+        <div class="grp" role="group" aria-label="Presets">
+          <span class="lbl">Try</span>
+          <button class="btn small" data-s2="12.5">Spread 12.5</button>
+          <button class="btn small" data-s2="12.6">Spread 12.6</button>
+          <button class="btn small" id="anim2">Replay the staircase</button>
+        </div>
+        <div class="grp" role="group" aria-label="Right-hand chart">
+          <span class="lbl">Right chart varies</span>
+          <button class="btn small" data-sweep="sigma" aria-pressed="true">Spread</button>
+          <button class="btn small" data-sweep="mu" aria-pressed="false">Average</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="One hundred people on a ring, each tied to nearby people and sometimes to someone across the ring. A spark starts at one person and spreads to neighbours whose share of joined contacts reaches their threshold. A small chart shows, for each threshold, the share of starting people whose spark spreads to most of the ring."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="phi">Threshold: share of contacts <b id="phiO">20%</b></label><input type="range" id="phi" min="0.05" max="0.5" step="0.01" value="0.2"></div>
+        <div class="grp" role="group" aria-label="Contacts per person">
+          <span class="lbl">Contacts each</span>
+          <button class="btn small" data-k="2" aria-pressed="false">2</button>
+          <button class="btn small" data-k="4" aria-pressed="true">4</button>
+          <button class="btn small" data-k="6" aria-pressed="false">6</button>
+          <button class="btn small" data-k="8" aria-pressed="false">8</button>
+        </div>
+        <div class="grp" role="group" aria-label="Shortcuts">
+          <span class="lbl">Shortcuts</span>
+          <button class="btn small" data-p="0" aria-pressed="false">None</button>
+          <button class="btn small" data-p="0.05" aria-pressed="true">Few</button>
+          <button class="btn small" data-p="0.2" aria-pressed="false">Some</button>
+          <button class="btn small" data-p="1" aria-pressed="false">All random</button>
+        </div>
+        <div class="grp" role="group" aria-label="Spark">
+          <span class="lbl">Spark at</span>
+          <span class="stepper"><button class="btn small" id="spPrev" aria-label="Previous starting person">&#9664;</button><output id="spOut">#0</output><button class="btn small" id="spNext" aria-label="Next starting person">&#9654;</button></span>
+          <button class="btn primary" id="spark">Spark</button>
+          <button class="btn small" id="seed3">New network</button>
+          <span class="seed" id="seed3o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Four crowds of one hundred, each shown as a bar chart of thresholds with the same average threshold. Under each, a bar shows how many end up joining once the crowds are run."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Your guess">
+          <span class="lbl">Which goes furthest?</span>
+          <button class="btn small" data-guess="0" aria-pressed="false">A</button>
+          <button class="btn small" data-guess="1" aria-pressed="false">B</button>
+          <button class="btn small" data-guess="2" aria-pressed="false">C</button>
+          <button class="btn small" data-guess="3" aria-pressed="false">D</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="run4">Run all four</button>
+          <button class="btn small" id="hide4">Hide results</button>
+        </div>
+        <div class="slider"><label for="shift">Move every threshold by <b id="shiftO">0</b></label><input type="range" id="shift" min="-10" max="10" step="1" value="0"></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · The square</span><div class="fig">100 → 1</div><p>Move one person's threshold from 1 to 2 and a full riot becomes one person acting alone.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · The staircase</span><div class="fig teal">F(x) = x</div><p>A crowd stops at the first place its threshold curve meets the diagonal. A tiny change can remove that crossing.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Networks</span><div class="fig red">Rare but huge</div><p>Most sparks die nearby. Now and then one runs through the whole network, from a start that looked like the others.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Same average</span><div class="fig">100 · 40 · 1 · 0</div><p>Four crowds with the same average threshold give four different endings. The average hides what matters.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Nearby in The Deep Dive</span><div class="fig teal">Neighbours</div><p>Schelling's segregation model: mild individual preferences that add up to a stark pattern.</p><a class="btn small" href="https://claude.ai/artifact/6Y3U7x3dZrSvVa5CG6wK9J" target="_blank" rel="noopener">Open Neighbours</a></div>
+        <div class="entry"><span class="no">Nearby in The Deep Dive</span><div class="fig red">Outbreak</div><p>How an infection spreads or fizzles. Compare a contagion that passes person to person with a threshold that needs several pushes.</p><a class="btn small" href="https://claude.ai/artifact/6utPkPwSTvTac9iLPDsP6V" target="_blank" rel="noopener">Open Outbreak</a></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Who goes first?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Some people will do something alone. Others only join when they see a few people doing it, and some wait until almost everyone is. Line those people up the right way and one brave person sets off a chain; change a single person and the chain can break.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In the 1970s the sociologist Mark Granovetter was working on collective behaviour: riots, strikes, the spread of new ideas, even people deciding when to leave a party. A common way to explain what a crowd did was to look at the attitudes of the people in it. If a crowd rioted, people assumed it held rioting attitudes.</p>
+        <p>His 1978 paper, "Threshold Models of Collective Behavior" in the <i>American Journal of Sociology</i>, started somewhere else. Give each person a threshold: how many others must act before they will. Some will act with nobody else; some need a few; some need most of the crowd. What the crowd does then depends on the whole spread of thresholds, and two crowds that look almost the same can end very differently.</p>
+        <p>The same year Thomas Schelling published <i>Micromotives and Macrobehavior</i>, a book about how individual choices add up to group patterns nobody intended. In 1971 he had shown how mild preferences about neighbours can produce strong segregation. In 2002 Duncan Watts carried thresholds onto networks of friends and asked when a single spark spreads across a whole population.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Granovetter's example</p>
+      <h2>The square</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each person has a number: how many others must join before they will. The person with 0 starts. If someone has 1, they follow, then someone with 2, and so on, like dominoes. Take out one domino and the rest stay standing.</p></div>
+      <div class="readout" id="r1"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A hundred people stand in a square. Person <i>i</i> has threshold <i>T</i>: they join once at least <i>T</i> others have joined. Each round, everyone whose threshold is met joins at once. Tap a person (or use the Person arrows) and change their number, then press <b>Run</b> or <b>Step</b>.</p>
+        <p>This is Granovetter's own example. Give the hundred thresholds 0, 1, 2, … 99, one each. The person with 0 acts alone. That is one, which is enough for the person with 1. Two is enough for the person with 2, and so on until all 100 have joined.</p>
+        <p>Now change the person with threshold 1 to threshold 2. The instigator acts, and then nobody else does: one person has joined and the lowest remaining threshold is 2. The two crowds differ by one person moving one step, and the average threshold rises by just 0.01.</p>
+        <p>Granovetter's point was that an observer would describe the first crowd as a riot and the second as one troublemaker among bystanders, and might conclude the crowds had very different attitudes. They are almost identical. You cannot read a crowd's preferences off what it did.</p>
+        <p class="note">Simplifications: everyone sees how many have joined, nobody leaves once they join, everyone counts each other person the same, and rounds happen in lock step. The seeded mix draws each threshold from 0 to 99 with a fixed pseudo-random seed, so it is the same every time.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the staircase</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Equilibrium</p>
+      <h2>The staircase</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Ask "if this many people have joined, how many would be willing?" and draw the answer as a curve. Then hop: from the curve to the diagonal line, back to the curve, and so on. The crowd stops where the curve touches the line, and a tiny nudge to the crowd can move that point a long way.</p></div>
+      <div class="readout" id="r2"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Write <span class="math">F(x)</span> for the number of people whose threshold is at most <i>x</i>. It is a cumulative count, so it only ever rises. If <i>x</i> people have joined, then <span class="math">F(x)</span> are willing to be in.</p>
+        <p>Start with nobody: <span class="math">r<sub>0</sub> = 0</span>. Then <span class="math">r<sub>1</sub> = F(0)</span>, <span class="math">r<sub>2</sub> = F(r<sub>1</sub>)</span>, and so on. On the chart each step goes up to the curve and across to the diagonal <span class="math">y = x</span>. The steps stop when <span class="math">F(r) = r</span>: an equilibrium, where the curve meets the diagonal. Because <i>F</i> only rises, the crowd always stops at the first such meeting point. Granovetter analysed his model with the same kind of graph.</p>
+        <p>Here the 100 thresholds sit at evenly spaced points of a bell curve with the average and spread you choose. There is no randomness. With an average of 25, a narrow spread leaves almost nobody low enough to start. Widen it and a handful start, but the curve still meets the diagonal early. Near a spread of 12.6 that early meeting vanishes, and the crowd runs to everyone. A change of 0.1 takes the outcome from 5 people to 100.</p>
+        <p>The right-hand chart shows the final size for every spread (or every average) at once. The sudden cliff is what is called a tipping point.</p>
+        <p class="note">Simplifications: thresholds below zero count as zero (those people act alone), and the crowd is a fixed 100 people. With thresholds drawn at random, where the cliff falls would vary from crowd to crowd.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: networks</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Cascades on networks</p>
+      <h2>Networks</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now people only watch their own friends. You join once enough of your friends have. Light one person and see whether it stays a small glow or runs all the way round. With many friends each, one friend joining is too small a share to move anyone.</p></div>
+      <div class="readout" id="r3"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 2002 Duncan Watts put thresholds on a network. Each person looks only at their own contacts and joins once the <b>share</b> of their contacts who have joined reaches their threshold. One person is lit at the start. Tap a person (or use the arrows) to light them.</p>
+        <p>Here 100 people sit on a ring, each tied to their nearest neighbours. Some ties are rewired at random into shortcuts across the ring, with a fixed seed. Everyone has the same threshold, set by the slider.</p>
+        <p>The small chart asks every one of the 100 people in turn: if the spark starts here, does it reach more than half the ring? A <b>local</b> cascade stays small. A <b>global</b> one takes most of the network.</p>
+        <h3>What to notice</h3>
+        <ul>
+          <li>On the plain ring (no shortcuts) with 4 contacts each, one lit contact is 25%. Set the threshold above that and every spark dies at once. Add a few shortcuts and some people end up with only 3 contacts, so a few sparks get through again.</li>
+          <li>On the plain ring with 8 contacts each, one lit contact is only 12.5%, so a threshold of 18% stops every spark. More connections can make a network <i>harder</i> to tip from one starting point.</li>
+          <li>With 2 contacts each and every tie random, the network falls into pieces, and a spark can only take the piece it starts in.</li>
+          <li>People with many contacts are the hardest to move, because each friend is a small share of their circle.</li>
+        </ul>
+        <p>Watts found a "cascade window": global cascades happen only when the network is connected enough to carry them and sparse enough that single contacts still count. Near the edges of that window they are rare but very large. He described such systems as robust yet fragile.</p>
+        <p class="note">Simplifications: Watts studied large random networks with varied thresholds and found the window with mathematics; this is a small ring with one shared threshold, kept qualitative.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: same average</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · A caution</p>
+      <h2>Same average</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>These four crowds have the same average number. Guess which goes furthest, then run them. Knowing what people want "on average" does not tell you what the crowd will do.</p></div>
+      <div class="readout" id="r4"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>All four crowds have 100 people and an average threshold of about 49.5. <b>A</b> is spread evenly from 0 to 99. <b>B</b> is A with one person moved from 1 to 2. <b>C</b> has everyone at 49 or 50, so nobody starts. <b>D</b> has 40 people spread from 0 to 39 and 60 who need about 70.</p>
+        <p>Then slide <b>Move every threshold</b>. Lowering everyone by a single step turns B into a full riot. Raising everyone by one step stops A cold.</p>
+        <h3>Fads, fashions and protests</h3>
+        <p>Threshold thinking is often used to make sense of fashions, new products, rumours and protests: many people wait to see how many others are in. The model does not predict any of these. What it shows is why they are hard to predict:</p>
+        <ul>
+          <li>Thresholds are invisible. Surveys of average opinion miss the shape that decides the outcome.</li>
+          <li>Small, unseen differences can decide between nothing and everything.</li>
+          <li>After the fact, a big turnout looks inevitable and a small one looks like apathy, even when the people were almost the same.</li>
+        </ul>
+        <p class="note">Real people also weigh friends more than strangers, change their minds, leave as well as join, and see only part of the crowd. Real thresholds are hard to measure. Treat the model as a way to think, not a forecast.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summing up</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Lots of people decide by watching how many others have already decided. That makes crowds jumpy: the same kind of people can do nothing one day and everything the next. So be careful when you guess what a crowd wanted from what it did.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>When choices depend on how many others choose, the outcome depends on the whole spread of thresholds, not on the average.</li>
+          <li>The crowd stops at the first place its cumulative curve meets the diagonal. Remove that crossing and it runs on.</li>
+          <li>On networks, what matters is the share of your own contacts. Single sparks usually fade; occasionally one runs everywhere.</li>
+          <li>So outcomes are a poor guide to preferences, and preferences are a poor guide to outcomes.</li>
+        </ul>
+        <p>Schelling's segregation model (in <a href="https://claude.ai/artifact/6Y3U7x3dZrSvVa5CG6wK9J" target="_blank" rel="noopener">Neighbours</a>) shares the theme: individual rules that look mild add up to a group pattern nobody chose. <a href="https://claude.ai/artifact/6utPkPwSTvTac9iLPDsP6V" target="_blank" rel="noopener">Outbreak</a> shows contagion that passes from one contact; threshold spread needs several, which is why it behaves differently.</p>
+        <h3>Small print</h3>
+        <p class="note">Everything here is deterministic. Each person has one fixed threshold, joins for good and counts others equally (or, on networks, counts their own contacts equally). Real collective behaviour involves leaders, information, costs, timing, organisation, and people leaving. The network chapter is a small illustration of Watts's ideas, not his model's full results. The numbers on this page (such as the cliff at a spread of 12.6) belong to these exact crowds of 100.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>M. Granovetter, "Threshold Models of Collective Behavior", <i>American Journal of Sociology</i> 83(6), 1420–1443 (1978).</li>
+          <li>T. C. Schelling, <i>Micromotives and Macrobehavior</i>, W. W. Norton (1978).</li>
+          <li>T. C. Schelling, "Dynamic Models of Segregation", <i>Journal of Mathematical Sociology</i> 1, 143–186 (1971).</li>
+          <li>M. Granovetter, "The Strength of Weak Ties", <i>American Journal of Sociology</i> 78(6), 1360–1380 (1973).</li>
+          <li>D. J. Watts and S. H. Strogatz, "Collective dynamics of 'small-world' networks", <i>Nature</i> 393, 440–442 (1998).</li>
+          <li>D. J. Watts, "A simple model of global cascades on random networks", <i>PNAS</i> 99(9), 5766–5771 (2002).</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+<script id="logic">
+"use strict";
+/* ---------- seeded PRNG ---------- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- Granovetter crowd: person i joins once at least t[i] others have joined ---------- */
+function crowdCascade(t, maxRounds) {
+  const n = t.length, round = new Array(n).fill(-1);
+  let count = 0;
+  const counts = [0];
+  const lim = maxRounds == null ? n + 1 : maxRounds;
+  for (let r = 1; r <= lim; r++) {
+    const fresh = [];
+    for (let i = 0; i < n; i++) if (round[i] < 0 && t[i] <= count) fresh.push(i);
+    if (!fresh.length) break;
+    for (const i of fresh) round[i] = r;
+    count += fresh.length;
+    counts.push(count);
+  }
+  return { final: count, counts, round, rounds: counts.length - 1 };
+}
+function uniformCrowd(n) { const t = []; for (let i = 0; i < n; i++) t.push(i); return t; }
+function oneChangeCrowd(n) { const t = uniformCrowd(n); t[1] = 2; return t; }
+function flatCrowd(n, v) { return new Array(n).fill(v); }
+function seededCrowd(n, seed) { const r = mulberry32(seed); const t = []; for (let i = 0; i < n; i++) t.push(Math.floor(r() * n)); return t; }
+function mean(a) { let s = 0; for (const v of a) s += v; return s / a.length; }
+
+/* ---------- the cumulative distribution and its fixed points ---------- */
+// F(x) = number of people whose threshold is at most x
+function countF(t, x) { let c = 0; for (const v of t) if (v <= x) c++; return c; }
+// iterate r -> F(r) from r0 (0 = nobody yet); returns the staircase of values
+function iterateF(t, r0) {
+  const seq = [r0 || 0];
+  for (let k = 0; k <= t.length + 1; k++) {
+    const nx = countF(t, seq[seq.length - 1]);
+    if (nx === seq[seq.length - 1]) break;
+    seq.push(nx);
+  }
+  return seq;
+}
+// integer equilibria: every count r where the curve meets the diagonal, F(r) = r
+function equilibria(t) {
+  const n = t.length, out = [];
+  for (let r = 0; r <= n; r++) if (countF(t, r) === r) out.push({ r });
+  return out;
+}
+// Acklam's inverse normal CDF (relative error < 1.2e-9)
+function probit(p) {
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+// a crowd of n whose thresholds sit at evenly spaced quantiles of a normal curve (no randomness)
+function normalCrowd(n, mu, sigma) { const t = []; for (let i = 0; i < n; i++) t.push(mu + sigma * probit((i + 0.5) / n)); return t; }
+// final size versus spread, for the bifurcation chart
+function sweepSigma(n, mu, s0, s1, steps) {
+  const xs = [], ys = [];
+  for (let k = 0; k <= steps; k++) { const s = s0 + (s1 - s0) * k / steps; xs.push(s); ys.push(crowdCascade(normalCrowd(n, mu, s)).final); }
+  return { xs, ys };
+}
+function sweepMu(n, sigma, m0, m1, steps) {
+  const xs = [], ys = [];
+  for (let k = 0; k <= steps; k++) { const m = m0 + (m1 - m0) * k / steps; xs.push(m); ys.push(crowdCascade(normalCrowd(n, m, sigma)).final); }
+  return { xs, ys };
+}
+// smooth version: Fc(x) = n * Phi((x - mu) / sigma)
+function erf(x) { // Abramowitz and Stegun 7.1.26
+  const s = x < 0 ? -1 : 1; x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+function Phi(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+function smoothF(n, mu, sigma, x) { return sigma <= 0 ? (x >= mu ? n : 0) : n * Phi((x - mu) / sigma); }
+function smoothIterate(n, mu, sigma, iters) { let x = 0; for (let k = 0; k < (iters || 1000000); k++) { const y = smoothF(n, mu, sigma, x); if (Math.abs(y - x) < 1e-12) return y; x = y; } return x; }
+// crossings of the smooth curve with the diagonal on [0, n], found by scanning for sign changes then bisecting
+function smoothCrossings(n, mu, sigma, grid) {
+  const g = grid || 4000, out = [];
+  const h = x => smoothF(n, mu, sigma, x) - x;
+  let xa = 0, ha = h(0);
+  if (ha === 0) out.push(0);
+  for (let k = 1; k <= g; k++) {
+    const xb = n * k / g, hb = h(xb);
+    if (ha > 0 && hb <= 0 || ha < 0 && hb >= 0) {
+      let lo = xa, hi = xb;
+      for (let it = 0; it < 80; it++) { const m = (lo + hi) / 2; if ((h(m) > 0) === (ha > 0)) lo = m; else hi = m; }
+      out.push((lo + hi) / 2);
+    }
+    xa = xb; ha = hb;
+  }
+  return out;
+}
+
+/* ---------- networks (Watts-style fractional thresholds) ---------- */
+// ring of n people, each tied to k/2 neighbours on each side; each tie rewired with chance p
+function ringNetwork(n, k, p, seed) {
+  const rnd = mulberry32(seed);
+  const has = new Set(), edges = [];
+  const key = (a, b) => a < b ? a * n + b : b * n + a;
+  for (let j = 1; j <= k / 2; j++) for (let i = 0; i < n; i++) {
+    let a = i, b = (i + j) % n;
+    if (rnd() < p) {
+      for (let tries = 0; tries < 50; tries++) {
+        const c = Math.floor(rnd() * n);
+        if (c !== a && !has.has(key(a, c))) { b = c; break; }
+      }
+    }
+    if (!has.has(key(a, b)) && a !== b) { has.add(key(a, b)); edges.push([a, b]); }
+  }
+  const adj = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) { adj[a].push(b); adj[b].push(a); }
+  for (const l of adj) l.sort((x, y) => x - y);
+  return { n, edges, adj };
+}
+// synchronous rounds: an inactive person joins when the share of their neighbours who joined is at least phi
+function netCascade(adj, phi, seeds) {
+  const n = adj.length, round = new Array(n).fill(-1);
+  for (const s of seeds) round[s] = 0;
+  const counts = [seeds.length];
+  for (let r = 1; r <= n; r++) {
+    const fresh = [];
+    for (let i = 0; i < n; i++) {
+      if (round[i] >= 0 || !adj[i].length) continue;
+      let a = 0; for (const j of adj[i]) if (round[j] >= 0) a++;
+      if (a / adj[i].length >= phi) fresh.push(i);
+    }
+    if (!fresh.length) break;
+    for (const i of fresh) round[i] = r;
+    counts.push(counts[counts.length - 1] + fresh.length);
+  }
+  return { round, counts, final: counts[counts.length - 1] };
+}
+// the same end state by a queue (fast, used for sweeps)
+function netFinal(adj, phi, seeds) {
+  const n = adj.length, on = new Uint8Array(n), hits = new Int32Array(n), q = [];
+  for (const s of seeds) if (!on[s]) { on[s] = 1; q.push(s); }
+  let size = q.length;
+  while (q.length) {
+    const v = q.pop();
+    for (const u of adj[v]) {
+      if (on[u]) continue;
+      hits[u]++;
+      if (hits[u] / adj[u].length >= phi) { on[u] = 1; size++; q.push(u); }
+    }
+  }
+  return size;
+}
+// share of single starting people whose spark reaches more than half the network
+function globalShare(adj, phi) {
+  const n = adj.length; let g = 0;
+  for (let s = 0; s < n; s++) if (netFinal(adj, phi, [s]) > n / 2) g++;
+  return g / n;
+}
+function meanDegree(adj) { let s = 0; for (const l of adj) s += l.length; return s / adj.length; }
+
+/* ---------- chapter 4: crowds with the same average threshold ---------- */
+function sameMeanCrowds() {
+  const n = 100;
+  const a = uniformCrowd(n);
+  const b = oneChangeCrowd(n);
+  const c = []; for (let i = 0; i < 50; i++) c.push(49); for (let i = 0; i < 50; i++) c.push(50);
+  const d = []; for (let i = 0; i < 40; i++) d.push(i); for (let i = 0; i < 30; i++) d.push(69); for (let i = 0; i < 30; i++) d.push(70);
+  return [
+    { id: "A", name: "Evenly spread", t: a },
+    { id: "B", name: "One person moved", t: b },
+    { id: "C", name: "Everyone in the middle", t: c },
+    { id: "D", name: "Two camps", t: d }
+  ];
+}
+function shiftCrowd(t, s) { return t.map(v => Math.max(0, v + s)); }
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["night", "night-2", "night-3", "rule", "grid", "slab", "slab-line", "text", "muted", "lamp", "lamp-2", "glow", "stone", "stone-2", "signal", "signal-2", "teal", "teal-2", "water", "paper"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Staatliches", Oswald, Impact, sans-serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function rgba(hex, a) {
+    const h = hex.replace("#", ""); const v = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
+  }
+  function canvasPoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  // axes frame for charts
+  function frame(ctx, x, y, w, h, xmax, ymax, xlab, ylab, xticks, yticks, fmtx) {
+    ctx.fillStyle = C.night; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    for (const v of yticks) { const yy = Math.round(y + h - v / ymax * h) + 0.5; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); txt(ctx, String(v), x - 6, yy, `400 11px ${MONO}`, C.muted, "right", "middle"); }
+    for (const v of xticks) { const xx = Math.round(x + v / xmax * w) + 0.5; ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.stroke(); txt(ctx, fmtx ? fmtx(v) : String(v), xx, y + h + 6, `400 11px ${MONO}`, C.muted, "center", "top"); }
+    ctx.strokeStyle = C.rule; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (xlab) txt(ctx, xlab, x + w, y + h + 22, `400 12px ${BODY}`, C.muted, "right", "top");
+    if (ylab) txt(ctx, ylab, x, y - 8, `400 12px ${BODY}`, C.muted, "left", "bottom");
+  }
+
+  /* ================= chapter 0: the square at night ================= */
+  const ch0 = (() => {
+    const rnd = mulberry32(1978);
+    const people = [];
+    // 48 people standing around the fountain, thresholds 0..47 in a shuffled spatial order
+    const order = []; for (let i = 0; i < 48; i++) order.push(i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    for (let i = 0; i < 48; i++) {
+      const ring = i < 18 ? 0.30 : i < 34 ? 0.40 : 0.48;
+      const k = i < 18 ? i / 18 : i < 34 ? (i - 18) / 16 : (i - 34) / 14;
+      const ang = k * Math.PI * 2 + (i < 18 ? 0.1 : i < 34 ? 0.3 : 0.05) + (rnd() - 0.5) * 0.18;
+      people.push({ ang, rad: ring + (rnd() - 0.5) * 0.04, th: order[i] });
+    }
+    let t = 0;
+    return {
+      step(dt) { if (!reduceMotion) { t += dt; dirty = true; } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        ctx.fillStyle = C.night; ctx.fillRect(0, 0, w, h);
+        // paving slabs
+        const slab = Math.max(26, Math.min(w, h) / 14);
+        ctx.fillStyle = C.slab; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.slabline; ctx.lineWidth = 1;
+        for (let y = 0, row = 0; y < h + slab; y += slab, row++) {
+          ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke();
+          for (let x = (row % 2) * slab / 2; x < w + slab; x += slab) { ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y); ctx.lineTo(Math.round(x) + 0.5, y + slab); ctx.stroke(); }
+        }
+        const cx = w / 2, cy = h / 2, R = Math.min(w * 0.46, h * 0.62);
+        // lamps and their pools of light
+        const lamps = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [cx + a * Math.min(w * 0.4, R * 1.15), cy + b * h * 0.36]);
+        for (const [lx, ly] of lamps) {
+          const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, R * 0.75);
+          g.addColorStop(0, rgba(C.glow, 0.22)); g.addColorStop(1, rgba(C.glow, 0));
+          ctx.fillStyle = g; ctx.fillRect(lx - R, ly - R, 2 * R, 2 * R);
+        }
+        for (const [lx, ly] of lamps) {
+          ctx.fillStyle = C.stone2; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        // fountain
+        const fr = R * 0.17;
+        ctx.fillStyle = C.stone2; ctx.beginPath(); ctx.arc(cx, cy, fr + 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.water; ctx.beginPath(); ctx.arc(cx, cy, fr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = rgba(C.teal, 0.5); ctx.lineWidth = 1.2;
+        for (let k = 0; k < 3; k++) {
+          const ph = ((t * 0.35 + k / 3) % 1);
+          ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.arc(cx, cy, fr * (0.25 + 0.7 * ph), 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = C.stone; ctx.beginPath(); ctx.arc(cx, cy, fr * 0.18, 0, Math.PI * 2); ctx.fill();
+        // the chain: person with threshold k lights k * gap seconds into each 13 s cycle
+        const cyc = 13, gap = 0.2;
+        const tc = reduceMotion ? 5 : (t % cyc);
+        const litUpTo = tc < 1 ? -1 : Math.floor((tc - 1) / gap);
+        const fade = tc > cyc - 1.4 ? (cyc - tc) / 1.4 : 1;
+        const pr = Math.max(5, Math.min(11, R * 0.032));
+        let lit = 0;
+        for (const p of people) {
+          const x = cx + Math.cos(p.ang) * p.rad * R * 1.45 * Math.min(1.2, w / h * 0.9);
+          const y = cy + Math.sin(p.ang) * p.rad * R;
+          const on = p.th <= litUpTo;
+          if (on) lit++;
+          if (on) {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, pr * 3);
+            g.addColorStop(0, rgba(C.lamp, 0.45 * fade)); g.addColorStop(1, rgba(C.lamp, 0));
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, pr * 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = on ? (fade < 1 ? rgba(C.lamp, 0.4 + 0.6 * fade) : C.lamp) : C.stone2;
+          ctx.beginPath(); ctx.arc(x, y, pr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = on ? C.glow : C.stone; ctx.lineWidth = 1.2; ctx.stroke();
+          if (pr >= 8) txt(ctx, String(p.th), x, y + 0.5, `500 ${Math.round(pr * 0.95)}px ${MONO}`, on ? C.night : C.text, "center", "middle");
+          if (on && p.th === litUpTo && !reduceMotion) {
+            const ph = ((tc - 1) / gap) % 1;
+            ctx.strokeStyle = rgba(C.glow, 1 - ph); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, pr + 2 + ph * pr * 1.6, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        // caption
+        ctx.fillStyle = rgba(C.night, 0.82); ctx.fillRect(10, 10, Math.min(w - 20, 300), 48);
+        txt(ctx, "Each number: how many must go first", 20, 28, `400 13px ${BODY}`, C.text, "left", "middle");
+        txt(ctx, `joined: ${lit} of ${people.length}`, 20, 46, `500 12px ${MONO}`, C.lamp, "left", "middle");
+      }
+    };
+  })();
+
+  /* ================= chapter 1: Granovetter's square ================= */
+  const ch1 = (() => {
+    const N = 100;
+    let t = uniformCrowd(N), preset = "uniform", mixSeed = 1;
+    let res = crowdCascade(t), shown = 0, playing = false, sel = 1, pulse = 0;
+    let layout = null;
+    const rate = 12;
+    function recompute() { res = crowdCascade(t); shown = 0; playing = false; pulse = 0; ui(); dirty = true; }
+    function setPreset(p) {
+      preset = p;
+      if (p === "uniform") t = uniformCrowd(N);
+      else if (p === "onechange") t = oneChangeCrowd(N);
+      else if (p === "flat") t = flatCrowd(N, 50);
+      else if (p === "mix") { t = seededCrowd(N, mixSeed); mixSeed++; }
+      $$("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === p)));
+      recompute();
+    }
+    function cur() { return Math.min(res.rounds, Math.floor(shown)); }
+    function joinedNow() { return res.counts[cur()]; }
+    function ui() {
+      $("#selOut").textContent = "#" + sel;
+      $("#thOut").textContent = String(t[sel]);
+      $("#run1").textContent = playing ? "Pause" : (cur() >= res.rounds && res.rounds > 0 ? "Run again" : "Run");
+      const j = joinedNow(), r = cur(), done = r >= res.rounds;
+      let status;
+      if (!done) status = r === 0 ? "Press Run to start." : "Still spreading…";
+      else if (j === N) status = "Everyone joined.";
+      else {
+        let lo = Infinity; for (let i = 0; i < N; i++) if (res.round[i] < 0) lo = Math.min(lo, t[i]);
+        status = j === 0 ? `Nobody starts: the lowest threshold is ${lo}.` : `Stopped. The lowest waiting threshold is ${lo}, but only ${j} ${j === 1 ? "has" : "have"} joined.`;
+      }
+      $("#r1").innerHTML = `<span class="big">${j} of ${N}</span> joined<br>round ${r} of ${res.rounds}<br><span class="${done && j < N ? "red" : ""}">${status}</span>`;
+    }
+    $$("[data-preset]").forEach(b => b.addEventListener("click", () => setPreset(b.dataset.preset)));
+    $("#selPrev").addEventListener("click", () => { sel = (sel + N - 1) % N; ui(); dirty = true; });
+    $("#selNext").addEventListener("click", () => { sel = (sel + 1) % N; ui(); dirty = true; });
+    function setTh(v) { t = t.slice(); t[sel] = Math.max(0, Math.min(99, v)); preset = "custom"; $$("[data-preset]").forEach(b => b.setAttribute("aria-pressed", "false")); recompute(); }
+    $("#thMinus").addEventListener("click", () => setTh(t[sel] - 1));
+    $("#thPlus").addEventListener("click", () => setTh(t[sel] + 1));
+    $("#run1").addEventListener("click", () => {
+      if (playing) { playing = false; ui(); return; }
+      if (cur() >= res.rounds) shown = 0;
+      if (reduceMotion) { shown = res.rounds; playing = false; }
+      else playing = true;
+      ui(); dirty = true;
+    });
+    $("#step1").addEventListener("click", () => { playing = false; shown = Math.min(res.rounds, cur() + 1); pulse = 1; ui(); dirty = true; });
+    $("#reset1").addEventListener("click", () => { playing = false; shown = 0; ui(); dirty = true; });
+    $("#cv1").addEventListener("click", e => {
+      if (!layout) return;
+      const p = canvasPoint($("#cv1"), e);
+      const c = Math.floor((p.x - layout.gx) / layout.cell), r = Math.floor((p.y - layout.gy) / layout.cell);
+      if (c >= 0 && c < 10 && r >= 0 && r < 10) { sel = r * 10 + c; ui(); dirty = true; }
+    });
+    ui();
+    return {
+      step(dt) {
+        if (playing) {
+          const before = cur();
+          shown += dt * rate;
+          if (cur() !== before) pulse = 1;
+          if (shown >= res.rounds) { shown = res.rounds; playing = false; }
+          ui(); dirty = true;
+        }
+        if (pulse > 0) { pulse = Math.max(0, pulse - dt * 2.5); dirty = true; }
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 700;
+        const pad = 14;
+        let gs, gx, gy, chx, chy, chw, chh;
+        if (wide) {
+          gs = Math.min(h - 2 * pad - 20, w * 0.56);
+          gx = pad; gy = pad + 20;
+          chx = gx + gs + 54; chy = gy + 22; chw = w - chx - pad; chh = Math.min(gs - 60, 300);
+        } else {
+          gs = Math.min(w - 2 * pad, h * 0.6);
+          gx = (w - gs) / 2; gy = pad + 20;
+          chx = 44; chy = gy + gs + 46; chw = w - chx - pad; chh = h - chy - 42;
+        }
+        const cell = gs / 10;
+        layout = { gx, gy, cell };
+        txt(ctx, "The square: tap a person to choose them", gx, pad + 6, `400 13px ${BODY}`, C.muted, "left", "middle");
+        // paving
+        ctx.fillStyle = C.slab; ctx.fillRect(gx, gy, gs, gs);
+        const r = cur();
+        for (let i = 0; i < N; i++) {
+          const row = Math.floor(i / 10), col = i % 10;
+          const x = gx + col * cell + cell / 2, y = gy + row * cell + cell / 2;
+          const rr = cell * 0.4;
+          const on = res.round[i] >= 1 && res.round[i] <= r;
+          const fresh = on && res.round[i] === r;
+          if (on) {
+            ctx.fillStyle = rgba(C.lamp, 0.18); ctx.fillRect(gx + col * cell + 1, gy + row * cell + 1, cell - 2, cell - 2);
+          }
+          ctx.fillStyle = on ? C.lamp : C.night3;
+          ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = on ? C.glow : C.stone2; ctx.lineWidth = 1; ctx.stroke();
+          if (fresh && pulse > 0) { ctx.strokeStyle = rgba(C.glow, pulse); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rr + (1 - pulse) * cell * 0.25, 0, Math.PI * 2); ctx.stroke(); }
+          txt(ctx, String(t[i]), x, y + 0.5, `500 ${Math.max(9, Math.round(cell * 0.32))}px ${MONO}`, on ? C.night : C.text, "center", "middle");
+          if (i === sel) { ctx.strokeStyle = C.signal; ctx.lineWidth = 2.5; ctx.strokeRect(gx + col * cell + 2, gy + row * cell + 2, cell - 4, cell - 4); }
+        }
+        // chart: joined after each round
+        const xmax = Math.max(10, res.rounds);
+        const xt = []; const stepx = xmax <= 10 ? 2 : xmax <= 50 ? 10 : 25; for (let v = 0; v <= xmax; v += stepx) xt.push(v);
+        frame(ctx, chx, chy, chw, chh, xmax, 100, "round", "joined", xt, [0, 25, 50, 75, 100]);
+        ctx.strokeStyle = C.lamp; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let k = 0; k <= r; k++) {
+          const x = chx + k / xmax * chw, y = chy + chh - res.counts[k] / 100 * chh;
+          if (k === 0) ctx.moveTo(x, y); else { ctx.lineTo(x, chy + chh - res.counts[k - 1] / 100 * chh); ctx.lineTo(x, y); }
+        }
+        ctx.stroke();
+        const xr = chx + r / xmax * chw, yr = chy + chh - res.counts[r] / 100 * chh;
+        ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(xr, yr, 4, 0, Math.PI * 2); ctx.fill();
+        if (r >= res.rounds && res.final < N) {
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = C.signal; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(chx, yr); ctx.lineTo(chx + chw, yr); ctx.stroke(); ctx.setLineDash([]);
+          txt(ctx, `stops at ${res.final}`, chx + chw - 6, yr - 6, `500 12px ${MONO}`, C.signal, "right", "bottom");
+        }
+        // selected person card
+        const cardY = wide ? chy + chh + 50 : chy + chh + 28;
+        if (cardY + 20 < h) {
+          const s = sel, on = res.round[s] >= 1 && res.round[s] <= r;
+          txt(ctx, `Person #${s}: threshold ${t[s]}`, chx, cardY, `500 13px ${MONO}`, C.text, "left", "middle");
+          const msg = res.round[s] < 0 ? "never joins" : on ? `joined in round ${res.round[s]}` : `will join in round ${res.round[s]}`;
+          txt(ctx, msg, chx + (wide ? 0 : chw), cardY + (wide ? 20 : 0), `400 13px ${BODY}`, res.round[s] < 0 ? C.signal : C.lamp, wide ? "left" : "right", "middle");
+        }
+      }
+    };
+  })();
+
+  /* ================= chapter 2: the staircase ================= */
+  const ch2 = (() => {
+    const N = 100;
+    let mu = 25, sg = 12, mode = "sigma";
+    let t, eq, seq, sweep, anim = 0, jumpAt = null;
+    function rebuild(sweepToo) {
+      t = normalCrowd(N, mu, sg);
+      eq = equilibria(t);
+      seq = iterateF(t, 0);
+      if (sweepToo) {
+        sweep = mode === "sigma" ? sweepSigma(N, mu, 0, 40, 400) : sweepMu(N, sg, 0, 60, 240);
+        let best = 0; jumpAt = null;
+        for (let k = 1; k < sweep.ys.length; k++) { const d = Math.abs(sweep.ys[k] - sweep.ys[k - 1]); if (d > best) { best = d; jumpAt = { x: (sweep.xs[k] + sweep.xs[k - 1]) / 2, d }; } }
+        if (best < 30) jumpAt = null;
+      }
+      ui(); dirty = true;
+    }
+    function ui() {
+      $("#muO").textContent = String(mu);
+      $("#sgO").textContent = sg.toFixed(1);
+      const fin = seq[seq.length - 1];
+      const others = eq.map(e => e.r).filter(r => r !== fin);
+      $("#r2").innerHTML = `<span class="big">${fin} of ${N}</span> join<br>path: ${seq.slice(0, 7).join(" → ")}${seq.length > 7 ? " → … → " + fin : ""}<br>meeting points F(r) = r: ${eq.length > 8 ? eq.slice(0, 7).map(e => e.r).join(", ") + ", …" : eq.map(e => e.r).join(", ")}${others.length ? "" : " (only one)"}`;
+    }
+    $("#mu").addEventListener("input", e => { mu = +e.target.value; anim = Infinity; rebuild(mode === "sigma"); if (mode === "mu") dirty = true; });
+    $("#sg").addEventListener("input", e => { sg = +e.target.value; anim = Infinity; rebuild(mode === "mu"); });
+    $$("[data-s2]").forEach(b => b.addEventListener("click", () => {
+      sg = +b.dataset.s2; mu = 25; $("#sg").value = sg; $("#mu").value = mu; anim = 0; rebuild(true);
+    }));
+    $("#anim2").addEventListener("click", () => { anim = 0; dirty = true; });
+    $$("[data-sweep]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.sweep; $$("[data-sweep]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); rebuild(true);
+    }));
+    rebuild(true);
+    function plotCobweb(ctx, x, y, w, h, V, inset) {
+      V = V || N;
+      const tk = V === N ? [0, 25, 50, 75, 100] : [0, 10, 20];
+      if (inset) {
+        ctx.fillStyle = C.night; ctx.fillRect(x - 30, y - 22, w + 36, h + 44);
+        ctx.strokeStyle = C.rule; ctx.strokeRect(x - 29.5, y - 21.5, w + 35, h + 43);
+        frame(ctx, x, y, w, h, V, V, "", "zoom: 0 to " + V, tk, tk);
+      } else frame(ctx, x, y, w, h, V, V, "already joined, x", "willing to join, F(x)", tk, tk);
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y - 1, w + 1, h + 1); ctx.clip();
+      const X = v => x + v / V * w, Y = v => y + h - v / V * h;
+      // histogram of thresholds (faint), bins of 5
+      const bins = new Array(20).fill(0);
+      for (const v of t) { const b = Math.max(0, Math.min(19, Math.floor(Math.max(0, v) / 5))); bins[b]++; }
+      const bm = Math.max(...bins);
+      ctx.fillStyle = rgba(C.stone, 0.22);
+      if (!inset) for (let b = 0; b < 20; b++) { const bh = bins[b] / Math.max(bm, 1) * h * 0.16; ctx.fillRect(X(b * 5) + 1, y + h - bh, w / 20 - 2, bh); }
+      // diagonal
+      ctx.strokeStyle = C.teal; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(N), Y(N)); ctx.stroke(); ctx.setLineDash([]);
+      if (!inset) txt(ctx, "y = x", X(N) - 8, Y(N) + 16, `500 12px ${MONO}`, C.teal, "right", "middle");
+      // F as a step function
+      ctx.strokeStyle = C.paper; ctx.lineWidth = 2; ctx.beginPath();
+      let prev = countF(t, 0); ctx.moveTo(X(0), Y(prev));
+      for (let r = 1; r <= N; r++) { const f = countF(t, r); ctx.lineTo(X(r), Y(prev)); if (f !== prev) ctx.lineTo(X(r), Y(f)); prev = f; }
+      ctx.stroke();
+      if (!inset) { const fx = Math.max(6, Math.min(80, mu - 0.6 * sg)); txt(ctx, "F(x)", X(fx) - 8, Y(countF(t, fx)), `500 13px ${MONO}`, C.paper, "right", "bottom"); }
+      // staircase path
+      const segs = []; // vertical then horizontal
+      for (let k = 0; k + 1 < seq.length; k++) { segs.push([seq[k], seq[k], seq[k], seq[k + 1]]); segs.push([seq[k], seq[k + 1], seq[k + 1], seq[k + 1]]); }
+      const showN = Math.min(segs.length, anim);
+      ctx.strokeStyle = C.signal; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let s = 0; s < Math.ceil(showN); s++) {
+        const [a, b, c, d] = segs[s]; const f = Math.min(1, showN - s);
+        ctx.moveTo(X(a), Y(b)); ctx.lineTo(X(a + (c - a) * f), Y(b + (d - b) * f));
+      }
+      ctx.stroke();
+      // equilibria
+      const fin = seq[seq.length - 1];
+      for (const e of eq) {
+        if (e.r > V) continue;
+        ctx.beginPath(); ctx.arc(X(e.r), Y(e.r), e.r === fin ? 6 : 4, 0, Math.PI * 2);
+        if (e.r === fin && showN >= segs.length) { ctx.fillStyle = C.signal; ctx.fill(); }
+        else { ctx.fillStyle = C.night; ctx.fill(); ctx.strokeStyle = C.teal; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+      ctx.restore();
+      if (showN >= segs.length && (inset ? fin <= V : fin > 20)) {
+        const hi = fin > V * 0.7;
+        const lx = X(fin) + (hi ? -10 : 12), ly = Y(fin) + (hi ? 18 : 16);
+        ctx.font = `500 13px ${MONO}`; const tw = ctx.measureText(`stops at ${fin}`).width;
+        ctx.fillStyle = rgba(C.night, 0.85); ctx.fillRect(hi ? lx - tw - 3 : lx - 3, ly - 9, tw + 6, 18);
+        txt(ctx, `stops at ${fin}`, lx, ly, `500 13px ${MONO}`, C.signal, hi ? "right" : "left", "middle");
+      }
+    }
+    function cobwebWithInset(ctx, x, y, s) {
+      plotCobweb(ctx, x, y, s, s);
+      const is = Math.round(s * 0.36);
+      plotCobweb(ctx, x + s - is - 8, y + s - is - 30, is, is, 20, true);
+    }
+    function plotSweep(ctx, x, y, w, h) {
+      const xmax = mode === "sigma" ? 40 : 60;
+      frame(ctx, x, y, w, h, xmax, N, mode === "sigma" ? "spread" : "average threshold", `final size, ${mode === "sigma" ? "average " + mu : "spread " + sg.toFixed(1)}`, mode === "sigma" ? [0, 10, 20, 30, 40] : [0, 20, 40, 60], [0, 50, 100]);
+      const X = v => x + v / xmax * w, Y = v => y + h - v / N * h;
+      ctx.strokeStyle = C.lamp; ctx.lineWidth = 2; ctx.beginPath();
+      for (let k = 0; k < sweep.xs.length; k++) {
+        const px = X(sweep.xs[k]), py = Y(sweep.ys[k]);
+        if (k === 0) ctx.moveTo(px, py); else { ctx.lineTo(px, Y(sweep.ys[k - 1])); ctx.lineTo(px, py); }
+      }
+      ctx.stroke();
+      if (jumpAt) {
+        const jx = X(jumpAt.x);
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(jx, y); ctx.lineTo(jx, y + h); ctx.stroke(); ctx.setLineDash([]);
+        const right = jx < x + w * 0.6;
+        ctx.font = `400 12px ${MONO}`; const jt = `jump near ${jumpAt.x.toFixed(1)}`, jw = ctx.measureText(jt).width;
+        const jl = right ? jx + 10 : jx - 10 - jw;
+        ctx.fillStyle = C.night; ctx.fillRect(jl - 3, y + h * 0.5 - 9, jw + 6, 18);
+        txt(ctx, jt, jl, y + h * 0.5, `400 12px ${MONO}`, C.muted, "left", "middle");
+      }
+      const cxv = mode === "sigma" ? sg : mu, fin = seq[seq.length - 1];
+      ctx.strokeStyle = C.signal; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(cxv), y); ctx.lineTo(X(cxv), y + h); ctx.stroke();
+      ctx.fillStyle = C.signal; ctx.beginPath(); ctx.arc(X(cxv), Y(fin), 5, 0, Math.PI * 2); ctx.fill();
+      txt(ctx, "you are here", X(cxv) + (X(cxv) > x + w - 90 ? -6 : 6), y + h - 14, `400 12px ${BODY}`, C.signal, X(cxv) > x + w - 90 ? "right" : "left", "middle");
+    }
+    return {
+      step(dt) {
+        if (anim !== Infinity) {
+          const total = Math.max(0, (seq.length - 1) * 2);
+          if (anim < total) { anim = reduceMotion ? total : Math.min(total, anim + dt * 5); dirty = true; }
+        }
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+        if (w >= 760) {
+          const lw = Math.min(h - 80, w * 0.56);
+          cobwebWithInset(ctx, 52, 34, lw);
+          const sx = 52 + lw + 66;
+          plotSweep(ctx, sx, 34, w - sx - 16, Math.min(lw * 0.62, 280));
+          txt(ctx, "Each step: go up to the curve, then across to the line.", sx, 34 + Math.min(lw * 0.62, 280) + 54, `400 13px ${BODY}`, C.muted, "left", "middle");
+          txt(ctx, "Red dot: where the crowd stops.", sx, 34 + Math.min(lw * 0.62, 280) + 74, `400 13px ${BODY}`, C.muted, "left", "middle");
+          txt(ctx, "Hollow dots: other meeting points.", sx, 34 + Math.min(lw * 0.62, 280) + 94, `400 13px ${BODY}`, C.muted, "left", "middle");
+        } else {
+          const lw = Math.min(w - 66, h * 0.52);
+          cobwebWithInset(ctx, 46, 30, lw);
+          const sy = 30 + lw + 70;
+          plotSweep(ctx, 46, sy, w - 46 - 16, h - sy - 36);
+        }
+      }
+    };
+  })();
+
+  /* ================= chapter 3: networks ================= */
+  const ch3 = (() => {
+    const N = 100;
+    let k = 4, p = 0.05, seed = 1, phi = 0.2, spark = 0;
+    let net, res, shown = 0, playing = false, shares, layout = null;
+    const PHIS = []; for (let f = 0.05; f <= 0.5001; f += 0.01) PHIS.push(Math.round(f * 100) / 100);
+    function build() {
+      net = ringNetwork(N, k, p, seed);
+      shares = PHIS.map(f => globalShare(net.adj, f));
+      $("#seed3o").textContent = "seed " + seed;
+      run(false);
+    }
+    function run(play) {
+      res = netCascade(net.adj, phi, [spark]);
+      shown = 0; playing = !!play && !reduceMotion;
+      if (play && reduceMotion) shown = res.counts.length - 1;
+      if (!play) shown = res.counts.length - 1;
+      ui(); dirty = true;
+    }
+    function cur() { return Math.min(res.counts.length - 1, Math.floor(shown)); }
+    function ui() {
+      $("#phiO").textContent = Math.round(phi * 100) + "%";
+      $("#spOut").textContent = "#" + spark;
+      const j = res.counts[cur()], done = cur() >= res.counts.length - 1;
+      const kind = !done ? "spreading…" : j > N / 2 ? "a global cascade" : j === 1 ? "the spark dies at once" : "a local cascade";
+      const sh = globalShare(net.adj, phi);
+      $("#r3").innerHTML = `<span class="big">${j} of ${N}</span> joined: ${kind}<br>average contacts: ${meanDegree(net.adj).toFixed(1)} · one contact = ${Math.round(100 / k)}% of a typical circle<br>sparks that go global at ${Math.round(phi * 100)}%: <b>${Math.round(sh * 100)} of 100</b> starting people`;
+    }
+    $("#phi").addEventListener("input", e => { phi = +e.target.value; run(false); });
+    $$("[data-k]").forEach(b => b.addEventListener("click", () => { k = +b.dataset.k; $$("[data-k]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); build(); }));
+    $$("[data-p]").forEach(b => b.addEventListener("click", () => { p = +b.dataset.p; $$("[data-p]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); build(); }));
+    $("#seed3").addEventListener("click", () => { seed++; build(); });
+    $("#spPrev").addEventListener("click", () => { spark = (spark + N - 1) % N; run(true); });
+    $("#spNext").addEventListener("click", () => { spark = (spark + 1) % N; run(true); });
+    $("#spark").addEventListener("click", () => run(true));
+    $("#cv3").addEventListener("click", e => {
+      if (!layout) return;
+      const pt = canvasPoint($("#cv3"), e);
+      let best = -1, bd = Infinity;
+      for (let i = 0; i < N; i++) { const q = layout.pos[i]; const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2; if (d < bd) { bd = d; best = i; } }
+      if (bd < (layout.nr * 3) ** 2) { spark = best; run(true); }
+    });
+    build();
+    function ringDist(a, b) { const d = Math.abs(a - b); return Math.min(d, N - d); }
+    return {
+      step(dt) {
+        if (playing) {
+          shown += dt * 8;
+          if (shown >= res.counts.length - 1) { shown = res.counts.length - 1; playing = false; }
+          ui(); dirty = true;
+        }
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 720;
+        let cx, cy, R, chx, chy, chw, chh;
+        if (wide) {
+          R = Math.min(h / 2 - 34, w * 0.3); cx = 24 + R + 14; cy = h / 2 + 4;
+          chx = cx + R + 70; chw = w - chx - 18; chh = Math.min(220, h * 0.42); chy = (h - chh) / 2;
+        } else {
+          R = Math.min(w / 2 - 26, h * 0.3); cx = w / 2; cy = 26 + R + 6;
+          chx = 44; chw = w - chx - 16; chy = cy + R + 54; chh = h - chy - 42;
+        }
+        const nr = Math.max(3.2, Math.min(7, R * 0.032));
+        const pos = []; for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i / N * Math.PI * 2; pos.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R }); }
+        layout = { pos, nr };
+        const r = cur();
+        const on = i => res.round[i] >= 0 && res.round[i] <= r;
+        // edges
+        for (const [a, b] of net.edges) {
+          const local = ringDist(a, b) <= k / 2;
+          const both = on(a) && on(b);
+          ctx.strokeStyle = both ? rgba(C.lamp, 0.7) : local ? rgba(C.stone, 0.45) : rgba(C.teal, 0.35);
+          ctx.lineWidth = both ? 1.6 : 1;
+          ctx.beginPath(); ctx.moveTo(pos[a].x, pos[a].y);
+          if (local) ctx.lineTo(pos[b].x, pos[b].y);
+          else { const mx = (pos[a].x + pos[b].x) / 2, my = (pos[a].y + pos[b].y) / 2; ctx.quadraticCurveTo(cx + (mx - cx) * 0.35, cy + (my - cy) * 0.35, pos[b].x, pos[b].y); }
+          ctx.stroke();
+        }
+        for (let i = 0; i < N; i++) {
+          const q = pos[i], o = on(i), fresh = o && res.round[i] === r && r > 0;
+          if (o) { ctx.fillStyle = rgba(C.lamp, 0.25); ctx.beginPath(); ctx.arc(q.x, q.y, nr * 2.1, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = o ? (fresh ? C.glow : C.lamp) : C.night3; ctx.beginPath(); ctx.arc(q.x, q.y, nr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = o ? C.glow : C.stone; ctx.lineWidth = 1; ctx.stroke();
+        }
+        const sq = pos[spark];
+        ctx.strokeStyle = C.signal; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sq.x, sq.y, nr + 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = rgba(C.night2, 0.88); ctx.beginPath(); ctx.arc(cx, cy, R * 0.3, 0, Math.PI * 2); ctx.fill();
+        txt(ctx, `${res.counts[r]}`, cx, cy - 6, `400 ${Math.round(R * 0.32)}px ${DISP}`, res.counts[r] > N / 2 ? C.lamp : C.text, "center", "middle");
+        txt(ctx, "of 100 joined", cx, cy + R * 0.17, `400 13px ${BODY}`, C.muted, "center", "middle");
+        txt(ctx, "Tap a person to start there", 14, 16, `400 13px ${BODY}`, C.muted, "left", "middle");
+        // chart: share of starting points that go global, by threshold
+        frame(ctx, chx, chy, chw, chh, 0.5, 100, "threshold", "sparks that go global (of 100)", [0.1, 0.2, 0.3, 0.4, 0.5], [0, 50, 100], v => Math.round(v * 100) + "%");
+        const X = f => chx + f / 0.5 * chw, Y = v => chy + chh - v / 100 * chh;
+        ctx.fillStyle = rgba(C.lamp, 0.85);
+        const bw = Math.max(1, chw / 50 - 1.5);
+        for (let i = 0; i < PHIS.length; i++) { const v = shares[i] * 100; if (v > 0) ctx.fillRect(X(PHIS[i]) - bw / 2, Y(v), bw, chy + chh - Y(v)); }
+        ctx.strokeStyle = C.signal; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(phi), chy); ctx.lineTo(X(phi), chy + chh); ctx.stroke();
+        const lx = X(1 / k);
+        if (1 / k <= 0.5) {
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.teal; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, chy); ctx.lineTo(lx, chy + chh); ctx.stroke(); ctx.setLineDash([]);
+          txt(ctx, `one contact = 1/${k}`, Math.min(lx, chx + chw - 50), chy + chh + 36, `500 11px ${MONO}`, C.teal, "center", "middle");
+        }
+      }
+    };
+  })();
+
+  /* ================= chapter 4: same average ================= */
+  const ch4 = (() => {
+    const base = sameMeanCrowds();
+    let shift = 0, crowds, results, revealed = false, shown = 0, playing = false, guess = -1;
+    function rebuild() {
+      crowds = base.map(c => ({ ...c, t: shiftCrowd(c.t, shift) }));
+      results = crowds.map(c => crowdCascade(c.t));
+      if (revealed) { shown = maxRounds(); playing = false; }
+      ui(); dirty = true;
+    }
+    function maxRounds() { return Math.max(...results.map(r => r.rounds)); }
+    function ui() {
+      $("#shiftO").textContent = (shift > 0 ? "+" : "") + shift;
+      $$("[data-guess]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.guess === guess)));
+      const done = revealed && shown >= maxRounds();
+      let s = guess < 0 ? "Pick the crowd you think goes furthest, then press Run all four." : `Your guess: crowd ${"ABCD"[guess]}.`;
+      if (done) {
+        const fins = results.map(r => r.final), best = Math.max(...fins);
+        const winners = fins.map((f, i) => f === best ? "ABCD"[i] : null).filter(Boolean);
+        s += `<br>Final: ${fins.map((f, i) => "ABCD"[i] + " " + f).join(" · ")}`;
+        if (guess >= 0) s += `<br>${winners.includes("ABCD"[guess]) ? "Right" : "Not this time"}: furthest is ${winners.join(" and ")}.`;
+      }
+      const means = crowds.map(c => mean(c.t).toFixed(2));
+      $("#r4").innerHTML = `average thresholds: ${means.join(", ")}<br>${s}`;
+    }
+    $$("[data-guess]").forEach(b => b.addEventListener("click", () => { guess = +b.dataset.guess; ui(); dirty = true; }));
+    $("#run4").addEventListener("click", () => { revealed = true; shown = 0; playing = !reduceMotion; if (reduceMotion) shown = maxRounds(); ui(); dirty = true; });
+    $("#hide4").addEventListener("click", () => { revealed = false; playing = false; shown = 0; ui(); dirty = true; });
+    $("#shift").addEventListener("input", e => { shift = +e.target.value; rebuild(); });
+    let layout = null;
+    $("#cv4").addEventListener("click", e => {
+      if (!layout) return;
+      const pt = canvasPoint($("#cv4"), e);
+      layout.forEach((b, i) => { if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) { guess = i; ui(); dirty = true; } });
+    });
+    rebuild();
+    return {
+      step(dt) {
+        if (playing) { shown += dt * 14; if (shown >= maxRounds()) { shown = maxRounds(); playing = false; } ui(); dirty = true; }
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.night2; ctx.fillRect(0, 0, w, h);
+        const cols = w >= 520 ? 2 : 1, rows = 4 / cols, pad = 12;
+        const bw = (w - pad * (cols + 1)) / cols, bh = (h - pad * (rows + 1)) / rows;
+        layout = [];
+        crowds.forEach((c, i) => {
+          const bx = pad + (i % cols) * (bw + pad), by = pad + Math.floor(i / cols) * (bh + pad);
+          layout.push({ x: bx, y: by, w: bw, h: bh });
+          ctx.fillStyle = C.night; ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = guess === i ? C.signal : C.rule; ctx.lineWidth = guess === i ? 2 : 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+          txt(ctx, c.id, bx + 12, by + 22, `400 26px ${DISP}`, C.lamp, "left", "middle");
+          txt(ctx, c.name, bx + 34, by + 22, `400 14px ${BODY}`, C.text, "left", "middle");
+          txt(ctx, `avg ${mean(c.t).toFixed(2)}`, bx + bw - 12, by + 22, `500 12px ${MONO}`, C.muted, "right", "middle");
+          // histogram of thresholds, 0..109 in bins of 5
+          const hx = bx + 12, hy = by + 42, hw = bw - 24, hh = bh - 42 - 66;
+          const bins = new Array(22).fill(0);
+          for (const v of c.t) bins[Math.min(21, Math.floor(v / 5))]++;
+          const scale = Math.max(...bins, 10);
+          const rr = results[i], r = revealed ? Math.min(rr.rounds, Math.floor(shown)) : 0;
+          const joined = rr.counts[r];
+          ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(hx, hy + hh + 0.5); ctx.lineTo(hx + hw, hy + hh + 0.5); ctx.stroke();
+          // joined people are the lowest thresholds: colour the joined part of each bin
+          const sorted = c.t.slice().sort((a, b) => a - b);
+          const joinedBins = new Array(22).fill(0); for (let q = 0; q < joined; q++) joinedBins[Math.min(21, Math.floor(sorted[q] / 5))]++;
+          for (let b = 0; b < 22; b++) {
+            if (!bins[b]) continue;
+            const x0 = hx + b / 22 * hw + 1, ww = hw / 22 - 2;
+            const full = bins[b] / scale * hh, jh = joinedBins[b] / scale * hh;
+            ctx.fillStyle = C.stone2; ctx.fillRect(x0, hy + hh - full, ww, full);
+            if (jh > 0) { ctx.fillStyle = C.lamp; ctx.fillRect(x0, hy + hh - jh, ww, jh); }
+          }
+          for (const v of [0, 50, 100]) txt(ctx, String(v), hx + v / 110 * hw, hy + hh + 4, `400 10px ${MONO}`, C.muted, v === 0 ? "left" : "center", "top");
+          // outcome bar
+          const oy = by + bh - 20;
+          ctx.fillStyle = C.night3; ctx.fillRect(hx, oy, hw, 12);
+          if (revealed) {
+            ctx.fillStyle = C.lamp; ctx.fillRect(hx, oy, hw * joined / 100, 12);
+            txt(ctx, `${joined} joined`, hx + hw, oy - 4, `500 12px ${MONO}`, C.lamp, "right", "bottom");
+          } else txt(ctx, "? joined", hx + hw, oy - 4, `500 12px ${MONO}`, C.muted, "right", "bottom");
+          txt(ctx, "threshold →", hx + hw * 0.62, hy + hh + 4, `400 11px ${BODY}`, C.muted, "left", "top");
+        });
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (current === 0 || dirty) { if (current === 0) dirty = true; sc.draw(); }
+    dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

@@ -1,0 +1,1449 @@
+<title>Spooky Dice</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A quantum optics bench in daylight: a grey breadboard table with its grid of tapped holes,
+   black anodised enclosures, polariser dials and detector lamps. Alice is cobalt, Bob is
+   vermilion, the entangled pairs are violet (the colour of the pump laser). The classical
+   limit is drawn in ink, the quantum limit in violet. One deliberate light look. */
+:root {
+  --table: #dde2e3;
+  --table-2: #e8ecec;
+  --hole: #c2c9cc;
+  --panel: #f5f6f4;
+  --panel-2: #eceeeb;
+  --rule: #b6bec2;
+  --rule-2: #8d979d;
+  --ink: #17202a;
+  --muted: #535f69;
+  --box: #222a31;
+  --box-2: #343e47;
+  --box-text: #e7ecee;
+  --box-muted: #9aa7b0;
+  --alice: #2449a8;
+  --alice-soft: #c9d4f0;
+  --bob: #b23e16;
+  --bob-soft: #f1d3c6;
+  --pair: #5b36a6;
+  --pair-soft: #ddd2f0;
+  --win: #237049;
+  --win-soft: #cfe6d8;
+  --lose: #8b959c;
+  --lamp: #f2b531;
+  --font-display: "Tektur", "Eurostile", "Bank Gothic", "Trebuchet MS", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--table); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden;
+  background-image: radial-gradient(circle, var(--hole) 0 1.6px, transparent 2.1px); background-size: 25px 25px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--pair); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap { max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header .wrap { padding-top: 22px; }
+.atlas { display: inline-block; margin: 0 0 10px; padding: 3px 8px; background: var(--box); color: var(--box-text);
+  font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; border-radius: 2px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+h1 { margin: 0; font: 700 clamp(40px, 6.6vw, 68px)/1 var(--font-display); letter-spacing: 0.01em; }
+h1 .a { color: var(--alice); } h1 .b { color: var(--bob); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px;
+  border: 1px solid var(--rule-2); border-radius: 2px; background: var(--panel); color: var(--muted); font-size: 15px; }
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { background: var(--box); border-color: var(--box); color: var(--box-text); }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--table-2); border: 1px solid var(--rule-2); border-radius: 3px; overflow: hidden; }
+.scene { display: grid; height: clamp(540px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2 { grid-template-rows: minmax(0, 1fr) auto; }
+.s3, .s4, .s5 { grid-template-rows: minmax(0, 1fr); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--rule); background: var(--panel);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--box); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 15px var(--font-display); color: var(--pair); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+
+/* strategy grid (chapters 1 and 2) */
+.grid16 { padding: 12px 14px 14px; border-top: 1px solid var(--rule); background: var(--panel); }
+.grid16 .cap { margin: 0 0 8px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.g { display: grid; grid-template-columns: 74px repeat(4, minmax(0, 1fr)); gap: 4px; }
+.g .h { font: 500 12px/1.2 var(--font-mono); color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; }
+.g .h.al { color: var(--alice); justify-content: flex-start; }
+.g .h.bo { color: var(--bob); }
+.g button { min-height: 40px; border: 1px solid var(--rule); background: var(--table-2); border-radius: 2px; font: 500 13px var(--font-mono);
+  color: var(--muted); padding: 2px; font-variant-numeric: tabular-nums; }
+.g button.seen.r75 { background: var(--win-soft); color: var(--win); border-color: var(--win); }
+.g button.seen.r25 { background: var(--panel-2); color: var(--muted); }
+.g button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -2px; color: var(--ink); }
+.g button.w { position: relative; }
+.g button .wt { display: block; font-size: 11px; color: var(--pair); }
+.g button.on { background: var(--pair-soft); border-color: var(--pair); color: var(--ink); }
+
+/* controls */
+.btn { min-height: 42px; padding: 8px 14px; border-radius: 2px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--ink); font-size: 15px; }
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--box); border-color: var(--box); color: var(--box-text); }
+.btn.primary:hover:not(:disabled) { background: var(--box-2); }
+.btn[aria-pressed="true"] { border-color: var(--pair); box-shadow: inset 0 0 0 1px var(--pair); color: var(--pair); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+
+.brief { background: var(--panel); border: 1px solid var(--rule-2); border-radius: 3px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--pair); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 700 28px/1.1 var(--font-display); }
+.brief h3 { margin: 16px 0 6px; font: 700 17px/1.2 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.mono { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.read { min-height: 2.8em; }
+.ca { color: var(--alice); font-weight: 700; } .cb { color: var(--bob); font-weight: 700; } .cq { color: var(--pair); font-weight: 700; }
+
+/* lookup tables */
+.tables { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.tbl { border: 1px solid var(--rule); border-top: 3px solid var(--alice); padding: 8px 10px 10px; background: var(--table-2); border-radius: 2px; min-width: 0; }
+.tbl.bob { border-top-color: var(--bob); }
+.tbl .who { margin: 0 0 6px; font: 700 14px var(--font-display); }
+.tbl .q { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--muted); }
+.tbl .q + .q { margin-top: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 2px; overflow: hidden; }
+.seg button { min-width: 40px; min-height: 40px; border: 0; background: var(--panel); font: 500 15px var(--font-mono); }
+.seg button + button { border-left: 1px solid var(--rule-2); }
+.seg button[aria-pressed="true"] { background: var(--box); color: var(--box-text); }
+.tbl .name { margin: 8px 0 0; font: 500 12px var(--font-mono); color: var(--muted); }
+
+/* dial sliders */
+.dials { display: grid; gap: 8px; margin: 12px 0; }
+.dial { display: grid; grid-template-columns: 96px minmax(0, 1fr) 62px; align-items: center; gap: 8px; font-size: 14px; }
+.dial label { font-weight: 700; }
+.dial.a label { color: var(--alice); } .dial.b label { color: var(--bob); }
+.dial output { font: 500 14px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--ink); background: transparent; }
+.dial.a input { accent-color: var(--alice); } .dial.b input { accent-color: var(--bob); }
+
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; color: var(--muted); }
+.seed input { width: 9ch; min-height: 40px; padding: 4px 8px; border: 1px solid var(--rule-2); border-radius: 2px; background: var(--table-2); font: 500 14px var(--font-mono); }
+
+.proof { margin: 12px 0; padding: 10px 12px; border-left: 3px solid var(--ink); background: var(--panel-2); font-size: 15px; }
+.proof p { margin: 0 0 6px; } .proof p:last-child { margin: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 2px; background: var(--panel);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { background: var(--box); border-color: var(--box); color: var(--box-text); }
+.eli5 { border-left: 3px solid var(--pair); background: var(--pair-soft); padding: 10px 14px 12px; margin: 0 0 12px; border-radius: 0 2px 2px 0; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--pair); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 2px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); }
+.more-toggle::before { content: "+ "; color: var(--pair); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule); padding-top: 12px; margin-bottom: 4px; }
+
+@media (max-width: 980px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .s1, .s2 { height: auto; grid-template-rows: 430px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 560px; }
+  .s0, .s1, .s2 { height: auto; }
+  .s0 { grid-template-rows: 300px auto; }
+  .s1, .s2 { grid-template-rows: 400px auto; }
+  .s3 { height: 640px; }
+  .s4 { height: 600px; }
+  .s5 { height: 480px; }
+  .g { grid-template-columns: 58px repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .g .h { font-size: 11px; }
+  .tables { grid-template-columns: minmax(0, 1fr); }
+  .dial { grid-template-columns: 84px minmax(0, 1fr) 56px; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Spooky <span class="a">Di</span><span class="b">ce</span></h1>
+      <p class="tagline">Two players who can't talk, a game they can win at most 75% of the time, and a pair of particles that does better.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>The game</button>
+      <button type="button" data-go="2"><span class="n">2</span>A shared secret</button>
+      <button type="button" data-go="3"><span class="n">3</span>Entangled pairs</button>
+      <button type="button" data-go="4"><span class="n">4</span>What it doesn't do</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="Seen from above, an optical table. A source in the middle, fed by a violet laser, sends pairs of photons left and right to two closed laboratories, A and B. In each laboratory a polariser dial turns between settings and one of two detector lamps flashes as each photon arrives. Tallies of the results build up beside each laboratory."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1935</b><span>Einstein, Podolsky and Rosen ask if quantum mechanics is complete, in <i>Physical Review</i>.</span></li>
+        <li><b>1964</b><span>John Bell, "On the Einstein Podolsky Rosen Paradox", in <i>Physics</i>.</span></li>
+        <li><b>1969</b><span>Clauser, Horne, Shimony and Holt propose a test labs can run.</span></li>
+        <li><b>1982</b><span>Aspect, Dalibard and Roger switch the settings while the photons fly.</span></li>
+        <li><b>2015</b><span>Delft, Vienna and NIST close the main loopholes together.</span></li>
+        <li><b>2022</b><span>Nobel Prize in Physics to Aspect, Clauser and Zeilinger.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Alice and Bob in two closed booths with a wall between them. A referee hands each a question bit. Each looks up an answer in their table. Below, the four possible question pairs show which ones the current strategy wins, and a tally of rounds played."></canvas></div>
+      <div class="grid16">
+        <p class="cap" id="g1cap">All 16 strategy pairs: tap one to load it</p>
+        <div class="g" id="grid1" role="group" aria-label="All 16 strategy pairs"></div>
+      </div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A book of instruction pages, one per strategy pair, drawn as columns. Each column's height is that page's win rate and its shading is how often the shared dice pick it. A line shows the average of the mix, and below, a chart tracks the win rate of rounds played against the 75% limit."></canvas></div>
+      <div class="grid16">
+        <p class="cap">Your instruction book: tap a page to use it more often</p>
+        <div class="g" id="grid2" role="group" aria-label="Weights of the 16 strategy pairs"></div>
+      </div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A source sends entangled photon pairs to Alice's and Bob's polarisers. Each has two dial settings, one for each question. A table shows, for each question pair, the chance the two results agree and the chance of winning. A chart tracks the win rate against the classical limit of 75% and the quantum limit of 85.4%."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Two paper tapes of results, Alice's and Bob's. A chart shows Alice's pass rate against Bob's dial angle: a flat line at one half. Comparing the tapes reveals the agreement rate, which follows a curve with the angle."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A ruler of win rates from 50 to 100 percent with marks at 75 percent, the most any pre-agreed plan can reach, 85.4 percent, the quantum limit, and 100 percent, which no-signalling alone would allow but nothing known reaches. Your own best results are marked."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, scientists argued about pairs of tiny particles that stay linked even when they fly far apart. Some thought each particle must carry its answers with it from the start. A clever game later turned that argument into a test, and real experiments have run it many times.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1935 Albert Einstein, Boris Podolsky and Nathan Rosen asked in <i>Physical Review</i> whether quantum mechanics describes reality completely. Their example: two particles interact, then fly far apart. Measure one and you can predict the matching result on the other with certainty, without touching it. So, they argued, that result must have existed all along, and a theory that leaves it out is incomplete.</p>
+        <p>The same year Erwin Schrödinger named the link <i>Verschränkung</i>: entanglement. In a 1947 letter to Max Born, Einstein called it <i>spukhafte Fernwirkung</i>, spooky action at a distance.</p>
+        <p>David Bohm recast the puzzle with spins in 1951. For years many physicists treated it as philosophy. Then in 1964 John Bell showed it could be tested: if results are written in advance and no influence travels faster than light, the correlations obey a limit, and quantum mechanics predicts they break it. Labs checked, from Freedman and Clauser in 1972 to the loophole-free tests of 2015. The limit breaks.</p>
+        <p>Here you play the version Clauser, Horne, Shimony and Holt wrote in 1969, as a game.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>The game</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two friends sit in separate rooms and can't talk. Each is asked 0 or 1 and answers 0 or 1: they win if their answers match, except when both are asked 1, when the answers must differ. Whatever plan they agree on, they can win at most 3 rounds out of 4.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><span class="ca">Alice</span> and <span class="cb">Bob</span> sit in rooms that can't talk to each other. Each round a referee flips two coins and asks Alice a bit <span class="mono">x</span> and Bob a bit <span class="mono">y</span>. Each answers 0 or 1.</p>
+        <p>They win if their answers <b>match</b>, unless both were asked 1. Then they win if their answers <b>differ</b>. In symbols: <span class="mono">a XOR b = x AND y</span>.</p>
+        <p>Without talking, a player can only follow a table: what to say if asked 0, and what to say if asked 1. Set both tables.</p>
+        <div class="proof">
+          <p><b>Why 75% is the ceiling.</b> To win all four question pairs, Alice's and Bob's tables need: answers match for (0,0), (0,1) and (1,0), and differ for (1,1).</p>
+          <p>The first three chain together: Alice-if-1 matches Bob-if-0, which matches Alice-if-0, which matches Bob-if-1. So for (1,1) they match too, and lose. At least one of the four is always lost.</p>
+        </div>
+        <p class="note">Flipping private coins doesn't help either: a coin flip just picks one of these tables at random. The next chapter shows why.</p>
+      </div>
+      <div class="tables">
+        <div class="tbl" id="tblA"><p class="who ca">Alice's table</p>
+          <div class="q"><span>Asked 0 →</span><span class="seg" data-p="A" data-x="0"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button></span></div>
+          <div class="q"><span>Asked 1 →</span><span class="seg" data-p="A" data-x="1"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button></span></div>
+          <p class="name" id="nameA"></p></div>
+        <div class="tbl bob" id="tblB"><p class="who cb">Bob's table</p>
+          <div class="q"><span>Asked 0 →</span><span class="seg" data-p="B" data-x="0"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button></span></div>
+          <div class="q"><span>Asked 1 →</span><span class="seg" data-p="B" data-x="1"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button></span></div>
+          <p class="name" id="nameB"></p></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="play1">Play a round</button>
+        <button type="button" class="btn" id="play100">Play 100</button>
+        <button type="button" class="btn" id="tryAll">Try all 16</button>
+      </div>
+      <p class="mono read" id="read1" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="2">Next: a shared secret</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>A shared secret</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the friends write a big book of plans together and carry matching dice, so they always open the same page. It feels clever, but each page is just one plan, and no plan wins more than 3 rounds out of 4. Mixing plans can't beat the best single plan.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Say Alice and Bob meet before the game and write a book of instructions. Each page holds a table for Alice and one for Bob. They also carry a pair of secretly matched dice: each round both roll the same number and turn to the same page.</p>
+        <p>That is what physicists call a <b>local hidden variable</b>: answers written in advance, carried by each side, read off without any message passing. Einstein's "the result was there all along" is exactly this.</p>
+        <div class="proof">
+          <p>The dice only choose a page. Every page wins 75% or 25% of the time, so the whole book wins a weighted average of those, and an average can't beat its best entry.</p>
+        </div>
+        <p class="note">The rounds use a seeded random generator, so short runs wobble around the book's exact average. Any plan agreed in advance, however clever, is one of these books.</p>
+      </div>
+      <div class="row" role="group" aria-label="Preset books">
+        <button type="button" class="btn small" data-mix="best">Best 8 pages</button>
+        <button type="button" class="btn small" data-mix="all">All 16 pages</button>
+        <button type="button" class="btn small" data-mix="rand">Random book</button>
+        <button type="button" class="btn small" data-mix="none">Blank book</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="mixRun">Play 1,000 rounds</button>
+        <button type="button" class="btn" id="mixSlow">Play 10 slowly</button>
+        <button type="button" class="btn small" id="mixReset">Clear rounds</button>
+      </div>
+      <p class="mono read" id="read2" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="3">Next: entangled pairs</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Entangled pairs</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now each friend gets one of a pair of linked particles of light and lets it pick the answer. How often the two answers agree depends on how the friends turn their dials. With the right dial settings they win about 85 rounds out of 100, more than any plan could.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Now each round a source sends <span class="cq">one photon of an entangled pair</span> to each player. Each has a polariser dial with a setting for each question. The photon either passes (answer 0) or is blocked (answer 1).</p>
+        <p>Alone, each photon is a fair coin. Together, quantum mechanics predicts the two results <b>agree</b> with probability cos²(difference between the two dial angles).</p>
+        <p>At the best angles (Alice 0° and 45°, Bob 22.5° and −22.5°) every question pair wins with probability cos²(22.5°), so the game is won 85.4% of the time. Try to beat it. Boris Tsirelson proved in 1980 that no quantum strategy at all can.</p>
+        <p class="note">This page holds no photons. It draws seeded random numbers with the probabilities quantum mechanics predicts, and to do that it reads both dials in one place, which two separated classical devices could not do. Real labs get these numbers from real particles.</p>
+      </div>
+      <div class="dials">
+        <div class="dial a"><label for="dA0">Alice, x=0</label><input type="range" id="dA0" min="-90" max="90" step="0.5"><output id="oA0" for="dA0"></output></div>
+        <div class="dial a"><label for="dA1">Alice, x=1</label><input type="range" id="dA1" min="-90" max="90" step="0.5"><output id="oA1" for="dA1"></output></div>
+        <div class="dial b"><label for="dB0">Bob, y=0</label><input type="range" id="dB0" min="-90" max="90" step="0.5"><output id="oB0" for="dB0"></output></div>
+        <div class="dial b"><label for="dB1">Bob, y=1</label><input type="range" id="dB1" min="-90" max="90" step="0.5"><output id="oB1" for="dB1"></output></div>
+      </div>
+      <div class="row" role="group" aria-label="Dial presets">
+        <button type="button" class="btn small" id="pBest">Best angles</button>
+        <button type="button" class="btn small" id="pZero">All at 0°</button>
+        <button type="button" class="btn small" id="pSearch">Search 20,000 settings</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="qRun">Run 1,000 pairs</button>
+        <button type="button" class="btn" id="qSlow">10 slowly</button>
+        <button type="button" class="btn" id="qBig">Add 100,000</button>
+      </div>
+      <div class="seed"><label for="seedIn">Seed</label><input id="seedIn" type="number" inputmode="numeric" min="1" max="999999" value="1964"><button type="button" class="btn small" id="qReset">Restart rounds</button></div>
+      <p class="mono read" id="read3" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: what it doesn't do</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>What it doesn't do</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Can one friend use the link to send the other a secret message? No: on its own, each friend's list of results looks like plain coin flips, whatever the other does. The pattern only shows up when the two lists are put side by side afterwards.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Could Bob use his dial to send Alice a message? Turn it and watch Alice's tape. Whatever Bob does, half her photons pass and half are blocked. The agreement only shows up when the two tapes are brought together, by ordinary means no faster than light.</p>
+        <p class="note">Alice's dial stays at 0°. So entanglement gives correlations, not signals, and nothing in this game travels faster than light.</p>
+        <h3>Loopholes, and how they closed</h3>
+        <ul>
+          <li><b>Locality.</b> If a slow signal could carry Alice's setting to Bob's side in time, a pre-agreed plan could fake the result. Tests choose settings late and far apart, so even light couldn't link them. Aspect's team switched settings while the photons were in flight in 1982.</li>
+          <li><b>Detection.</b> If many particles go undetected, a plan could hide by "not showing up" on rounds it would lose. Tests need to catch most pairs.</li>
+          <li>In 2015 a Delft team (electron spins 1.3 km apart) and photon experiments in Vienna and at NIST closed both at once.</li>
+        </ul>
+        <p class="note">Every test still assumes the setting choices aren't secretly linked to the source. That can be made less plausible but never tested away completely.</p>
+        <h3>Interpretations</h3>
+        <p class="note">Bell's theorem rules out local hidden variables. It leaves open which assumption to give up. Some views say results don't exist before measurement; Bohm's pilot-wave theory keeps hidden variables but makes them nonlocal; many-worlds says every outcome happens. All of them predict the same numbers, and this game doesn't decide between them.</p>
+      </div>
+      <div class="dials">
+        <div class="dial b"><label for="dBob">Bob's dial</label><input type="range" id="dBob" min="-90" max="90" step="0.5" value="30"><output id="oBob" for="dBob"></output></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="nsRun">Send 2,000 pairs</button>
+        <button type="button" class="btn" id="nsCompare" aria-pressed="false">Compare tapes</button>
+        <button type="button" class="btn small" id="nsReset">Clear</button>
+      </div>
+      <p class="mono read" id="read4" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>No plan made in advance can win this game more than 3 times in 4, yet real linked particles do better. So their answers can't all have been decided ahead of time and carried along with them. Even so, the link can't be used to send a message.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Any plan agreed in advance, with shared dice or not, wins the CHSH game at most 75% of the time. That limit is Bell's inequality in the CHSH form.</li>
+          <li>Entangled pairs win about 85.4%, and no quantum strategy does better (Tsirelson's bound).</li>
+          <li>Experiments see the quantum numbers. So the results can't all have been written in advance by anything local.</li>
+          <li>Each side alone still sees fair coins. Entanglement can't send a message.</li>
+        </ul>
+        <p class="note">On the ruler, 100% would also send no messages; Popescu and Rohrlich described such an imaginary box in 1994. Nature, as far as anyone has measured, stops at 85.4%.</p>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>The quantum rounds are a simulation of quantum predictions from a seeded pseudo-random generator, not a quantum device. The simulation itself is nonlocal: it uses both angles at once.</li>
+          <li>The model is ideal: a perfect entangled state, perfect polarisers and detectors, no lost pairs. Real experiments win less often and need careful statistics.</li>
+          <li>CHSH is usually written with a number S: classical S ≤ 2, quantum S ≤ 2√2. A win rate p corresponds to S = 8p − 4.</li>
+          <li>The search on chapter 3 only explores dial angles for one entangled state. Tsirelson's proof covers every quantum strategy.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>A. Einstein, B. Podolsky, N. Rosen, "Can Quantum-Mechanical Description of Physical Reality Be Considered Complete?", <i>Physical Review</i> 47, 777 (1935).</li>
+          <li>E. Schrödinger, "Die gegenwärtige Situation in der Quantenmechanik", <i>Die Naturwissenschaften</i> 23 (1935).</li>
+          <li>M. Born (ed.), <i>The Born–Einstein Letters</i>, Macmillan (1971): Einstein's 1947 letter.</li>
+          <li>J. S. Bell, "On the Einstein Podolsky Rosen Paradox", <i>Physics</i> 1, 195 (1964).</li>
+          <li>J. F. Clauser, M. A. Horne, A. Shimony, R. A. Holt, "Proposed Experiment to Test Local Hidden-Variable Theories", <i>Physical Review Letters</i> 23, 880 (1969).</li>
+          <li>S. J. Freedman, J. F. Clauser, "Experimental Test of Local Hidden-Variable Theories", <i>Physical Review Letters</i> 28, 938 (1972).</li>
+          <li>B. S. Cirel'son (Tsirelson), "Quantum generalizations of Bell's inequality", <i>Letters in Mathematical Physics</i> 4, 93 (1980).</li>
+          <li>A. Aspect, J. Dalibard, G. Roger, "Experimental Test of Bell's Inequalities Using Time-Varying Analyzers", <i>Physical Review Letters</i> 49, 1804 (1982).</li>
+          <li>S. Popescu, D. Rohrlich, "Quantum nonlocality as an axiom", <i>Foundations of Physics</i> 24, 379 (1994).</li>
+          <li>B. Hensen et al., "Loophole-free Bell inequality violation using electron spins separated by 1.3 kilometres", <i>Nature</i> 526, 682 (2015); M. Giustina et al. and L. K. Shalm et al., <i>Physical Review Letters</i> 115 (2015).</li>
+          <li>The Nobel Prize in Physics 2022, awarded to Alain Aspect, John F. Clauser and Anton Zeilinger, nobelprize.org.</li>
+        </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic for "Spooky Dice". No DOM. Every random draw goes through the seeded
+   mulberry32 generator, so a given seed always replays the same rounds.
+   The CHSH game: a referee sends Alice a bit x and Bob a bit y. They answer bits a and b
+   without talking. They win when (a XOR b) equals (x AND y). */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const bit = rnd => (rnd() < 0.5 ? 0 : 1);
+const wins = (x, y, a, b) => ((a ^ b) === (x & y));
+
+/* A classical player's whole strategy is a lookup table: [answer if asked 0, answer if asked 1].
+   There are four tables per player, so 4 x 4 = 16 strategy pairs. */
+const TABLES = [[0, 0], [1, 1], [0, 1], [1, 0]];
+const TABLE_NAMES = ["Always 0", "Always 1", "Copy", "Flip"];
+function tableIndex(t) { return TABLES.findIndex(u => u[0] === t[0] && u[1] === t[1]); }
+
+/* Exact win rate of a deterministic pair, averaged over the four equally likely questions. */
+function cellWins(A, B) {
+  const out = [];
+  for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) out.push(wins(x, y, A[x], B[y]));
+  return out; // order (0,0) (0,1) (1,0) (1,1)
+}
+function detWinRate(A, B) { return cellWins(A, B).filter(Boolean).length / 4; }
+function enumerateClassical() {
+  const pairs = [];
+  let max = 0;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const rate = detWinRate(TABLES[i], TABLES[j]);
+    pairs.push({ i, j, rate });
+    if (rate > max) max = rate;
+  }
+  return { pairs, max };
+}
+/* Shared randomness = a weighted mix of the 16 pairs (index i*4+j). */
+function mixWinRate(weights) {
+  let s = 0, w = 0;
+  for (let k = 0; k < 16; k++) { const v = Math.max(0, weights[k] || 0); s += v * detWinRate(TABLES[k >> 2], TABLES[k & 3]); w += v; }
+  return w > 0 ? s / w : 0;
+}
+function sampleMix(weights, rnd) {
+  let tot = 0;
+  for (let k = 0; k < 16; k++) tot += Math.max(0, weights[k] || 0);
+  let r = rnd() * tot;
+  for (let k = 0; k < 16; k++) { const v = Math.max(0, weights[k] || 0); if (v <= 0) continue; if (r < v) return k; r -= v; }
+  for (let k = 15; k >= 0; k--) if ((weights[k] || 0) > 0) return k;
+  return 0;
+}
+function playClassicalRound(A, B, rnd) {
+  const x = bit(rnd), y = bit(rnd), a = A[x], b = B[y];
+  return { x, y, a, b, win: wins(x, y, a, b) };
+}
+function playMixRound(weights, rnd) {
+  const k = sampleMix(weights, rnd);
+  const r = playClassicalRound(TABLES[k >> 2], TABLES[k & 3], rnd);
+  r.k = k;
+  return r;
+}
+
+/* Quantum version. Each round the source emits a polarisation-entangled photon pair in the
+   state (|HH> + |VV>)/sqrt2. Alice sets her polariser to angle alpha, Bob to beta.
+   Outcome 0 = the photon passes, 1 = it is blocked. Quantum mechanics predicts
+   P(a, b) = cos^2(alpha - beta) / 2 when a = b and sin^2(alpha - beta) / 2 when a != b. */
+const DEG = Math.PI / 180;
+const OPTIMAL = { a: [0, 45], b: [22.5, -22.5] }; // degrees, for x = 0, 1 and y = 0, 1
+const TSIRELSON = Math.cos(Math.PI / 8) ** 2; // 0.853553...
+const CLASSICAL_MAX = 0.75;
+function pSame(alphaDeg, betaDeg) { return Math.cos((alphaDeg - betaDeg) * DEG) ** 2; }
+function joint(alphaDeg, betaDeg) {
+  const s = pSame(alphaDeg, betaDeg), d = 1 - s;
+  return [[s / 2, d / 2], [d / 2, s / 2]]; // [a][b]
+}
+function aliceMarginal(alphaDeg, betaDeg) { const J = joint(alphaDeg, betaDeg); return J[0][0] + J[0][1]; }
+function bobMarginal(alphaDeg, betaDeg) { const J = joint(alphaDeg, betaDeg); return J[0][0] + J[1][0]; }
+/* Win probability for one question pair: they want "same" unless both were asked 1. */
+function quantumCell(angles, x, y) {
+  const s = pSame(angles.a[x], angles.b[y]);
+  return (x & y) ? 1 - s : s;
+}
+function quantumWinProb(angles) {
+  let p = 0;
+  for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) p += quantumCell(angles, x, y) / 4;
+  return p;
+}
+/* Sample one round with the exact joint distribution: Alice's result is a fair coin,
+   Bob's matches it with probability cos^2(difference). The program knows both angles at
+   once, which is exactly what two separated classical devices could not do. */
+function measurePair(alphaDeg, betaDeg, rnd) {
+  const a = bit(rnd);
+  const b = rnd() < pSame(alphaDeg, betaDeg) ? a : 1 - a;
+  return { a, b };
+}
+function playQuantumRound(angles, rnd) {
+  const x = bit(rnd), y = bit(rnd);
+  const { a, b } = measurePair(angles.a[x], angles.b[y], rnd);
+  return { x, y, a, b, win: wins(x, y, a, b) };
+}
+function simulateQuantum(angles, n, seed) {
+  const rnd = mulberry32(seed);
+  let w = 0;
+  for (let i = 0; i < n; i++) if (playQuantumRound(angles, rnd).win) w++;
+  return w / n;
+}
+function simulateClassical(A, B, n, seed) {
+  const rnd = mulberry32(seed);
+  let w = 0;
+  for (let i = 0; i < n; i++) if (playClassicalRound(A, B, rnd).win) w++;
+  return w / n;
+}
+/* Exhaustive grid over all four dial angles (stepDeg apart, over a half turn each). */
+function gridSearchMax(stepDeg) {
+  const vals = [];
+  for (let v = -90; v < 90 - 1e-9; v += stepDeg) vals.push(v);
+  let best = 0, arg = null;
+  for (const a0 of vals) for (const a1 of vals) for (const b0 of vals) for (const b1 of vals) {
+    const p = (pSame(a0, b0) + pSame(a0, b1) + pSame(a1, b0) + 1 - pSame(a1, b1)) / 4;
+    if (p > best) { best = p; arg = { a: [a0, a1], b: [b0, b1] }; }
+  }
+  return { best, arg };
+}
+/* Random search used on the page: tries n random dial settings, keeps the best. */
+function randomSearch(n, seed) {
+  const rnd = mulberry32(seed);
+  let best = 0, arg = null;
+  for (let i = 0; i < n; i++) {
+    const g = { a: [rnd() * 180 - 90, rnd() * 180 - 90], b: [rnd() * 180 - 90, rnd() * 180 - 90] };
+    const p = quantumWinProb(g);
+    if (p > best) { best = p; arg = g; }
+  }
+  return { best, arg };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const cs = getComputedStyle(document.documentElement);
+  const tok = n => cs.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["table", "table-2", "hole", "panel", "panel-2", "rule", "rule-2", "ink", "muted", "box", "box-2", "box-text", "box-muted",
+   "alice", "alice-soft", "bob", "bob-soft", "pair", "pair-soft", "win", "win-soft", "lose", "lamp"].forEach(k => { C[k.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = tok(k); });
+  const DISP = '"Tektur", "Eurostile", "Trebuchet MS", sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  let reduceMotion = !!(mq && mq.matches);
+  if (mq && mq.addEventListener) mq.addEventListener("change", e => { reduceMotion = e.matches; });
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+  const pct = (p, d) => (100 * p).toFixed(d === undefined ? 1 : d) + "%";
+  const fmtDeg = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1) + "°";
+  const nf = n => n.toLocaleString("en-US");
+
+  function rgba(hex, a) {
+    const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  /* ---------- "Simply put" toggles ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas sizing ---------- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$("canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: cv.clientWidth || 1, h: cv.clientHeight || 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, s, maxW, size, weight, fam) {
+    let z = size;
+    ctx.font = `${weight} ${z}px ${fam}`;
+    while (z > 9 && ctx.measureText(s).width > maxW) { z -= 1; ctx.font = `${weight} ${z}px ${fam}`; }
+    return `${weight} ${z}px ${fam}`;
+  }
+
+  /* ---------- shared drawing ---------- */
+  function drawBench(ctx, w, h) {
+    ctx.fillStyle = C.table2; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = C.hole;
+    const g = 24;
+    for (let y = g / 2; y < h; y += g) for (let x = g / 2; x < w; x += g) { ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 7); ctx.fill(); }
+  }
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function enclosure(ctx, x, y, w, h, label, accent) {
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; rrect(ctx, x + 2, y + 3, w, h, 4); ctx.fill();
+    ctx.fillStyle = C.box; rrect(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.strokeStyle = C.box2; ctx.lineWidth = 1; rrect(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 3); ctx.stroke();
+    if (accent) { ctx.fillStyle = accent; ctx.fillRect(x + 8, y + 7, Math.min(28, w * 0.25), 3); }
+    if (label) text(ctx, label, x + 8, y + 24, `700 ${w < 110 ? 11 : 13}px ${DISP}`, C.boxText);
+  }
+  /* A polariser dial: a knurled ring with ticks and a bar along the transmission axis.
+     0 degrees points straight up; positive angles turn clockwise. */
+  function drawDial(ctx, cx, cy, r, deg, color, active, label) {
+    ctx.save();
+    ctx.fillStyle = active ? C.box2 : C.box; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = active ? color : C.box2; ctx.lineWidth = active ? 2.5 : 1.5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = C.boxMuted; ctx.lineWidth = 1;
+    for (let k = -6; k <= 6; k++) {
+      const a = (k * 15 - 90) * Math.PI / 180, a2 = a + Math.PI;
+      for (const t of [a, a2]) { const r0 = r * (k % 3 === 0 ? 0.74 : 0.82); ctx.beginPath(); ctx.moveTo(cx + Math.cos(t) * r0, cy + Math.sin(t) * r0); ctx.lineTo(cx + Math.cos(t) * r * 0.93, cy + Math.sin(t) * r * 0.93); ctx.stroke(); }
+    }
+    const a = (deg - 90) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    ctx.strokeStyle = active ? color : rgba(C.boxText, 0.55); ctx.lineWidth = Math.max(2, r * 0.16); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx - ca * r * 0.66, cy - sa * r * 0.66); ctx.lineTo(cx + ca * r * 0.66, cy + sa * r * 0.66); ctx.stroke();
+    ctx.fillStyle = active ? C.lamp : C.boxMuted; ctx.beginPath(); ctx.arc(cx + ca * r * 0.66, cy + sa * r * 0.66, Math.max(1.6, r * 0.08), 0, 7); ctx.fill();
+    ctx.restore();
+    if (label) text(ctx, label, cx, cy + r + 13, `500 11px ${MONO}`, active ? C.boxText : C.boxMuted, "center");
+  }
+  function lamp(ctx, x, y, r, glow, color) {
+    if (glow > 0) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2); g.addColorStop(0, rgba(color, 0.55 * glow)); g.addColorStop(1, rgba(color, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = glow > 0.05 ? color : C.box2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function photon(ctx, x, y, r, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba(C.pair, 0.45 * a)); g.addColorStop(1, rgba(C.pair, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill();
+    ctx.fillStyle = rgba(C.pair, a); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = rgba("#ffffff", 0.7 * a); ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, 7); ctx.fill();
+  }
+  function source(ctx, cx, cy, s, t) {
+    ctx.strokeStyle = rgba(C.pair, 0.85); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.5); ctx.lineTo(cx, cy + s * 3); ctx.stroke();
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, s * 1.5); g.addColorStop(0, rgba(C.pair, 0.35 + 0.2 * pulse)); g.addColorStop(1, rgba(C.pair, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, s * 1.5, 0, 7); ctx.fill();
+    ctx.fillStyle = C.box; rrect(ctx, cx - s * 0.55, cy - s * 0.42, s * 1.1, s * 0.84, 3); ctx.fill();
+    ctx.fillStyle = C.pairSoft; ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.22); ctx.lineTo(cx + s * 0.22, cy); ctx.lineTo(cx, cy + s * 0.22); ctx.lineTo(cx - s * 0.22, cy); ctx.closePath(); ctx.fill();
+  }
+  /* A running win-rate chart with reference lines. */
+  function chart(ctx, x, y, w, h, opt) {
+    const { lo, hi, series, lines, n, title } = opt;
+    ctx.fillStyle = C.panel; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    const px = x + 40, pw = w - 52, py = y + 24, ph = h - 44;
+    const Y = v => py + ph * (1 - (v - lo) / (hi - lo));
+    if (title) text(ctx, title, x + 10, y + 16, `500 11px ${MONO}`, C.muted);
+    ctx.font = `400 10px ${MONO}`;
+    for (let v = Math.ceil(lo * 10) / 10; v <= hi + 1e-9; v += 0.1) {
+      const yy = Y(v); ctx.strokeStyle = rgba(C.rule, 0.6); ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px + pw, yy); ctx.stroke();
+      text(ctx, Math.round(v * 100) + "%", px - 6, yy + 3, `400 10px ${MONO}`, C.muted, "right");
+    }
+    for (const L of lines) {
+      const yy = Y(L.v); ctx.strokeStyle = L.color; ctx.lineWidth = 1.5; ctx.setLineDash(L.dash || []);
+      ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px + pw, yy); ctx.stroke(); ctx.setLineDash([]);
+      text(ctx, L.label, px + pw - 4, yy - 5, `500 11px ${MONO}`, L.color, "right");
+    }
+    if (series.length > 1) {
+      ctx.strokeStyle = opt.color || C.ink; ctx.lineWidth = 2; ctx.beginPath();
+      series.forEach((v, i) => { const xx = px + pw * i / (series.length - 1), yy = Y(clamp(v, lo, hi)); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+      ctx.stroke();
+      const v = series[series.length - 1];
+      ctx.fillStyle = opt.color || C.ink; ctx.beginPath(); ctx.arc(px + pw, Y(clamp(v, lo, hi)), 3.5, 0, 7); ctx.fill();
+    } else {
+      text(ctx, opt.empty || "No rounds yet", px + pw / 2, py + ph / 2, `400 13px ${BODY}`, C.muted, "center", "middle");
+    }
+    text(ctx, n ? nf(n) + " rounds" : "", px + pw, y + h - 6, `400 10px ${MONO}`, C.muted, "right");
+    text(ctx, "rounds →", px, y + h - 6, `400 10px ${MONO}`, C.muted);
+  }
+  /* Keep a running-rate history of at most ~400 points, sampled evenly in round count. */
+  function makeHistory() {
+    return { pts: [], n: 0, w: 0, every: 1,
+      add(win) { this.n++; if (win) this.w++; if (this.n % this.every === 0) { this.pts.push(this.w / this.n); if (this.pts.length > 400) { this.pts = this.pts.filter((_, i) => i % 2 === 1); this.every *= 2; } } },
+      reset() { this.pts = []; this.n = 0; this.w = 0; this.every = 1; } };
+  }
+
+  /* ================= chapter 0: the two laboratories ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const rnd = mulberry32(1935);
+    const SET_A = [0, 45], SET_B = [22.5, -22.5];
+    let t = 0, nextEmit = 0.2, pairs = [], count = 0;
+    const lab = [
+      { set: 0, deg: 0, target: 0, glow: [0, 0], tape: [], color: C.alice, sets: SET_A },
+      { set: 0, deg: 22.5, target: 22.5, glow: [0, 0], tape: [], color: C.bob, sets: SET_B }
+    ];
+    // seed the tapes so the still frame is not empty
+    for (let i = 0; i < 14; i++) { const r = measurePair(0, 22.5, rnd); lab[0].tape.push(r.a); lab[1].tape.push(r.b); }
+    const FLY = 1.6;
+    function step(dt) {
+      if (reduceMotion) return;
+      t += dt;
+      if (t >= nextEmit) { pairs.push({ t0: t }); nextEmit = t + 0.75; count++;
+        // settings are chosen afresh while the pair is in flight
+        for (const L of lab) { L.set = bit(rnd); L.target = L.sets[L.set]; } }
+      for (const L of lab) { L.deg += (L.target - L.deg) * Math.min(1, dt * 8); L.glow = L.glow.map(g => Math.max(0, g - dt * 1.8)); }
+      pairs = pairs.filter(p => {
+        if (t - p.t0 >= FLY) {
+          const r = measurePair(lab[0].target, lab[1].target, rnd);
+          lab[0].glow[r.a] = 1; lab[1].glow[r.b] = 1;
+          lab[0].tape.push(r.a); lab[1].tape.push(r.b);
+          for (const L of lab) if (L.tape.length > 40) L.tape.shift();
+          return false;
+        }
+        return true;
+      });
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const cy = h * 0.43, cx = w / 2;
+      const bw = clamp(w * 0.25, 92, 240), bh = clamp(h * 0.56, 120, 260);
+      const boxes = [{ x: clamp(w * 0.03, 8, 40), y: cy - bh / 2 }, { x: w - clamp(w * 0.03, 8, 40) - bw, y: cy - bh / 2 }];
+      const s = clamp(w * 0.045, 22, 40);
+      // beams
+      const pol = [boxes[0].x + bw - bw * 0.3, boxes[1].x + bw * 0.3];
+      ctx.strokeStyle = rgba(C.pair, 0.25); ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(pol[0], cy); ctx.lineTo(pol[1], cy); ctx.stroke(); ctx.setLineDash([]);
+      source(ctx, cx, cy, s, t);
+      text(ctx, "SOURCE", cx, cy - s * 0.9, `700 ${narrow ? 10 : 12}px ${DISP}`, C.ink, "center");
+      text(ctx, "pump laser", cx + 8, Math.min(h - 8, cy + s * 2.6), `400 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+      // labs
+      lab.forEach((L, i) => {
+        const B = boxes[i];
+        enclosure(ctx, B.x, B.y, bw, bh, i ? "LAB B" : "LAB A", L.color);
+        const dr = clamp(bw * 0.17, 13, 28);
+        const dx = i ? B.x + bw * 0.3 : B.x + bw - bw * 0.3, dy = cy;
+        // window where the beam enters
+        ctx.fillStyle = C.table2; ctx.fillRect(i ? B.x - 1 : B.x + bw - 4, cy - 5, 5, 10);
+        drawDial(ctx, dx, dy, dr, L.deg, L.color, true, fmtDeg(L.target));
+        const lx = i ? B.x + bw * 0.74 : B.x + bw * 0.26;
+        const lr = clamp(bw * 0.06, 5, 10);
+        lamp(ctx, lx, cy - dr * 0.9, lr, L.glow[0], C.lamp);
+        lamp(ctx, lx, cy + dr * 0.9, lr, L.glow[1], C.boxMuted);
+        text(ctx, "pass", lx, cy - dr * 0.9 - lr - 5, `500 10px ${MONO}`, C.boxMuted, "center");
+        text(ctx, "block", lx, cy + dr * 0.9 + lr + 13, `500 10px ${MONO}`, C.boxMuted, "center");
+        // tape of results under the box
+        const cell = narrow ? 6 : 9, gap = 2, per = Math.floor((bw - 4) / (cell + gap));
+        const tape = L.tape.slice(-per * 2);
+        tape.forEach((v, k) => {
+          const xx = B.x + 2 + (k % per) * (cell + gap), yy = B.y + bh + 10 + Math.floor(k / per) * (cell + gap);
+          if (v === 0) { ctx.fillStyle = L.color; ctx.fillRect(xx, yy, cell, cell); }
+          else { ctx.strokeStyle = L.color; ctx.lineWidth = 1; ctx.strokeRect(xx + 0.5, yy + 0.5, cell - 1, cell - 1); }
+        });
+      });
+      // photons in flight
+      for (const p of pairs) {
+        const q = clamp((t - p.t0) / FLY, 0, 1);
+        photon(ctx, lerp(cx, pol[0], q), cy, narrow ? 3.5 : 5, 1);
+        photon(ctx, lerp(cx, pol[1], q), cy, narrow ? 3.5 : 5, 1);
+      }
+      if (reduceMotion) { photon(ctx, lerp(cx, pol[0], 0.55), cy, 5, 1); photon(ctx, lerp(cx, pol[1], 0.55), cy, 5, 1); }
+      // distance rule
+      const ry = Math.min(h - 18, cy + bh / 2 + (narrow ? 44 : 60));
+      ctx.strokeStyle = C.rule2; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(boxes[0].x + bw / 2, ry); ctx.lineTo(boxes[1].x + bw / 2, ry); ctx.stroke();
+      for (const xx of [boxes[0].x + bw / 2, boxes[1].x + bw / 2]) { ctx.beginPath(); ctx.moveTo(xx, ry - 5); ctx.lineTo(xx, ry + 5); ctx.stroke(); }
+      const lbl = narrow ? "far apart: no time for a signal" : "far apart: settings chosen too late for any signal to connect them";
+      ctx.font = `400 ${narrow ? 10 : 12}px ${MONO}`; const lw = ctx.measureText(lbl).width + 12;
+      ctx.fillStyle = C.table2; ctx.fillRect(cx - lw / 2, ry - 8, lw, 16);
+      text(ctx, lbl, cx, ry + 4, `400 ${narrow ? 10 : 12}px ${MONO}`, C.muted, "center");
+      text(ctx, "pairs sent: " + nf(count), w - 10, 18, `500 11px ${MONO}`, C.muted, "right");
+      text(ctx, "filled square = pass, open = block", 10, 18, `500 11px ${MONO}`, C.muted);
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 1: the CHSH game ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    const rnd = mulberry32(1969);
+    const st = { A: [0, 0], B: [0, 0], round: null, phase: 9, tally: { n: 0, w: 0 }, seen: new Set(), best: 0, touring: false };
+    const grid = $("#grid1");
+    // build the 4 x 4 grid
+    grid.appendChild(Object.assign(document.createElement("div"), { className: "h", textContent: "A \\ B" }));
+    for (let j = 0; j < 4; j++) grid.appendChild(Object.assign(document.createElement("div"), { className: "h bo", textContent: TABLE_NAMES[j] }));
+    const cells = [];
+    for (let i = 0; i < 4; i++) {
+      grid.appendChild(Object.assign(document.createElement("div"), { className: "h al", textContent: TABLE_NAMES[i] }));
+      for (let j = 0; j < 4; j++) {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = "?";
+        b.setAttribute("aria-label", `Alice ${TABLE_NAMES[i]}, Bob ${TABLE_NAMES[j]}: not tried yet`);
+        b.addEventListener("click", () => { stopTour(); setPair(i, j); });
+        grid.appendChild(b); cells.push(b);
+      }
+    }
+    function markSeen(k) {
+      st.seen.add(k);
+      const r = detWinRate(TABLES[k >> 2], TABLES[k & 3]);
+      st.best = Math.max(st.best, r);
+      const b = cells[k]; b.textContent = pct(r, 0); b.classList.add("seen", r === 0.75 ? "r75" : "r25");
+      b.setAttribute("aria-label", `Alice ${TABLE_NAMES[k >> 2]}, Bob ${TABLE_NAMES[k & 3]}: wins ${pct(r, 0)}`);
+    }
+    function sync() {
+      $$(".seg").forEach(sg => {
+        const T = sg.dataset.p === "A" ? st.A : st.B, x = +sg.dataset.x;
+        sg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === T[x])));
+      });
+      const i = tableIndex(st.A), j = tableIndex(st.B), k = i * 4 + j;
+      $("#nameA").textContent = "Strategy: " + TABLE_NAMES[i];
+      $("#nameB").textContent = "Strategy: " + TABLE_NAMES[j];
+      cells.forEach((b, q) => b.setAttribute("aria-pressed", String(q === k)));
+      markSeen(k);
+      $("#g1cap").textContent = `All 16 strategy pairs: ${st.seen.size} of 16 tried`;
+      readout();
+    }
+    function readout(extra) {
+      const r = detWinRate(st.A, st.B), T = st.tally;
+      let s = `This pair wins ${pct(r, 0)} of question pairs.`;
+      if (T.n) s += ` Played ${nf(T.n)}, won ${nf(T.w)} (${pct(T.w / T.n)}).`;
+      if (extra) s += " " + extra;
+      $("#read1").textContent = s;
+    }
+    function setPair(i, j) { st.A = TABLES[i].slice(); st.B = TABLES[j].slice(); st.tally = { n: 0, w: 0 }; st.round = null; sync(); }
+    $$(".seg button").forEach(b => b.addEventListener("click", () => {
+      stopTour();
+      const sg = b.parentElement, T = sg.dataset.p === "A" ? st.A : st.B;
+      T[+sg.dataset.x] = +b.dataset.v; st.tally = { n: 0, w: 0 }; st.round = null; sync();
+    }));
+    function playOne(animate) {
+      const r = playClassicalRound(st.A, st.B, rnd);
+      st.tally.n++; if (r.win) st.tally.w++;
+      st.round = r; st.phase = animate && !reduceMotion ? 0 : 9;
+    }
+    $("#play1").addEventListener("click", () => { stopTour(); playOne(true); readout(); });
+    $("#play100").addEventListener("click", () => { stopTour(); for (let i = 0; i < 100; i++) playOne(false); readout(); });
+    let tour = null;
+    function stopTour() { if (tour) { clearInterval(tour); tour = null; } }
+    $("#tryAll").addEventListener("click", () => {
+      stopTour();
+      let k = 0;
+      const go = () => {
+        setPair(k >> 2, k & 3);
+        for (let i = 0; i < 40; i++) playOne(false);
+        k++;
+        if (k >= 16) { stopTour(); readout(`All 16 tried. The best reach exactly 75% and none beat it.`); }
+      };
+      if (reduceMotion) { while (k < 16) go(); return; }
+      go(); tour = setInterval(go, 380);
+    });
+    function step(dt) { if (st.phase < 9) st.phase += dt / 1.4; }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const r = st.round, ph = st.phase;
+      const topH = h * 0.5;
+      // referee
+      const rw = narrow ? 150 : 210, rx = w / 2 - rw / 2, ry = 10;
+      const verdict = r && ph >= 0.72;
+      enclosure(ctx, rx, ry, rw, 40, null);
+      if (verdict) { ctx.fillStyle = r.win ? C.win : C.bob; rrect(ctx, rx + 4, ry + 4, rw - 8, 32, 3); ctx.fill(); }
+      const rl = verdict ? (r.win ? "WIN" : "LOSE") + ((r.x & r.y) ? ": needed different" : ": needed the same") : "REFEREE";
+      text(ctx, rl, w / 2, ry + 25, verdict ? fitFont(ctx, rl, rw - 14, narrow ? 12 : 14, 700, DISP) : `700 ${narrow ? 11 : 13}px ${DISP}`, verdict ? "#fff" : C.boxText, "center");
+      // wall
+      const wallX = w / 2;
+      ctx.fillStyle = C.box; ctx.fillRect(wallX - 8, ry + 52, 16, topH - ry - 50);
+      ctx.save(); ctx.translate(wallX - 3, ry + 62); ctx.rotate(Math.PI / 2);
+      text(ctx, "NO TALKING", 0, 0, `500 9px ${MONO}`, C.boxText); ctx.restore();
+      // booths
+      const bw = Math.min(w / 2 - 30, 300), bh = topH - 74, by = 64;
+      const wallX2 = wallX;
+      const booths = [{ x: wallX2 - 24 - bw, name: "ALICE", T: st.A, c: C.alice, soft: C.aliceSoft, q: r && r.x, ans: r && r.a, qn: "x", an: "a" },
+                      { x: wallX2 + 24, name: "BOB", T: st.B, c: C.bob, soft: C.bobSoft, q: r && r.y, ans: r && r.b, qn: "y", an: "b" }];
+      const qT = r ? ease(ph / 0.3) : 0, lookT = r ? ease((ph - 0.3) / 0.2) : 0, ansT = r ? ease((ph - 0.5) / 0.2) : 0, verT = r ? ease((ph - 0.72) / 0.2) : 0;
+      booths.forEach(B => {
+        ctx.fillStyle = C.panel; ctx.strokeStyle = B.c; ctx.lineWidth = 2;
+        rrect(ctx, B.x, by, bw, bh, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = B.c; ctx.fillRect(B.x, by, bw, 22);
+        text(ctx, B.name, B.x + 8, by + 16, `700 13px ${DISP}`, "#fff");
+        // lookup table
+        const tx = B.x + 8, ty = by + 34, rowH = clamp(bh * 0.17, 22, 30);
+        for (let q = 0; q < 2; q++) {
+          const yy = ty + q * (rowH + 4), hit = r && B.q === q && lookT > 0;
+          ctx.fillStyle = hit ? B.soft : C.panel2; ctx.fillRect(tx, yy, bw - 16, rowH);
+          if (hit) { ctx.strokeStyle = B.c; ctx.lineWidth = 1.5; ctx.strokeRect(tx + 0.75, yy + 0.75, bw - 17.5, rowH - 1.5); }
+          const f = `500 ${narrow ? 11 : 13}px ${MONO}`;
+          text(ctx, narrow ? `${B.qn}=${q} →` : `asked ${q} → say`, tx + 6, yy + rowH / 2 + 4, f, C.muted);
+          text(ctx, String(B.T[q]), tx + bw - 26, yy + rowH / 2 + 5, `700 ${narrow ? 14 : 16}px ${MONO}`, C.ink, "right");
+        }
+        // question card and answer
+        const cy0 = ty + 2 * (rowH + 4) + 10;
+        if (r) {
+          const sx = w / 2, sy = ry + 40, ex = B.x + bw * 0.3, ey = cy0 + 4;
+          const qx = lerp(sx, ex, qT), qy = lerp(sy, ey, qT);
+          const cw = narrow ? 40 : 52;
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; rrect(ctx, qx - cw / 2, qy, cw, 26, 2); ctx.fill(); ctx.stroke();
+          text(ctx, `${B.qn}=${B.q}`, qx, qy + 18, `700 ${narrow ? 12 : 14}px ${MONO}`, C.ink, "center");
+          if (ansT > 0) {
+            ctx.globalAlpha = ansT;
+            const axp = B.x + bw * 0.72;
+            ctx.fillStyle = B.c; rrect(ctx, axp - cw / 2, ey, cw, 26, 2); ctx.fill();
+            text(ctx, `${B.an}=${B.ans}`, axp, ey + 18, `700 ${narrow ? 12 : 14}px ${MONO}`, "#fff", "center");
+            ctx.globalAlpha = 1;
+          }
+        } else {
+          text(ctx, "waiting for a question", B.x + bw / 2, cy0 + 18, `400 ${narrow ? 11 : 13}px ${BODY}`, C.muted, "center");
+        }
+      });
+      // the four question pairs
+      const gy = topH + 12, gx = 12, gw = w - 24;
+      text(ctx, "THE FOUR QUESTION PAIRS WITH THESE TABLES", gx, gy + 10, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+      const cw = (gw - 18) / 4, chh = clamp(h * 0.2, 70, 110), cyy = gy + 20;
+      const wins4 = cellWins(st.A, st.B);
+      for (let k = 0; k < 4; k++) {
+        const x = k >> 1, y = k & 1, xx = gx + k * (cw + 6);
+        const live = r && r.x === x && r.y === y && verT > 0;
+        ctx.fillStyle = wins4[k] ? C.winSoft : C.panel; ctx.fillRect(xx, cyy, cw, chh);
+        ctx.strokeStyle = live ? C.ink : wins4[k] ? C.win : C.rule2; ctx.lineWidth = live ? 3 : 1; ctx.strokeRect(xx + 0.5, cyy + 0.5, cw - 1, chh - 1);
+        const f1 = `700 ${narrow ? 12 : 15}px ${MONO}`, f2 = `400 ${narrow ? 10 : 12}px ${MONO}`;
+        text(ctx, `x=${x} y=${y}`, xx + cw / 2, cyy + 20, fitFont(ctx, `x=${x} y=${y}`, cw - 8, narrow ? 12 : 15, 700, MONO), C.ink, "center");
+        text(ctx, (x & y) ? "differ" : "match", xx + cw / 2, cyy + 38, f2, C.muted, "center");
+        const a = st.A[x], b = st.B[y];
+        ctx.font = f1; const mid = xx + cw / 2;
+        text(ctx, String(a), mid - 12, cyy + chh - 30, f1, C.alice, "center");
+        text(ctx, String(b), mid + 12, cyy + chh - 30, f1, C.bob, "center");
+        text(ctx, wins4[k] ? "✓ won" : "✗ lost", mid, cyy + chh - 10, `700 ${narrow ? 11 : 13}px ${MONO}`, wins4[k] ? C.win : C.ink, "center");
+      }
+      // tally bar
+      const ty = cyy + chh + 18, tw = gw, T = st.tally;
+      if (ty + 34 < h) {
+        text(ctx, T.n ? `ROUNDS WON: ${nf(T.w)} OF ${nf(T.n)}` : "ROUNDS WON: play a round", gx, ty + 10, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+        const bY = ty + 18, bH = 14;
+        ctx.fillStyle = C.panel; ctx.fillRect(gx, bY, tw, bH); ctx.strokeStyle = C.rule2; ctx.lineWidth = 1; ctx.strokeRect(gx + 0.5, bY + 0.5, tw - 1, bH - 1);
+        if (T.n) { ctx.fillStyle = C.win; ctx.fillRect(gx + 1, bY + 1, (tw - 2) * T.w / T.n, bH - 2); }
+        const x75 = gx + tw * 0.75; ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x75, bY - 4); ctx.lineTo(x75, bY + bH + 4); ctx.stroke();
+        text(ctx, "75%", x75, bY + bH + 16, `500 11px ${MONO}`, C.ink, "center");
+      }
+    }
+    sync();
+    return { step, draw, get best() { return st.best; }, enter() {} };
+  })();
+
+  /* ================= chapter 2: a book of instructions ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    let rnd = mulberry32(1951);
+    const W = new Array(16).fill(0);
+    const RATE = [];
+    for (let k = 0; k < 16; k++) RATE.push(detWinRate(TABLES[k >> 2], TABLES[k & 3]));
+    const hist = makeHistory();
+    let queue = 0, slowT = 0, last = null, flash = 0, randSeed = 42;
+    const grid = $("#grid2"), cells = [];
+    grid.appendChild(Object.assign(document.createElement("div"), { className: "h", textContent: "A \\ B" }));
+    for (let j = 0; j < 4; j++) grid.appendChild(Object.assign(document.createElement("div"), { className: "h bo", textContent: TABLE_NAMES[j] }));
+    for (let i = 0; i < 4; i++) {
+      grid.appendChild(Object.assign(document.createElement("div"), { className: "h al", textContent: TABLE_NAMES[i] }));
+      for (let j = 0; j < 4; j++) {
+        const k = i * 4 + j, b = document.createElement("button");
+        b.type = "button"; b.className = "w";
+        b.addEventListener("click", () => { W[k] = (W[k] + 1) % 4; changed(); });
+        grid.appendChild(b); cells.push(b);
+      }
+    }
+    function syncCells() {
+      cells.forEach((b, k) => {
+        b.classList.toggle("on", W[k] > 0);
+        b.innerHTML = `${pct(RATE[k], 0)}<span class="wt">${W[k] ? "●".repeat(W[k]) : "unused"}</span>`;
+        b.setAttribute("aria-label", `Alice ${TABLE_NAMES[k >> 2]}, Bob ${TABLE_NAMES[k & 3]}: wins ${pct(RATE[k], 0)}, weight ${W[k]} of 3`);
+      });
+    }
+    function total() { return W.reduce((a, b) => a + b, 0); }
+    function changed() { hist.reset(); rnd = mulberry32(1951); queue = 0; last = null; syncCells(); readout(); }
+    function readout() {
+      const tot = total();
+      let s;
+      if (!tot) s = "The book is blank. Pick a preset or tap pages to add them.";
+      else {
+        const m = mixWinRate(W);
+        s = `Book average: ${pct(m)} (${tot} weight${tot > 1 ? "s" : ""} over ${W.filter(v => v > 0).length} page${W.filter(v => v > 0).length > 1 ? "s" : ""}).`;
+        if (hist.n) s += ` Played ${nf(hist.n)}, won ${pct(hist.w / hist.n)}.`;
+      }
+      $("#read2").textContent = s;
+    }
+    function playOne() {
+      const r = playMixRound(W, rnd);
+      hist.add(r.win); last = r; flash = 1;
+    }
+    $$("[data-mix]").forEach(b => b.addEventListener("click", () => {
+      const m = b.dataset.mix;
+      for (let k = 0; k < 16; k++) {
+        if (m === "best") W[k] = RATE[k] === 0.75 ? 1 : 0;
+        else if (m === "all") W[k] = 1;
+        else if (m === "none") W[k] = 0;
+      }
+      if (m === "rand") { randSeed += 7; const r = mulberry32(randSeed); for (let k = 0; k < 16; k++) W[k] = Math.floor(r() * 4); if (!total()) W[0] = 1; }
+      changed();
+    }));
+    $("#mixRun").addEventListener("click", () => { if (!total()) { readout(); return; } queue = 0; for (let i = 0; i < 1000; i++) playOne(); readout(); });
+    $("#mixSlow").addEventListener("click", () => { if (!total()) { readout(); return; } if (reduceMotion) { for (let i = 0; i < 10; i++) playOne(); readout(); } else { queue += 10; slowT = 0; } });
+    $("#mixReset").addEventListener("click", () => { hist.reset(); rnd = mulberry32(1951); queue = 0; last = null; readout(); });
+    function step(dt) {
+      flash = Math.max(0, flash - dt * 1.5);
+      if (queue > 0) { slowT += dt; if (slowT >= 0.55) { slowT = 0; queue--; playOne(); readout(); } }
+    }
+    function drawDie(ctx, x, y, s, n, color) {
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2; rrect(ctx, x, y, s, s, 6); ctx.fill(); ctx.stroke();
+      text(ctx, n == null ? "?" : String(n), x + s / 2, y + s / 2 + 1, `700 ${Math.round(s * 0.45)}px ${DISP}`, color, "center", "middle");
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const tot = total(), m = tot ? mixWinRate(W) : 0;
+      // dice
+      const ds = narrow ? 34 : 44;
+      text(ctx, "SHARED DICE", 12, 20, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+      const pg = last ? last.k + 1 : null, wob = flash > 0 && !reduceMotion ? Math.sin(flash * 30) * 3 * flash : 0;
+      drawDie(ctx, 12, 28 + wob, ds, pg, C.alice);
+      drawDie(ctx, 20 + ds, 28 - wob, ds, pg, C.bob);
+      const tx = 30 + 2 * ds;
+      if (last) {
+        const k = last.k;
+        const l1 = `page ${k + 1}: Alice ${TABLE_NAMES[k >> 2]}, Bob ${TABLE_NAMES[k & 3]}`;
+        const l2 = `x=${last.x} y=${last.y} → a=${last.a} b=${last.b}: ${last.win ? "win" : "lose"}`;
+        text(ctx, l1, tx, 42, fitFont(ctx, l1, w - tx - 10, narrow ? 11 : 13, 500, MONO), C.ink);
+        text(ctx, l2, tx, 62, fitFont(ctx, l2, w - tx - 10, narrow ? 11 : 13, 500, MONO), last.win ? C.win : C.muted);
+      } else text(ctx, "Both roll the same number and turn to the same page.", tx, 52, fitFont(ctx, "Both roll the same number and turn to the same page.", w - tx - 10, 13, 400, BODY), C.muted);
+      // book columns
+      const top = 28 + ds + 22, bx = 44, bw = w - bx - 14, bh = Math.max(80, h * 0.5 - top);
+      const Y = v => top + bh * (1 - v);
+      ctx.fillStyle = C.panel; ctx.fillRect(bx, top, bw, bh); ctx.strokeStyle = C.rule; ctx.strokeRect(bx + 0.5, top + 0.5, bw - 1, bh - 1);
+      for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.strokeStyle = rgba(C.rule, 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, Y(v)); ctx.lineTo(bx + bw, Y(v)); ctx.stroke(); text(ctx, Math.round(v * 100) + "%", bx - 6, Y(v) + 3, `400 10px ${MONO}`, C.muted, "right"); }
+      const cw = bw / 16, maxW = Math.max(1, ...W);
+      for (let k = 0; k < 16; k++) {
+        const xx = bx + k * cw + 2, hh = bh * RATE[k], yy = Y(RATE[k]);
+        if (W[k] > 0) { ctx.fillStyle = rgba(C.pair, 0.25 + 0.6 * W[k] / maxW); ctx.fillRect(xx, yy, cw - 4, hh); }
+        ctx.strokeStyle = W[k] > 0 ? C.pair : C.rule2; ctx.lineWidth = 1; ctx.setLineDash(W[k] > 0 ? [] : [3, 3]);
+        ctx.strokeRect(xx + 0.5, yy + 0.5, cw - 5, hh - 1); ctx.setLineDash([]);
+        if (last && last.k === k && flash > 0) { ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.strokeRect(xx - 1, yy - 1, cw - 2, hh + 2); }
+        if (!narrow || k % 3 === 0) text(ctx, String(k + 1), xx + (cw - 4) / 2, top + bh + 13, `400 10px ${MONO}`, C.muted, "center");
+      }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(bx, Y(0.75)); ctx.lineTo(bx + bw, Y(0.75)); ctx.stroke(); ctx.setLineDash([]);
+      text(ctx, "best page 75%", bx + 6, Y(0.75) - 5, `500 11px ${MONO}`, C.ink);
+      if (tot) {
+        ctx.strokeStyle = C.pair; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx, Y(m)); ctx.lineTo(bx + bw, Y(m)); ctx.stroke();
+        const lbl = "book average " + pct(m);
+        ctx.font = `700 11px ${MONO}`; const lw = ctx.measureText(lbl).width + 10;
+        const ly = m > 0.6 && m < 0.8 ? Y(m) + 16 : Y(m) - 6;
+        ctx.fillStyle = rgba(C.panel, 0.9); ctx.fillRect(bx + bw - lw - 4, ly - 11, lw, 15);
+        text(ctx, lbl, bx + bw - 8, ly, `700 11px ${MONO}`, C.pair, "right");
+      }
+      // running chart
+      const cy = top + bh + 24;
+      chart(ctx, 10, cy, w - 20, h - cy - 10, { lo: 0, hi: 1, series: hist.pts, n: hist.n, color: C.pair, title: "WIN RATE OF ROUNDS PLAYED",
+        lines: [{ v: 0.75, color: C.ink, label: "75%", dash: [6, 4] }], empty: tot ? "Play some rounds" : "Fill the book first" });
+    }
+    for (let k = 0; k < 16; k++) W[k] = RATE[k] === 0.75 ? 1 : 0;
+    syncCells(); readout();
+    return { step, draw, mix: () => (total() ? mixWinRate(W) : null) };
+  })();
+
+  /* ================= chapter 3: entangled pairs ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const ang = { a: OPTIMAL.a.slice(), b: OPTIMAL.b.slice() };
+    let seed = 1964, rnd = mulberry32(seed);
+    const hist = makeHistory();
+    let queue = 0, fly = null, flash = 0, searchNote = "";
+    const inputs = { a0: $("#dA0"), a1: $("#dA1"), b0: $("#dB0"), b1: $("#dB1") };
+    const outs = { a0: $("#oA0"), a1: $("#oA1"), b0: $("#oB0"), b1: $("#oB1") };
+    const disp = { a: ang.a.slice(), b: ang.b.slice() };
+    function syncInputs() {
+      inputs.a0.value = ang.a[0]; inputs.a1.value = ang.a[1]; inputs.b0.value = ang.b[0]; inputs.b1.value = ang.b[1];
+      outs.a0.textContent = fmtDeg(ang.a[0]); outs.a1.textContent = fmtDeg(ang.a[1]); outs.b0.textContent = fmtDeg(ang.b[0]); outs.b1.textContent = fmtDeg(ang.b[1]);
+    }
+    function restart() { hist.reset(); rnd = mulberry32(seed); queue = 0; fly = null; }
+    function changed(note) { searchNote = note || ""; syncInputs(); restart(); readout(); }
+    Object.entries(inputs).forEach(([k, el]) => el.addEventListener("input", () => {
+      const side = k[0], i = +k[1]; ang[side][i] = +el.value; changed();
+    }));
+    $("#pBest").addEventListener("click", () => { ang.a = OPTIMAL.a.slice(); ang.b = OPTIMAL.b.slice(); changed(); });
+    $("#pZero").addEventListener("click", () => { ang.a = [0, 0]; ang.b = [0, 0]; changed(); });
+    let searchN = 0;
+    $("#pSearch").addEventListener("click", () => {
+      searchN++;
+      const r = randomSearch(20000, 1000 + searchN);
+      const round = v => Math.round(v * 2) / 2;
+      ang.a = r.arg.a.map(round); ang.b = r.arg.b.map(round);
+      changed(`Search ${searchN}: best of 20,000 random settings won ${pct(r.best, 2)}, short of ${pct(TSIRELSON, 2)}.`);
+    });
+    const seedIn = $("#seedIn");
+    seedIn.addEventListener("change", () => { seed = clamp(Math.floor(+seedIn.value) || 1, 1, 999999); seedIn.value = seed; restart(); readout(); });
+    $("#qReset").addEventListener("click", () => { restart(); readout(); });
+    function playOne() { const r = playQuantumRound(ang, rnd); hist.add(r.win); return r; }
+    $("#qRun").addEventListener("click", () => { queue = 0; fly = null; let r; for (let i = 0; i < 1000; i++) r = playOne(); fly = { r, t: 1.2 }; flash = 1; readout(); });
+    $("#qBig").addEventListener("click", () => { queue = 0; fly = null; let r; for (let i = 0; i < 100000; i++) r = playOne(); fly = { r, t: 1.2 }; flash = 1; readout(); });
+    $("#qSlow").addEventListener("click", () => {
+      if (reduceMotion) { let r; for (let i = 0; i < 10; i++) r = playOne(); fly = { r, t: 1.2 }; readout(); return; }
+      queue += 10; if (!fly) launch();
+    });
+    function launch() { const r = playOne(); fly = { r, t: 0 }; queue--; readout(); }
+    function readout() {
+      const p = quantumWinProb(ang);
+      let s = `Predicted win rate at these dials: ${pct(p, 2)}.`;
+      if (hist.n) s += ` Simulated ${nf(hist.n)} pairs: won ${pct(hist.w / hist.n, 2)}.`;
+      if (searchNote) s += " " + searchNote;
+      $("#read3").textContent = s;
+    }
+    function step(dt) {
+      flash = Math.max(0, flash - dt * 2);
+      for (const s of ["a", "b"]) for (let i = 0; i < 2; i++) disp[s][i] += (ang[s][i] - disp[s][i]) * (reduceMotion ? 1 : Math.min(1, dt * 10));
+      if (fly) { fly.t += dt / 1.1; if (fly.t >= 1.6) { fly = null; if (queue > 0) launch(); } }
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const r = fly && fly.r;
+      // bench strip
+      const bandH = clamp(h * 0.3, 150, 210), cy = bandH * 0.52;
+      const bw = clamp(w * 0.3, 112, 250), bh = bandH - 20;
+      const L = { x: 10, y: 10 }, R = { x: w - 10 - bw, y: 10 };
+      const s = clamp(w * 0.04, 18, 32);
+      ctx.strokeStyle = rgba(C.pair, 0.25); ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(L.x + bw, cy); ctx.lineTo(R.x, cy); ctx.stroke(); ctx.setLineDash([]);
+      source(ctx, w / 2, cy, s, performance.now() / 1000);
+      [[L, "ALICE", C.alice, "a", "x"], [R, "BOB", C.bob, "b", "y"]].forEach(([B, name, col, side, q], idx) => {
+        enclosure(ctx, B.x, B.y, bw, bh, name, col);
+        const dr = clamp(Math.min(bw * 0.15, bh * 0.2), 12, 26);
+        const active = r ? r[q] : -1;
+        for (let i = 0; i < 2; i++) {
+          const dx = B.x + bw * (i ? 0.72 : 0.3), dy = B.y + bh * 0.5;
+          drawDial(ctx, dx, dy, dr, disp[side][i], col, active === i || !r, narrow ? fmtDeg(ang[side][i]) : `${q}=${i}: ${fmtDeg(ang[side][i])}`);
+          if (narrow) text(ctx, `${q}=${i}`, dx, dy - dr - 6, `500 10px ${MONO}`, C.boxMuted, "center");
+        }
+        if (r && fly.t > 1) {
+          const res = r[side], yy = B.y + bh - 16;
+          const g = clamp((1.6 - fly.t) / 0.6, 0, 1);
+          ctx.globalAlpha = 0.4 + 0.6 * g;
+          text(ctx, res === 0 ? "PASS → 0" : "BLOCK → 1", B.x + bw / 2, yy + 8, `700 ${narrow ? 11 : 13}px ${MONO}`, res === 0 ? C.lamp : C.boxText, "center");
+          ctx.globalAlpha = 1;
+        }
+      });
+      if (r && fly.t < 1) {
+        const q = ease(fly.t);
+        photon(ctx, lerp(w / 2, L.x + bw, q), cy, narrow ? 4 : 5, 1);
+        photon(ctx, lerp(w / 2, R.x, q), cy, narrow ? 4 : 5, 1);
+      }
+      // four question pairs
+      const gy = bandH + 8, gx = 10, gw = w - 20;
+      const title = narrow ? "CHANCE OF WINNING EACH QUESTION PAIR" : "EACH QUESTION PAIR: AGREE WITH PROBABILITY cos²(ANGLE DIFFERENCE)";
+      text(ctx, title, gx, gy + 10, `500 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+      const cols = narrow ? 2 : 4, rows = 4 / cols, cgap = 6;
+      const cw = (gw - cgap * (cols - 1)) / cols, chh = narrow ? 76 : 98;
+      for (let k = 0; k < 4; k++) {
+        const x = k >> 1, y = k & 1, xx = gx + (k % cols) * (cw + cgap), yy = gy + 18 + Math.floor(k / cols) * (chh + cgap);
+        const d = ang.a[x] - ang.b[y], agree = pSame(ang.a[x], ang.b[y]), pw = quantumCell(ang, x, y);
+        const live = r && r.x === x && r.y === y;
+        ctx.fillStyle = C.panel; ctx.fillRect(xx, yy, cw, chh);
+        ctx.strokeStyle = live ? C.ink : C.rule2; ctx.lineWidth = live ? 2.5 : 1; ctx.strokeRect(xx + 0.5, yy + 0.5, cw - 1, chh - 1);
+        text(ctx, `x=${x} y=${y}`, xx + 8, yy + 18, `700 ${narrow ? 12 : 14}px ${MONO}`, C.ink);
+        text(ctx, (x & y) ? "want differ" : "want agree", xx + cw - 8, yy + 18, `400 ${narrow ? 10 : 11}px ${MONO}`, C.muted, "right");
+        const l2 = `Δ ${fmtDeg(Math.round(d * 10) / 10)}  agree ${pct(agree, 1)}`;
+        text(ctx, l2, xx + 8, yy + 38, fitFont(ctx, l2, cw - 16, narrow ? 11 : 12, 400, MONO), C.muted);
+        // win bar
+        const by = yy + chh - 24, bwid = cw - 16;
+        ctx.fillStyle = C.panel2; ctx.fillRect(xx + 8, by, bwid, 14);
+        ctx.fillStyle = C.pair; ctx.fillRect(xx + 8, by, bwid * pw, 14);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xx + 8 + bwid * 0.75, by - 3); ctx.lineTo(xx + 8 + bwid * 0.75, by + 17); ctx.stroke();
+        text(ctx, "win " + pct(pw, 1), xx + 12, by + 11, `700 11px ${MONO}`, pw > 0.3 ? "#fff" : C.ink);
+      }
+      const after = gy + 18 + rows * (chh + cgap) + 4;
+      const p = quantumWinProb(ang);
+      const tl = narrow ? `Average: ${pct(p, 2)} (limits 75%, ${pct(TSIRELSON, 2)})` : `Average of the four: ${pct(p, 2)}   (classical best 75%, quantum best ${pct(TSIRELSON, 2)})`;
+      text(ctx, tl, gx, after + 12, fitFont(ctx, tl, gw, narrow ? 12 : 13, 700, MONO), p > 0.75 + 1e-9 ? C.pair : C.ink);
+      chart(ctx, 10, after + 22, w - 20, h - after - 32, { lo: 0.4, hi: 1, series: hist.pts, n: hist.n, color: C.pair, title: "SIMULATED WIN RATE",
+        lines: [{ v: 0.75, color: C.ink, label: "classical limit 75%", dash: [6, 4] }, { v: TSIRELSON, color: C.pair, label: "quantum limit 85.4%" }], empty: "Run some pairs" });
+      if (flash > 0) { ctx.fillStyle = rgba(C.pair, 0.08 * flash); ctx.fillRect(0, 0, w, h); }
+    }
+    syncInputs(); readout();
+    return { step, draw, best: () => quantumWinProb(ang) };
+  })();
+
+  /* ================= chapter 4: no signalling ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    const rnd = mulberry32(2015);
+    const ALICE = 0;
+    let bob = 30, compare = false, tapeA = [], tapeB = [], runs = [], tot = { n: 0, a: 0, s: 0 }, pulse = 0;
+    const inp = $("#dBob"), out = $("#oBob"), cmp = $("#nsCompare");
+    function sync() { inp.value = bob; out.textContent = fmtDeg(bob); cmp.setAttribute("aria-pressed", String(compare)); }
+    inp.addEventListener("input", () => { bob = +inp.value; tot = { n: 0, a: 0, s: 0 }; sync(); readout(); });
+    cmp.addEventListener("click", () => { compare = !compare; sync(); readout(); });
+    function run(angle, n) {
+      let a0 = 0, same = 0;
+      for (let i = 0; i < n; i++) {
+        const r = measurePair(ALICE, angle, rnd);
+        if (r.a === 0) a0++; if (r.a === r.b) same++;
+        tapeA.push(r.a); tapeB.push(r.b);
+      }
+      if (tapeA.length > 120) { tapeA = tapeA.slice(-120); tapeB = tapeB.slice(-120); }
+      runs.push({ angle, n, a: a0 / n, s: same / n });
+      if (runs.length > 80) runs.shift();
+      return { a0, same };
+    }
+    $("#nsRun").addEventListener("click", () => { const r = run(bob, 2000); tot.n += 2000; tot.a += r.a0; tot.s += r.same; pulse = 1; readout(); });
+    $("#nsReset").addEventListener("click", () => { tapeA = []; tapeB = []; runs = []; tot = { n: 0, a: 0, s: 0 }; readout(); });
+    function readout() {
+      let s;
+      if (!tot.n) s = `Bob's dial at ${fmtDeg(bob)}. Send some pairs.`;
+      else {
+        s = `Bob at ${fmtDeg(bob)}: Alice's photons passed ${nf(tot.a)} of ${nf(tot.n)} (${pct(tot.a / tot.n)}).`;
+        s += compare ? ` Tapes agree ${pct(tot.s / tot.n)}; predicted ${pct(pSame(ALICE, bob))}.` : " Alice can't tell where Bob's dial is.";
+      }
+      $("#read4").textContent = s;
+    }
+    function step(dt) { pulse = Math.max(0, pulse - dt * 1.5); }
+    function tape(ctx, x, y, w, cell, arr, color, label) {
+      text(ctx, label, x, y - 6, `500 11px ${MONO}`, color);
+      const per = Math.floor(w / (cell + 2));
+      const show = arr.slice(-per);
+      ctx.fillStyle = "#fbfbf8"; ctx.fillRect(x - 3, y - 2, w + 6, cell + 4);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(x - 2.5, y - 1.5, w + 5, cell + 3);
+      show.forEach((v, i) => {
+        const xx = x + i * (cell + 2);
+        if (v === 0) { ctx.fillStyle = color; ctx.fillRect(xx, y, cell, cell); }
+        else { ctx.strokeStyle = color; ctx.strokeRect(xx + 0.5, y + 0.5, cell - 1, cell - 1); }
+      });
+      return { per, n: show.length };
+    }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const cell = narrow ? 8 : 11, x0 = 14, tw = w - 28;
+      const yA = 34;
+      const ta = tape(ctx, x0, yA, tw, cell, tapeA, C.alice, "ALICE'S TAPE (dial 0°): filled = pass");
+      const yB = yA + cell + (compare ? 60 : 34);
+      if (compare) {
+        const per = ta.per, a = tapeA.slice(-per), b = tapeB.slice(-per);
+        text(ctx, "COMPARED: ● agree", x0, yA + cell + 18, `500 11px ${MONO}`, C.pair);
+        a.forEach((v, i) => { if (v === b[i]) { ctx.fillStyle = C.pair; ctx.beginPath(); ctx.arc(x0 + i * (cell + 2) + cell / 2, yA + cell + 28, cell * 0.28, 0, 7); ctx.fill(); } });
+      }
+      tape(ctx, x0, yB, tw, cell, tapeB, C.bob, `BOB'S TAPE (dial ${fmtDeg(bob)})`);
+      if (!tapeA.length) text(ctx, "Tapes are empty: send some pairs.", w / 2, yA + cell + 22, `400 13px ${BODY}`, C.muted, "center");
+      // chart: x = Bob's angle, y = rate
+      const cx = 10, cy = yB + cell + 22, cw = w - 20, ch = h - cy - 10;
+      ctx.fillStyle = C.panel; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = C.rule; ctx.strokeRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
+      const px = cx + 40, pw = cw - 54, py = cy + 30, ph = ch - 62;
+      const X = d => px + pw * (d + 90) / 180, Y = v => py + ph * (1 - v);
+      text(ctx, "RATE AGAINST BOB'S DIAL ANGLE", cx + 10, cy + 16, `500 11px ${MONO}`, C.muted);
+      for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.strokeStyle = rgba(C.rule, 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, Y(v)); ctx.lineTo(px + pw, Y(v)); ctx.stroke(); text(ctx, Math.round(v * 100) + "%", px - 6, Y(v) + 3, `400 10px ${MONO}`, C.muted, "right"); }
+      for (const d of [-90, -45, 0, 45, 90]) text(ctx, fmtDeg(d), X(d), py + ph + 14, `400 10px ${MONO}`, C.muted, "center");
+      text(ctx, "Bob's dial →", px + pw, py + ph + 28, `400 10px ${MONO}`, C.muted, "right");
+      // agreement curve
+      ctx.strokeStyle = compare ? C.pair : rgba(C.pair, 0.25); ctx.lineWidth = compare ? 2.5 : 1.5; ctx.setLineDash(compare ? [] : [4, 4]);
+      ctx.beginPath(); for (let d = -90; d <= 90; d += 1) { const yy = Y(pSame(ALICE, d)); d === -90 ? ctx.moveTo(X(d), yy) : ctx.lineTo(X(d), yy); } ctx.stroke(); ctx.setLineDash([]);
+      // Alice's marginal, exact
+      ctx.strokeStyle = C.alice; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(-90), Y(aliceMarginal(ALICE, -90))); ctx.lineTo(X(90), Y(aliceMarginal(ALICE, 90))); ctx.stroke();
+      for (const R of runs) {
+        ctx.fillStyle = C.alice; ctx.beginPath(); ctx.arc(X(R.angle), Y(R.a), 3.5, 0, 7); ctx.fill();
+        if (compare) { ctx.strokeStyle = C.pair; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(R.angle), Y(R.s), 4, 0, 7); ctx.stroke(); }
+      }
+      ctx.strokeStyle = C.bob; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(bob), py - 4); ctx.lineTo(X(bob), py + ph); ctx.stroke();
+      if (pulse > 0) { ctx.strokeStyle = rgba(C.bob, pulse); ctx.lineWidth = 6 * pulse; ctx.beginPath(); ctx.moveTo(X(bob), py); ctx.lineTo(X(bob), py + ph); ctx.stroke(); }
+      const lA = narrow ? "Alice passes: 50%" : "Alice's pass rate: 50% at every angle";
+      text(ctx, lA, px + 6, Y(0.5) + 18, `700 ${narrow ? 11 : 12}px ${MONO}`, C.alice);
+      const lS = compare ? (narrow ? "agree: cos²" : "tapes agree: cos²(Bob's angle)") : (narrow ? "agreement: hidden" : "agreement: invisible until the tapes meet");
+      text(ctx, lS, px + pw - 4, py + 12, `500 ${narrow ? 10 : 12}px ${MONO}`, compare ? C.pair : C.muted, "right");
+    }
+    sync(); readout();
+    return { step, draw };
+  })();
+
+  /* ================= chapter 5: the ruler ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    let t = 0;
+    function step(dt) { if (!reduceMotion) t += dt; }
+    function draw() {
+      const { ctx, w, h } = ctxOf(cv);
+      drawBench(ctx, w, h);
+      const narrow = w < 560;
+      const x0 = narrow ? 24 : 60, x1 = w - (narrow ? 24 : 60), ry = h * (narrow ? 0.36 : 0.34);
+      const X = p => x0 + (x1 - x0) * (p - 0.5) / 0.5;
+      text(ctx, "HOW OFTEN CAN YOU WIN THE CHSH GAME?", x0, 34, `700 ${narrow ? 13 : 18}px ${DISP}`, C.ink);
+      // bands
+      const bh = narrow ? 34 : 46;
+      ctx.fillStyle = C.panel2; ctx.fillRect(X(0.5), ry - bh / 2, X(0.75) - X(0.5), bh);
+      ctx.fillStyle = C.pairSoft; ctx.fillRect(X(0.75), ry - bh / 2, X(TSIRELSON) - X(0.75), bh);
+      ctx.save(); ctx.beginPath(); ctx.rect(X(TSIRELSON), ry - bh / 2, X(1) - X(TSIRELSON), bh); ctx.clip();
+      ctx.strokeStyle = C.rule2; ctx.lineWidth = 1;
+      for (let k = -bh; k < X(1) - X(TSIRELSON) + bh; k += 7) { ctx.beginPath(); ctx.moveTo(X(TSIRELSON) + k, ry + bh / 2); ctx.lineTo(X(TSIRELSON) + k + bh, ry - bh / 2); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(X(0.5), ry - bh / 2, X(1) - X(0.5), bh);
+      for (let p = 0.5; p <= 1.0001; p += 0.05) { const xx = X(p); ctx.beginPath(); ctx.moveTo(xx, ry + bh / 2); ctx.lineTo(xx, ry + bh / 2 + 6); ctx.stroke(); if (!narrow || Math.round(p * 100) % 10 === 0) text(ctx, Math.round(p * 100) + "%", xx, ry + bh / 2 + 18, `400 10px ${MONO}`, C.muted, "center"); }
+      const sy = ry + bh / 2 + 36;
+      text(ctx, "CHSH value S = 8 \u00d7 win rate \u2212 4", x0, sy, `500 10px ${MONO}`, C.muted);
+      [[0.5, "0"], [0.75, "2"], [TSIRELSON, "2\u221a2"], [1, "4"]].forEach(([p, l]) => text(ctx, "S=" + l, X(p), sy + 14, `700 ${narrow ? 10 : 11}px ${MONO}`, p === TSIRELSON ? C.pair : C.ink, p === 1 ? "right" : p === 0.5 ? "left" : "center"));
+      if (!narrow) {
+        text(ctx, "written in advance", (X(0.5) + X(0.75)) / 2, ry + 4, `500 12px ${MONO}`, C.ink, "center");
+        text(ctx, "entangled", (X(0.75) + X(TSIRELSON)) / 2, ry + 4, `700 12px ${MONO}`, C.pair, "center");
+      }
+      // marks above
+      const marks = [
+        { p: 0.5, t: "50%", s: "guessing" },
+        { p: 0.75, t: "75%", s: narrow ? "plans: Bell" : "any plan: Bell, CHSH" },
+        { p: TSIRELSON, t: "85.4%", s: narrow ? "quantum" : "quantum: Tsirelson", c: C.pair },
+        { p: 1, t: "100%", s: narrow ? "PR box" : "PR box, never seen" }
+      ];
+      marks.forEach((m, i) => {
+        const xx = X(m.p), up = i % 2 === 0 ? 1 : 0, yy = ry - bh / 2 - (narrow ? 18 : 22) - up * (narrow ? 28 : 0);
+        ctx.strokeStyle = m.c || C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xx, ry - bh / 2); ctx.lineTo(xx, yy + 6); ctx.stroke();
+        const al = m.p === 1 ? "right" : m.p === 0.5 ? "left" : "center";
+        text(ctx, m.t, xx, yy - 12, `700 ${narrow ? 12 : 15}px ${MONO}`, m.c || C.ink, al);
+        text(ctx, m.s, xx, yy + 2, `400 ${narrow ? 10 : 12}px ${MONO}`, m.c || C.muted, al);
+      });
+      // your results
+      const yours = [];
+      if (ch1.best) yours.push({ p: ch1.best, s: "your best tables", c: C.alice });
+      const mx = ch2.mix(); if (mx !== null) yours.push({ p: mx, s: "your book", c: C.ink });
+      yours.push({ p: ch3.best(), s: "your dials", c: C.pair });
+      const by = ry + bh / 2 + (narrow ? 82 : 90);
+      text(ctx, "YOUR RESULTS", x0, by, `500 11px ${MONO}`, C.muted);
+      yours.forEach((y, i) => {
+        const yy = by + 18 + i * (narrow ? 34 : 38), xx = X(clamp(y.p, 0.5, 1));
+        ctx.strokeStyle = rgba(y.c, 0.35); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xx, ry + bh / 2); ctx.lineTo(xx, yy); ctx.stroke(); ctx.setLineDash([]);
+        const pr = reduceMotion ? 0 : 0.5 + 0.5 * Math.sin(t * 2 + i);
+        ctx.fillStyle = rgba(y.c, 0.18 * pr); ctx.beginPath(); ctx.arc(xx, yy, 11, 0, 7); ctx.fill();
+        ctx.fillStyle = y.c; ctx.beginPath(); ctx.arc(xx, yy, 6, 0, 7); ctx.fill();
+        const lbl = `${y.s} ${pct(y.p, 1)}`, right = xx > (x0 + x1) / 2;
+        text(ctx, lbl, xx + (right ? -12 : 12), yy + 4, `500 ${narrow ? 11 : 13}px ${MONO}`, y.c, right ? "right" : "left");
+      });
+      const fy = h - (narrow ? 40 : 30);
+      const foot = "Both players alone always see fair coins. No point on this ruler sends a message.";
+      text(ctx, foot, w / 2, fy, fitFont(ctx, foot, w - 24, 13, 400, BODY), C.muted, "center");
+      if (narrow) text(ctx, "Grey: written in advance. Violet: entangled only.", w / 2, fy + 18, `400 11px ${BODY}`, C.muted, "center");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const sc = scenes[current]; if (sizes.get($("#cv" + current))) sc.draw(); });
+})();
+</script>

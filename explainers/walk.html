@@ -1,0 +1,1386 @@
+<title>The Drunkard's Walk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A cobbled street at night under a gas lamp: wet slate, soot, gaslight amber,
+   chalk-white footprints, verdigris on the lamp post, brick for ruin.
+   One deliberate dark look. Amber = the walker you follow; slate = the crowd;
+   verdigris = home / winning; brick = ruin. */
+:root {
+  --night: #0d1118;
+  --night-2: #131923;
+  --night-3: #1a2230;
+  --slab: #222c3c;
+  --rule: #34425a;
+  --grid: #1f2836;
+  --text: #ebe5d6;
+  --muted: #9ea6b4;
+  --gas: #f2c264;
+  --gas-2: #9c7a39;
+  --gas-glow: rgba(242, 194, 100, 0.16);
+  --chalk: #dfe3e8;
+  --slate: #7c9ac8;
+  --slate-2: #47608a;
+  --moss: #74c4a2;
+  --moss-2: #3d7a64;
+  --brick: #e2705a;
+  --brick-2: #8c3c2f;
+  --cobble: #2b3442;
+  --cobble-2: #1c232e;
+  --font-display: "Alfa Slab One", "Rockwell", "Roboto Slab", "Courier New", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gas); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--gas); text-underline-offset: 3px; }
+
+.wrap {
+  max-width: 1360px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { background: radial-gradient(ellipse 60% 140% at 12% 0%, var(--gas-glow), transparent 70%), var(--night); }
+header.top .wrap { padding-top: 18px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.atlas::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gas); box-shadow: 0 0 8px var(--gas); margin-right: 8px; vertical-align: 1px; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: var(--night-2);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--gas); border-color: var(--gas-2); }
+.masthead { padding: 10px 0 4px; }
+h1 { margin: 0; font: 400 clamp(36px, 6vw, 66px)/1 var(--font-display); color: var(--gas); letter-spacing: 0.005em; text-shadow: 0 0 28px rgba(242, 194, 100, 0.25); }
+@media (max-width: 600px) { nav.chapters { gap: 5px; } nav.chapters button { font-size: 14px; min-height: 40px; padding-right: 10px; } nav.chapters button .n { width: 26px; height: 26px; } }
+.tagline { margin: 8px 0 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 0 16px; }
+nav.chapters button {
+  min-height: 42px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px;
+  border: 1px solid var(--rule); border-radius: 2px; background: var(--night-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 2px;
+  background: var(--slab); color: var(--chalk); font: 500 13px var(--font-mono);
+}
+nav.chapters button:hover { color: var(--text); border-color: var(--slate-2); }
+nav.chapters button[aria-current="true"] { color: var(--text); border-color: var(--gas-2); background: var(--night-3); box-shadow: inset 0 -2px 0 var(--gas); }
+nav.chapters button[aria-current="true"] .n { background: var(--gas); color: var(--night); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 48px; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { min-width: 0; background: var(--night-2); border: 1px solid var(--rule); border-radius: 2px; }
+.scene { padding: 12px; }
+.cv { position: relative; width: 100%; height: clamp(340px, 62vh, 600px); background: var(--night); border: 1px solid var(--grid); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(300px, 52vh, 520px); }
+@media (max-width: 600px) {
+  .cv { height: 420px; }
+  .s0 .cv { height: 300px; }
+  .s3 .cv, .s4 .cv { height: 560px; }
+  .s2 .cv { height: 500px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 2px 2px; }
+.grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-right: 2px; }
+.btn {
+  min-height: 42px; min-width: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: var(--night-3); color: var(--text); font-size: 15px; line-height: 1.2;
+}
+.btn:hover { border-color: var(--slate); }
+.btn.primary { background: var(--gas); color: var(--night); border-color: var(--gas); font-weight: 700; }
+.btn.primary:hover { background: #f7d283; }
+.btn[aria-pressed="true"] { border-color: var(--gas); color: var(--gas); background: var(--slab); }
+.btn.small { padding: 6px 10px; font-size: 14px; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.slider { display: grid; gap: 2px; min-width: 200px; flex: 1 1 220px; }
+.slider label { font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { font: 500 14px var(--font-mono); color: var(--text); }
+input[type="range"] { width: 100%; height: 40px; accent-color: var(--gas); background: transparent; margin: 0; }
+.readout {
+  margin: 10px 2px 0; padding: 10px 12px; background: var(--night); border-left: 3px solid var(--slate-2);
+  font: 400 14px/1.5 var(--font-mono); color: var(--text); min-height: 44px;
+}
+.readout b { color: var(--gas); font-weight: 500; }
+.readout .moss { color: var(--moss); } .readout .brick { color: var(--brick); } .readout .slate { color: var(--slate); }
+.casino { margin: 10px 2px 0; font-size: 14px; color: var(--muted); }
+.casino strong { color: var(--brick); }
+
+.timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.timeline li { background: var(--night); border-top: 3px solid var(--gas-2); padding: 8px 10px 10px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 20px/1.1 var(--font-display); color: var(--gas); margin-bottom: 3px; }
+
+.brief { min-width: 0; background: var(--night-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--slate); letter-spacing: 0.12em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 14px; font: 400 30px/1.08 var(--font-display); color: var(--text); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief h3 { font: 400 19px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--gas); }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief .next { margin-top: 6px; }
+.math { font-family: var(--font-mono); font-size: 0.94em; white-space: nowrap; }
+blockquote { margin: 0 0 12px; padding: 4px 0 4px 12px; border-left: 2px solid var(--gas-2); color: var(--text); font-style: italic; }
+
+.eli5 { background: var(--night-3); border: 1px solid var(--slab); border-left: 4px solid var(--gas); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gas); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px dashed var(--rule); border-radius: 2px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--gas); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more-toggle:hover { border-color: var(--gas-2); }
+
+.plaques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .plaques { grid-template-columns: minmax(0, 1fr); } }
+.plaque { background: var(--night); border: 1px solid var(--rule); border-top: 4px solid var(--moss-2); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+.plaque .no { font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.plaque .fig { font: 400 30px/1.1 var(--font-display); color: var(--gas); }
+.plaque p { margin: 0; font-size: 15px; color: var(--text); flex: 1; }
+.plaque .btn { align-self: flex-start; }
+.see-also { margin: 14px 2px 2px; font-size: 15px; color: var(--muted); }
+.sources li { margin-bottom: 8px; font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Drunkard's Walk</h1>
+      <p class="tagline">Flip a coin, take a step. Follow chance to see who goes broke, who finds home, and why specks in water never sit still.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>One walker</button>
+      <button data-go="2"><span class="n">2</span>Gambler's ruin</button>
+      <button data-go="3"><span class="n">3</span>Two and three dimensions</button>
+      <button data-go="4"><span class="n">4</span>Brownian motion</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A cobbled street at night under a gas lamp. A trail of chalk-pale footprints wanders across the cobbles, step by step, with no plan, while a moth flutters around the lamp."></canvas></div>
+      <ol class="timeline">
+        <li><b>1657</b>Huygens prints the gambler's ruin, a puzzle from Pascal and Fermat, as problem 5 of his book on games of chance.</li>
+        <li><b>1827</b>Robert Brown sees tiny particles from pollen jiggle in water and cannot say why.</li>
+        <li><b>1900</b>Louis Bachelier's thesis treats stock prices as random steps.</li>
+        <li><b>1905</b>Karl Pearson names the "random walk" in <i>Nature</i>. Einstein explains Brown's jiggling.</li>
+        <li><b>1908&ndash;09</b>Jean Perrin measures the jiggling and weighs the atom. Nobel Prize, 1926.</li>
+        <li><b>1921</b>George Pólya proves a walker on a grid always gets home, but not in 3D.</li>
+      </ol>
+    </div>
+
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Position against number of steps for a coin-flip walker, with dashed curves at plus and minus the square root of the step count, and optionally two hundred faint walkers with a histogram of where they are."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Your walker">
+          <span class="lbl">Walker</span>
+          <button class="btn" id="flip1">Flip once</button>
+          <button class="btn primary" id="walk1">Walk 100 steps</button>
+        </div>
+        <div class="grp" role="group" aria-label="Many walkers">
+          <span class="lbl">Crowd</span>
+          <button class="btn" id="crowd1" aria-pressed="false">Release 200 walkers</button>
+          <button class="btn" id="reseed1">New coins</button>
+          <button class="btn" id="reset1">Reset</button>
+        </div>
+      </div>
+      <p class="readout" id="out1" aria-live="polite"></p>
+    </div>
+
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: your coins over time in recent games, between going broke at zero and breaking the house at the top. Bottom: the chance of ruin for every starting stake from the formula, with the simulated result as a dot."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="k2">Your coins <b id="k2v">10</b></label><input type="range" id="k2" min="1" max="19" step="1" value="10"></div>
+        <div class="slider"><label for="n2">Coins on the table, all told <b id="n2v">20</b></label><input type="range" id="n2" min="4" max="200" step="1" value="20"></div>
+        <div class="slider"><label for="p2">Chance you win a round <b id="p2v">0.500</b></label><input type="range" id="p2" min="0.40" max="0.60" step="0.001" value="0.5"></div>
+      </div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Coin presets">
+          <span class="lbl">Coin</span>
+          <button class="btn small" data-p="0.5">Fair, 1/2</button>
+          <button class="btn small" data-p="0.486486486">Roulette red, 18/37</button>
+          <button class="btn small" id="bigHouse">Small player, big house</button>
+        </div>
+        <div class="grp" role="group" aria-label="Play">
+          <button class="btn" id="one2">Play one game</button>
+          <button class="btn primary" id="many2">Play 2,000 games</button>
+        </div>
+      </div>
+      <p class="readout" id="out2" aria-live="polite"></p>
+      <p class="casino"><strong>Note:</strong> casino games have negative expected value. Every bet loses you a little on average, so the coin always leans the house's way.</p>
+    </div>
+
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: one walker's path in the chosen number of dimensions, with home marked by a lamp. Right: the share of simulated walkers that have come home by each step count, for each dimension tried, with Pólya's three-dimensional limit of about 34 percent."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Dimensions">
+          <span class="lbl">World</span>
+          <button class="btn small" data-dim="1" aria-pressed="false">1D line</button>
+          <button class="btn small" data-dim="2" aria-pressed="true">2D grid</button>
+          <button class="btn small" data-dim="3" aria-pressed="false">3D lattice</button>
+        </div>
+        <div class="grp" role="group" aria-label="Step cap">
+          <span class="lbl">Give up after</span>
+          <button class="btn small" data-cap="1000" aria-pressed="false">1,000</button>
+          <button class="btn small" data-cap="10000" aria-pressed="true">10,000</button>
+          <button class="btn small" data-cap="100000" aria-pressed="false">100,000 steps</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="grp">
+          <button class="btn" id="one3">Walk one walker</button>
+          <button class="btn primary" id="many3">Send out 1,000 walkers</button>
+        </div>
+      </div>
+      <p class="readout" id="out3" aria-live="polite"></p>
+    </div>
+
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Left: a microscope view of grains in water drifting at random, with a magnified grain showing the molecule kicks it receives. Right: the mean squared distance the grains have moved, plotted against time, with a straight fitted line."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Grains tracked">
+          <span class="lbl">Grains</span>
+          <button class="btn small" data-grains="10" aria-pressed="false">10</button>
+          <button class="btn small" data-grains="40" aria-pressed="true">40</button>
+          <button class="btn small" data-grains="200" aria-pressed="false">200</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="run4">Watch for 30 seconds</button>
+          <button class="btn" id="reset4">Start again</button>
+          <button class="btn" id="kicks4" aria-pressed="true">Show the kicks</button>
+        </div>
+      </div>
+      <p class="readout" id="out4" aria-live="polite"></p>
+    </div>
+
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="plaques">
+        <div class="plaque"><span class="no">1 · One walker</span><div class="fig">spread &asymp; &radic;n</div><p>After n coin-flip steps you are, on average, nowhere. Your typical distance from the start is about &radic;n.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="plaque"><span class="no">2 · Gambler's ruin</span><div class="fig">ruin = 1 &minus; k/N</div><p>With a fair coin your chance of going broke is the house's share of the money. Tilt the coin and a big house almost always wins.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="plaque"><span class="no">3 · Dimensions</span><div class="fig">home: yes, yes, 34%</div><p>On a line or a street grid a walker is sure to get home eventually. In three dimensions only about 34% ever do.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="plaque"><span class="no">4 · Brownian motion</span><div class="fig">&lang;r&sup2;&rang; &prop; t</div><p>Mean squared distance grows in a straight line with time. Its slope let Perrin count the molecules in a mole.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+      <p class="see-also">More from The Deep Dive: <a href="https://claude.ai/artifact/J47FueCS89pZdCWdZ5T4an" target="_blank" rel="noopener">Pascal's Bets</a>, on expected value and the problem of points, and <a href="https://claude.ai/artifact/NyAfvSWmU4eBTHdtro4VtC" target="_blank" rel="noopener">The Bean Machine</a>, where falling beans make the same bell curve as a crowd of walkers.</p>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A coin, a gambler and a stagger</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture someone walking home at night who picks each step's direction by chance. Thinkers first met this puzzle in games of coin tossing, and later found the same staggering pattern in tiny specks floating in water and in stock prices.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In the 1650s Blaise Pascal set Pierre de Fermat a puzzle. Two players bet one coin at a time until one of them holds every coin. What is the chance each ends up broke? Christiaan Huygens printed it in 1657 as the fifth problem at the end of <i>De ratiociniis in ludo aleae</i>. Jacob Bernoulli and Abraham de Moivre later solved it in general. We now call it the gambler's ruin.</p>
+        <p>The same mathematics turned up far from the gaming table. In 1827 the botanist Robert Brown watched tiny particles released by pollen grains jiggle in water, and nobody could explain why. In 1900 Louis Bachelier modelled stock prices as random steps.</p>
+        <p>In 1905 Karl Pearson asked readers of <i>Nature</i> where a man walking in random directions is likely to end up, and called it "the problem of the random walk". Lord Rayleigh replied that he had solved an equivalent problem years earlier. The same year Albert Einstein showed that Brown's jiggling is the sum of countless kicks from molecules, and Jean Perrin's careful measurements of 1908&ndash;09 confirmed it, settling the long argument over whether atoms are real. In 1921 George Pólya proved that a walker on a street grid is sure to get home, while one in three dimensions may never return.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · One walker</p>
+      <h2>Heads right, tails left</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Flip a coin: heads, one step right; tails, one step left. Send out a crowd of walkers and they spread out, but slowly. To get twice as far from the start, they need about four times as many steps.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Your walker is the amber line. Time runs left to right; up is right on the street, down is left. Every flip comes from a seeded coin, so the same coins always give the same walk. <b>New coins</b> picks a fresh seed.</p>
+        <p>On average a walker goes nowhere: right and left are equally likely, so the mean position of a crowd stays near 0. Yet each walker does wander. Squared distance is the honest measure. Each step adds exactly 1 to it on average, because the cross terms between different steps cancel out. After n steps the mean squared distance is n, so the typical distance is <span class="math">&radic;n</span>.</p>
+        <p>The dashed curves show <span class="math">&plusmn;&radic;n</span> and <span class="math">&plusmn;2&radic;n</span>. Release the crowd: about two thirds of walkers stay inside the inner pair and about 95% inside the outer pair. The histogram at the right edge is the same bell shape you get from <a href="https://claude.ai/artifact/NyAfvSWmU4eBTHdtro4VtC" target="_blank" rel="noopener">a bean machine</a>, where each bean is a ten-step walker.</p>
+        <p class="note">This is why random errors shrink only slowly when you average: 100 times the data buys 10 times the precision.</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Gambler's ruin</p>
+      <h2>Who goes broke first?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You and a bank toss a coin for one coin at a time until one side has nothing left. With a fair coin, your chance of going broke matches the bank's share of all the money. If the coin leans even slightly toward a rich bank, you will almost surely go broke.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>You start with k coins and the house has <span class="math">N &minus; k</span>. Each round you win a coin with chance p or lose one with chance <span class="math">q = 1 &minus; p</span>. Your fortune is a walker on the line between 0 (you are ruined) and N (the house is broken).</p>
+        <p><b>Fair coin.</b> A fair game keeps your expected fortune at k for as long as it runs. When it ends you hold N or 0, so your chance of winning is <span class="math">k/N</span> and your chance of ruin is <span class="math">1 &minus; k/N</span>. With 10 coins against a house of 990, you go broke 99% of the time, even though nobody has an edge: you lose small and often, and win big rarely.</p>
+        <p><b>Leaning coin.</b> Write <span class="math">r = q/p</span>. Then</p>
+        <p class="math" style="white-space:normal">ruin = (r<sup>k</sup> &minus; r<sup>N</sup>) / (1 &minus; r<sup>N</sup>)</p>
+        <p>On a red bet at European roulette, <span class="math">p = 18/37</span>. Against a big house the chance you ever break it falls off exponentially with the house's size. Try <b>Small player, big house</b>.</p>
+        <p>The dot is the share of simulated players who went broke, with a bar for its sampling error. It should land on the formula's curve.</p>
+        <p class="note">This is mathematics, not advice. Real players stop, change stakes and quit, but none of that turns a negative expected value positive.</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Two and three dimensions</p>
+      <h2>Will the walker get home?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>On a street map, a walker who picks random turns will find their way home if they keep walking long enough, though it can take ages. In three dimensions, like a bird in the sky, there is so much room that only about one walker in three ever comes back.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>On a 2D grid the walker picks one of four directions at random; on a 3D lattice, one of six. The lamp marks home. The chart on the right shows the share of walkers back home by each step count, on a stretched scale where each tick is ten times the last.</p>
+        <p>Pólya proved in 1921 that on a line or a flat grid a walker returns home with probability 1, and will in fact return infinitely often. In three or more dimensions the chance of ever returning is less than 1. In 3D it is about 0.3405, a number now called Pólya's return constant.</p>
+        <p>As Shizuo Kakutani is said to have put it: "A drunk man will find his way home, but a drunk bird may get lost forever."</p>
+        <p><b>Estimates, not proofs.</b> A computer cannot wait forever, so every walker gives up after the step cap you choose. In 2D the curve keeps creeping upward without ever levelling off, because the walks that do come home late can take an astronomically long time: the average return time is infinite. In 3D the curve flattens just under 34%.</p>
+        <p class="note">The readout gives each estimate with its sampling error (one standard error) from 1,000 walkers.</p>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Brownian motion</p>
+      <h2>Kicked by invisible molecules</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A speck in water is bumped from every side by water molecules far too small to see. The bumps never quite cancel, so the speck jiggles about. How far it wanders grows steadily with time, and measuring that let scientists count the molecules.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each grain here is one micrometre across. Every tenth of a second it takes 40 pushes of equal size in random directions, so its motion is a random walk made of many tiny steps. The magnified grain shows this tick's kicks as ticks around its edge and their sum as the red arrow.</p>
+        <p>Einstein's insight in 1905 was to stop tracking the grain's speed, which is hopeless, and look at its mean squared displacement instead. Like the coin walker's <span class="math">n</span>, it grows in a straight line with time: <span class="math">&lang;r&sup2;&rang; = 4Dt</span> for motion seen in a flat view. He linked the diffusion constant D to the size of molecules:</p>
+        <p class="math" style="white-space:normal">D = RT / (6&pi; &eta; a N<sub>A</sub>)</p>
+        <p>where T is the temperature, &eta; the water's viscosity, a the grain's radius, R the gas constant and N<sub>A</sub> Avogadro's number. Measure the slope, divide by 4 to get D, and solve for N<sub>A</sub>. Perrin did this with real grains under a microscope and found values close to today's 6.022 &times; 10<sup>23</sup>.</p>
+        <p class="note">This simulation was built with the true value, so your measurement can only recover it, give or take sampling noise. Track more grains and the estimate tightens.</p>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Small steps, big patterns</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Lots of tiny random steps add up in a way you can predict. You spread out slowly, a poorer player usually goes broke even in a fair game, and the jiggling of specks in water showed that atoms are real.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>No single step can be predicted, yet the crowd obeys firm rules: no average drift, spread growing like <span class="math">&radic;n</span>, and a sure return home in one and two dimensions but not three. The same few rules describe a gambler's purse, a pollen speck and a diffusing drop of ink.</p>
+        <h3>Small print</h3>
+        <ul>
+          <li>Walkers here take equal steps on a grid or line, one per tick. Real Brownian grains move continuously and are hit around 10<sup>20</sup> times a second, not 40 times per tenth of a second.</li>
+          <li>The grains ignore each other, the walls and gravity. The temperature (20 &deg;C), viscosity of water and grain size are typical values chosen for the demo, not Perrin's own.</li>
+          <li>Return rates in chapter 3 are estimates from a finite number of walkers with a step cap. The 2D figure is always below its true value of 1.</li>
+          <li>The ruin game uses equal one-coin bets. Real casino bets vary in size and odds, but all carry a house edge.</li>
+          <li>Bachelier's random-walk model of prices is a starting point. Real markets have jumps and fat tails it misses.</li>
+          <li>All randomness comes from a seeded generator, so each run can be repeated exactly.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ol class="sources">
+          <li>C. Huygens, <i>De ratiociniis in ludo aleae</i> (1657), in F. van Schooten, <i>Exercitationum mathematicarum</i>.</li>
+          <li>L. Bachelier, "Théorie de la spéculation", <i>Annales scientifiques de l'École Normale Supérieure</i> 17 (1900), 21&ndash;86.</li>
+          <li>K. Pearson, "The problem of the random walk", <i>Nature</i> 72 (1905), 294. Lord Rayleigh's reply, <i>Nature</i> 72 (1905), 318.</li>
+          <li>A. Einstein, "Über die von der molekularkinetischen Theorie der Wärme geforderte Bewegung von in ruhenden Flüssigkeiten suspendierten Teilchen", <i>Annalen der Physik</i> 17 (1905), 549&ndash;560.</li>
+          <li>J. Perrin, "Mouvement brownien et réalité moléculaire", <i>Annales de Chimie et de Physique</i>, 8e série, 18 (1909), 5&ndash;114.</li>
+          <li>G. Pólya, "Über eine Aufgabe der Wahrscheinlichkeitsrechnung betreffend die Irrfahrt im Straßennetz", <i>Mathematische Annalen</i> 84 (1921), 149&ndash;160.</li>
+        </ol>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* ===== Pure logic: no DOM. Every random choice comes from a seeded generator. ===== */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+/* A separate, reproducible stream for walker i of a run seeded with `seed`. */
+function subSeed(seed, i) {
+  let h = (seed >>> 0) ^ Math.imul((i + 1) >>> 0, 0x9E3779B1);
+  h = Math.imul(h ^ h >>> 16, 0x85EBCA6B); h = Math.imul(h ^ h >>> 13, 0xC2B2AE35);
+  return (h ^ h >>> 16) >>> 0;
+}
+
+/* ---------- 1D walk ---------- */
+function walk1D(n, seed) {
+  const r = mulberry32(seed), xs = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) xs[i + 1] = xs[i] + (r() < 0.5 ? 1 : -1);
+  return xs;
+}
+/* Final positions of `walkers` independent n-step walks: mean and mean square. */
+function stats1D(walkers, n, seed) {
+  let s = 0, s2 = 0;
+  for (let w = 0; w < walkers; w++) {
+    const r = mulberry32(subSeed(seed, w)); let x = 0;
+    for (let i = 0; i < n; i++) x += r() < 0.5 ? 1 : -1;
+    s += x; s2 += x * x;
+  }
+  return { mean: s / walkers, msd: s2 / walkers, rms: Math.sqrt(s2 / walkers) };
+}
+
+/* ---------- Gambler's ruin ----------
+   You hold k coins, the house holds N - k. Each round you win one coin with chance p,
+   lose one with chance q = 1 - p. "Ruin" = you reach 0 before the house is broken (you reach N). */
+function ruinProb(k, N, p) {
+  if (k <= 0) return 1; if (k >= N) return 0;
+  const q = 1 - p;
+  if (Math.abs(p - q) < 1e-12) return 1 - k / N;
+  const r = q / p;
+  if (r < 1) return (Math.pow(r, k) - Math.pow(r, N)) / (1 - Math.pow(r, N));
+  /* r > 1: divide through by r^N so nothing overflows */
+  return (1 - Math.pow(r, k - N)) / (1 - Math.pow(r, -N));
+}
+function winProb(k, N, p) { return 1 - ruinProb(k, N, p); }
+/* Expected number of rounds until one side is broke. */
+function expectedDuration(k, N, p) {
+  const q = 1 - p;
+  if (Math.abs(p - q) < 1e-12) return k * (N - k);
+  return k / (q - p) - (N / (q - p)) * (1 - Math.pow(q / p, k)) / (1 - Math.pow(q / p, N));
+}
+/* One player's whole game, as a list of fortunes. */
+function playRuin(k, N, p, seed, maxLen) {
+  const r = mulberry32(seed), path = [k]; let x = k; const cap = maxLen || 1e7;
+  while (x > 0 && x < N && path.length < cap) { x += r() < p ? 1 : -1; path.push(x); }
+  return path;
+}
+/* A runner that plays many games in step-budgeted chunks (so a page can stay responsive). */
+function makeRuinRunner(k, N, p, players, seed) {
+  let g = 0, x = k, r = mulberry32(subSeed(seed, 0)), len = 0;
+  const st = { k, N, p, players, played: 0, ruined: 0, rounds: 0, done: false };
+  st.run = function (budget) {
+    while (budget > 0 && g < players) {
+      if (x <= 0 || x >= N) {
+        st.played++; if (x <= 0) st.ruined++; st.rounds += len;
+        g++; if (g >= players) break;
+        x = k; len = 0; r = mulberry32(subSeed(seed, g));
+        continue;
+      }
+      x += r() < p ? 1 : -1; len++; budget--;
+    }
+    if (g >= players) st.done = true;
+    return st;
+  };
+  return st;
+}
+function ruinSim(k, N, p, players, seed) {
+  const st = makeRuinRunner(k, N, p, players, seed);
+  while (!st.done) st.run(1e9);
+  return { ruinFrac: st.ruined / st.played, played: st.played, meanRounds: st.rounds / st.played };
+}
+
+/* ---------- Walks in 1, 2 and 3 dimensions: does the walker come home? ---------- */
+const POLYA_3D = 0.3405373296;
+/* Each walker steps along one of the 2*dim directions. Records the step of first return, or -1 if none by `cap`. */
+function makeReturnRunner(dim, walkers, cap, seed) {
+  const first = new Int32Array(walkers).fill(-1);
+  let w = 0, t = 0, x = 0, y = 0, z = 0, r = mulberry32(subSeed(seed, 0));
+  const st = { dim, walkers, cap, first, done: 0, returned: 0, finished: false };
+  const dirs = 2 * dim;
+  st.run = function (budget) {
+    while (budget > 0 && w < walkers) {
+      const d = (r() * dirs) | 0;
+      if (d === 0) x++; else if (d === 1) x--; else if (d === 2) y++; else if (d === 3) y--; else if (d === 4) z++; else z--;
+      t++; budget--;
+      const home = x === 0 && y === 0 && z === 0;
+      if (home || t >= cap) {
+        if (home) { first[w] = t; st.returned++; }
+        st.done++; w++; t = 0; x = 0; y = 0; z = 0;
+        if (w < walkers) r = mulberry32(subSeed(seed, w));
+      }
+    }
+    if (w >= walkers) st.finished = true;
+    return st;
+  };
+  return st;
+}
+function returnFraction(dim, walkers, cap, seed) {
+  const st = makeReturnRunner(dim, walkers, cap, seed);
+  while (!st.finished) st.run(1e9);
+  return st.returned / walkers;
+}
+/* Fraction home by each checkpoint step, from a list of first-return times. */
+function returnCurve(first, count, checkpoints) {
+  const sorted = Array.from(first.slice(0, count)).filter(v => v > 0).sort((a, b) => a - b);
+  let j = 0;
+  return checkpoints.map(c => { while (j < sorted.length && sorted[j] <= c) j++; return count ? j / count : 0; });
+}
+/* One walker's path in dim dimensions, n steps. Returns flat [x0,y0,z0, x1,y1,z1, ...]. */
+function walkND(dim, n, seed) {
+  const r = mulberry32(seed), out = new Int32Array((n + 1) * 3), dirs = 2 * dim;
+  let x = 0, y = 0, z = 0;
+  for (let i = 1; i <= n; i++) {
+    const d = (r() * dirs) | 0;
+    if (d === 0) x++; else if (d === 1) x--; else if (d === 2) y++; else if (d === 3) y--; else if (d === 4) z++; else z--;
+    out[i * 3] = x; out[i * 3 + 1] = y; out[i * 3 + 2] = z;
+  }
+  return out;
+}
+
+/* ---------- Brownian motion ----------
+   Each tick, every grain receives `kicks` pushes of equal size in random directions
+   (the molecules). Units: micrometres and seconds. */
+const PHYS = { R: 8.314462618, T: 293, eta: 1.0e-3, a: 0.5e-6, NA: 6.02214076e23 };
+/* Einstein: D = R T / (6 pi eta a N_A), in m^2/s. */
+function einsteinD(P) { return P.R * P.T / (6 * Math.PI * P.eta * P.a * P.NA); }
+/* Invert it: given a measured D, what Avogadro number does it imply? */
+function avogadroFromD(D, P) { return P.R * P.T / (6 * Math.PI * P.eta * P.a * D); }
+function makeBrownian(grains, seed, opts) {
+  const o = Object.assign({ kicks: 40, dt: 0.1, D: einsteinD(PHYS) * 1e12 }, opts || {}); // D in um^2/s
+  /* per-axis variance per tick = kicks * s^2 / 2 must equal 2 D dt */
+  const s = Math.sqrt(4 * o.D * o.dt / o.kicks);
+  const r = mulberry32(seed);
+  const x = new Float64Array(grains), y = new Float64Array(grains);
+  const st = { grains, x, y, t: 0, tick: 0, kick: s, dt: o.dt, D: o.D, kicks: o.kicks, lastKicks: [], lastPush: [0, 0] };
+  st.step = function () {
+    for (let g = 0; g < grains; g++) {
+      let dx = 0, dy = 0;
+      for (let k = 0; k < o.kicks; k++) {
+        const th = r() * 2 * Math.PI;
+        dx += s * Math.cos(th); dy += s * Math.sin(th);
+        if (g === 0) st.lastKicks[k] = th;
+      }
+      x[g] += dx; y[g] += dy;
+      if (g === 0) st.lastPush = [dx, dy];
+    }
+    st.tick++; st.t = st.tick * o.dt;
+    return st;
+  };
+  st.msd = function () {
+    let m = 0; for (let g = 0; g < grains; g++) m += x[g] * x[g] + y[g] * y[g];
+    return m / grains;
+  };
+  return st;
+}
+/* Mean squared displacement after each tick, averaged over all grains. */
+function msdSeries(grains, ticks, seed, opts) {
+  const b = makeBrownian(grains, seed, opts), ts = [], ms = [];
+  for (let i = 0; i < ticks; i++) { b.step(); ts.push(b.t); ms.push(b.msd()); }
+  return { t: ts, msd: ms, dt: b.dt, D: b.D };
+}
+/* Least squares line y = a + b x, with R^2. */
+function fitLine(xs, ys) {
+  const n = xs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n;
+  const my = sy / n; let ssr = 0, sst = 0;
+  for (let i = 0; i < n; i++) { const e = ys[i] - (a + b * xs[i]); ssr += e * e; sst += (ys[i] - my) * (ys[i] - my); }
+  return { a, b, r2: sst > 0 ? 1 - ssr / sst : 1 };
+}
+/* Slope through the origin (MSD must be 0 at t = 0). */
+function slopeThroughOrigin(xs, ys) {
+  let sxy = 0, sxx = 0; for (let i = 0; i < xs.length; i++) { sxy += xs[i] * ys[i]; sxx += xs[i] * xs[i]; }
+  return sxy / sxx;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["night", "night-2", "night-3", "slab", "rule", "grid", "text", "muted", "gas", "gas-2", "chalk", "slate", "slate-2", "moss", "moss-2", "brick", "brick-2", "cobble", "cobble-2"]
+    .forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const SLAB = '"Alfa Slab One", Rockwell, Georgia, serif';
+  const fmtInt = v => Math.round(v).toLocaleString("en-US");
+  const pct = (v, d) => (100 * v).toFixed(d == null ? 1 : d) + "%";
+  const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+  const rgba = (hex, a) => { const h = hex.replace("#", ""); const n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function hline(ctx, x0, x1, y, col, dash, lw) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw || 1; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
+  }
+  function vline(ctx, x, y0, y1, col, dash, lw) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw || 1; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); ctx.restore();
+  }
+  function lamp(ctx, x, y, s, glow) {
+    /* a small gas-lamp marker for "home" */
+    if (glow) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, s * 4);
+      g.addColorStop(0, rgba(C.gas, 0.45)); g.addColorStop(1, rgba(C.gas, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 4, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = C.moss2; ctx.fillRect(x - s * 0.15, y + s * 0.5, s * 0.3, s * 0.9);
+    ctx.beginPath(); ctx.moveTo(x - s * 0.55, y - s * 0.5); ctx.lineTo(x + s * 0.55, y - s * 0.5); ctx.lineTo(x + s * 0.4, y + s * 0.5); ctx.lineTo(x - s * 0.4, y + s * 0.5); ctx.closePath();
+    ctx.fillStyle = C.gas; ctx.fill(); ctx.strokeStyle = C.moss2; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - s * 0.7, y - s * 0.5); ctx.lineTo(x, y - s); ctx.lineTo(x + s * 0.7, y - s * 0.5); ctx.closePath(); ctx.fillStyle = C.moss2; ctx.fill();
+  }
+
+  const canvases = $$("canvas");
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; bg0 = null; });
+  canvases.forEach(cv => ro.observe(cv.parentElement));
+
+  /* =====================================================================
+     Chapter 0: the lamplit street
+     ===================================================================== */
+  const cv0 = $("#cv0");
+  let bg0 = null, bg0Key = "";
+  const trail0 = (() => {
+    /* a meandering stagger across the cobbles: heading drifts at random */
+    const r = mulberry32(1905); const pts = [];
+    let X = -0.9, Z = 1.6, hd = 0.6;
+    for (let i = 0; i < 260; i++) {
+      hd += (r() - 0.5) * 1.5;
+      let nx = X + Math.cos(hd) * 0.11, nz = Z + Math.sin(hd) * 0.22;
+      if (nx < -1.25 || nx > 1.25) { hd = Math.PI - hd; nx = X + Math.cos(hd) * 0.11; }
+      if (nz < 1.15 || nz > 4.6) { hd = -hd; nz = Z + Math.sin(hd) * 0.22; }
+      X = nx; Z = nz; pts.push({ X, Z, hd, side: i % 2 ? 1 : -1 });
+    }
+    return pts;
+  })();
+  const moth = { x: 0, y: 0, vx: 0, vy: 0, r: mulberry32(1921) };
+  function drawBg0(w, h) {
+    const off = document.createElement("canvas");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    off.width = Math.round(w * dpr); off.height = Math.round(h * dpr);
+    const g = off.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hor = h * 0.46;
+    const sky = g.createLinearGradient(0, 0, 0, hor);
+    sky.addColorStop(0, "#070a10"); sky.addColorStop(1, "#18202c");
+    g.fillStyle = sky; g.fillRect(0, 0, w, hor + 1);
+    const r = mulberry32(1827);
+    /* stars, few and faint */
+    for (let i = 0; i < 40; i++) { g.fillStyle = rgba(C.chalk, 0.15 + r() * 0.3); g.fillRect(r() * w, r() * hor * 0.5, 1.2, 1.2); }
+    /* terraced houses */
+    let x = -10;
+    while (x < w + 10) {
+      const bw = 50 + r() * 90, bh = hor * (0.35 + r() * 0.45);
+      g.fillStyle = r() < 0.5 ? "#10151d" : "#0c1017";
+      g.fillRect(x, hor - bh, bw + 1, bh);
+      /* chimney */
+      if (r() < 0.6) { g.fillRect(x + bw * (0.2 + r() * 0.5), hor - bh - 14, 10, 14); }
+      for (let wy = hor - bh + 14; wy < hor - 22; wy += 26) {
+        for (let wx = x + 10; wx < x + bw - 14; wx += 22) {
+          const lit = r() < 0.16;
+          g.fillStyle = lit ? rgba(C.gas, 0.55 + r() * 0.3) : "#161c26";
+          g.fillRect(wx, wy, 9, 13);
+        }
+      }
+      x += bw;
+    }
+    /* cobbles in perspective: screen y for depth Z is hor + (h - hor) / Z */
+    const gr = g.createLinearGradient(0, hor, 0, h);
+    gr.addColorStop(0, "#0d1118"); gr.addColorStop(1, "#151b24");
+    g.fillStyle = gr; g.fillRect(0, hor, w, h - hor);
+    const cx = w * 0.5, k = Math.max(w, 520) * 0.62;
+    for (let Z = 1; Z < 9; Z += 0.14 + (Z - 1) * 0.09) {
+      const Z2 = Z + 0.14 + (Z - 1) * 0.09;
+      const y1 = hor + (h - hor) / Z, y2 = hor + (h - hor) / Z2;
+      const du = 0.16, shift = (Math.round(Z * 10) % 2) * du / 2;
+      for (let u = -4 - shift; u < 4; u += du) {
+        const xa = cx + (u + 0.012) * k / Z, xb = cx + (u + du - 0.012) * k / Z;
+        const xc = cx + (u + du - 0.012) * k / Z2, xd = cx + (u + 0.012) * k / Z2;
+        if (Math.max(xa, xb) < -20 || Math.min(xa, xb) > w + 20) continue;
+        const shade = 30 + r() * 16;
+        g.fillStyle = `rgb(${shade * 0.85 | 0},${shade * 0.95 | 0},${shade * 1.18 | 0})`;
+        g.beginPath(); g.moveTo(xa, y1 - 0.8); g.lineTo(xb, y1 - 0.8); g.lineTo(xc, y2 + 0.8); g.lineTo(xd, y2 + 0.8); g.closePath(); g.fill();
+      }
+    }
+    /* kerb */
+    g.fillStyle = "#0a0e14"; g.fillRect(0, hor - 2, w, 5);
+    return off;
+  }
+  function draw0(time) {
+    const { ctx, w, h, dpr } = fit(cv0);
+    const key = w + "x" + h + "@" + dpr;
+    if (!bg0 || bg0Key !== key) { bg0 = drawBg0(w, h); bg0Key = key; }
+    ctx.drawImage(bg0, 0, 0, w, h);
+    const hor = h * 0.46, cx = w * 0.5, k = Math.max(w, 520) * 0.62;
+    const proj = (X, Z) => ({ x: cx + X * k / Z, y: hor + (h - hor) / Z, s: 1 / Z });
+    /* the lamp post stands on the kerb-side at depth ~2.2 */
+    const base = proj(0.55, 2.0), postH = (h - hor) * 1.05;
+    const lx = base.x, ly = base.y - postH;
+    const flick = reduceMotion ? 1 : 0.93 + 0.05 * Math.sin(time * 0.0071) + 0.03 * Math.sin(time * 0.0173);
+    /* pool of light on the cobbles */
+    ctx.save();
+    ctx.translate(lx, base.y); ctx.scale(1, 0.32);
+    let pool = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.45);
+    pool.addColorStop(0, rgba(C.gas, 0.30 * flick)); pool.addColorStop(0.5, rgba(C.gas, 0.10 * flick)); pool.addColorStop(1, rgba(C.gas, 0));
+    ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0, 0, w * 0.45, 0, 7); ctx.fill();
+    ctx.restore();
+    /* footprints */
+    const shown = reduceMotion ? 70 : (40 + Math.floor(time / 380)) % (trail0.length + 25);
+    const first = Math.max(0, shown - 70);
+    for (let i = first; i < Math.min(shown, trail0.length); i++) {
+      const p = trail0[i];
+      const ox = -Math.sin(p.hd) * 0.035 * p.side, oz = Math.cos(p.hd) * 0.07 * p.side;
+      const q = proj(p.X + ox, p.Z + oz);
+      const age = (shown - i) / 70;
+      const dx = q.x - lx, dy = (q.y - base.y) / 0.32;
+      const lit = Math.max(0.18, 1 - Math.hypot(dx, dy) / (w * 0.5));
+      const a = (1 - age) * lit * 0.9;
+      const ang = Math.atan2(Math.sin(p.hd) * 0.5, Math.cos(p.hd));
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang); ctx.scale(1, 0.55);
+      ctx.fillStyle = rgba(C.chalk, a);
+      const s = q.s * Math.max(w, 520) * 0.034;
+      ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.45, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-s * 1.35, 0, s * 0.42, s * 0.36, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    /* lamp post */
+    ctx.fillStyle = "#24453a"; const pw = Math.max(5, w * 0.007);
+    ctx.fillRect(lx - pw / 2, ly + 20, pw, postH - 20);
+    ctx.fillRect(lx - pw * 1.6, base.y - 12, pw * 3.2, 12);
+    ctx.fillRect(lx - pw * 3, ly + 18, pw * 6, 3);
+    /* glow */
+    const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, h * 0.42);
+    gl.addColorStop(0, rgba(C.gas, 0.55 * flick)); gl.addColorStop(0.25, rgba(C.gas, 0.14 * flick)); gl.addColorStop(1, rgba(C.gas, 0));
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, h * 0.42, 0, 7); ctx.fill();
+    /* lantern */
+    const L = Math.max(14, h * 0.045);
+    ctx.beginPath(); ctx.moveTo(lx - L * 0.6, ly - L * 0.6); ctx.lineTo(lx + L * 0.6, ly - L * 0.6); ctx.lineTo(lx + L * 0.42, ly + L * 0.7); ctx.lineTo(lx - L * 0.42, ly + L * 0.7); ctx.closePath();
+    ctx.fillStyle = rgba("#ffe3a3", 0.95 * flick); ctx.fill(); ctx.strokeStyle = "#24453a"; ctx.lineWidth = 2; ctx.stroke();
+    vline(ctx, lx, ly - L * 0.6, ly + L * 0.7, "#24453a", null, 1.5);
+    ctx.beginPath(); ctx.moveTo(lx - L * 0.8, ly - L * 0.6); ctx.lineTo(lx, ly - L * 1.25); ctx.lineTo(lx + L * 0.8, ly - L * 0.6); ctx.closePath(); ctx.fillStyle = "#24453a"; ctx.fill();
+    /* the moth: its own little random walk, tethered to the light */
+    if (!reduceMotion) {
+      const mr = moth.r;
+      moth.vx = moth.vx * 0.85 + (mr() - 0.5) * 1.6 - moth.x * 0.012;
+      moth.vy = moth.vy * 0.85 + (mr() - 0.5) * 1.6 - moth.y * 0.012;
+      moth.x += moth.vx; moth.y += moth.vy;
+    } else { moth.x = L * 1.6; moth.y = -L * 0.8; }
+    const mx = lx + moth.x + L * 0.3, my = ly + moth.y;
+    const flap = reduceMotion ? 1 : Math.abs(Math.sin(time * 0.05));
+    ctx.fillStyle = rgba(C.chalk, 0.85);
+    ctx.beginPath(); ctx.ellipse(mx - 2.5, my, 3, 1.6 + 1.6 * flap, 0.3, 0, 7); ctx.ellipse(mx + 2.5, my, 3, 1.6 + 1.6 * flap, -0.3, 0, 7); ctx.fill();
+    /* caption */
+    txt(ctx, "Every step chosen by chance", 14, h - 14, `400 ${w < 500 ? 12 : 13}px ${MONO}`, rgba(C.chalk, 0.6));
+  }
+
+  /* =====================================================================
+     Chapter 1: one walker, then a crowd
+     ===================================================================== */
+  const cv1 = $("#cv1");
+  const T1 = 400, CROWD = 200;
+  const s1 = { seed: 2024, path: null, n: 0, target: 0, crowd: null, crowdOn: false, crowdT: 0 };
+  function reset1(newSeed) {
+    if (newSeed) s1.seed = (s1.seed * 1103515245 + 12345) >>> 0;
+    s1.path = walk1D(T1, s1.seed); s1.n = 0; s1.target = 0;
+    s1.crowd = null; s1.crowdT = 0;
+    if (s1.crowdOn) makeCrowd1();
+    update1(); dirty = true;
+  }
+  function makeCrowd1() {
+    s1.crowd = []; for (let i = 0; i < CROWD; i++) s1.crowd.push(walk1D(T1, subSeed(s1.seed, i + 1)));
+    s1.crowdT = reduceMotion ? T1 : 0;
+  }
+  $("#flip1").addEventListener("click", () => { s1.target = Math.min(T1, Math.max(s1.n, s1.target) + 1); if (reduceMotion) s1.n = s1.target; update1(); dirty = true; });
+  $("#walk1").addEventListener("click", () => { s1.target = Math.min(T1, Math.max(s1.n, s1.target) + 100); if (reduceMotion) s1.n = s1.target; update1(); dirty = true; });
+  $("#crowd1").addEventListener("click", e => {
+    s1.crowdOn = !s1.crowdOn; e.currentTarget.setAttribute("aria-pressed", String(s1.crowdOn));
+    e.currentTarget.textContent = s1.crowdOn ? "Hide the crowd" : "Release 200 walkers";
+    if (s1.crowdOn) makeCrowd1(); else s1.crowd = null;
+    update1(); dirty = true;
+  });
+  $("#reseed1").addEventListener("click", () => reset1(true));
+  $("#reset1").addEventListener("click", () => reset1(false));
+  function crowdStats(t) {
+    let s = 0, s2 = 0, in1 = 0; const r = Math.sqrt(t);
+    for (const p of s1.crowd) { const x = p[t]; s += x; s2 += x * x; if (Math.abs(x) <= r) in1++; }
+    return { mean: s / CROWD, rms: Math.sqrt(s2 / CROWD), in1: in1 / CROWD };
+  }
+  function update1() {
+    const n = s1.n, x = s1.path[n];
+    let s = `Your walker: step <b>${n}</b>, position <b>${signed(x)}</b>` + (n ? `, distance ${Math.abs(x)} vs &radic;n = ${Math.sqrt(n).toFixed(1)}` : ", standing at the lamp");
+    if (n >= T1) s += ". End of the street: press Reset or New coins.";
+    if (s1.crowd) {
+      const t = Math.max(1, s1.crowdT), c = crowdStats(t);
+      s += `<br><span class="slate">Crowd of ${CROWD} at step ${t}:</span> mean ${c.mean >= 0 ? "+" : "−"}${Math.abs(c.mean).toFixed(2)}, root mean square ${c.rms.toFixed(1)} (&radic;n = ${Math.sqrt(t).toFixed(1)}), ${pct(c.in1, 0)} inside &plusmn;&radic;n`;
+    }
+    $("#out1").innerHTML = s;
+    $("#flip1").disabled = $("#walk1").disabled = s1.target >= T1;
+  }
+  function draw1() {
+    const { ctx, w, h } = fit(cv1);
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, w, h);
+    const narrow = w < 560;
+    const L = narrow ? 34 : 46, R = s1.crowd ? (narrow ? 64 : 110) : 16, T = 18, B = 34;
+    const pw = w - L - R, ph = h - T - B, Y = 60;
+    const X = t => L + t / T1 * pw, Yp = y => T + ph / 2 - y / Y * ph / 2;
+    /* grid */
+    for (let y = -60; y <= 60; y += 10) hline(ctx, L, L + pw, Yp(y), y === 0 ? C.rule : C.grid, null, 1);
+    for (let t = 0; t <= T1; t += narrow ? 100 : 50) vline(ctx, X(t), T, T + ph, C.grid);
+    for (let y = -60; y <= 60; y += 20) txt(ctx, signed(y), L - 6, Yp(y), `400 11px ${MONO}`, C.muted, "right", "middle");
+    for (let t = 0; t <= T1; t += 100) txt(ctx, String(t), X(t), T + ph + 16, `400 11px ${MONO}`, C.muted, "center");
+    txt(ctx, "steps →", L + pw, T + ph + 30, `400 11px ${MONO}`, C.muted, "right");
+    txt(ctx, "↑ right of the lamp", L + 6, T + 12, `400 11px ${MONO}`, C.muted);
+    txt(ctx, "↓ left of the lamp", L + 6, T + ph - 6, `400 11px ${MONO}`, C.muted);
+    /* sqrt envelopes */
+    for (const [m, a, lab] of [[1, 0.9, "√n"], [2, 0.5, "2√n"]]) {
+      for (const sg of [1, -1]) {
+        ctx.save(); ctx.strokeStyle = rgba(C.moss, a); ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath();
+        for (let t = 0; t <= T1; t += 2) { const yy = Yp(sg * m * Math.sqrt(t)); t ? ctx.lineTo(X(t), yy) : ctx.moveTo(X(t), yy); }
+        ctx.stroke(); ctx.restore();
+      }
+      txt(ctx, "+" + lab, X(T1) - 4, Yp(m * Math.sqrt(T1)) - 5, `500 12px ${MONO}`, rgba(C.moss, a + 0.1), "right");
+      txt(ctx, "−" + lab, X(T1) - 4, Yp(-m * Math.sqrt(T1)) + 14, `500 12px ${MONO}`, rgba(C.moss, a + 0.1), "right");
+    }
+    /* crowd */
+    if (s1.crowd) {
+      const t = s1.crowdT;
+      ctx.strokeStyle = rgba(C.slate, 0.16); ctx.lineWidth = 1;
+      for (const p of s1.crowd) {
+        ctx.beginPath(); ctx.moveTo(X(0), Yp(0));
+        for (let i = 2; i <= t; i += 2) ctx.lineTo(X(i), Yp(p[i]));
+        ctx.stroke();
+      }
+      /* histogram at step t (even/odd parity: bin width 2) */
+      if (t > 0) {
+        const bins = new Map(); let mx = 0;
+        for (const p of s1.crowd) { const v = p[t]; bins.set(v, (bins.get(v) || 0) + 1); mx = Math.max(mx, bins.get(v)); }
+        const hx = L + pw + 8, hw = R - 14, bh = Math.max(1, ph / (2 * Y) * 2 - 1);
+        txt(ctx, "where they are", hx, T + 10, `400 11px ${MONO}`, C.muted);
+        ctx.fillStyle = rgba(C.slate, 0.75);
+        bins.forEach((c, v) => { if (Math.abs(v) <= Y) ctx.fillRect(hx, Yp(v) - bh / 2, c / Math.max(mx, 8) * hw, bh); });
+        /* normal curve with the sqrt(t) spread */
+        ctx.save(); ctx.strokeStyle = rgba(C.moss, 0.9); ctx.lineWidth = 1.5; ctx.beginPath();
+        const peak = CROWD * 2 / Math.sqrt(2 * Math.PI * t);
+        for (let y = -Y; y <= Y; y += 1) { const d = peak * Math.exp(-y * y / (2 * t)); const xx = hx + d / Math.max(mx, 8) * hw; y === -Y ? ctx.moveTo(xx, Yp(y)) : ctx.lineTo(xx, Yp(y)); }
+        ctx.stroke(); ctx.restore();
+        vline(ctx, X(t), T, T + ph, rgba(C.slate, 0.5), [2, 3]);
+      }
+    }
+    /* your walker */
+    const n = s1.n, p = s1.path;
+    ctx.strokeStyle = C.gas; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(X(0), Yp(0));
+    for (let i = 1; i <= n; i++) ctx.lineTo(X(i), Yp(p[i]));
+    ctx.stroke();
+    lamp(ctx, X(0) + 1, Yp(0), 7, false);
+    const hx = X(n), hy = Yp(p[n]);
+    const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 18); g.addColorStop(0, rgba(C.gas, 0.6)); g.addColorStop(1, rgba(C.gas, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, 18, 0, 7); ctx.fill();
+    ctx.fillStyle = C.gas; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
+  }
+  function tick1() {
+    let moving = false;
+    if (s1.n < s1.target) { s1.n = Math.min(s1.target, s1.n + (s1.target - s1.n > 1 ? 2 : 1)); moving = true; }
+    if (s1.crowd && s1.crowdT < T1) { s1.crowdT = Math.min(T1, s1.crowdT + 4); moving = true; }
+    if (moving) update1();
+    return moving;
+  }
+
+  /* =====================================================================
+     Chapter 2: gambler's ruin
+     ===================================================================== */
+  const cv2 = $("#cv2");
+  const s2 = { k: 10, N: 20, p: 0.5, games: [], gameSeed: 5000, runner: null, result: null, seed: 31, anim: null };
+  const k2 = $("#k2"), n2 = $("#n2"), p2 = $("#p2");
+  function params2Changed() {
+    s2.N = +n2.value; k2.max = String(s2.N - 1);
+    s2.k = Math.min(+k2.value, s2.N - 1); k2.value = String(s2.k);
+    s2.p = +p2.value;
+    $("#k2v").textContent = s2.k; $("#n2v").textContent = s2.N; $("#p2v").textContent = s2.p.toFixed(3);
+    $$("[data-p]").forEach(b => b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.p - s2.p) < 0.0006)));
+    s2.games = []; s2.runner = null; s2.result = null; s2.anim = null;
+    update2(); dirty = true;
+  }
+  [k2, n2, p2].forEach(el => el.addEventListener("input", params2Changed));
+  $$("[data-p]").forEach(b => b.addEventListener("click", () => { p2.value = b.dataset.p; params2Changed(); }));
+  $("#bigHouse").addEventListener("click", () => { n2.value = "200"; k2.max = "199"; k2.value = "20"; p2.value = "0.486486486"; params2Changed(); });
+  $("#one2").addEventListener("click", () => {
+    const path = playRuin(s2.k, s2.N, s2.p, subSeed(s2.gameSeed++, 0), 2e6);
+    s2.games.push(path); if (s2.games.length > 8) s2.games.shift();
+    s2.anim = { path, shown: reduceMotion ? path.length : 1 };
+    update2(); dirty = true;
+  });
+  $("#many2").addEventListener("click", () => {
+    s2.seed++; s2.runner = makeRuinRunner(s2.k, s2.N, s2.p, 2000, s2.seed); s2.result = null;
+    /* show the first few games of this batch as paths */
+    s2.games = []; for (let g = 0; g < 8; g++) s2.games.push(playRuin(s2.k, s2.N, s2.p, subSeed(s2.seed, g), 2e6));
+    s2.anim = null; update2(); dirty = true;
+  });
+  function update2() {
+    const f = ruinProb(s2.k, s2.N, s2.p), E = expectedDuration(s2.k, s2.N, s2.p);
+    let s = `Formula: you go broke <span class="brick">${fmtP(f)}</span> of the time and break the house <span class="moss">${fmtP(1 - f)}</span>. A game lasts ${fmtInt(E)} rounds on average.`;
+    if (Math.abs(s2.p - 0.5) > 1e-9) s += ` With a fair coin it would be ${pct(1 - s2.k / s2.N)}.`;
+    const st = s2.runner;
+    if (st) {
+      const fr = st.played ? st.ruined / st.played : 0, se = st.played ? Math.sqrt(Math.max(fr * (1 - fr), 0.25 / st.played) / st.played) : 0;
+      s += `<br>Simulation: <b>${fmtInt(st.ruined)}</b> of ${fmtInt(st.played)} players went broke = <b>${pct(fr)}</b> &plusmn; ${pct(se, se < 0.001 ? 2 : 1)}` + (st.done ? "" : " &hellip;");
+    } else if (s2.anim) {
+      const last = s2.anim.path[s2.anim.path.length - 1];
+      if (s2.anim.shown >= s2.anim.path.length) s += `<br>That game: ${last <= 0 ? '<span class="brick">you went broke</span>' : '<span class="moss">you broke the house</span>'} after ${fmtInt(s2.anim.path.length - 1)} rounds.`;
+      else s += "<br>Playing&hellip;";
+    }
+    $("#out2").innerHTML = s;
+  }
+  function fmtP(v) {
+    if (v > 0.9995 && v < 1) return v >= 1 - 1e-6 ? "more than 99.9999%" : (100 * v).toFixed(4).replace(/0+$/, "") + "%";
+    if (v < 0.0005 && v > 0) return v < 1e-6 ? "less than 0.0001%" : (100 * v).toPrecision(2) + "%";
+    return pct(v);
+  }
+  function draw2() {
+    const { ctx, w, h } = fit(cv2);
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, w, h);
+    const narrow = w < 560, L = narrow ? 40 : 54, R = 16;
+    const pw = w - L - R;
+    const topH = Math.round(h * 0.5), T = 24, ph1 = topH - T - 26;
+    /* --- top: fortunes over time --- */
+    txt(ctx, "Your coins, game by game", L, 15, `400 12px ${MONO}`, C.muted);
+    let maxLen = 10;
+    s2.games.forEach((g, i) => { const isAnim = s2.anim && i === s2.games.length - 1 && s2.anim.path === g; maxLen = Math.max(maxLen, isAnim ? s2.anim.shown : g.length); });
+    const Xa = t => L + t / maxLen * pw, Ya = v => T + ph1 - v / s2.N * ph1;
+    ctx.fillStyle = rgba(C.brick, 0.08); ctx.fillRect(L, Ya(0), pw, 3);
+    hline(ctx, L, L + pw, Ya(0), C.brick, null, 2);
+    hline(ctx, L, L + pw, Ya(s2.N), C.moss, null, 2);
+    hline(ctx, L, L + pw, Ya(s2.k), C.rule, [3, 4]);
+    txt(ctx, "0", L - 6, Ya(0), `400 11px ${MONO}`, C.brick, "right", "middle");
+    txt(ctx, String(s2.N), L - 6, Ya(s2.N), `400 11px ${MONO}`, C.moss, "right", "middle");
+    txt(ctx, String(s2.k), L - 6, Ya(s2.k), `400 11px ${MONO}`, C.muted, "right", "middle");
+    txt(ctx, "broke", L + pw - 2, Ya(0) - 5, `500 11px ${MONO}`, C.brick, "right");
+    txt(ctx, "house broken", L + pw - 2, Ya(s2.N) + 13, `500 11px ${MONO}`, C.moss, "right");
+    txt(ctx, `rounds → (${fmtInt(maxLen)})`, L + pw, topH - 6, `400 11px ${MONO}`, C.muted, "right");
+    if (!s2.games.length) txt(ctx, "Press Play one game", L + pw / 2, T + ph1 / 2, `400 14px ${BODY}`, C.muted, "center", "middle");
+    s2.games.forEach((g, i) => {
+      const latest = i === s2.games.length - 1;
+      const isAnim = s2.anim && latest && s2.anim.path === g;
+      const n = isAnim ? s2.anim.shown : g.length;
+      const end = g[g.length - 1];
+      const col = latest ? C.gas : (end <= 0 ? rgba(C.brick, 0.45) : rgba(C.moss, 0.45));
+      ctx.strokeStyle = col; ctx.lineWidth = latest ? 2 : 1.2; ctx.beginPath();
+      const stride = Math.max(1, Math.floor(n / (pw * 2)));
+      for (let t = 0; t < n; t += stride) { t ? ctx.lineTo(Xa(t), Ya(g[t])) : ctx.moveTo(Xa(t), Ya(g[t])); }
+      ctx.lineTo(Xa(n - 1), Ya(g[n - 1]));
+      ctx.stroke();
+      if (n >= g.length) { ctx.fillStyle = end <= 0 ? C.brick : C.moss; ctx.beginPath(); ctx.arc(Xa(n - 1), Ya(end), latest ? 4 : 2.5, 0, 7); ctx.fill(); }
+    });
+    /* --- bottom: ruin chance vs starting coins --- */
+    const T2 = topH + 30, ph2 = h - T2 - 34;
+    hline(ctx, 0, w, topH + 4, C.grid);
+    txt(ctx, narrow ? "Chance of going broke" : "Chance of going broke, for every starting stake", L, topH + 20, `400 12px ${MONO}`, C.muted);
+    const Xb = k => L + k / s2.N * pw, Yb = v => T2 + ph2 - v * ph2;
+    for (let v = 0; v <= 1.0001; v += 0.25) { hline(ctx, L, L + pw, Yb(v), C.grid); txt(ctx, pct(v, 0), L - 6, Yb(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+    txt(ctx, "0", Xb(0), T2 + ph2 + 15, `400 11px ${MONO}`, C.muted, "center");
+    txt(ctx, String(s2.N), Xb(s2.N), T2 + ph2 + 15, `400 11px ${MONO}`, C.muted, "right");
+    txt(ctx, "your starting coins →", L + pw / 2, T2 + ph2 + 28, `400 11px ${MONO}`, C.muted, "center");
+    if (Math.abs(s2.p - 0.5) > 1e-9) {
+      ctx.save(); ctx.strokeStyle = rgba(C.slate, 0.8); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(Xb(0), Yb(1)); ctx.lineTo(Xb(s2.N), Yb(0)); ctx.stroke(); ctx.restore();
+      txt(ctx, "fair coin", Xb(s2.N * 0.62) + 6, Yb(0.38) - 6, `400 11px ${MONO}`, C.slate);
+    }
+    ctx.strokeStyle = C.brick; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const k = i / 200 * s2.N; const v = ruinProbCont(k); i ? ctx.lineTo(Xb(k), Yb(v)) : ctx.moveTo(Xb(k), Yb(v)); }
+    ctx.stroke();
+    {
+      /* label the curve where it is mid-height, so it never sits on the title */
+      let kl = s2.N * 0.18, best = 9;
+      for (let i = 1; i < 40; i++) { const kk = i / 40 * s2.N, d = Math.abs(ruinProbCont(kk) - 0.62); if (d < best) { best = d; kl = kk; } }
+      txt(ctx, "formula", Xb(kl) + 8, Yb(ruinProbCont(kl)) - 6, `500 11px ${MONO}`, C.brick, "left");
+    }
+    vline(ctx, Xb(s2.k), T2, T2 + ph2, rgba(C.gas, 0.5), [3, 3]);
+    const f = ruinProb(s2.k, s2.N, s2.p);
+    ctx.strokeStyle = C.gas; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(Xb(s2.k), Yb(f), 6, 0, 7); ctx.stroke();
+    const st = s2.runner;
+    if (st && st.played) {
+      const fr = st.ruined / st.played, se = Math.sqrt(Math.max(fr * (1 - fr), 0.25 / st.played) / st.played);
+      vline(ctx, Xb(s2.k), Yb(Math.min(1, fr + 2 * se)), Yb(Math.max(0, fr - 2 * se)), C.chalk, null, 2);
+      ctx.fillStyle = C.chalk; ctx.beginPath(); ctx.arc(Xb(s2.k), Yb(fr), 3.5, 0, 7); ctx.fill();
+      const right = Xb(s2.k) < L + pw * 0.6;
+      txt(ctx, `simulated ${pct(fr)}`, Xb(s2.k) + (right ? 12 : -12), Yb(fr) + (fr > 0.85 ? 16 : -10), `500 12px ${MONO}`, C.chalk, right ? "left" : "right");
+    }
+  }
+  function ruinProbCont(k) {
+    const q = 1 - s2.p, N = s2.N;
+    if (Math.abs(s2.p - q) < 1e-12) return 1 - k / N;
+    const r = q / s2.p;
+    return r < 1 ? (Math.pow(r, k) - Math.pow(r, N)) / (1 - Math.pow(r, N)) : (1 - Math.pow(r, k - N)) / (1 - Math.pow(r, -N));
+  }
+  function tick2() {
+    let moving = false;
+    if (s2.runner && !s2.runner.done) { s2.runner.run(reduceMotion ? 5e6 : 300000); moving = true; update2(); }
+    if (s2.anim && s2.anim.shown < s2.anim.path.length) {
+      const inc = Math.max(1, Math.ceil(s2.anim.path.length / 90));
+      s2.anim.shown = Math.min(s2.anim.path.length, s2.anim.shown + inc); moving = true;
+      if (s2.anim.shown >= s2.anim.path.length) update2();
+    }
+    return moving;
+  }
+
+  /* =====================================================================
+     Chapter 3: does the walker get home?
+     ===================================================================== */
+  const cv3 = $("#cv3");
+  const PIC = 3000, WALKERS = 1000, XMAX = 100000;
+  const s3 = { dim: 2, cap: 10000, seed: 70, path: null, shown: 0, runners: { 1: null, 2: null, 3: null }, runSeed: 400 };
+  function newWalker3() { s3.seed++; s3.path = walkND(s3.dim, PIC, s3.seed); s3.shown = reduceMotion ? PIC : 0; update3(); dirty = true; }
+  $$("[data-dim]").forEach(b => b.addEventListener("click", () => {
+    s3.dim = +b.dataset.dim; $$("[data-dim]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); newWalker3();
+  }));
+  $$("[data-cap]").forEach(b => b.addEventListener("click", () => {
+    s3.cap = +b.dataset.cap; $$("[data-cap]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update3();
+  }));
+  $("#one3").addEventListener("click", newWalker3);
+  $("#many3").addEventListener("click", () => { s3.runSeed++; s3.runners[s3.dim] = makeReturnRunner(s3.dim, WALKERS, s3.cap, s3.runSeed); update3(); dirty = true; });
+  function homeVisits() {
+    const p = s3.path; let first = -1, count = 0;
+    for (let i = 1; i <= s3.shown; i++) if (p[i * 3] === 0 && p[i * 3 + 1] === 0 && p[i * 3 + 2] === 0) { count++; if (first < 0) first = i; }
+    return { first, count };
+  }
+  function update3() {
+    const v = homeVisits(), names = { 1: "1D", 2: "2D", 3: "3D" };
+    let s = `This ${names[s3.dim]} walker, ${fmtInt(s3.shown)} of ${fmtInt(PIC)} steps: ` +
+      (v.count ? `<span class="moss">home ${v.count} time${v.count > 1 ? "s" : ""}</span>, first at step ${fmtInt(v.first)}.` : `<span class="brick">not home yet</span>.`);
+    for (const d of [1, 2, 3]) {
+      const st = s3.runners[d]; if (!st) continue;
+      const f = st.done ? st.returned / st.done : 0, se = st.done ? Math.sqrt(Math.max(f * (1 - f), 0.25 / st.done) / st.done) : 0;
+      s += `<br>${names[d]} estimate: <b>${pct(f)}</b> &plusmn; ${pct(se)} of ${fmtInt(st.done)} walkers home within ${fmtInt(st.cap)} steps` + (st.finished ? "" : " &hellip;");
+    }
+    if (!s3.runners[1] && !s3.runners[2] && !s3.runners[3]) s += `<br>Press <b>Send out 1,000 walkers</b> to estimate the return rate.`;
+    $("#out3").innerHTML = s;
+  }
+  function draw3() {
+    const { ctx, w, h } = fit(cv3);
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, w, h);
+    const wide = w >= 720;
+    const A = wide ? { x: 0, y: 0, w: w * 0.5, h } : { x: 0, y: 0, w, h: h * 0.5 };
+    const B = wide ? { x: w * 0.5, y: 0, w: w * 0.5, h } : { x: 0, y: h * 0.5, w, h: h * 0.5 };
+    if (wide) vline(ctx, w * 0.5, 10, h - 10, C.grid); else hline(ctx, 10, w - 10, h * 0.5, C.grid);
+    drawWalker3(ctx, A); drawReturns3(ctx, B);
+  }
+  function drawWalker3(ctx, A) {
+    const p = s3.path, n = s3.shown, d = s3.dim;
+    txt(ctx, `One walker in ${d}D`, A.x + 14, A.y + 20, `400 12px ${MONO}`, C.muted);
+    const pad = 30, ax = A.x + pad, ay = A.y + 34, aw = A.w - 2 * pad, ah = A.h - 34 - pad;
+    /* project every point of the full path once so the view does not jump */
+    const P = (i) => {
+      const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+      if (d === 1) return [x, i];
+      if (d === 2) return [x, y];
+      return [(x - y) * 0.866, (x + y) * 0.5 - z];
+    };
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    for (let i = 0; i <= PIC; i++) { const [u, v] = P(i); if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; }
+    let sc;
+    if (d === 1) { const span = Math.max(Math.abs(x0), Math.abs(x1), 10); x0 = -span; x1 = span; }
+    const sx = aw / Math.max(1, x1 - x0), sy = ah / Math.max(1, y1 - y0);
+    sc = d === 1 ? null : Math.min(sx, sy);
+    const map = d === 1
+      ? (u, v) => [ax + (u - x0) * sx, ay + (v - y0) * sy]
+      : (u, v) => [ax + aw / 2 + (u - (x0 + x1) / 2) * sc, ay + ah / 2 + (v - (y0 + y1) / 2) * sc];
+    /* faint grid dots for 2D */
+    if (d === 2 && sc >= 5) {
+      ctx.fillStyle = C.grid;
+      for (let gx = Math.ceil(x0); gx <= x1; gx++) for (let gy = Math.ceil(y0); gy <= y1; gy++) { const [X, Y] = map(gx, gy); ctx.fillRect(X - 1, Y - 1, 2, 2); }
+    }
+    if (d === 1) {
+      const [X0] = map(0, 0); vline(ctx, X0, ay, ay + ah, C.rule, [3, 4]);
+      txt(ctx, "time ↓", ax + aw, ay + 10, `400 11px ${MONO}`, C.muted, "right");
+    }
+    if (d === 3) txt(ctx, "seen at an angle", A.x + A.w - 14, A.y + 20, `400 11px ${MONO}`, C.muted, "right");
+    /* path, older parts dimmer */
+    const seg = 60;
+    for (let s = 0; s < n; s += seg) {
+      const e = Math.min(n, s + seg), age = 1 - e / Math.max(n, 1);
+      ctx.strokeStyle = rgba(C.slate, 0.35 + 0.5 * (1 - age)); ctx.lineWidth = d === 1 ? 1 : 1.3; ctx.beginPath();
+      let [X, Y] = map(...P(s)); ctx.moveTo(X, Y);
+      for (let i = s + 1; i <= e; i++) { [X, Y] = map(...P(i)); ctx.lineTo(X, Y); }
+      ctx.stroke();
+    }
+    const [hx, hy] = map(...P(0));
+    lamp(ctx, hx, hy, 8, true);
+    /* returns flash */
+    for (let i = 1; i <= n; i++) if (p[i * 3] === 0 && p[i * 3 + 1] === 0 && p[i * 3 + 2] === 0 && d === 1) { const [X, Y] = map(0, i); ctx.fillStyle = C.moss; ctx.fillRect(X - 3, Y - 1, 6, 2); }
+    if (n > 0) {
+      const [X, Y] = map(...P(n));
+      ctx.fillStyle = C.gas; ctx.beginPath(); ctx.arc(X, Y, 4.5, 0, 7); ctx.fill();
+    }
+  }
+  function drawReturns3(ctx, B) {
+    const narrow = B.w < 480;
+    const L = B.x + (narrow ? 42 : 52), R = B.x + B.w - 18, T = B.y + 40, Bt = B.y + B.h - 40;
+    txt(ctx, "Share of walkers back home", B.x + 14, B.y + 20, `400 12px ${MONO}`, C.muted);
+    const X = s => L + Math.log10(Math.max(1, s)) / Math.log10(XMAX) * (R - L), Y = v => Bt - v * (Bt - T);
+    for (let v = 0; v <= 1.0001; v += 0.25) { hline(ctx, L, R, Y(v), C.grid); txt(ctx, pct(v, 0), L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+    for (let e = 0; e <= 5; e++) {
+      vline(ctx, X(10 ** e), T, Bt, C.grid);
+      const lab = e === 0 ? "1" : e === 1 ? "10" : e === 2 ? "100" : e === 3 ? "1k" : e === 4 ? "10k" : "100k";
+      txt(ctx, lab, X(10 ** e), Bt + 15, `400 11px ${MONO}`, C.muted, "center");
+    }
+    txt(ctx, "steps taken (each tick ×10) →", R, Bt + 30, `400 11px ${MONO}`, C.muted, "right");
+    hline(ctx, L, R, Y(1), rgba(C.chalk, 0.6), [6, 5], 1.2);
+    txt(ctx, "1D and 2D: sure to return, in time", L + 4, Y(1) - 6, `400 11px ${MONO}`, rgba(C.chalk, 0.8));
+    hline(ctx, L, R, Y(POLYA_3D), rgba(C.moss, 0.9), [6, 5], 1.2);
+    txt(ctx, "3D: Pólya ≈ 0.3405", L + 6, Y(POLYA_3D) + 15, `500 11px ${MONO}`, C.moss, "left");
+    const cols = { 1: C.slate, 2: C.gas, 3: C.moss };
+    const cps = []; for (let i = 0; i <= 80; i++) cps.push(Math.round(10 ** (i / 80 * 5)));
+    let ly = T + 6;
+    for (const d of [1, 2, 3]) {
+      const st = s3.runners[d]; if (!st || !st.done) continue;
+      const pts = cps.filter(c => c <= st.cap);
+      const vals = returnCurve(st.first, st.done, pts);
+      ctx.strokeStyle = cols[d]; ctx.lineWidth = 2.2; ctx.beginPath();
+      pts.forEach((c, i) => { i ? ctx.lineTo(X(c), Y(vals[i])) : ctx.moveTo(X(c), Y(vals[i])); });
+      ctx.stroke();
+      ctx.fillStyle = cols[d]; ctx.beginPath(); ctx.arc(X(st.cap), Y(vals[vals.length - 1]), 3.5, 0, 7); ctx.fill();
+      vline(ctx, X(st.cap), Y(vals[vals.length - 1]) + 5, Bt, rgba(cols[d], 0.4), [2, 3]);
+      ctx.fillStyle = cols[d]; ctx.fillRect(L + 8, ly + 18, 14, 3);
+      txt(ctx, `${d}D estimate, ${fmtInt(st.done)} walkers`, L + 28, ly + 23, `400 11px ${MONO}`, cols[d]);
+      ly += 16;
+    }
+    if (!s3.runners[1] && !s3.runners[2] && !s3.runners[3]) txt(ctx, "No walkers sent out yet", (L + R) / 2, (T + Bt) / 2 + 10, `400 14px ${BODY}`, C.muted, "center");
+  }
+  function tick3() {
+    let moving = false;
+    if (s3.shown < PIC) { s3.shown = Math.min(PIC, s3.shown + 12); moving = true; }
+    for (const d of [1, 2, 3]) { const st = s3.runners[d]; if (st && !st.finished) { st.run(reduceMotion ? 1e8 : 2.5e6); moving = true; } }
+    if (moving) update3();
+    return moving;
+  }
+
+  /* =====================================================================
+     Chapter 4: Brownian motion
+     ===================================================================== */
+  const cv4 = $("#cv4");
+  const TICKS = 300, FIELD = 56; // 30 s, microscope field in micrometres
+  const s4 = { grains: 40, seed: 1908, b: null, starts: [], trails: [], samples: [], running: false, kicks: true };
+  function reset4(nextSeed) {
+    if (nextSeed) s4.seed++;
+    s4.b = makeBrownian(s4.grains, s4.seed);
+    const r = mulberry32(subSeed(s4.seed, 99));
+    s4.starts = []; for (let g = 0; g < s4.grains; g++) { const a = r() * 2 * Math.PI, rad = Math.sqrt(r()) * FIELD * 0.36; s4.starts.push([Math.cos(a) * rad, Math.sin(a) * rad]); }
+    s4.starts[0] = [0, 0];
+    s4.trails = []; for (let g = 0; g < Math.min(12, s4.grains); g++) s4.trails.push([[0, 0]]);
+    s4.samples = [[0, 0]]; s4.running = false;
+    $("#run4").textContent = "Watch for 30 seconds"; update4(); dirty = true;
+  }
+  function step4() {
+    s4.b.step();
+    for (let g = 0; g < s4.trails.length; g++) s4.trails[g].push([s4.b.x[g], s4.b.y[g]]);
+    if (s4.b.tick % 5 === 0) s4.samples.push([s4.b.t, s4.b.msd()]);
+  }
+  $$("[data-grains]").forEach(b => b.addEventListener("click", () => {
+    s4.grains = +b.dataset.grains; $$("[data-grains]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); reset4(false);
+  }));
+  $("#run4").addEventListener("click", () => {
+    if (s4.b.tick >= TICKS) reset4(true);
+    s4.running = !s4.running;
+    if (reduceMotion && s4.running) { while (s4.b.tick < TICKS) step4(); s4.running = false; }
+    $("#run4").textContent = s4.running ? "Pause" : (s4.b.tick >= TICKS ? "Watch again" : "Watch for 30 seconds");
+    update4(); dirty = true;
+  });
+  $("#reset4").addEventListener("click", () => reset4(true));
+  $("#kicks4").addEventListener("click", e => { s4.kicks = !s4.kicks; e.currentTarget.setAttribute("aria-pressed", String(s4.kicks)); dirty = true; });
+  function fit4() {
+    const pts = s4.samples.slice(1); if (pts.length < 2) return null;
+    const slope = slopeThroughOrigin(pts.map(p => p[0]), pts.map(p => p[1]));
+    const D = slope / 4; // um^2/s
+    return { slope, D, NA: avogadroFromD(D * 1e-12, PHYS) };
+  }
+  function sci(v) { const e = Math.floor(Math.log10(v)); return `${(v / 10 ** e).toFixed(2)} &times; 10<sup>${e}</sup>`; }
+  function update4() {
+    const b = s4.b, f = fit4();
+    let s = `t = <b>${b.t.toFixed(1)} s</b> &middot; ${s4.grains} grains &middot; mean squared distance ${b.msd().toFixed(1)} &micro;m&sup2;`;
+    if (f && b.tick >= 20) s += `<br>Slope ${f.slope.toFixed(2)} &micro;m&sup2;/s, so D = ${f.D.toFixed(3)} &micro;m&sup2;/s. Avogadro's number &asymp; <b>${sci(f.NA)}</b> <span class="slate">(true: 6.02 &times; 10<sup>23</sup>)</span>`;
+    else s += `<br>Press <b>Watch for 30 seconds</b> and measure how far the grains wander.`;
+    if (b.tick >= TICKS) s += `<br><span class="moss">Measurement done.</span> Try 200 grains for a tighter estimate.`;
+    $("#out4").innerHTML = s;
+  }
+  function draw4() {
+    const { ctx, w, h } = fit(cv4);
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, w, h);
+    const wide = w >= 720;
+    const A = wide ? { x: 0, y: 0, w: w * 0.52, h } : { x: 0, y: 0, w, h: h * 0.55 };
+    const B = wide ? { x: w * 0.52, y: 0, w: w * 0.48, h } : { x: 0, y: h * 0.55, w, h: h * 0.45 };
+    if (wide) vline(ctx, A.w, 10, h - 10, C.grid); else hline(ctx, 10, w - 10, A.h, C.grid);
+    /* microscope */
+    const cx = A.x + A.w / 2, cy = A.y + A.h / 2 + 6, rad = Math.min(A.w, A.h) / 2 - 18;
+    const um = rad * 2 / FIELD;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.clip();
+    const bgG = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+    bgG.addColorStop(0, "#16202c"); bgG.addColorStop(1, "#0a0e14");
+    ctx.fillStyle = bgG; ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    const b = s4.b;
+    s4.trails.forEach((tr, g) => {
+      const [sx, sy] = s4.starts[g];
+      ctx.strokeStyle = g === 0 ? rgba(C.gas, 0.75) : rgba(C.slate, 0.55); ctx.lineWidth = g === 0 ? 1.6 : 1.1; ctx.beginPath();
+      tr.forEach(([x, y], i) => { const X = cx + (sx + x) * um, Y = cy + (sy + y) * um; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      ctx.stroke();
+    });
+    for (let g = s4.grains - 1; g >= 0; g--) {
+      const [sx, sy] = s4.starts[g];
+      const X = cx + (sx + b.x[g]) * um, Y = cy + (sy + b.y[g]) * um, r = Math.max(2.5, 0.5 * um);
+      const gg = ctx.createRadialGradient(X - r * 0.3, Y - r * 0.3, 0, X, Y, r * 1.6);
+      gg.addColorStop(0, g === 0 ? "#fff1c9" : "#e8edf3"); gg.addColorStop(0.55, g === 0 ? rgba(C.gas, 0.9) : rgba(C.chalk, 0.75)); gg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(X, Y, r * 1.6, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, rad + 3, 0, 7); ctx.stroke();
+    /* scale bar */
+    const sb = 10 * um, sbx = cx - sb / 2, sby = cy + rad - 18;
+    ctx.fillStyle = C.chalk; ctx.fillRect(sbx, sby, sb, 3);
+    txt(ctx, "10 µm", cx, sby - 6, `500 11px ${MONO}`, C.chalk, "center");
+    txt(ctx, `t = ${b.t.toFixed(1)} s`, A.x + 14, A.y + 20, `500 12px ${MONO}`, C.text);
+    txt(ctx, "grains in water", A.x + A.w - 14, A.y + 20, `400 12px ${MONO}`, C.muted, "right");
+    /* magnified grain 0 with this tick's kicks */
+    if (s4.kicks) {
+      const ir = Math.max(34, Math.min(62, rad * 0.32)), ix = A.x + 16 + ir, iy = A.y + A.h - 16 - ir;
+      ctx.fillStyle = rgba(C.night, 0.92); ctx.beginPath(); ctx.arc(ix, iy, ir, 0, 7); ctx.fill();
+      ctx.strokeStyle = C.gas2; ctx.lineWidth = 1.5; ctx.stroke();
+      const gr = ir * 0.42;
+      const gg = ctx.createRadialGradient(ix - gr * 0.3, iy - gr * 0.3, 0, ix, iy, gr);
+      gg.addColorStop(0, "#fff1c9"); gg.addColorStop(1, rgba(C.gas, 0.85));
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(ix, iy, gr, 0, 7); ctx.fill();
+      if (b.tick > 0) {
+        /* a kick that pushes in direction th comes from a molecule hitting the opposite side */
+        b.lastKicks.forEach(th => {
+          const hx = ix - Math.cos(th) * gr, hy = iy - Math.sin(th) * gr;
+          const ox = ix - Math.cos(th) * (gr + ir * 0.3), oy = iy - Math.sin(th) * (gr + ir * 0.3);
+          ctx.strokeStyle = rgba(C.slate, 0.7); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(hx, hy); ctx.stroke();
+          ctx.fillStyle = C.slate; ctx.beginPath(); ctx.arc(ox, oy, 1.6, 0, 7); ctx.fill();
+        });
+        const [px, py] = b.lastPush, len = Math.hypot(px, py), scale = gr * 1.6 / (b.kick * Math.sqrt(b.kicks) * 1.2);
+        const ex = ix + px * scale, ey = iy + py * scale;
+        if (len > 0) {
+          ctx.strokeStyle = C.night; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.strokeStyle = C.brick; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ex, ey); ctx.stroke();
+          const an = Math.atan2(py, px);
+          ctx.fillStyle = C.brick; ctx.beginPath(); ctx.moveTo(ex + Math.cos(an) * 6, ey + Math.sin(an) * 6);
+          ctx.lineTo(ex + Math.cos(an + 2.4) * 6, ey + Math.sin(an + 2.4) * 6); ctx.lineTo(ex + Math.cos(an - 2.4) * 6, ey + Math.sin(an - 2.4) * 6); ctx.closePath(); ctx.fill();
+        }
+      }
+      txt(ctx, `${b.kicks} kicks, net push`, ix, iy - ir - 6, `400 11px ${MONO}`, C.muted, "center");
+    }
+    /* MSD plot */
+    const narrow = B.w < 480;
+    const L = B.x + (narrow ? 44 : 56), R = B.x + B.w - 18, T = B.y + 40, Bt = B.y + B.h - 42;
+    txt(ctx, "Mean squared distance (µm²)", B.x + 14, B.y + 22, `400 12px ${MONO}`, C.muted);
+    const Dth = b.D, maxT = TICKS * b.dt;
+    let ymax = 4 * Dth * maxT * 1.5; for (const [, m] of s4.samples) ymax = Math.max(ymax, m * 1.1);
+    const step = ymax > 120 ? 40 : ymax > 60 ? 20 : 10;
+    const X = t => L + t / maxT * (R - L), Y = v => Bt - v / ymax * (Bt - T);
+    for (let v = 0; v <= ymax; v += step) { hline(ctx, L, R, Y(v), C.grid); txt(ctx, String(v), L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+    for (let t = 0; t <= maxT; t += 10) { vline(ctx, X(t), T, Bt, C.grid); txt(ctx, t + " s", X(t), Bt + 15, `400 11px ${MONO}`, C.muted, "center"); }
+    txt(ctx, "time →", R, Bt + 31, `400 11px ${MONO}`, C.muted, "right");
+    ctx.save(); ctx.strokeStyle = rgba(C.slate, 0.8); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(maxT), Y(4 * Dth * maxT)); ctx.stroke(); ctx.restore();
+    txt(ctx, "Einstein: 4Dt", X(maxT * 0.62) + 8, Y(4 * Dth * maxT * 0.62) + 18, `400 11px ${MONO}`, C.slate, "left");
+    ctx.fillStyle = C.chalk;
+    for (const [t, m] of s4.samples) { ctx.beginPath(); ctx.arc(X(t), Y(m), 2.6, 0, 7); ctx.fill(); }
+    const f = fit4();
+    if (f && b.tick >= 20) {
+      const tEnd = b.t;
+      ctx.strokeStyle = C.gas; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(tEnd), Y(f.slope * tEnd)); ctx.stroke();
+      txt(ctx, "your fitted line", X(tEnd * 0.4) - 8, Y(f.slope * tEnd * 0.4) - 8, `500 11px ${MONO}`, C.gas, "right");
+    }
+  }
+  function tick4() {
+    if (!s4.running) return false;
+    step4();
+    if (s4.b.tick >= TICKS) { s4.running = false; $("#run4").textContent = "Watch again"; }
+    update4();
+    return true;
+  }
+
+  /* =====================================================================
+     Navigation and the frame loop
+     ===================================================================== */
+  const NCH = 6; let cur = 0;
+  const draws = [draw0, draw1, draw2, draw3, draw4, null];
+  const ticks = [null, tick1, tick2, tick3, tick4, null];
+  function show(n, focusNav) {
+    cur = ((n % NCH) + NCH) % NCH;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== cur; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== cur; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === cur)));
+    if (focusNav) $(`nav.chapters button[data-go="${cur}"]`).focus({ preventScroll: true });
+    try { history.replaceState(null, "", "#chapter-" + cur); } catch (e) { /* ignore */ }
+    dirty = true;
+  }
+  function fromHash() {
+    const m = /^#(?:chapter-)?(\d+)$/.exec(location.hash || "");
+    return m && +m[1] < NCH ? +m[1] : null;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, false);
+    if (!inNav) {
+      const nav = $("nav.chapters"); const top = nav.getBoundingClientRect().top;
+      if (top < 0) nav.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+    }
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+    if (e.key === "ArrowRight") { show(cur + 1, true); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { show(cur - 1, true); e.preventDefault(); }
+  });
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null && n !== cur) show(n, false); });
+
+  reset1(false); params2Changed(); newWalker3(); reset4(false);
+  /* Chapter 3 opens with a 2D estimate already running, so the chart has something to show. */
+  s3.runners[2] = makeReturnRunner(2, WALKERS, s3.cap, s3.runSeed);
+  /* Chapter 1 opens with the walker part-way down the street. */
+  s1.target = 60; if (reduceMotion) s1.n = 60;
+  show(fromHash() ?? 0, false);
+
+  function frame(time) {
+    const tk = ticks[cur];
+    const moving = tk ? tk() : false;
+    const draw = draws[cur];
+    if (draw && (dirty || moving || (cur === 0 && !reduceMotion))) { draw(time); }
+    dirty = false;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

@@ -1,0 +1,1627 @@
+<title>Sorting Things Out</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* One light look from the tabulating room: pale steel-green walls, manila punched cards,
+   blue-black ink, enamel-grey machines. Six series hues are validated for the light surface. */
+:root {
+  --room: #e3e6de;
+  --room-2: #d6dad0;
+  --surface: #f7f6f1;
+  --ink: #1d2733;
+  --muted: #545e69;
+  --faint: #858d94;
+  --line: #c3c8bc;
+  --line-2: #a3aa9e;
+  --card: #efe2bb;
+  --card-2: #e3d3a4;
+  --card-edge: #bfae7b;
+  --card-ink: #6a5726;
+  --back: #2c4a6e;
+  --back-2: #375b85;
+  --steel: #4b5963;
+  --steel-2: #37434c;
+  --steel-3: #6a7984;
+  --accent: #1f4e9a;
+  --accent-soft: #d5def0;
+  --on-accent: #ffffff;
+  --cmp: #e3a41b;
+  --mov: #c2412d;
+  --good: #2b7a4b;
+  --bar: #7b8792;
+  --bubble: #2a78d6;
+  --insertion: #eb6834;
+  --selection: #1baf7a;
+  --merge: #c98500;
+  --quick: #d55181;
+  --heap: #008300;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--room); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---- header ---- */
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 4px; font: 500 12px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.eli5 { border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 6px 6px 0; padding: 10px 14px 12px; margin: 0 0 12px; max-width: 64ch; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.prose .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 42px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 4px; background: transparent; color: var(--ink); font-size: 15px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+h1 { margin: 0; font: 800 clamp(42px, 7vw, 72px)/0.95 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--ink); }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; font-size: 17px; }
+nav.chapters { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line-2); margin-top: 14px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 7px; min-height: 44px;
+  padding: 10px 13px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 13px var(--font-mono); color: var(--faint); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+nav.chapters button[aria-current="true"] .n { color: var(--accent); }
+nav.chapters button:hover { color: var(--ink); }
+
+main .wrap { padding-top: 18px; padding-bottom: 56px; }
+.ch { display: flex; flex-direction: column; gap: 18px; }
+
+/* ---- stage & panel ---- */
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; position: relative; min-width: 0; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+.stage-title { margin: 0; font: 800 26px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.stage-sub { margin: 0; color: var(--muted); font-size: 15px; }
+.panel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 880px) { .panel { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.prose { min-width: 0; }
+.prose h2 { margin: 0 0 8px; font: 800 30px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.prose h3 { margin: 18px 0 6px; font: 700 17px/1.3 var(--font-body); }
+.prose p { margin: 0 0 12px; max-width: 64ch; }
+.prose .note { color: var(--muted); font-size: 15px; }
+.label { font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.aside { background: var(--room-2); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.aside p { margin: 0 0 10px; font-size: 15px; }
+.aside p:last-child { margin-bottom: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---- controls ---- */
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  min-height: 42px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--ink); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.primary:hover { background: #173e7c; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:disabled:hover { border-color: var(--line-2); }
+select.btn { padding-right: 10px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); border-radius: 4px; overflow: hidden; }
+.seg button { min-height: 42px; padding: 0 12px; border: 0; background: var(--surface); font-size: 14px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 700; }
+.field { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.counters { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 14px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.counters b { color: var(--ink); font-weight: 600; font-size: 18px; }
+.msg { margin: 10px 0 0; min-height: 1.55em; font-size: 15px; }
+.msg.good { color: var(--good); font-weight: 700; }
+
+/* ---- origins ---- */
+.scene-wrap { position: relative; }
+#scene { display: block; width: 100%; height: clamp(250px, 38vw, 400px); border-radius: 4px; background: var(--room-2); }
+.scene-cap { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { position: relative; display: grid; grid-template-columns: 4.6ch minmax(0, 1fr); gap: 12px; padding: 0 0 13px 28px; }
+.timeline li::before { /* a punched hole */
+  content: ""; position: absolute; left: 4px; top: 6px; width: 9px; height: 14px; border-radius: 2px; background: var(--ink);
+}
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 24px; bottom: 2px; width: 1px; background: var(--line-2); }
+.timeline .yr { font: 600 14px/1.55 var(--font-mono); color: var(--accent); }
+.timeline p { margin: 0; font-size: 15px; }
+.begin { margin-top: 6px; }
+
+/* ---- chapter 1: hand ---- */
+.table { background: var(--room-2); border-radius: 4px; padding: 18px 10px 12px; }
+.hand { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(4px, 1.2vw, 12px); align-items: end; height: clamp(190px, 30vw, 280px); max-width: 720px; margin: 0 auto; }
+.pcard {
+  position: relative; height: 100%; padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0;
+}
+.pcard .face {
+  position: relative; height: calc(var(--h) * 100%); min-height: 40px; border-radius: 3px; background: var(--card); border: 1px solid var(--card-edge);
+  clip-path: polygon(0 10px, 10px 0, 100% 0, 100% 100%, 0 100%);
+  background-image: repeating-linear-gradient(0deg, transparent 0 13px, rgba(106,87,38,0.13) 13px 14px);
+  transition: transform 160ms ease, height 200ms ease;
+}
+.pcard .face .val { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font: 600 clamp(13px, 2.2vw, 18px) var(--font-mono); color: var(--card-ink); }
+.pcard .tag { margin-top: 6px; text-align: center; font: 600 13px var(--font-mono); color: var(--muted); }
+.pcard.down .face {
+  height: 62%; background: var(--back); border-color: var(--back);
+  background-image: radial-gradient(circle at 50% 50%, var(--back-2) 0 2px, transparent 2.5px);
+  background-size: 9px 11px;
+}
+.pcard.down .face .val { color: #e8eef6; font-size: clamp(16px, 3vw, 24px); top: 40%; }
+.pcard.down.peek .face, .pcard.down.shown .face { height: calc(var(--h) * 100%); background: var(--card); border-color: var(--card-edge);
+  background-image: repeating-linear-gradient(0deg, transparent 0 13px, rgba(106,87,38,0.13) 13px 14px); }
+.pcard.down.peek .face .val, .pcard.down.shown .face .val { color: var(--card-ink); top: 14px; font-size: clamp(13px, 2.2vw, 18px); }
+.pcard.sel .face { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-6px); }
+.pcard.sel .tag { color: var(--accent); }
+.pcard.peek .face { box-shadow: 0 0 0 3px var(--cmp); }
+.pcard:focus-visible { outline: none; }
+.pcard:focus-visible .face { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.hand-log { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.hand-log li { font: 500 14px var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px; }
+.baselines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.baselines li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 15px; }
+.baselines .sw { width: 12px; height: 12px; border-radius: 2px; }
+.baselines .v { font: 600 15px var(--font-mono); }
+.baselines li.floor { border-top: 1px solid var(--line-2); padding-top: 6px; margin-top: 2px; }
+
+/* ---- chapter 2: race ---- */
+.race-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 14px; }
+.lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lane { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 8px 10px 10px; min-width: 0; border-top: 4px solid var(--c); }
+.lane-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lane-name { font: 800 20px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
+.lane-place { font: 600 14px var(--font-mono); color: var(--good); white-space: nowrap; }
+.lane canvas { display: block; width: 100%; height: clamp(90px, 13vw, 150px); margin: 6px 0; }
+.lane-count { display: flex; flex-wrap: wrap; gap: 0 12px; font: 400 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.lane-count b { color: var(--ink); font-weight: 600; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); margin-top: 12px; }
+.key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; background: var(--k); vertical-align: -1px; }
+.ideas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ideas li { font-size: 15px; padding-left: 14px; border-left: 4px solid var(--c); }
+.ideas b { font-weight: 700; }
+
+/* ---- chapter 3: growth chart ---- */
+.chart-box { position: relative; }
+#growth { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+#growth text { font-family: var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.legend button { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); font-size: 14px; }
+.legend button .sw { width: 14px; height: 4px; border-radius: 2px; background: var(--c); }
+.legend button[aria-pressed="false"] { color: var(--faint); }
+.legend button[aria-pressed="false"] .sw { opacity: 0.25; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 4px; padding: 8px 10px;
+  font: 400 12px/1.5 var(--font-mono); min-width: 170px; z-index: 3; font-variant-numeric: tabular-nums;
+}
+.tip .row { display: flex; justify-content: space-between; gap: 14px; }
+.tip .row i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.tbl-wrap { overflow-x: auto; margin-top: 14px; }
+table.data { border-collapse: collapse; font: 400 13px var(--font-mono); font-variant-numeric: tabular-nums; width: 100%; }
+table.data th, table.data td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data thead th { color: var(--muted); font-weight: 500; }
+table.data td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+details.tbl summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 15px; color: var(--accent); }
+
+/* ---- chapter 4: tree, calculator, pockets ---- */
+#tree { display: block; width: 100%; max-width: 700px; margin: 0 auto; }
+#tree text { font-family: var(--font-mono); }
+#tree .leafbtn { cursor: pointer; }
+#tree .leafbtn:focus { outline: none; }
+#tree .leafbtn:focus-visible rect.hit { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
+.trio { display: flex; gap: 8px; align-items: flex-end; justify-content: center; height: 70px; margin-bottom: 6px; }
+.trio div { width: 34px; background: var(--card); border: 1px solid var(--card-edge); border-radius: 2px; display: flex; align-items: flex-start; justify-content: center; font: 600 14px var(--font-mono); color: var(--card-ink); padding-top: 2px; }
+.calc { display: grid; gap: 8px; }
+.calc input[type=range] { width: 100%; min-height: 40px; accent-color: var(--accent); }
+.calc dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; font-size: 15px; }
+.calc dt { color: var(--muted); }
+.calc dd { margin: 0; font: 600 15px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.calc dd.big { color: var(--accent); }
+.hopper { display: flex; flex-wrap: wrap; gap: 5px; min-height: 36px; padding: 8px; background: var(--room-2); border-radius: 4px; }
+.mini { font: 600 14px var(--font-mono); background: var(--card); border: 1px solid var(--card-edge); border-radius: 2px; padding: 3px 6px; color: var(--card-ink); min-width: 34px; text-align: center; }
+.mini u { text-decoration: none; background: var(--cmp); color: var(--ink); border-radius: 2px; padding: 0 1px; }
+.mini.hot { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pockets { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 12px 0; }
+.pocket { background: var(--steel); border-radius: 3px 3px 6px 6px; padding: 4px 3px 6px; min-height: 150px; display: flex; flex-direction: column-reverse; gap: 3px; justify-content: flex-start; align-items: stretch; }
+.pocket .mini { min-width: 0; padding: 2px 0; font-size: 13px; }
+.pocket .pl { order: -1; text-align: center; font: 600 13px var(--font-mono); color: #e4e9ec; margin-top: 2px; }
+.pocket.on { background: var(--steel-2); box-shadow: inset 0 0 0 2px var(--cmp); }
+.radix-out { display: flex; flex-wrap: wrap; gap: 5px; min-height: 36px; }
+
+/* ---- chapter 5 ---- */
+.sumtable .idea { white-space: normal; text-align: left; min-width: 16ch; font-family: var(--font-body); }
+.sources { margin: 0; padding-left: 20px; font-size: 15px; }
+.sources li { margin-bottom: 8px; }
+.small { font-size: 14px; color: var(--muted); }
+ul.plain { margin: 0 0 12px; padding-left: 20px; }
+ul.plain li { margin-bottom: 6px; max-width: 64ch; }
+
+@media (max-width: 640px) { .sumtable .idea { display: none; } }
+@media (max-width: 560px) {
+  h1 { font-size: 46px; }
+  .stage { padding: 12px; }
+  .pocket { min-height: 120px; }
+  .pocket .mini { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcard .face { transition: none; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Sorting Things Out</h1>
+      <p class="tagline">Six ways to put things in order, and the floor none of them can dig under.</p>
+    </div>
+    <nav class="chapters" id="nav" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<!-- 0 Origins -->
+<section class="ch" data-ch="0" aria-labelledby="h0">
+  <div class="stage scene-wrap">
+    <canvas id="scene" aria-label="A punched-card sorter feeding cards from a hopper and dropping each one into the pocket for the digit punched in its column." role="img"></canvas>
+    <p class="scene-cap">A card sorter reads one column of each card and drops it in the pocket for that digit. Run the deck through once per column and it comes out in order.</p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <p class="label">Origins</p>
+      <h2 id="h0">Sorting started as paperwork</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long before computers, people sorted huge piles of paper cards with holes punched in them, using machines that dropped each card into the right slot. When computers arrived, sorting was one of the first jobs people gave them. People found faster and faster ways, and then a simple count showed there is a limit to how fast sorting by comparing can be.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1890 the United States counted its people on cards. Herman Hollerith's system punched each person's answers into a card as holes. Pins pressed through the holes to close electric circuits, dials counted, and the lid of a sorting box sprang open so a clerk could drop the card into the right compartment. Around 1900 came sorters that did the dropping themselves, one column per pass, into a row of pockets.</p>
+      <p>When the first stored-program computers were planned, sorting was among the first jobs people wrote for them. In 1945 John von Neumann wrote a merge-sort program for the EDVAC. Donald Knuth later studied that manuscript in a 1970 paper titled "Von Neumann's First Computer Program".</p>
+      <p>In 1959 Tony Hoare was a visiting student in Moscow, working on machine translation. He needed to put the words of a sentence in order before looking them up, and found quicksort: pick one word, put smaller ones on one side and larger ones on the other, then repeat on each side.</p>
+      <p>Is there a best method still waiting to be found? A simple count of yes-or-no answers puts a floor under every method that sorts by comparing. You will meet it in chapter 4.</p>
+      </div>
+      <button class="btn primary begin" type="button" data-go="1">Begin</button>
+    </div>
+    <div class="aside">
+      <p class="label">Timeline</p>
+      <ol class="timeline">
+        <li><span class="yr">1889</span><p>Hollerith is granted a US patent for his punched-card method of compiling statistics.</p></li>
+        <li><span class="yr">1890</span><p>The US census is tabulated on Hollerith's electric machines.</p></li>
+        <li><span class="yr">1945</span><p>John von Neumann writes a merge-sort program for the EDVAC.</p></li>
+        <li><span class="yr">1961</span><p>Tony Hoare publishes quicksort as Algorithm 64; a full paper follows in 1962.</p></li>
+        <li><span class="yr">1973</span><p>Donald Knuth's <i>The Art of Computer Programming, Volume 3: Sorting and Searching</i> is published.</p></li>
+        <li><span class="yr">2002</span><p>Tim Peters writes Timsort for Python, a merge sort that hunts for runs already in order.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 1 By hand -->
+<section class="ch" data-ch="1" aria-labelledby="h1s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h1s">Eight cards</h2>
+      <div class="seg" role="group" aria-label="Card mode">
+        <button type="button" id="modeUp" aria-pressed="true">Face up</button>
+        <button type="button" id="modeDown" aria-pressed="false">Face down</button>
+      </div>
+    </div>
+    <p class="stage-sub" id="handSub"></p>
+    <div class="table" style="margin-top:10px">
+      <div class="hand" id="hand" role="group" aria-label="Your cards"></div>
+    </div>
+    <div class="bar" style="margin-top:12px; justify-content:space-between">
+      <div class="counters" aria-live="polite"><span>comparisons <b id="hCmp">0</b></span><span>swaps <b id="hSwp">0</b></span></div>
+      <div class="bar">
+        <button class="btn" type="button" id="hCompare" hidden>Compare</button>
+        <button class="btn" type="button" id="hSwap" hidden>Swap</button>
+        <button class="btn" type="button" id="hCheck" hidden>Check</button>
+        <button class="btn" type="button" id="hDeal">New deal</button>
+      </div>
+    </div>
+    <p class="msg" id="hMsg" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You get eight cards of different heights. Swap them until they go from shortest to tallest. Then try it face down: you may only peek at two cards at a time, which is all a computer can do.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <div class="prose" id="handProse"></div>
+      </div>
+    </div>
+    <div class="aside">
+      <div id="logBox" hidden style="margin-bottom:18px">
+        <p class="label">What you have learned</p>
+        <ul class="hand-log" id="hLog"></ul>
+      </div>
+      <div id="baseBox">
+        <p class="label">The same deal, sorted by the book</p>
+        <ul class="baselines" id="hBase"></ul>
+        <p class="small" style="margin-top:8px">Counts are comparisons. Each method runs on exactly the cards you were dealt.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Race -->
+<section class="ch" data-ch="2" aria-labelledby="h2s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h2s">The race</h2>
+      <p class="stage-sub">Same bars, six methods. Each comparison or move costs one tick.</p>
+    </div>
+    <div class="race-controls">
+      <div class="seg" role="group" aria-label="Input" id="rKind"></div>
+      <label class="field">Bars <select class="btn" id="rN"><option>16</option><option selected>40</option><option>96</option></select></label>
+      <label class="field">Speed <select class="btn" id="rSpeed"><option value="0.25">Slow</option><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option><option value="64">64×</option></select></label>
+      <div class="bar">
+        <button class="btn primary" type="button" id="rRun">Run</button>
+        <button class="btn" type="button" id="rStep">Step</button>
+        <button class="btn" type="button" id="rReset">Reset</button>
+        <button class="btn" type="button" id="rShuffle">New shuffle</button>
+      </div>
+    </div>
+    <div class="lanes" id="lanes"></div>
+    <div class="key"><span style="--k:var(--cmp)">being compared</span><span style="--k:var(--mov)">just moved</span><span style="--k:var(--bar)">waiting</span></div>
+    <p class="msg" id="rMsg" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Watch how each one thinks</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Six different methods sort the same jumbled bars at the same time. Some are clever and finish fast, others do lots of extra checking. Which one wins depends on how jumbled the bars were to start with.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Every lane gets the same shuffled bars. Watch the yellow pair: that is the one question the method is asking right now. Red bars just moved.</p>
+      <p>Try <b>Nearly sorted</b>. Insertion and bubble sort notice there is little to do and finish fast. Selection sort keeps hunting for the smallest bar as if nothing were in order. Then try <b>Reversed</b>, the worst day for insertion and bubble sort, and <b>Few unique</b>, where this simple quicksort stumbles over all the equal bars.</p>
+      <p class="note">Merge sort copies bars into place instead of swapping, so its moves are writes. A tick is a tick here; on a real machine a move and a comparison cost different amounts.</p>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">The six ideas</p>
+      <ul class="ideas" id="ideas"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Growth -->
+<section class="ch" data-ch="3" aria-labelledby="h3s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h3s">Comparisons as the pile grows</h2>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Input" id="gKind"></div>
+        <button class="btn" type="button" id="gAgain">Measure again</button>
+      </div>
+    </div>
+    <p class="stage-sub" id="gSub">Measured live in your browser: three shuffles per size, 8 to 1024 cards. Both axes are logarithmic, so each step right doubles the pile.</p>
+    <div class="legend" id="gLegend" role="group" aria-label="Show or hide a method" style="margin-top:10px"></div>
+    <div class="chart-box" id="gBox">
+      <svg id="growth" role="img" aria-labelledby="gDesc"><desc id="gDesc">Log-log chart of comparisons against number of cards for six sorting methods, with reference lines for n squared, n log2 n and log2 of n factorial.</desc></svg>
+      <div class="tip" id="gTip" hidden></div>
+    </div>
+    <details class="tbl">
+      <summary>Show the numbers as a table</summary>
+      <div class="tbl-wrap"><table class="data" id="gTable"></table></div>
+    </details>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Two families of slopes</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Give the simple methods twice as many cards and they need about four times the work. The clever methods need only a bit more than twice the work. With a big pile, the simple ones fall far behind.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>On log axes a curve's slope tells you how it grows. Bubble, insertion and selection sort climb with the steep <b>n²</b> line: double the cards and the work goes up four times. At 1024 cards that is about half a million comparisons.</p>
+      <p>Merge, quick and heap sort follow the gentle <b>n log₂ n</b> line: double the cards and the work goes up a little more than twice. At 1024 cards that is around ten thousand.</p>
+      <p>Now switch to <b>Nearly sorted</b>. Insertion sort drops far below the rest, close to one comparison per card. The dotted line is the floor from chapter 4: no comparison method can promise to beat it on every input.</p>
+      </div>
+    </div>
+    <div class="aside" id="gRead"></div>
+  </div>
+</section>
+
+<!-- 4 The limit -->
+<section class="ch" data-ch="4" aria-labelledby="h4s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h4s">Three cards, six possible orders</h2>
+      <p class="stage-sub">Tap a leaf to deal that order and follow the questions.</p>
+    </div>
+    <div class="trio" id="trio" aria-hidden="true"></div>
+    <svg id="tree" viewBox="0 0 640 350" role="group" aria-label="Decision tree for sorting three cards a, b and c"></svg>
+    <p class="msg" id="tMsg" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Why n log₂ n is a floor</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Sorting by comparing is like a guessing game where each question has only two answers, so each answer can at best cut the possible orders in half. More cards means far more possible orders, so some deals always need a certain number of questions, however clever you are. A card sorter dodges this by reading a digit and dropping each card in one of ten pockets, without comparing at all.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>A method that only compares can be drawn as a tree. Each box asks one question with two answers. Each leaf at the bottom is one finished order. Three cards can arrive in 3 × 2 × 1 = 6 orders, and each one needs its own leaf, because the method must do something different for each.</p>
+      <p>A tree that asks at most 2 questions has at most 2 × 2 = 4 leaves. Six do not fit. So some deal of three cards always costs 3 questions, whatever method you pick.</p>
+      <p>The same count works for any number of cards. With <i>n</i> cards there are <i>n</i>! orders, and <i>d</i> questions give at most 2<sup><i>d</i></sup> leaves. So the worst deal needs at least log₂(<i>n</i>!) comparisons, which works out to about <i>n</i> log₂ <i>n</i> − 1.44<i>n</i>.</p>
+      </div>
+    </div>
+    <div class="aside calc">
+      <p class="label">Try a size</p>
+      <label class="field" for="cN">cards <b class="mono" id="cNv" style="color:var(--ink)">8</b></label>
+      <input type="range" id="cN" min="0" max="18" value="5" aria-label="Number of cards">
+      <dl id="cOut"></dl>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title">Beating the floor with pockets</h2>
+      <div class="bar">
+        <button class="btn primary" type="button" id="xRun">Run</button>
+        <button class="btn" type="button" id="xStep">Step</button>
+        <button class="btn" type="button" id="xNew">New cards</button>
+      </div>
+    </div>
+    <p class="stage-sub" id="xSub">Radix sort, the card-sorter way. Pass 1 reads the last digit, pass 2 the first.</p>
+    <p class="label" style="margin-top:12px">Hopper</p>
+    <div class="hopper" id="xHop" aria-live="off"></div>
+    <div class="pockets" id="xPockets"></div>
+    <p class="label">Stacked back together, pocket 0 first</p>
+    <div class="radix-out" id="xOut"></div>
+    <div class="bar" style="margin-top:12px">
+      <div class="counters" aria-live="polite"><span>digits read <b id="xReads">0</b></span><span>comparisons <b>0</b></span></div>
+    </div>
+    <p class="msg" id="xMsg" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>Why this does not break the rule</h2>
+      <p>The sorter never compares two cards. It reads one digit and drops the card into one of ten pockets, a question with ten answers instead of two. Two passes sort any two-digit numbers: 2 reads per card, so 2<i>n</i> steps for <i>n</i> cards.</p>
+      <p>The floor from the tree only covers methods that learn by comparing pairs. Radix sort learns more per step because it knows something extra: every key is a short number with a fixed set of digits. Give it longer keys and it needs more passes. For keys that are arbitrary words, or anything you can only compare, you are back under the n log₂ n rule.</p>
+    </div>
+    <div class="aside">
+      <p>Card-room operators sorted this way for decades. To order cards by a three-digit field they ran the deck through three times, rightmost column first, stacking the pockets back together in order after each pass.</p>
+      <p>The trick works because each pass keeps cards that land in the same pocket in the order they arrived. Sorting with that property is called <b>stable</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 What it means -->
+<section class="ch" data-ch="5" aria-labelledby="h5s" hidden>
+  <div class="stage">
+    <div class="stage-head">
+      <h2 class="stage-title" id="h5s">The six, side by side</h2>
+      <p class="stage-sub">Comparisons on 1024 shuffled cards, measured in this page.</p>
+    </div>
+    <div class="tbl-wrap" style="margin-top:0"><table class="data sumtable" id="sumTable"></table></div>
+  </div>
+  <div class="panel">
+    <div class="prose">
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>There are many ways to put things in order, and some take far less work than others. No method that only compares two things at a time can get past a certain speed limit. The only way around it is to read the labels themselves, like sorting letters by postcode.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Sorting looks like one job, but the methods think in different ways. Some fix neighbours one swap at a time. Some split the pile and trust that two sorted halves are easy to merge. Some build a structure, like a heap, that keeps the biggest card on top.</p>
+      <p>The slow ones are not useless. Insertion sort is quick on small or nearly sorted piles, which is why Timsort uses it on short runs. The fast ones grow like n log₂ n, and a counting argument shows a method that only compares cannot do much better on its worst input. The one way under that floor is to stop comparing and read the keys themselves, as Hollerith's sorters did.</p>
+      <h3>Small print</h3>
+      <ul class="plain">
+        <li>Everything here counts comparisons and moves. Real running time also depends on memory, caches and how costly a comparison is. Quicksort often runs fastest in practice even though it compares more than merge sort.</li>
+        <li>The quicksort here takes the middle item as pivot and splits in one simple way. Other versions behave differently, especially with many equal keys.</li>
+        <li>On 1000 shuffled cards this quicksort averages about 11,000 comparisons. That matches the exact average 2(n+1)H<sub>n</sub> − 4n. The often-quoted 2n ln n (about 13,800 here) is only the leading term and overshoots at this size.</li>
+        <li>In the race, a comparison and a move each take one tick, so the finishing order is a simplification.</li>
+        <li>The floor covers the worst input, and also the average over all shuffles. A method can still be fast on special inputs, like insertion sort on cards already in order.</li>
+        <li>Radix sort's cost grows with the length of the keys, and it needs space for the pockets.</li>
+      </ul>
+      </div>
+    </div>
+    <div class="aside">
+      <p class="label">Sources</p>
+      <ol class="sources">
+        <li>Herman Hollerith, "Art of Compiling Statistics", US Patent 395,781, 8 January 1889.</li>
+        <li>Donald E. Knuth, "Von Neumann's First Computer Program", <i>ACM Computing Surveys</i> 2(4), 1970.</li>
+        <li>C. A. R. Hoare, "Algorithm 64: Quicksort", <i>Communications of the ACM</i> 4(7), 1961.</li>
+        <li>C. A. R. Hoare, "Quicksort", <i>The Computer Journal</i> 5(1), 1962.</li>
+        <li>J. W. J. Williams, "Algorithm 232: Heapsort", <i>Communications of the ACM</i> 7(6), 1964.</li>
+        <li>Donald E. Knuth, <i>The Art of Computer Programming, Volume 3: Sorting and Searching</i>, Addison-Wesley, 1973.</li>
+        <li>Tim Peters, "listsort.txt", notes on Timsort in the CPython source, 2002.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<script id="logic">
+/* ---------- pure logic: inputs, the six sorts with counters, bounds, radix ---------- */
+
+/* Small seeded generator (mulberry32) so every shuffle can be replayed exactly. */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleInPlace(arr, rand) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+const INPUTS = [
+  { id: 'random', name: 'Random' },
+  { id: 'nearly', name: 'Nearly sorted' },
+  { id: 'reversed', name: 'Reversed' },
+  { id: 'few', name: 'Few unique' }
+];
+
+/** Keys (positive integers) for one input of size n. Same kind, n and seed give the same keys. */
+function makeInput(kind, n, seed) {
+  const rand = rng(seed);
+  const up = [];
+  for (let i = 1; i <= n; i++) up.push(i);
+  if (kind === 'reversed') return up.reverse();
+  if (kind === 'nearly') {
+    const a = up.slice();
+    const moves = Math.max(1, Math.round(n / 16));
+    for (let m = 0; m < moves; m++) {
+      const i = Math.floor(rand() * n);
+      const j = Math.min(n - 1, i + 1 + Math.floor(rand() * 3));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  if (kind === 'few') {
+    const levels = 4, a = [];
+    for (let i = 0; i < n; i++) a.push(Math.round(((i % levels) + 1) * n / levels));
+    return shuffleInPlace(a, rand);
+  }
+  return shuffleInPlace(up, rand);
+}
+
+/* A run holds the array being sorted (items carry their original position as id),
+   counts comparisons and moves, and optionally records every operation as a frame:
+   [0,i,j] compare positions i and j; [1,i,j] swap them; [2,k,key] write a key at k. */
+function Run(keys, record) {
+  this.a = keys.map(function (k, i) { return { k: k, id: i }; });
+  this.cmp = 0;
+  this.mov = 0;
+  this.ops = record ? [] : null;
+}
+Run.prototype.less = function (i, j) {
+  this.cmp++;
+  if (this.ops) this.ops.push([0, i, j]);
+  return this.a[i].k < this.a[j].k;
+};
+Run.prototype.lessItems = function (x, y, i, j) {
+  this.cmp++;
+  if (this.ops) this.ops.push([0, i, j]);
+  return x.k < y.k;
+};
+Run.prototype.swap = function (i, j) {
+  this.mov++;
+  if (this.ops) this.ops.push([1, i, j]);
+  const t = this.a[i]; this.a[i] = this.a[j]; this.a[j] = t;
+};
+Run.prototype.write = function (k, item) {
+  this.mov++;
+  if (this.ops) this.ops.push([2, k, item.k]);
+  this.a[k] = item;
+};
+
+function bubbleSort(r) {
+  const n = r.a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let swapped = false;
+    for (let j = 0; j < n - 1 - i; j++) {
+      if (r.less(j + 1, j)) { r.swap(j, j + 1); swapped = true; }
+    }
+    if (!swapped) break;
+  }
+}
+
+function insertionSort(r) {
+  const n = r.a.length;
+  for (let i = 1; i < n; i++) {
+    let j = i;
+    while (j > 0 && r.less(j, j - 1)) { r.swap(j, j - 1); j--; }
+  }
+}
+
+function selectionSort(r) {
+  const n = r.a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let m = i;
+    for (let j = i + 1; j < n; j++) if (r.less(j, m)) m = j;
+    if (m !== i) r.swap(i, m);
+  }
+}
+
+/* Top-down merge sort. Ties take the left item first, which keeps it stable. */
+function mergeSort(r) {
+  const a = r.a;
+  function sort(lo, hi) {
+    if (hi - lo < 2) return;
+    const mid = (lo + hi) >> 1;
+    sort(lo, mid);
+    sort(mid, hi);
+    const left = a.slice(lo, mid), right = a.slice(mid, hi);
+    let i = 0, j = 0, k = lo;
+    while (i < left.length && j < right.length) {
+      if (r.lessItems(right[j], left[i], mid + j, lo + i)) r.write(k++, right[j++]);
+      else r.write(k++, left[i++]);
+    }
+    while (i < left.length) r.write(k++, left[i++]);
+    while (j < right.length) r.write(k++, right[j++]);
+  }
+  sort(0, a.length);
+}
+
+/* Quicksort with the middle item as pivot, partitioned Lomuto style. */
+function quickSort(r) {
+  function sort(lo, hi) {
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (m !== hi) r.swap(m, hi);
+      let p = lo;
+      for (let i = lo; i < hi; i++) {
+        if (r.less(i, hi)) { if (i !== p) r.swap(i, p); p++; }
+      }
+      if (p !== hi) r.swap(p, hi);
+      if (p - lo < hi - p) { sort(lo, p - 1); lo = p + 1; }
+      else { sort(p + 1, hi); hi = p - 1; }
+    }
+  }
+  sort(0, r.a.length - 1);
+}
+
+function heapSort(r) {
+  const n = r.a.length;
+  function sift(i, end) {
+    for (;;) {
+      let c = 2 * i + 1;
+      if (c >= end) return;
+      if (c + 1 < end && r.less(c, c + 1)) c++;
+      if (r.less(i, c)) { r.swap(i, c); i = c; } else return;
+    }
+  }
+  for (let i = (n >> 1) - 1; i >= 0; i--) sift(i, n);
+  for (let end = n - 1; end > 0; end--) { r.swap(0, end); sift(0, end); }
+}
+
+const ALGOS = [
+  { id: 'bubble', name: 'Bubble', full: 'Bubble sort', stable: true, fn: bubbleSort,
+    idea: 'Walk along, swapping any neighbours that are out of order. Repeat until a pass makes no swap.' },
+  { id: 'insertion', name: 'Insertion', full: 'Insertion sort', stable: true, fn: insertionSort,
+    idea: 'Take the next card and slide it left until it meets one that is not bigger.' },
+  { id: 'selection', name: 'Selection', full: 'Selection sort', stable: false, fn: selectionSort,
+    idea: 'Find the smallest of the rest, put it next in line. Repeat.' },
+  { id: 'merge', name: 'Merge', full: 'Merge sort', stable: true, fn: mergeSort,
+    idea: 'Split in half, sort each half, then merge the two sorted piles by taking the smaller front card.' },
+  { id: 'quick', name: 'Quick', full: 'Quicksort', stable: false, fn: quickSort,
+    idea: 'Pick a pivot, put smaller cards left and larger right, then do the same to each side.' },
+  { id: 'heap', name: 'Heap', full: 'Heapsort', stable: false, fn: heapSort,
+    idea: 'Arrange the cards as a tree where every parent beats its children, then keep taking the top.' }
+];
+function algo(id) { for (const A of ALGOS) if (A.id === id) return A; return null; }
+
+/** Sort keys with one algorithm. record=true keeps the frame list for playback. */
+function runSort(id, keys, record) {
+  const r = new Run(keys, !!record);
+  algo(id).fn(r);
+  return r;
+}
+
+/** Replay recorded frames on a copy of the keys; returns the final keys. */
+function replay(keys, ops, upto) {
+  const a = keys.slice();
+  const end = upto == null ? ops.length : Math.min(upto, ops.length);
+  for (let s = 0; s < end; s++) applyOp(a, ops[s]);
+  return a;
+}
+function applyOp(a, op) {
+  if (op[0] === 1) { const t = a[op[1]]; a[op[1]] = a[op[2]]; a[op[2]] = t; }
+  else if (op[0] === 2) a[op[1]] = op[2];
+}
+
+function isSortedKeys(a) { for (let i = 1; i < a.length; i++) if (a[i - 1] > a[i]) return false; return true; }
+
+/** Average comparisons over a few seeded inputs. */
+function measure(id, kind, n, trials, seed) {
+  let sum = 0;
+  for (let t = 0; t < trials; t++) sum += runSort(id, makeInput(kind, n, seed + 7919 * t + n), false).cmp;
+  return sum / trials;
+}
+const GROWTH_NS = [8, 16, 32, 64, 128, 256, 512, 1024];
+
+/* ---------- bounds ---------- */
+function log2Factorial(n) { let s = 0; for (let k = 2; k <= n; k++) s += Math.log2(k); return s; }
+function minComparisons(n) { return Math.max(0, Math.ceil(log2Factorial(n) - 1e-9)); }
+function stirlingBits(n) { return n * Math.log2(n) - n * Math.LOG2E; }
+function nlogn(n) { return n * Math.log2(n); }
+function quickExpected(n) { let H = 0; for (let k = 1; k <= n; k++) H += 1 / k; return 2 * (n + 1) * H - 4 * n; }
+function factorialDigits(n) { return Math.floor(log2Factorial(n) * Math.log10(2) + 1e-9) + 1; }
+
+/* The decision tree that insertion sort follows on three cards a, b, c.
+   Inner nodes ask "is x shorter than y?"; leaves give the order, shortest first. */
+const TREE3 = {
+  q: ['a', 'b'],
+  yes: { q: ['b', 'c'], yes: { leaf: 'abc' }, no: { q: ['a', 'c'], yes: { leaf: 'acb' }, no: { leaf: 'cab' } } },
+  no: { q: ['a', 'c'], yes: { leaf: 'bac' }, no: { q: ['b', 'c'], yes: { leaf: 'bca' }, no: { leaf: 'cba' } } }
+};
+function treeLeaves(t) { return t.leaf ? [t.leaf] : treeLeaves(t.yes).concat(treeLeaves(t.no)); }
+function treeDepth(t) { return t.leaf ? 0 : 1 + Math.max(treeDepth(t.yes), treeDepth(t.no)); }
+/** Follow the tree for heights {a,b,c}; returns the path of answers and the leaf. */
+function treeWalk(t, h) {
+  const path = [];
+  while (!t.leaf) { const yes = h[t.q[0]] < h[t.q[1]]; path.push(yes); t = yes ? t.yes : t.no; }
+  return { path: path, leaf: t.leaf };
+}
+
+/* ---------- radix sort, the card-sorter way ---------- */
+/** Least significant digit first: one pass per digit, ten pockets, gather 0..9. */
+function radixPasses(keys, digits) {
+  let deck = keys.map(function (k, i) { return { k: k, id: i }; });
+  const passes = [];
+  let p10 = 1;
+  for (let d = 0; d < digits; d++) {
+    const pockets = [[], [], [], [], [], [], [], [], [], []];
+    for (const c of deck) pockets[Math.floor(c.k / p10) % 10].push(c);
+    const after = [].concat.apply([], pockets);
+    passes.push({ digit: d, place: p10, before: deck, pockets: pockets, after: after });
+    deck = after;
+    p10 *= 10;
+  }
+  return { passes: passes, sorted: deck, reads: keys.length * digits, comparisons: 0 };
+}
+function radixSort(keys, digits) { return radixPasses(keys, digits).sorted.map(function (c) { return c.k; }); }
+
+/* ---------- the hand game ---------- */
+const HAND_N = 8;
+function deal(seed) {
+  const h = [];
+  for (let i = 1; i <= HAND_N; i++) h.push(i);
+  const rand = rng(seed);
+  do shuffleInPlace(h, rand); while (isSortedKeys(h));
+  return h;
+}
+</script>
+<script>
+(function () {
+'use strict';
+const $ = function (id) { return document.getElementById(id); };
+const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const NAMES = ['Origins', 'By hand', 'The race', 'Growth', 'The limit', 'What it means'];
+const NCH = NAMES.length;
+const S = { ch: -1 };
+const fmt = function (x) { return Math.round(x).toLocaleString('en-US'); };
+const cssVar = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+function colorOf(id) { return cssVar('--' + id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function store(k, v) { try { localStorage.setItem('atlas-sorting-' + k, v); } catch (e) { /* ignore */ } }
+function fit(cv) {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx: ctx, W: r.width, H: r.height };
+}
+
+/* ================= navigation ================= */
+const nav = $('nav');
+NAMES.forEach(function (name, i) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.ch = String(i);
+  b.innerHTML = '<span class="n">' + i + '</span>' + esc(name);
+  b.addEventListener('click', function () { go(i, true); });
+  nav.appendChild(b);
+});
+function chapterFromHash() {
+  const m = /^#(?:chapter-)?(\d+)$/.exec(location.hash || '');
+  if (m) { const n = parseInt(m[1], 10); if (n >= 0 && n < NCH) return n; }
+  return 0;
+}
+const enter = {}, leave = {};
+function go(n, push) {
+  if (n === S.ch) return;
+  if (S.ch >= 0 && leave[S.ch]) leave[S.ch]();
+  S.ch = n;
+  document.querySelectorAll('section.ch').forEach(function (s) { s.hidden = s.dataset.ch !== String(n); });
+  nav.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.ch === String(n) ? 'true' : 'false'); });
+  const nb = nav.querySelector('button[data-ch="' + n + '"]');
+  if (nb && nb.scrollIntoView) nb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (push) { try { history.replaceState(null, '', '#' + n); } catch (e) { /* ignore */ } }
+  if (enter[n]) enter[n]();
+}
+document.querySelectorAll('[data-go]').forEach(function (b) {
+  b.addEventListener('click', function () { go(parseInt(b.dataset.go, 10), true); window.scrollTo(0, 0); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); go((S.ch + 1) % NCH, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go((S.ch + NCH - 1) % NCH, true); }
+});
+window.addEventListener('hashchange', function () { const n = chapterFromHash(); if (n !== S.ch) go(n, false); });
+
+/* ================= 0: the card sorter scene ================= */
+const scene = { cards: [], stacks: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], landed: 0, clock: 0, spawnAt: 0, rand: rng(1890), raf: 0, last: 0, fade: 0 };
+function sceneGeom(W, H) {
+  const x0 = W * 0.04, hx = W * 0.80, hw = W * 0.15;
+  const pw = (hx - x0 - W * 0.03) / 10;
+  const cw = Math.min(pw * 0.94, 96), ch = cw * 0.44;
+  return { x0: x0, hx: hx, hw: hw, pw: pw, cw: cw, ch: ch, trackY: H * 0.34, pTop: H * 0.54, pBot: H * 0.88 };
+}
+function sceneSpawn(g) {
+  scene.cards.push({ x: g.hx + g.hw * 0.5 - g.cw / 2, y: g.trackY - g.ch / 2, vy: 0, d: Math.floor(scene.rand() * 10), phase: 'feed' });
+}
+function sceneStep(dt, W, H) {
+  const g = sceneGeom(W, H);
+  scene.clock += dt;
+  if (scene.fade > 0) {
+    scene.fade -= dt;
+    if (scene.fade <= 0) { scene.stacks = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; scene.landed = 0; }
+    return;
+  }
+  if (scene.clock >= scene.spawnAt) { sceneSpawn(g); scene.spawnAt = scene.clock + 0.55; }
+  const speed = W * 0.55;
+  for (const c of scene.cards) {
+    const tx = g.x0 + g.pw * c.d + (g.pw - g.cw) / 2;
+    if (c.phase === 'feed') { c.x -= speed * dt; if (c.x <= tx) { c.x = tx; c.phase = 'drop'; } }
+    else if (c.phase === 'drop') {
+      c.vy += H * 3.2 * dt; c.y += c.vy * dt;
+      const top = g.pBot - 6 - (scene.stacks[c.d] + 1) * (g.ch * 0.22) - g.ch * 0.78;
+      if (c.y >= top) { c.y = top; c.phase = 'done'; scene.stacks[c.d]++; scene.landed++; }
+    }
+  }
+  scene.cards = scene.cards.filter(function (c) { return c.phase !== 'done'; });
+  if (scene.landed >= 46) { scene.fade = 1.0; scene.cards = []; }
+}
+function drawCard(ctx, x, y, w, h, d, faceAlpha) {
+  const cut = Math.min(8, w * 0.14);
+  ctx.save();
+  ctx.globalAlpha = faceAlpha == null ? 1 : faceAlpha;
+  ctx.beginPath();
+  ctx.moveTo(x + cut, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + cut); ctx.closePath();
+  ctx.fillStyle = cssVar('--card'); ctx.fill();
+  ctx.strokeStyle = cssVar('--card-edge'); ctx.lineWidth = 1; ctx.stroke();
+  // faint printed columns
+  ctx.fillStyle = 'rgba(106,87,38,0.22)';
+  const cols = 12;
+  for (let i = 1; i < cols; i++) ctx.fillRect(x + (w * i) / cols, y + h * 0.18, 0.7, h * 0.7);
+  // the punched hole in the column being read
+  if (d != null) {
+    const col = 9;
+    ctx.fillStyle = cssVar('--ink');
+    const hy = y + h * 0.14 + (h * 0.72) * (d / 10);
+    ctx.fillRect(x + (w * col) / cols - 1, hy, Math.max(2.5, w / cols - 1), Math.max(2.5, h * 0.08));
+  }
+  ctx.restore();
+}
+function drawScene() {
+  const cv = $('scene');
+  const f = fit(cv), ctx = f.ctx, W = f.W, H = f.H;
+  const g = sceneGeom(W, H);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = cssVar('--room-2'); ctx.fillRect(0, 0, W, H);
+  // floor line
+  ctx.fillStyle = cssVar('--line-2'); ctx.fillRect(0, H * 0.94, W, 1);
+  // machine body
+  const steel = cssVar('--steel'), steel2 = cssVar('--steel-2'), steel3 = cssVar('--steel-3');
+  ctx.fillStyle = steel2; ctx.fillRect(g.x0 - 8, g.pBot, g.hx + g.hw - g.x0 + 16, H * 0.94 - g.pBot);
+  ctx.fillStyle = steel; ctx.fillRect(g.x0 - 8, g.trackY + g.ch * 0.7, g.hx + g.hw - g.x0 + 16, 8);
+  // chute rails over the pockets
+  ctx.fillStyle = steel3;
+  for (let i = 0; i <= 10; i++) ctx.fillRect(g.x0 + g.pw * i - 1, g.trackY + g.ch * 0.7 + 8, 2, g.pTop - g.trackY - g.ch * 0.7 - 8);
+  // pockets
+  for (let i = 0; i < 10; i++) {
+    const px = g.x0 + g.pw * i + 2;
+    ctx.fillStyle = steel; ctx.fillRect(px, g.pTop, g.pw - 4, g.pBot - g.pTop);
+    ctx.fillStyle = steel2; ctx.fillRect(px + 3, g.pTop + 3, g.pw - 10, g.pBot - g.pTop - 6);
+    // landed stack, edge on
+    const n = scene.stacks[i];
+    const fadeA = scene.fade > 0 ? Math.max(0, scene.fade) : 1;
+    for (let k = 0; k < n; k++) {
+      const yy = g.pBot - 6 - (k + 1) * (g.ch * 0.22);
+      ctx.globalAlpha = fadeA;
+      ctx.fillStyle = k % 2 ? cssVar('--card') : cssVar('--card-2');
+      ctx.fillRect(px + 5, yy, g.pw - 14, g.ch * 0.22 - 1);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = '#e8edf0';
+    ctx.font = '600 ' + Math.max(11, Math.min(16, g.pw * 0.32)) + 'px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(i), px + (g.pw - 4) / 2, g.pBot + (H * 0.94 - g.pBot) / 2);
+  }
+  // hopper with its waiting deck
+  const hx = g.hx + 4, hw = g.hw;
+  ctx.fillStyle = steel; ctx.fillRect(hx, g.trackY - g.ch * 2.4, hw, g.ch * 3.1);
+  ctx.fillStyle = steel2; ctx.fillRect(hx + 4, g.trackY - g.ch * 2.4 + 4, hw - 8, g.ch * 1.6);
+  // cabinet under the hopper: the drive and the reading station
+  ctx.fillStyle = steel; ctx.fillRect(hx, g.trackY + g.ch * 0.7 + 8, hw, g.pBot - g.trackY - g.ch * 0.7 - 8);
+  ctx.fillStyle = steel3; ctx.fillRect(hx + hw * 0.2, g.pTop, hw * 0.6, 3); ctx.fillRect(hx + hw * 0.2, g.pTop + (g.pBot - g.pTop) * 0.4, hw * 0.6, 3);
+  ctx.beginPath(); ctx.arc(hx + hw / 2, g.pTop + (g.pBot - g.pTop) * 0.72, Math.min(hw * 0.18, 18), 0, Math.PI * 2); ctx.fillStyle = steel2; ctx.fill();
+  for (let k = 0; k < 6; k++) ctx.fillStyle = k % 2 ? cssVar('--card') : cssVar('--card-2'), ctx.fillRect(hx + 8, g.trackY - g.ch * 0.95 - k * 4, hw - 16, 3);
+  // the reading brush, glinting when a card leaves
+  const glint = scene.cards.some(function (c) { return c.phase === 'feed' && c.x > g.hx - g.cw; });
+  ctx.fillStyle = glint ? cssVar('--cmp') : steel3;
+  ctx.fillRect(g.hx - 6, g.trackY - g.ch * 0.9, 4, g.ch * 1.6);
+  // a column marker label
+  ctx.fillStyle = cssVar('--muted');
+  ctx.font = '500 ' + Math.max(10, Math.min(13, W * 0.014)) + 'px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('hopper', hx + hw / 2, g.trackY - g.ch * 2.4 - 10);
+  // moving cards
+  for (const c of scene.cards) drawCard(ctx, c.x, c.y, g.cw, g.ch, c.d);
+}
+function sceneLoop(ts) {
+  if (S.ch !== 0) { scene.raf = 0; return; }
+  const dt = scene.last ? Math.min(0.05, (ts - scene.last) / 1000) : 0;
+  scene.last = ts;
+  const r = $('scene').getBoundingClientRect();
+  sceneStep(dt, r.width, r.height);
+  drawScene();
+  scene.raf = requestAnimationFrame(sceneLoop);
+}
+enter[0] = function () {
+  if (reduceMotion) {
+    const r = $('scene').getBoundingClientRect();
+    if (scene.clock === 0) for (let i = 0; i < 300; i++) sceneStep(1 / 60, r.width, r.height);
+    drawScene();
+    return;
+  }
+  scene.last = 0;
+  if (!scene.raf) scene.raf = requestAnimationFrame(sceneLoop);
+};
+leave[0] = function () { if (scene.raf) cancelAnimationFrame(scene.raf); scene.raf = 0; };
+
+/* ================= 1: by hand ================= */
+const LETTERS = 'ABCDEFGH';
+const H = { seed: 1, cards: [], mode: 'up', sel: [], cmp: 0, swp: 0, log: [], peek: null, peekTimer: 0, revealed: false, done: false, keys: [] };
+function newDeal() {
+  H.keys = deal(H.seed);
+  H.cards = H.keys.map(function (h, i) { return { h: h, label: LETTERS[i] }; });
+  H.sel = []; H.cmp = 0; H.swp = 0; H.log = []; H.peek = null; H.revealed = false; H.done = false;
+  clearTimeout(H.peekTimer);
+  renderHand(); renderBaselines(); setHandMsg('');
+}
+function handSorted() { for (let i = 1; i < H.cards.length; i++) if (H.cards[i - 1].h > H.cards[i].h) return false; return true; }
+function setHandMsg(t, good) { const m = $('hMsg'); m.textContent = t; m.className = 'msg' + (good ? ' good' : ''); }
+function renderHand() {
+  const box = $('hand');
+  box.innerHTML = '';
+  H.cards.forEach(function (c, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const down = H.mode === 'down';
+    const shown = !down || H.revealed;
+    const peeking = H.peek && H.peek.indexOf(i) >= 0;
+    b.className = 'pcard' + (down ? ' down' : '') + (H.sel.indexOf(i) >= 0 ? ' sel' : '') + (peeking ? ' peek' : '') + (down && H.revealed ? ' shown' : '');
+    b.style.setProperty('--h', (0.22 + 0.78 * c.h / 8).toFixed(3));
+    const val = shown || peeking ? String(c.h) : c.label;
+    b.innerHTML = '<span class="face"><span class="val">' + val + '</span></span><span class="tag">' + c.label + '</span>';
+    b.setAttribute('aria-label', 'Card ' + c.label + (shown || peeking ? ', height ' + c.h : ', face down') + ', position ' + (i + 1) + (H.sel.indexOf(i) >= 0 ? ', selected' : ''));
+    b.addEventListener('click', function () { handTap(i); });
+    box.appendChild(b);
+  });
+  $('hCmp').textContent = H.mode === 'up' ? '—' : String(H.cmp);
+  $('hSwp').textContent = String(H.swp);
+  const down = H.mode === 'down';
+  $('hCompare').hidden = !down; $('hSwap').hidden = !down; $('hCheck').hidden = !down;
+  $('hCompare').disabled = H.sel.length !== 2 || !!H.peek || H.revealed;
+  $('hSwap').disabled = H.sel.length !== 2 || !!H.peek || H.revealed;
+  $('hCheck').disabled = H.revealed;
+  $('logBox').hidden = !down;
+  $('hLog').innerHTML = H.log.length ? H.log.slice(-12).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') : '<li>nothing yet</li>';
+  $('handSub').textContent = down
+    ? 'Tap two cards, then Compare to peek at both, or Swap to trade their places. Press Check when you think they are in order, shortest on the left.'
+    : 'Put them in order, shortest on the left. Tap a card, then tap its neighbour to swap the two.';
+  $('handProse').innerHTML = down
+    ? '<h2>Now you are the algorithm</h2><p>Face down, you cannot see the whole row. All you can do is ask about two cards at a time, which is all a sorting program can do too. Every peek counts as one comparison.</p><p>Notice how you start to keep notes in your head, like "B is shorter than E". The list on the right keeps them for you. A good method is a plan for which pair to ask about next, so that no answer is wasted.</p><p class="note">For 8 cards there are 40,320 possible orders. Each answer can at best halve the orders still possible, so 16 comparisons is the least anyone can promise for every deal.</p>'
+    : '<h2>Sort by hand</h2><p>Eight cards, different heights. Swap neighbours until they stand from shortest to tallest. Face up it feels easy, because your eyes take in the whole row at once and spot what is out of place.</p><p>That is the part a computer does not get. Your eyes made dozens of comparisons for free, so the counter only tracks swaps. Switch to <b>Face down</b> to sort the way a program does.</p>';
+}
+function handTap(i) {
+  if (H.revealed || H.peek) return;
+  if (H.mode === 'up') {
+    if (H.sel.length === 1 && Math.abs(H.sel[0] - i) === 1) {
+      const j = H.sel[0];
+      const t = H.cards[i]; H.cards[i] = H.cards[j]; H.cards[j] = t;
+      H.swp++; H.sel = [];
+      renderHand();
+      if (handSorted()) { H.done = true; setHandMsg('Sorted in ' + H.swp + ' swaps. Now try it face down.', true); }
+      else setHandMsg('');
+      focusCard(i);
+      return;
+    }
+    H.sel = H.sel[0] === i ? [] : [i];
+    renderHand(); focusCard(i);
+    if (H.sel.length) setHandMsg('Now tap the card to its left or right to swap.');
+    return;
+  }
+  const k = H.sel.indexOf(i);
+  if (k >= 0) H.sel.splice(k, 1);
+  else { H.sel.push(i); if (H.sel.length > 2) H.sel.shift(); }
+  renderHand(); focusCard(i);
+}
+function focusCard(i) { const b = $('hand').children[i]; if (b) b.focus(); }
+function handCompare() {
+  if (H.sel.length !== 2) return;
+  const a = H.sel[0], b = H.sel[1];
+  H.cmp++;
+  const ca = H.cards[a], cb = H.cards[b];
+  H.log.push(ca.h < cb.h ? ca.label + ' < ' + cb.label : cb.label + ' < ' + ca.label);
+  H.peek = [a, b];
+  renderHand();
+  setHandMsg('Card ' + (ca.h < cb.h ? ca.label : cb.label) + ' is shorter.');
+  H.peekTimer = setTimeout(function () { H.peek = null; renderHand(); }, 1300);
+}
+function handSwap() {
+  if (H.sel.length !== 2) return;
+  const a = H.sel[0], b = H.sel[1];
+  const t = H.cards[a]; H.cards[a] = H.cards[b]; H.cards[b] = t;
+  H.swp++; H.sel = [];
+  renderHand(); setHandMsg('Swapped.');
+}
+function handCheck() {
+  H.revealed = true; H.sel = [];
+  renderHand();
+  if (handSorted()) setHandMsg('In order, using ' + H.cmp + ' comparisons and ' + H.swp + ' swaps. Compare that with the methods on the right.', true);
+  else setHandMsg('Not quite: ' + countInversions() + ' pairs are still the wrong way round. Press New deal to try again.');
+}
+function countInversions() { let n = 0; for (let i = 0; i < H.cards.length; i++) for (let j = i + 1; j < H.cards.length; j++) if (H.cards[i].h > H.cards[j].h) n++; return n; }
+function renderBaselines() {
+  const rows = ALGOS.map(function (A) { return { A: A, c: runSort(A.id, H.keys, false).cmp }; });
+  $('hBase').innerHTML = rows.map(function (r) {
+    return '<li><span class="sw" style="background:var(--' + r.A.id + ')"></span><span>' + esc(r.A.full) + '</span><span class="v">' + r.c + '</span></li>';
+  }).join('') + '<li class="floor"><span></span><span>Least any method can promise for 8 cards, ⌈log₂ 8!⌉</span><span class="v">' + minComparisons(8) + '</span></li>';
+}
+function setMode(m) {
+  H.mode = m;
+  $('modeUp').setAttribute('aria-pressed', m === 'up' ? 'true' : 'false');
+  $('modeDown').setAttribute('aria-pressed', m === 'down' ? 'true' : 'false');
+  H.seed++; newDeal();
+}
+$('modeUp').addEventListener('click', function () { if (H.mode !== 'up') setMode('up'); });
+$('modeDown').addEventListener('click', function () { if (H.mode !== 'down') setMode('down'); });
+$('hDeal').addEventListener('click', function () { H.seed++; newDeal(); });
+$('hCompare').addEventListener('click', handCompare);
+$('hSwap').addEventListener('click', handSwap);
+$('hCheck').addEventListener('click', handCheck);
+newDeal();
+
+/* ================= 2: the race ================= */
+const R = { kind: 'random', n: 40, speed: 4, seed: 7, lanes: [], running: false, raf: 0, acc: 0, keys: [] };
+const kindBox = $('rKind');
+INPUTS.forEach(function (I) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.kind = I.id; b.textContent = I.name;
+  b.setAttribute('aria-pressed', I.id === R.kind ? 'true' : 'false');
+  b.addEventListener('click', function () { R.kind = I.id; kindBox.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); raceSetup(); });
+  kindBox.appendChild(b);
+});
+$('ideas').innerHTML = ALGOS.map(function (A) { return '<li style="--c:var(--' + A.id + ')"><b>' + esc(A.full) + '.</b> ' + esc(A.idea) + '</li>'; }).join('');
+const lanesBox = $('lanes');
+ALGOS.forEach(function (A) {
+  const d = document.createElement('div');
+  d.className = 'lane'; d.style.setProperty('--c', 'var(--' + A.id + ')');
+  d.innerHTML = '<div class="lane-head"><span class="lane-name">' + esc(A.name) + '</span><span class="lane-place"></span></div>' +
+    '<canvas aria-hidden="true"></canvas><div class="lane-count"><span>compares <b class="c">0</b></span><span>' + (A.id === 'merge' ? 'writes' : 'swaps') + ' <b class="m">0</b></span><span>ticks <b class="t">0</b></span></div>';
+  lanesBox.appendChild(d);
+});
+function raceSetup() {
+  raceStop();
+  R.keys = makeInput(R.kind, R.n, R.seed);
+  R.lanes = ALGOS.map(function (A, i) {
+    const r = runSort(A.id, R.keys, true);
+    return { A: A, el: lanesBox.children[i], ops: r.ops, pos: 0, a: R.keys.slice(), cmp: 0, mov: 0, hi: null, place: 0 };
+  });
+  const lens = R.lanes.map(function (L) { return L.ops.length; }).sort(function (a, b) { return a - b; });
+  R.lanes.forEach(function (L) { L.place = lens.indexOf(L.ops.length) + 1; });
+  $('rMsg').textContent = '';
+  raceDrawAll();
+}
+function laneAdvance(L) {
+  if (L.pos >= L.ops.length) return false;
+  const op = L.ops[L.pos++];
+  applyOp(L.a, op);
+  if (op[0] === 0) L.cmp++; else L.mov++;
+  L.hi = op;
+  if (L.pos >= L.ops.length) L.hi = null;
+  return true;
+}
+function raceDraw(L) {
+  const cv = L.el.querySelector('canvas');
+  const f = fit(cv), ctx = f.ctx, W = f.W, Hh = f.H;
+  ctx.clearRect(0, 0, W, Hh);
+  const n = L.a.length, max = R.n;
+  const gap = n > 60 ? 1 : 2;
+  const bw = (W - gap * (n - 1)) / n;
+  const done = L.pos >= L.ops.length;
+  const base = cssVar('--bar'), cmp = cssVar('--cmp'), mov = cssVar('--mov'), fin = colorOf(L.A.id);
+  for (let i = 0; i < n; i++) {
+    let col = done ? fin : base;
+    if (L.hi) {
+      const hit = (L.hi[1] === i) || (L.hi[0] !== 2 && L.hi[2] === i);
+      if (hit) col = L.hi[0] === 0 ? cmp : mov;
+    }
+    const h = Math.max(2, (Hh - 2) * L.a[i] / max);
+    ctx.fillStyle = col;
+    const x = i * (bw + gap);
+    const r = Math.min(2, bw / 2);
+    ctx.beginPath();
+    ctx.moveTo(x, Hh); ctx.lineTo(x, Hh - h + r); ctx.quadraticCurveTo(x, Hh - h, x + r, Hh - h);
+    ctx.lineTo(x + bw - r, Hh - h); ctx.quadraticCurveTo(x + bw, Hh - h, x + bw, Hh - h + r); ctx.lineTo(x + bw, Hh); ctx.closePath();
+    ctx.fill();
+  }
+  L.el.querySelector('.c').textContent = fmt(L.cmp);
+  L.el.querySelector('.m').textContent = fmt(L.mov);
+  L.el.querySelector('.lane-place').textContent = done ? ordinal(L.place) : '';
+  L.el.querySelector('.t').textContent = fmt(L.pos);
+}
+function ordinal(k) { return k + (k === 1 ? 'st' : k === 2 ? 'nd' : k === 3 ? 'rd' : 'th'); }
+function raceDrawAll() { R.lanes.forEach(raceDraw); }
+function raceAllDone() { return R.lanes.every(function (L) { return L.pos >= L.ops.length; }); }
+function raceFinishMsg() {
+  const best = R.lanes.slice().sort(function (a, b) { return a.cmp - b.cmp; });
+  $('rMsg').textContent = 'All sorted. Fewest comparisons: ' + best[0].A.full + ' (' + fmt(best[0].cmp) + '). Most: ' + best[best.length - 1].A.full + ' (' + fmt(best[best.length - 1].cmp) + ').';
+}
+function raceTick() {
+  if (!R.running) return;
+  R.acc += R.speed;
+  while (R.acc >= 1) { R.acc -= 1; R.lanes.forEach(laneAdvance); }
+  raceDrawAll();
+  if (raceAllDone()) { raceStop(); raceFinishMsg(); return; }
+  R.raf = requestAnimationFrame(raceTick);
+}
+function raceStart() {
+  if (raceAllDone()) raceRewind();
+  R.running = true; $('rRun').textContent = 'Pause';
+  if (reduceMotion && R.speed < 16) { /* keep motion brief: jump in larger steps */ }
+  R.raf = requestAnimationFrame(raceTick);
+}
+function raceStop() { R.running = false; if (R.raf) cancelAnimationFrame(R.raf); R.raf = 0; $('rRun').textContent = 'Run'; }
+function raceRewind() { R.lanes.forEach(function (L) { L.pos = 0; L.a = R.keys.slice(); L.cmp = 0; L.mov = 0; L.hi = null; }); $('rMsg').textContent = ''; raceDrawAll(); }
+$('rRun').addEventListener('click', function () { if (R.running) raceStop(); else raceStart(); });
+$('rStep').addEventListener('click', function () { raceStop(); R.lanes.forEach(laneAdvance); raceDrawAll(); if (raceAllDone()) raceFinishMsg(); });
+$('rReset').addEventListener('click', function () { raceStop(); raceRewind(); });
+$('rShuffle').addEventListener('click', function () { R.seed++; raceSetup(); });
+$('rN').addEventListener('change', function () { R.n = parseInt($('rN').value, 10); raceSetup(); });
+$('rSpeed').addEventListener('change', function () { R.speed = parseFloat($('rSpeed').value); store('speed', String(R.speed)); });
+try { const sp = localStorage.getItem('atlas-sorting-speed'); if (sp && $('rSpeed').querySelector('option[value="' + sp + '"]')) { $('rSpeed').value = sp; R.speed = parseFloat(sp); } } catch (e) { /* ignore */ }
+let raceReady = false;
+enter[2] = function () { if (!raceReady) { raceReady = true; raceSetup(); } else raceDrawAll(); };
+leave[2] = function () { raceStop(); };
+
+/* ================= 3: growth ================= */
+const G = { kind: 'random', data: {}, hidden: {}, job: 0, round: 0 };
+const REFS = [
+  { id: 'n2', name: 'n²', f: function (n) { return n * n; }, dash: '7 5' },
+  { id: 'nlog', name: 'n log₂ n', f: nlogn, dash: '7 5' },
+  { id: 'floor', name: 'log₂ n!', f: log2Factorial, dash: '2 4' }
+];
+const gKind = $('gKind');
+INPUTS.slice(0, 3).forEach(function (I) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = I.name; b.dataset.kind = I.id;
+  b.setAttribute('aria-pressed', I.id === G.kind ? 'true' : 'false');
+  b.addEventListener('click', function () { G.kind = I.id; gKind.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); growthMeasure(false); });
+  gKind.appendChild(b);
+});
+const gLegend = $('gLegend');
+ALGOS.forEach(function (A) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.style.setProperty('--c', 'var(--' + A.id + ')'); b.setAttribute('aria-pressed', 'true');
+  b.innerHTML = '<span class="sw"></span>' + esc(A.name);
+  b.addEventListener('click', function () { G.hidden[A.id] = !G.hidden[A.id]; b.setAttribute('aria-pressed', G.hidden[A.id] ? 'false' : 'true'); growthDraw(); });
+  gLegend.appendChild(b);
+});
+function growthMeasure(again) {
+  const key = G.kind;
+  if (!again && G.data[key] && G.data[key].complete) { growthDraw(); growthTable(); return; }
+  const store_ = G.data[key] = { complete: false, v: {} };
+  ALGOS.forEach(function (A) { store_.v[A.id] = []; });
+  const job = ++G.job;
+  let k = 0;
+  const seed = again ? 20 + 97 * (++G.round) : 20;
+  function stepOne() {
+    if (job !== G.job) return;
+    const n = GROWTH_NS[k];
+    ALGOS.forEach(function (A) { store_.v[A.id][k] = measure(A.id, key, n, 3, seed); });
+    k++;
+    growthDraw(); growthTable();
+    if (k < GROWTH_NS.length) setTimeout(stepOne, reduceMotion ? 0 : 140);
+    else { store_.complete = true; growthRead(); }
+  }
+  setTimeout(stepOne, 0);
+}
+function gScales(W, Hh, m) {
+  const lx0 = 3, lx1 = 10; // log2 n from 8 to 1024
+  const ly0 = 0, ly1 = Math.log10(2e6);
+  return {
+    x: function (n) { return m.l + (Math.log2(n) - lx0) / (lx1 - lx0) * (W - m.l - m.r); },
+    y: function (v) { return m.t + (1 - (Math.log10(Math.max(1, v)) - ly0) / (ly1 - ly0)) * (Hh - m.t - m.b); }
+  };
+}
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function growthDraw() {
+  const svg = $('growth');
+  const W = Math.max(300, $('gBox').clientWidth);
+  const narrow = W < 620;
+  const Hh = Math.round(Math.min(480, Math.max(320, W * 0.56)));
+  const m = { l: narrow ? 46 : 58, r: narrow ? 12 : 120, t: 14, b: 42 };
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+  svg.setAttribute('height', String(Hh));
+  while (svg.lastChild && svg.lastChild.tagName !== 'desc') svg.removeChild(svg.lastChild);
+  const sc = gScales(W, Hh, m);
+  const muted = cssVar('--muted'), line = cssVar('--line'), ink = cssVar('--ink'), surface = cssVar('--surface');
+  const gGrid = svgEl('g', {}, svg);
+  [1, 10, 100, 1000, 1e4, 1e5, 1e6].forEach(function (v) {
+    const y = sc.y(v);
+    svgEl('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: line, 'stroke-width': 1 }, gGrid);
+    const t = svgEl('text', { x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: muted }, gGrid);
+    t.textContent = v >= 1e6 ? '1M' : v >= 1000 ? (v / 1000) + 'k' : String(v);
+  });
+  GROWTH_NS.forEach(function (n) {
+    const x = sc.x(n);
+    svgEl('line', { x1: x, x2: x, y1: Hh - m.b, y2: Hh - m.b + 5, stroke: muted }, gGrid);
+    if (!narrow || [8, 32, 128, 512].indexOf(n) >= 0 || n === 1024) {
+      const t = svgEl('text', { x: x, y: Hh - m.b + 18, 'text-anchor': 'middle', 'font-size': 11, fill: muted }, gGrid);
+      t.textContent = String(n);
+    }
+  });
+  const xl = svgEl('text', { x: (m.l + W - m.r) / 2, y: Hh - 6, 'text-anchor': 'middle', 'font-size': 12, fill: muted }, gGrid);
+  xl.textContent = 'cards, n';
+  const yl = svgEl('text', { x: m.l, y: 10, 'text-anchor': 'start', 'font-size': 12, fill: muted }, gGrid);
+  yl.textContent = 'comparisons';
+  yl.setAttribute('x', m.l + 6); yl.setAttribute('y', m.t + 12);
+  // references
+  const labels = [];
+  REFS.forEach(function (Rf) {
+    let d = '';
+    for (let lx = 3; lx <= 10.0001; lx += 0.25) { const n = Math.pow(2, lx); d += (d ? 'L' : 'M') + sc.x(n).toFixed(1) + ',' + sc.y(Rf.f(n)).toFixed(1); }
+    svgEl('path', { d: d, fill: 'none', stroke: ink, 'stroke-width': 1.25, 'stroke-dasharray': Rf.dash, opacity: 0.6 }, svg);
+    labels.push({ y: sc.y(Rf.f(1024)), text: Rf.name, color: muted, ref: true });
+  });
+  // series
+  const data = G.data[G.kind];
+  if (data) {
+    ALGOS.forEach(function (A) {
+      if (G.hidden[A.id]) return;
+      const vals = data.v[A.id];
+      const col = colorOf(A.id);
+      let d = '';
+      vals.forEach(function (v, k) { if (v == null) return; d += (d ? 'L' : 'M') + sc.x(GROWTH_NS[k]).toFixed(1) + ',' + sc.y(v).toFixed(1); });
+      if (d) svgEl('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+      vals.forEach(function (v, k) { if (v == null) return; svgEl('circle', { cx: sc.x(GROWTH_NS[k]), cy: sc.y(v), r: 4, fill: col, stroke: surface, 'stroke-width': 2 }, svg); });
+      if (vals.length === GROWTH_NS.length) labels.push({ y: sc.y(vals[vals.length - 1]), text: A.name, color: ink, sw: col });
+    });
+  }
+  // right-edge labels, nudged apart (desktop only; phones rely on the legend)
+  if (!narrow) {
+    labels.sort(function (a, b) { return a.y - b.y; });
+    for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 14) labels[i].y = labels[i - 1].y + 14;
+    labels.forEach(function (L) {
+      const x = W - m.r + 10;
+      if (L.sw) svgEl('rect', { x: x, y: L.y - 5, width: 10, height: 10, rx: 2, fill: L.sw }, svg);
+      const t = svgEl('text', { x: x + (L.sw ? 15 : 0), y: L.y + 4, 'font-size': 12, fill: L.color }, svg);
+      t.textContent = L.text;
+    });
+  } else {
+    [[0, 1024, -6, 'end'], [1, 32, -8, 'middle'], [2, 128, 16, 'middle']].forEach(function (q) {
+      const Rf = REFS[q[0]];
+      const t = svgEl('text', { x: q[1] === 1024 ? W - m.r - 4 : sc.x(q[1]), y: sc.y(Rf.f(q[1])) + q[2], 'text-anchor': q[3], 'font-size': 11, fill: muted }, svg);
+      t.textContent = Rf.name;
+    });
+  }
+  // hover layer
+  const cross = svgEl('line', { x1: 0, x2: 0, y1: m.t, y2: Hh - m.b, stroke: ink, 'stroke-width': 1, opacity: 0, id: 'gCross' }, svg);
+  const hit = svgEl('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: 'transparent' }, svg);
+  function showAt(clientX) {
+    const r = svg.getBoundingClientRect();
+    const px = (clientX - r.left) * (W / r.width);
+    let best = 0, bd = 1e9;
+    GROWTH_NS.forEach(function (n, k) { const dd = Math.abs(sc.x(n) - px); if (dd < bd) { bd = dd; best = k; } });
+    const d = G.data[G.kind];
+    if (!d || d.v.bubble[best] == null) return;
+    const x = sc.x(GROWTH_NS[best]);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('opacity', 0.35);
+    const tip = $('gTip');
+    const n = GROWTH_NS[best];
+    const rows = ALGOS.filter(function (A) { return !G.hidden[A.id]; }).map(function (A) { return { name: A.name, v: d.v[A.id][best], c: colorOf(A.id) }; }).sort(function (a, b) { return b.v - a.v; });
+    tip.innerHTML = '<div class="row"><b>n = ' + n + '</b></div>' + rows.map(function (q) { return '<div class="row"><span><i style="background:' + q.c + '"></i>' + esc(q.name) + '</span><span>' + fmt(q.v) + '</span></div>'; }).join('') +
+      '<div class="row" style="opacity:.75"><span>n log₂ n</span><span>' + fmt(nlogn(n)) + '</span></div><div class="row" style="opacity:.75"><span>n²</span><span>' + fmt(n * n) + '</span></div>';
+    tip.hidden = false;
+    const boxW = $('gBox').clientWidth;
+    const sx = x * (r.width / W);
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(boxW - tw, sx + (sx > boxW / 2 ? -tw - 12 : 12))) + 'px';
+    tip.style.top = '18px';
+  }
+  hit.addEventListener('pointermove', function (e) { showAt(e.clientX); });
+  hit.addEventListener('pointerdown', function (e) { showAt(e.clientX); });
+  hit.addEventListener('pointerleave', function () { $('gTip').hidden = true; cross.setAttribute('opacity', 0); });
+}
+function growthTable() {
+  const d = G.data[G.kind];
+  let h = '<thead><tr><th>method</th>' + GROWTH_NS.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr></thead><tbody>';
+  ALGOS.forEach(function (A) {
+    h += '<tr><td><span class="sw" style="background:var(--' + A.id + ')"></span>' + esc(A.name) + '</td>' + GROWTH_NS.map(function (n, k) { const v = d && d.v[A.id][k]; return '<td>' + (v == null ? '…' : fmt(v)) + '</td>'; }).join('') + '</tr>';
+  });
+  REFS.forEach(function (Rf) { h += '<tr><td>' + Rf.name + '</td>' + GROWTH_NS.map(function (n) { return '<td>' + fmt(Rf.f(n)) + '</td>'; }).join('') + '</tr>'; });
+  $('gTable').innerHTML = h + '</tbody>';
+}
+function growthRead() {
+  const d = G.data[G.kind]; if (!d) return;
+  const k = GROWTH_NS.length - 1, k2 = k - 1;
+  const ratio = function (id) { return d.v[id][k] / d.v[id][k2]; };
+  const ins = d.v.insertion[k], mer = d.v.merge[k];
+  $('gRead').innerHTML = '<p class="label">Reading this run (' + esc(INPUTS.filter(function (I) { return I.id === G.kind; })[0].name.toLowerCase()) + ')</p>' +
+    '<p>Going from 512 to 1024 cards multiplied bubble sort\'s work by <b class="mono">' + ratio('bubble').toFixed(2) + '</b> and merge sort\'s by <b class="mono">' + ratio('merge').toFixed(2) + '</b>.</p>' +
+    '<p>At 1024 cards insertion sort used <b class="mono">' + fmt(ins) + '</b> comparisons and merge sort <b class="mono">' + fmt(mer) + '</b>. The floor is <b class="mono">' + fmt(minComparisons(1024)) + '</b>.</p>' +
+    (G.kind === 'nearly' ? '<p>On nearly sorted cards insertion sort is the winner here. A fixed rule can be great on some inputs; the floor is about the worst one.</p>' : '');
+}
+$('gAgain').addEventListener('click', function () { growthMeasure(true); });
+let gReady = false;
+enter[3] = function () { if (!gReady) { gReady = true; growthMeasure(false); } else growthDraw(); };
+leave[3] = function () { $('gTip').hidden = true; };
+
+/* ================= 4: tree, calculator, radix ================= */
+const T = { leaf: 'bca' };
+const TPOS = {}; // node layout
+function layoutTree() {
+  // fixed layout for the 3-card tree in a 600 x 360 box
+  return {
+    root: [315, 40],
+    y: [165, 125], n: [465, 125],
+    yy: [90, 215], yn: [240, 215], ny: [390, 215], nn: [540, 215],
+    yny: [190, 310], ynn: [290, 310], nny: [490, 310], nnn: [590, 310]
+  };
+}
+function drawTree() {
+  const svg = $('tree');
+  svg.innerHTML = '';
+  const P = layoutTree();
+  const ink = cssVar('--ink'), muted = cssVar('--muted'), line = cssVar('--line-2'), acc = cssVar('--accent'), surf = cssVar('--surface');
+  const h = {}; T.leaf.split('').forEach(function (c, i) { h[c] = i + 1; });
+  const walk = treeWalk(TREE3, h);
+  const onPath = { root: true };
+  let key = '';
+  walk.path.forEach(function (yes) { key += yes ? 'y' : 'n'; onPath[key] = true; });
+  function edge(a, b, txt, hot) {
+    svgEl('line', { x1: P[a][0], y1: P[a][1], x2: P[b][0], y2: P[b][1], stroke: hot ? acc : line, 'stroke-width': hot ? 3 : 1.5 }, svg);
+    const mx = (P[a][0] + P[b][0]) / 2, my = (P[a][1] + P[b][1]) / 2;
+    const t = svgEl('text', { x: mx + (P[b][0] < P[a][0] ? -10 : 10), y: my, 'text-anchor': P[b][0] < P[a][0] ? 'end' : 'start', 'font-size': 16, fill: hot ? acc : muted, 'font-weight': hot ? 700 : 400 }, svg);
+    t.textContent = txt;
+  }
+  function walkDraw(node, k) {
+    if (node.leaf) return;
+    const ky = k === 'root' ? 'y' : k + 'y', kn = k === 'root' ? 'n' : k + 'n';
+    edge(k, ky, 'yes', onPath[ky]); edge(k, kn, 'no', onPath[kn]);
+    walkDraw(node.yes, ky); walkDraw(node.no, kn);
+  }
+  walkDraw(TREE3, 'root');
+  function nodes(node, k, depth) {
+    const p = P[k];
+    if (node.leaf) {
+      const g = svgEl('g', { class: 'leafbtn', tabindex: 0, role: 'button', 'aria-label': 'Deal the order ' + node.leaf.split('').join(' shorter than ') + (onPath[k] ? ', current' : '') }, svg);
+      const hot = onPath[k];
+      svgEl('rect', { class: 'hit', x: p[0] - 44, y: p[1] - 30, width: 88, height: 60, rx: 4, fill: hot ? acc : surf, stroke: hot ? acc : line, 'stroke-width': 1.5 }, g);
+      // three mini bars showing this order's heights by letter
+      node.leaf.split('').forEach(function (c, i) {
+        const bh = 9 + 8 * i;
+        svgEl('rect', { x: p[0] - 33 + i * 24, y: p[1] + 4 - bh, width: 18, height: bh, fill: hot ? '#ffffff' : cssVar('--card'), stroke: hot ? '#ffffff' : cssVar('--card-edge') }, g);
+        const t = svgEl('text', { x: p[0] - 24 + i * 24, y: p[1] + 23, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: hot ? '#ffffff' : ink }, g);
+        t.textContent = c;
+      });
+      const act = function () { T.leaf = node.leaf; drawTree(); const b = svg.querySelector('.leafbtn[data-leaf="' + node.leaf + '"]'); if (b) b.focus(); };
+      g.setAttribute('data-leaf', node.leaf);
+      g.addEventListener('click', act);
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      return;
+    }
+    const hot = onPath[k];
+    svgEl('rect', { x: p[0] - 52, y: p[1] - 20, width: 104, height: 40, rx: 20, fill: hot ? cssVar('--accent-soft') : surf, stroke: hot ? acc : ink, 'stroke-width': hot ? 2 : 1.25 }, svg);
+    const t = svgEl('text', { x: p[0], y: p[1] + 6, 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 600, fill: ink }, svg);
+    t.textContent = node.q[0] + ' < ' + node.q[1] + '?';
+    const ky = k === 'root' ? 'y' : k + 'y', kn = k === 'root' ? 'n' : k + 'n';
+    nodes(node.yes, ky, depth + 1); nodes(node.no, kn, depth + 1);
+  }
+  nodes(TREE3, 'root', 0);
+  // depth ruler
+  [['root', 'depth 0'], ['y', '1'], ['yy', '2'], ['yny', '3']].forEach(function (q) {
+    const t = svgEl('text', { x: 2, y: P[q[0]][1] + 5, 'font-size': 13, fill: muted }, svg);
+    t.textContent = q[1];
+  });
+  // trio of cards above, in a, b, c position order with these heights
+  $('trio').innerHTML = ['a', 'b', 'c'].map(function (c) { return '<div style="height:' + (22 + 16 * h[c]) + 'px">' + c + '</div>'; }).join('');
+  const qs = []; let node = TREE3;
+  walk.path.forEach(function (yes) { qs.push(node.q[0] + ' < ' + node.q[1] + '? ' + (yes ? 'yes' : 'no')); node = yes ? node.yes : node.no; });
+  $('tMsg').textContent = qs.join(' → ') + '. Order found: ' + walk.leaf.split('').join(' < ') + ', after ' + walk.path.length + ' comparisons.';
+}
+drawTree();
+
+const CALC_NS = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 32, 52, 64, 100, 128, 256, 512, 1000, 1024];
+function calcDraw() {
+  const n = CALC_NS[parseInt($('cN').value, 10)];
+  $('cNv').textContent = String(n);
+  const lf = log2Factorial(n);
+  const digits = factorialDigits(n);
+  $('cOut').innerHTML =
+    '<dt>possible orders, n!</dt><dd>' + (digits <= 16 ? fmt(factorialExact(n)) : 'a ' + digits + '-digit number') + '</dd>' +
+    '<dt>least comparisons for the worst deal, ⌈log₂ n!⌉</dt><dd class="big">' + fmt(minComparisons(n)) + '</dd>' +
+    '<dt>n log₂ n − 1.44n</dt><dd>' + fmt(Math.max(0, stirlingBits(n))) + '</dd>' +
+    '<dt>n log₂ n</dt><dd>' + fmt(nlogn(n)) + '</dd>' +
+    '<dt>bubble sort worst, n(n−1)/2</dt><dd>' + fmt(n * (n - 1) / 2) + '</dd>' +
+    '<dt>merge sort, worst you can get</dt><dd>' + fmt(mergeWorst(n)) + '</dd>';
+  void lf;
+}
+function factorialExact(n) { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; }
+function mergeWorst(n) { // top-down merge sort worst case: W(n) = W(floor) + W(ceil) + n - 1
+  if (n < 2) return 0;
+  const a = Math.floor(n / 2);
+  return mergeWorst(a) + mergeWorst(n - a) + n - 1;
+}
+$('cN').addEventListener('input', calcDraw);
+calcDraw();
+
+/* radix: an event list built from the pure passes */
+const X = { seed: 3, keys: [], events: [], pos: 0, timer: 0, running: false };
+function radixSetup() {
+  radixStop();
+  const rand = rng(1890 + X.seed);
+  X.keys = []; for (let i = 0; i < 16; i++) X.keys.push(Math.floor(rand() * 100));
+  const rp = radixPasses(X.keys, 2);
+  X.passes = rp.passes;
+  X.events = [];
+  rp.passes.forEach(function (p, pi) {
+    p.before.forEach(function (c, ci) { X.events.push({ t: 'drop', pass: pi, idx: ci, card: c, pocket: Math.floor(c.k / p.place) % 10 }); });
+    X.events.push({ t: 'gather', pass: pi });
+  });
+  X.pos = 0;
+  radixRender();
+}
+function cardHtml(c, place, hot) {
+  const s = (c.k < 10 ? '0' : '') + c.k;
+  let inner = s;
+  if (place === 1) inner = s[0] + '<u>' + s[1] + '</u>';
+  else if (place === 10) inner = '<u>' + s[0] + '</u>' + s[1];
+  return '<span class="mini' + (hot ? ' hot' : '') + '">' + inner + '</span>';
+}
+function radixRender() {
+  // reconstruct state at X.pos
+  let pass = 0, inHopper = X.keys.map(function (k, i) { return { k: k, id: i }; }), pockets = [[], [], [], [], [], [], [], [], [], []], out = [], reads = 0, last = null, gathered = -1;
+  for (let e = 0; e < X.pos; e++) {
+    const ev = X.events[e];
+    if (ev.t === 'drop') {
+      if (ev.idx === 0) { inHopper = X.passes[ev.pass].before.slice(); pockets = [[], [], [], [], [], [], [], [], [], []]; out = []; }
+      inHopper = inHopper.slice(1); pockets[ev.pocket].push(ev.card); reads++; last = ev; pass = ev.pass;
+    } else { out = X.passes[ev.pass].after.slice(); inHopper = out.slice(); pockets = [[], [], [], [], [], [], [], [], [], []]; gathered = ev.pass; last = ev; pass = ev.pass + 1; }
+  }
+  const place = pass < X.passes.length ? X.passes[pass].place : 0;
+  const finished = X.pos >= X.events.length;
+  $('xHop').innerHTML = finished ? '<span class="small">empty</span>' : inHopper.map(function (c, i) { return cardHtml(c, place, i === 0); }).join('');
+  $('xPockets').innerHTML = pockets.map(function (p, d) {
+    const on = last && last.t === 'drop' && last.pocket === d;
+    return '<div class="pocket' + (on ? ' on' : '') + '"><span class="pl">' + d + '</span>' + p.map(function (c) { return cardHtml(c, 0, false); }).join('') + '</div>';
+  }).join('');
+  $('xOut').innerHTML = out.length ? out.map(function (c) { return cardHtml(c, 0, false); }).join('') : '<span class="small">' + (X.pos === 0 ? 'nothing yet' : 'fills when this pass ends') + '</span>';
+  $('xReads').textContent = String(reads);
+  let msg = '';
+  if (X.pos === 0) msg = 'Pass 1 reads the last digit of each card (highlighted). Press Step or Run.';
+  else if (finished) msg = 'Sorted after 2 passes and ' + reads + ' digit reads, with no comparisons at all. Any comparison sort can be forced to make at least ' + minComparisons(X.keys.length) + ' comparisons on ' + X.keys.length + ' cards.';
+  else if (last.t === 'gather') msg = 'Pass 1 done: the cards are in order by their last digit. Pass 2 reads the first digit. Cards that share a pocket keep their order.';
+  else msg = 'Pass ' + (last.pass + 1) + ': card ' + ((last.card.k < 10 ? '0' : '') + last.card.k) + ' reads ' + last.pocket + ', so it drops into pocket ' + last.pocket + '.';
+  $('xMsg').textContent = msg;
+  $('xMsg').className = 'msg' + (finished ? ' good' : '');
+  $('xSub').textContent = gathered >= 0 && !finished ? 'Pass 2 of 2: reading the first digit.' : finished ? 'Done: two passes.' : 'Radix sort, the card-sorter way. Pass 1 reads the last digit, pass 2 the first.';
+  $('xRun').textContent = X.running ? 'Pause' : (finished ? 'Run again' : 'Run');
+}
+function radixStep() { if (X.pos < X.events.length) { X.pos++; radixRender(); } }
+function radixStop() { X.running = false; clearTimeout(X.timer); }
+function radixTick() {
+  if (!X.running) return;
+  radixStep();
+  if (X.pos >= X.events.length) { radixStop(); radixRender(); return; }
+  const ev = X.events[X.pos - 1];
+  X.timer = setTimeout(radixTick, ev.t === 'gather' ? 1400 : (reduceMotion ? 450 : 320));
+}
+$('xRun').addEventListener('click', function () {
+  if (X.running) { radixStop(); radixRender(); return; }
+  if (X.pos >= X.events.length) X.pos = 0;
+  X.running = true; radixRender(); radixTick();
+});
+$('xStep').addEventListener('click', function () { radixStop(); radixStep(); radixRender(); });
+$('xNew').addEventListener('click', function () { X.seed++; radixSetup(); });
+radixSetup();
+leave[4] = function () { radixStop(); radixRender(); };
+
+/* ================= 5: summary table ================= */
+const FACTS = {
+  bubble: { worst: 'n²/2', stable: 'yes', mem: 'none', good: 'tiny or nearly sorted piles' },
+  insertion: { worst: 'n²/2', stable: 'yes', mem: 'none', good: 'small or nearly sorted piles' },
+  selection: { worst: 'n²/2', stable: 'no', mem: 'none', good: 'few swaps needed' },
+  merge: { worst: 'n log₂ n', stable: 'yes', mem: 'n spare slots', good: 'guaranteed speed, stability' },
+  quick: { worst: 'n²/2', stable: 'no', mem: 'small', good: 'fast on average in practice' },
+  heap: { worst: '2n log₂ n', stable: 'no', mem: 'none', good: 'guaranteed speed, no spare memory' }
+};
+let sumDone = false;
+enter[5] = function () {
+  if (sumDone) return; sumDone = true;
+  let h = '<thead><tr><th>method</th><th class="idea">how it thinks</th><th>1024 shuffled</th><th>worst, about</th><th>stable</th><th>extra memory</th></tr></thead><tbody>';
+  ALGOS.forEach(function (A) {
+    const v = measure(A.id, 'random', 1024, 3, 20);
+    const F = FACTS[A.id];
+    h += '<tr><td><span class="sw" style="background:var(--' + A.id + ')"></span>' + esc(A.full) + '</td><td class="idea">' + esc(A.idea) + '</td><td>' + fmt(v) + '</td><td>' + F.worst + '</td><td>' + F.stable + '</td><td>' + F.mem + '</td></tr>';
+  });
+  h += '<tr><td>Floor, ⌈log₂ n!⌉</td><td class="idea">no comparison sort can promise fewer</td><td>' + fmt(minComparisons(1024)) + '</td><td></td><td></td><td></td></tr>';
+  h += '<tr><td>Radix sort</td><td class="idea">reads digits, never compares</td><td>0</td><td>n × digits reads</td><td>yes</td><td>pockets</td></tr>';
+  $('sumTable').innerHTML = h + '</tbody>';
+};
+
+/* ---------- "Simply put" toggles ---------- */
+(function () {
+  const KEY = "atlas-full-explanations";
+  const toggles = Array.prototype.slice.call(document.querySelectorAll(".more-toggle"));
+  const allBtn = document.getElementById("fullAll");
+  if (!allBtn) return;
+  function openMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  toggles.forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => openMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  function openAll(open, save) {
+    allBtn.setAttribute("aria-pressed", String(open));
+    allBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    toggles.forEach(b => openMore(b, open));
+    if (save) { try { window.localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* storage unavailable */ } }
+  }
+  allBtn.addEventListener("click", () => openAll(allBtn.getAttribute("aria-pressed") !== "true", true));
+  let saved = null; try { saved = window.localStorage.getItem(KEY); } catch (e) { /* storage unavailable */ }
+  openAll(saved === "1", false);
+})();
+
+/* ================= resize & boot ================= */
+let rsz = 0;
+window.addEventListener('resize', function () {
+  clearTimeout(rsz);
+  rsz = setTimeout(function () {
+    if (S.ch === 0) drawScene();
+    if (S.ch === 2 && R.lanes.length) raceDrawAll();
+    if (S.ch === 3) growthDraw();
+  }, 120);
+});
+go(chapterFromHash(), false);
+})();
+</script>

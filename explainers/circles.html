@@ -1,0 +1,1198 @@
+<title>Circles All the Way Down</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A slate chalkboard in a lecture hall: one dark look. Chalk white for structure,
+   yellow chalk for the moving tip, pink chalk for what the tip traces. */
+:root {
+  --slate: #17221f;
+  --slate-2: #1d2b27;
+  --slate-3: #26382f;
+  --line: #36493f;
+  --grid: rgba(220, 230, 215, 0.05);
+  --chalk: #e9ece2;
+  --chalk-dim: rgba(233, 236, 226, 0.34);
+  --chalk-faint: rgba(233, 236, 226, 0.16);
+  --muted: #a3b4aa;
+  --yellow: #f2d675;
+  --pink: #f0a2b4;
+  --blue: #96c8df;
+  --green: #a9d79a;
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--slate); color: var(--chalk); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.label { font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+/* header */
+header .wrap { padding-top: 26px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 14px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+h1 { margin: 0; font: 700 clamp(30px, 5.4vw, 50px)/1.02 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.tagline { margin: 4px 0 0; color: var(--muted); max-width: 52ch; }
+h2, h3 { text-wrap: balance; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 8px 12px; border-radius: 6px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 14px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button[aria-current="true"] { background: var(--slate-3); border-color: var(--yellow); color: var(--chalk); }
+
+/* main layout */
+main .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 20px; padding-bottom: 40px; align-items: start; }
+@media (max-width: 920px) { main .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+.stage {
+  position: relative; height: clamp(340px, 66vh, 660px);
+  background: var(--slate-2); border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.35);
+  overflow: hidden;
+}
+@media (max-width: 920px) { .stage { height: min(112vw, 460px); } }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage.drawable canvas { touch-action: none; cursor: crosshair; }
+.stage-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.stage-cap {
+  position: absolute; left: 10px; bottom: 8px; right: 10px; pointer-events: none;
+  font: 400 12px/1.4 var(--font-mono); color: var(--muted);
+}
+.stage-cap b { font-weight: 500; }
+.hint {
+  position: absolute; left: 10px; top: 12px; max-width: calc(100% - 110px);
+  pointer-events: none; font: 400 13px var(--font-mono); color: var(--chalk);
+  background: rgba(23,34,31,0.8); padding: 6px 10px; border-radius: 4px;
+}
+
+.btn {
+  min-height: 40px; min-width: 40px; padding: 8px 14px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--slate-3); color: var(--chalk); font-size: 14px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); }
+.btn.ghost { background: rgba(23,34,31,0.75); }
+
+/* brief panel */
+.brief { display: flex; flex-direction: column; gap: 14px; }
+.brief h2 { margin: 0; font: 600 clamp(24px, 3vw, 30px)/1.1 var(--font-display); }
+.brief h2 .num { font: 500 13px var(--font-mono); color: var(--yellow); display: block; margin-bottom: 6px; letter-spacing: 0.08em; }
+.brief p { margin: 0; }
+.brief .note { color: var(--muted); font-size: 15px; }
+.brief ul { margin: 0; padding-left: 20px; }
+.brief li + li { margin-top: 6px; }
+.k-yellow { color: var(--yellow); } .k-pink { color: var(--pink); } .k-blue { color: var(--blue); }
+
+.control { display: flex; flex-direction: column; gap: 4px; }
+.control .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.control output { font: 500 14px var(--font-mono); color: var(--yellow); }
+input[type="range"] { width: 100%; height: 40px; accent-color: var(--yellow); background: transparent; margin: 0; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.readout {
+  font: 400 13.5px/1.6 var(--font-mono); color: var(--chalk);
+  border-left: 2px solid var(--line); padding: 4px 0 4px 12px;
+}
+.readout span { color: var(--yellow); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.smallprint { font-size: 14.5px; color: var(--muted); }
+.smallprint h3, .brief h3 { margin: 6px 0 6px; font: 600 18px/1.2 var(--font-display); color: var(--chalk); }
+.sources { font-size: 14.5px; }
+.sources li { color: var(--muted); }
+.sources cite { color: var(--chalk); font-style: italic; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); font-size: 15px; }
+.timeline li { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px; }
+.timeline li + li { margin-top: 8px; }
+.timeline .yr { font: 500 13.5px/1.7 var(--font-mono); color: var(--yellow); }
+.btn.begin { align-self: flex-start; border-color: var(--yellow); color: var(--yellow); padding-left: 20px; padding-right: 20px; }
+.pager { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+
+/* "Simply put" layer */
+.headright { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--chalk); border-color: var(--muted); }
+.fulltoggle[aria-pressed="true"] { color: var(--yellow); border-color: var(--yellow); }
+.eli5 { border-left: 3px solid var(--yellow); background: var(--slate-3); border-radius: 0 6px 6px 0; padding: 10px 14px 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--yellow); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { align-self: flex-start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--chalk); font-size: 14px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--yellow); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.brief .more, .brief .more > [data-sub] { display: flex; flex-direction: column; gap: 14px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="masthead">
+      <div>
+        <h1>Circles All the Way Down</h1>
+        <p class="tagline">Spin enough circles on circles and you can draw any loop. Fourier series, one turn at a time.</p>
+      </div>
+      <div class="headright">
+        <span class="label">Part of The Deep Dive</span>
+        <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+      </div>
+    </div>
+    <nav class="chapters" aria-label="Chapters" id="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <canvas id="board" aria-label="Animated chalkboard"></canvas>
+      <div class="hint" id="hint" hidden>Draw a loop here with your finger or mouse</div>
+      <div class="stage-tools">
+        <button class="btn ghost" id="playBtn" type="button" aria-pressed="false">Pause</button>
+      </div>
+      <div class="stage-cap" id="cap"></div>
+    </div>
+
+    <div>
+      <!-- Origins (chapter 0) -->
+      <section class="brief" data-ch="-1">
+        <h2><span class="num">0 / 5 · Origins</span>A question about heat</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>About two hundred years ago, a scientist wanted to know how heat spreads through a warm object. He found he could break the pattern of heat into simple, smooth waves that are each easy to follow. The same trick lets circles spinning on circles draw almost any loop.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>In 1807 Joseph Fourier, then prefect of Isère in Grenoble, sent a long memoir to the Institut in Paris. His question was practical: when part of a solid is hot and part is cold, how does the temperature at each point change as the heat spreads?</p>
+          <p>His answer was to split the starting temperature into sine and cosine waves. Each wave simply fades at its own rate, so one hard problem becomes many easy ones. Then the bold part: he claimed any function could be written this way, even one with sudden jumps. Lagrange and Laplace, among others, objected that the argument lacked rigour.</p>
+          <p class="note">The picture is far older than the algebra. Ptolemy's <cite>Almagest</cite> (2nd century CE) tracked planets with circles riding on circles.</p>
+          <ol class="timeline" aria-label="Timeline">
+            <li><span class="yr">1822</span><span>Fourier publishes <cite>Théorie analytique de la chaleur</cite>.</span></li>
+            <li><span class="yr">1829</span><span>Dirichlet gives conditions under which the series really converges.</span></li>
+            <li><span class="yr">1848</span><span>Wilbraham notices the overshoot at a jump; Gibbs describes it again in 1899.</span></li>
+            <li><span class="yr">1965</span><span>Cooley and Tukey publish the fast Fourier transform.</span></li>
+            <li><span class="yr">1992</span><span>JPEG compresses photos with a close cousin, the discrete cosine transform.</span></li>
+          </ol>
+          <p>Here you will spin circles, stack them into waves, draw a loop of your own and watch circles rebuild it.</p>
+        </div>
+        <button class="btn begin" type="button" id="beginBtn">Begin</button>
+      </section>
+
+      <!-- Chapter 1 -->
+      <section class="brief" data-ch="0" hidden>
+        <h2><span class="num">1 / 5</span>One circle</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine a stick spinning round like a clock hand. If you only watch how high its tip is, it goes up and down in a smooth wave. A bigger circle makes taller waves, and spinning faster makes the waves come quicker.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Spin an arrow around a circle and watch only its height. Traced over time, that height is a sine wave, the smoothest possible wiggle.</p>
+          <p>The radius sets how tall the wave is (its <b>amplitude</b>). The speed sets how many waves pass each second (its <b>frequency</b>).</p>
+        </div>
+        <div class="control">
+          <div class="row"><label for="c1speed">Speed</label><output id="c1speedOut"></output></div>
+          <input type="range" id="c1speed" min="0.1" max="1" step="0.05" value="0.3">
+        </div>
+        <div class="control">
+          <div class="row"><label for="c1radius">Radius</label><output id="c1radiusOut"></output></div>
+          <input type="range" id="c1radius" min="0.2" max="1" step="0.05" value="0.8">
+        </div>
+        <div class="readout" id="c1read" aria-live="polite"></div>
+      </section>
+
+      <!-- Chapter 2 -->
+      <section class="brief" data-ch="1" hidden>
+        <h2><span class="num">2 / 5</span>Adding circles</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Now put a small spinning circle on the tip of a bigger one, then another, and another. With the right sizes and speeds, their wiggles add up to a wave with square corners. More circles make the corners sharper, but a little bump always stays at each jump.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Now stack circles, each spinning on the tip of the one before. Give them speeds 1, 3, 5, 7… and sizes 4/π, 4/(3π), 4/(5π)… and the tip's height starts to look like a square wave.</p>
+          <p>More circles sharpen the corners. Look at the jump, though: the curve always overshoots by about 9% of the jump. More circles make the bump narrower. They never make it lower. This is the <b>Gibbs phenomenon</b>.</p>
+        </div>
+        <div class="control">
+          <div class="row"><label for="c2terms">Circles</label><output id="c2termsOut"></output></div>
+          <input type="range" id="c2terms" min="1" max="60" step="1" value="5">
+        </div>
+        <div class="readout" id="c2read" aria-live="polite"></div>
+      </section>
+
+      <!-- Chapter 3 -->
+      <section class="brief" data-ch="2" hidden>
+        <h2><span class="num">3 / 5</span>Draw anything</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Draw any loop you like, and the computer works out a set of spinning circles that traces it. The biggest circles give the rough shape and the tiny ones add the details. Often a handful of circles is enough to recognise your drawing.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Any closed loop can be rebuilt from spinning circles. Draw one on the board. The page samples it at 256 evenly spaced points, treats each point as a complex number and runs a discrete Fourier transform. Each result is one circle: a speed, a size and a starting angle.</p>
+          <p>The circles are sorted biggest first. Slide down to see how few you need before the shape is recognisable.</p>
+        </div>
+        <div class="control">
+          <div class="row"><label for="c3count">Circles used</label><output id="c3countOut"></output></div>
+          <input type="range" id="c3count" min="1" max="255" step="1" value="40">
+        </div>
+        <div class="btnrow">
+          <button class="btn" type="button" id="c3build">Build up from 1</button>
+          <button class="btn" type="button" id="c3note">Example: note</button>
+          <button class="btn" type="button" id="c3star">Example: star</button>
+        </div>
+        <div class="readout" id="c3read" aria-live="polite"></div>
+      </section>
+
+      <!-- Chapter 4 -->
+      <section class="brief" data-ch="3" hidden>
+        <h2><span class="num">4 / 5</span>Where it shows up</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>This trick is everywhere. A musical note is a mix of simple waves, which is part of why a clarinet and a violin sound different. Pictures can be saved using mostly their biggest ripples, and a sharp click needs lots of waves to build.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <div data-sub="sound">
+            <p>A steady note from an instrument is a stack of frequencies: the base pitch plus whole-number multiples of it, called harmonics. The mix of their sizes is much of what makes two instruments sound different on the same pitch.</p>
+            <p class="note">Odd harmonics only sound hollow, close to a clarinet's low notes. All harmonics at 1/n sound bright and buzzy. Real instruments also change over the length of a note; this is a steady tone.</p>
+          </div>
+          <div data-sub="picture" hidden>
+            <p>A picture can be split into flat ripples of many sizes and directions. Keep only the biggest few and the picture survives. The small ripples carry fine detail.</p>
+            <p class="note">The faint ripples beside sharp edges are the Gibbs overshoot again. JPEG uses a related idea: it cuts a photo into 8×8 tiles, describes each with cosine waves and stores the weak ones coarsely or not at all.</p>
+          </div>
+          <div data-sub="spike" hidden>
+            <p>A slow, smooth bump needs only a few circles. A sharp spike needs many. Narrow the pulse and watch its frequencies spread out.</p>
+            <p class="note">You cannot make a signal both very short in time and very narrow in frequency. The same mathematics appears in quantum physics as the uncertainty principle.</p>
+          </div>
+        </div>
+        <div class="tabs" role="group" aria-label="Topic">
+          <button class="btn" type="button" data-mode="sound" aria-pressed="true">Sound</button>
+          <button class="btn" type="button" data-mode="picture" aria-pressed="false">Pictures</button>
+          <button class="btn" type="button" data-mode="spike" aria-pressed="false">Sharp spikes</button>
+        </div>
+
+        <div data-sub="sound">
+          <div class="brief">
+            <div class="btnrow" role="group" aria-label="Harmonic mix">
+              <button class="btn" type="button" data-preset="pure" aria-pressed="false">Pure</button>
+              <button class="btn" type="button" data-preset="odd" aria-pressed="true">Odd only, 1/n</button>
+              <button class="btn" type="button" data-preset="saw" aria-pressed="false">All, 1/n</button>
+              <button class="btn" type="button" data-preset="soft" aria-pressed="false">All, 1/n²</button>
+            </div>
+            <div class="control">
+              <div class="row"><label for="c4harm">Highest harmonic</label><output id="c4harmOut"></output></div>
+              <input type="range" id="c4harm" min="1" max="16" step="1" value="9">
+            </div>
+            <div class="btnrow"><button class="btn" type="button" id="c4play">Play it at 220 Hz</button></div>
+          </div>
+        </div>
+
+        <div data-sub="picture" hidden>
+          <div class="brief">
+            <div class="control">
+              <div class="row"><label for="c4keep">Ripples kept</label><output id="c4keepOut"></output></div>
+              <input type="range" id="c4keep" min="0" max="100" step="1" value="60">
+            </div>
+          </div>
+        </div>
+
+        <div data-sub="spike" hidden>
+          <div class="brief">
+            <div class="control">
+              <div class="row"><label for="c4width">Pulse width</label><output id="c4widthOut"></output></div>
+              <input type="range" id="c4width" min="0.6" max="16" step="0.2" value="6">
+            </div>
+          </div>
+        </div>
+        <div class="readout" id="c4read" aria-live="polite"></div>
+      </section>
+
+      <!-- Chapter 5 -->
+      <section class="brief" data-ch="4" hidden>
+        <h2><span class="num">5 / 5</span>What it means</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Spinning circles are like a building kit for wiggles and shapes. One circle makes a smooth wave, many together can build corners and jumps, and any drawn loop has its own recipe of circles. People use the idea in music, photos, radio and science.</p></div>
+        <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Spinning circles are a universal building kit. In 1822, writing about how heat spreads, Joseph Fourier argued that a very wide range of curves can be written as sums of sines and cosines. The idea now runs through sound, images, radio and physics.</p>
+          <ul>
+            <li>One circle makes a sine wave. Its size is the amplitude, its speed the frequency.</li>
+            <li>Circles on circles add their waves. With the right sizes they build corners and jumps.</li>
+            <li>Any closed drawing has a recipe of circles. Keeping the biggest ones keeps most of the shape.</li>
+          </ul>
+          <div class="smallprint">
+            <h3>Small print</h3>
+            <ul>
+              <li>Every picture here uses a finite number of circles, so every curve is an approximation.</li>
+              <li>At a jump, partial sums overshoot by about 9% of the jump height however many terms you add. Away from the jump they settle on the true value; exactly at the jump they settle on the midpoint.</li>
+              <li>Fourier's claim needed conditions. Making them precise took later mathematicians, including Dirichlet, Riemann and Lebesgue, most of a century.</li>
+              <li>The drawing chapter uses the discrete Fourier transform. It works on 256 samples and gives exactly 256 circles. Between samples the curve is a smooth interpolation.</li>
+              <li>The picture demo only keeps the largest coefficients of a 2D transform. Real image formats also quantize and encode them.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Sources</h3>
+            <ul class="sources">
+              <li>Joseph Fourier, <cite>Théorie analytique de la chaleur</cite> (Paris, 1822).</li>
+              <li>J. Willard Gibbs, <cite>Fourier's Series</cite>, letter in <cite>Nature</cite> 59 (1899), on the overshoot near a jump.</li>
+              <li>Claudius Ptolemy, <cite>Almagest</cite> (Alexandria, 2nd century CE), on epicycles.</li>
+              <li>P. G. Lejeune Dirichlet, <cite>Sur la convergence des séries trigonométriques qui servent à représenter une fonction arbitraire entre des limites données</cite>, <cite>Journal für die reine und angewandte Mathematik</cite> 4 (1829).</li>
+              <li>Henry Wilbraham, <cite>On a certain periodic function</cite>, <cite>Cambridge and Dublin Mathematical Journal</cite> 3 (1848).</li>
+              <li>James W. Cooley and John W. Tukey, <cite>An algorithm for the machine calculation of complex Fourier series</cite>, <cite>Mathematics of Computation</cite> 19 (1965).</li>
+              <li>ITU-T Recommendation T.81 (1992), the JPEG still-image standard.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="pager">
+        <button class="btn" type="button" id="prevBtn">Previous</button>
+        <button class="btn" type="button" id="nextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script id="logic">
+"use strict";
+// Pure mathematics. No DOM, no randomness.
+const TAU = 2 * Math.PI;
+
+// Complex DFT of points [[x,y],...] read as z = x + iy.
+// X_k = (1/N) sum_n z_n e^{-2 pi i k n / N}; frequency k is reported signed in (-N/2, N/2].
+function dft(points) {
+  const N = points.length;
+  const out = [];
+  for (let k = 0; k < N; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n++) {
+      const a = -TAU * k * n / N;
+      const c = Math.cos(a), s = Math.sin(a);
+      const x = points[n][0], y = points[n][1];
+      re += x * c - y * s;
+      im += x * s + y * c;
+    }
+    re /= N; im /= N;
+    const freq = k <= N / 2 ? k : k - N;
+    out.push({ freq, re, im, amp: Math.hypot(re, im), phase: Math.atan2(im, re) });
+  }
+  return out;
+}
+
+// Inverse: z(t) = sum X_k e^{2 pi i f_k t}, t in [0,1). Uses the first `count` coefficients.
+function evalSeries(coeffs, t, count) {
+  const m = count == null ? coeffs.length : Math.min(count, coeffs.length);
+  let x = 0, y = 0;
+  for (let i = 0; i < m; i++) {
+    const c = coeffs[i], a = TAU * c.freq * t + c.phase;
+    x += c.amp * Math.cos(a); y += c.amp * Math.sin(a);
+  }
+  return [x, y];
+}
+
+// Constant term first, then rotating circles by size (ties broken by |freq|, then freq).
+function orderForDrawing(coeffs) {
+  const dc = coeffs.filter(c => c.freq === 0);
+  const rest = coeffs.filter(c => c.freq !== 0).sort((a, b) =>
+    (b.amp - a.amp) || (Math.abs(a.freq) - Math.abs(b.freq)) || (a.freq - b.freq));
+  return dc.concat(rest);
+}
+
+// Joint positions of the chain: origin, after the constant term, then after each of `circles` rotating terms.
+function chain(ordered, t, circles) {
+  const pts = [[0, 0]];
+  let x = 0, y = 0;
+  const m = Math.min(ordered.length, circles + 1);
+  for (let i = 0; i < m; i++) {
+    const c = ordered[i], a = TAU * c.freq * t + c.phase;
+    x += c.amp * Math.cos(a); y += c.amp * Math.sin(a);
+    pts.push([x, y]);
+  }
+  return pts;
+}
+
+// RMS distance between the samples and the series truncated to `circles` rotating terms (Parseval).
+function truncationError(ordered, circles) {
+  let s = 0;
+  for (let i = circles + 1; i < ordered.length; i++) s += ordered[i].amp * ordered[i].amp;
+  return Math.sqrt(s);
+}
+
+// Resample a closed polyline to N points evenly spaced by arc length.
+function resampleClosed(pts, N) {
+  const P = pts.length;
+  const cum = [0];
+  for (let i = 1; i <= P; i++) {
+    const a = pts[i - 1], b = pts[i % P];
+    cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const L = cum[P];
+  const out = [];
+  let j = 0;
+  for (let k = 0; k < N; k++) {
+    const d = L * k / N;
+    while (j < P - 1 && cum[j + 1] <= d) j++;
+    const seg = cum[j + 1] - cum[j];
+    const u = seg > 0 ? (d - cum[j]) / seg : 0;
+    const a = pts[j], b = pts[(j + 1) % P];
+    out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+  }
+  return out;
+}
+
+// Move the centroid to the origin and scale so the farthest point is at distance 1.
+function normalizePath(pts) {
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; }
+  cx /= pts.length; cy /= pts.length;
+  let r = 0;
+  for (const p of pts) r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cy));
+  r = r || 1;
+  return pts.map(p => [(p[0] - cx) / r, (p[1] - cy) / r]);
+}
+
+function pathLength(pts) {
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return L;
+}
+
+function prepareDrawing(raw, N) {
+  const samples = normalizePath(resampleClosed(raw, N));
+  const ordered = orderForDrawing(dft(samples));
+  return { samples, ordered };
+}
+
+// Square wave of height 1: sum over odd n of 4/(pi n) sin(n theta).
+function squareAmp(n) { return 4 / (Math.PI * n); }
+function squareHarmonics(terms) {
+  const h = [];
+  for (let k = 0; k < terms; k++) { const n = 2 * k + 1; h.push({ n, amp: squareAmp(n) }); }
+  return h;
+}
+function squarePartial(theta, terms) {
+  let s = 0;
+  for (let k = 0; k < terms; k++) { const n = 2 * k + 1; s += Math.sin(n * theta) / n; }
+  return 4 / Math.PI * s;
+}
+function squareTarget(theta) { const s = Math.sin(theta); return s > 0 ? 1 : s < 0 ? -1 : 0; }
+// The derivative of the partial sum is (2/pi) sin(2 M theta)/sin(theta), so the first peak is at pi/(2M).
+function squarePeakAt(terms) { return Math.PI / (2 * terms); }
+function squarePeak(terms) { return squarePartial(squarePeakAt(terms), terms); }
+// Limit of the peak: (2/pi) Si(pi), with Si by Simpson's rule.
+function gibbsLimit() {
+  const n = 2000, h = Math.PI / n;
+  const f = x => x === 0 ? 1 : Math.sin(x) / x;
+  let s = f(0) + f(Math.PI);
+  for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(i * h);
+  return (2 / Math.PI) * (s * h / 3);
+}
+
+// Sum of harmonics: sum a_n sin(n theta), harmonics = [{n, amp}].
+function harmonicValue(harmonics, theta) {
+  let s = 0;
+  for (const h of harmonics) s += h.amp * Math.sin(h.n * theta);
+  return s;
+}
+function timbre(preset, highest) {
+  const h = [];
+  for (let n = 1; n <= highest; n++) {
+    let a = 0;
+    if (preset === 'pure') a = n === 1 ? 1 : 0;
+    else if (preset === 'odd') a = n % 2 ? 1 / n : 0;
+    else if (preset === 'saw') a = 1 / n;
+    else if (preset === 'soft') a = 1 / (n * n);
+    h.push({ n, amp: a });
+  }
+  return h;
+}
+
+// Example paths (closed, hand-drawn look from fixed gentle wobbles).
+function wobble(pts, amt) {
+  return pts.map((p, i) => [p[0] + amt * Math.sin(i * 0.71 + 0.3) * Math.cos(i * 0.23),
+                            p[1] + amt * Math.cos(i * 0.53 + 1.1) * Math.sin(i * 0.37 + 0.4)]);
+}
+function bezier(p0, p1, p2, p3, steps) {
+  const out = [];
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, u = 1 - t;
+    out.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+              u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+  }
+  return out;
+}
+// Eighth note in screen coordinates (y down): tilted oval head, stem, flag.
+function notePath() {
+  const cx = -0.18, cy = 0.62, rx = 0.34, ry = 0.23, tilt = -0.42;
+  const ell = a => [cx + rx * Math.cos(a) * Math.cos(tilt) - ry * Math.sin(a) * Math.sin(tilt),
+                    cy + rx * Math.cos(a) * Math.sin(tilt) + ry * Math.sin(a) * Math.cos(tilt)];
+  // Rightmost point of the head, where the stem attaches.
+  let a0 = 0, best = -Infinity;
+  for (let i = 0; i < 360; i++) { const a = TAU * i / 360, p = ell(a); if (p[0] > best) { best = p[0]; a0 = a; } }
+  const pts = [];
+  for (let i = 0; i < 60; i++) pts.push(ell(a0 + TAU * i / 60));
+  const base = ell(a0), sx = base[0], top = -0.95;
+  for (let i = 0; i <= 24; i++) pts.push([sx, base[1] + (top - base[1]) * i / 24]);
+  const tip = [sx + 0.36, -0.22];
+  pts.push(...bezier([sx, top], [sx + 0.04, -0.66], [sx + 0.44, -0.62], tip, 18));
+  pts.push(...bezier(tip, [sx + 0.36, -0.42], [sx + 0.12, -0.5], [sx, -0.6], 12));
+  const back = base[1];
+  for (let i = 1; i < 18; i++) pts.push([sx - 0.012, -0.6 + (back - -0.6) * i / 18]);
+  return wobble(pts, 0.008);
+}
+function starPath() {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r1 = i % 2 ? 0.42 : 1, r2 = (i + 1) % 2 ? 0.42 : 1;
+    const a1 = -Math.PI / 2 + TAU * i / 10, a2 = -Math.PI / 2 + TAU * (i + 1) / 10;
+    const p = [r1 * Math.cos(a1), r1 * Math.sin(a1)], q = [r2 * Math.cos(a2), r2 * Math.sin(a2)];
+    for (let s = 0; s < 12; s++) { const u = s / 12; pts.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); }
+  }
+  return wobble(pts, 0.012);
+}
+
+// Test picture: soft background, a disc, a square, a gradient bar. Values in [0,1].
+function makeTestImage(S) {
+  const img = new Float64Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = (x + 0.5) / S, v = (y + 0.5) / S;
+    let val = 0.12 + 0.1 * v;
+    if (Math.hypot(u - 0.36, v - 0.38) < 0.24) val = 0.92;
+    if (Math.hypot(u - 0.29, v - 0.33) < 0.05 || Math.hypot(u - 0.44, v - 0.33) < 0.05) val = 0.2;
+    if (u > 0.58 && u < 0.88 && v > 0.56 && v < 0.86) val = 0.6;
+    if (v > 0.74 && v < 0.84 && u > 0.08 && u < 0.5) val = 0.2 + 0.7 * (u - 0.08) / 0.42;
+    img[y * S + x] = val;
+  }
+  return img;
+}
+// 2D DFT, separable; sign -1 forward (scaled 1/S^2), +1 inverse (unscaled).
+function dft2(re, im, S, sign) {
+  const r1 = new Float64Array(S * S), i1 = new Float64Array(S * S);
+  const cs = new Float64Array(S), sn = new Float64Array(S);
+  for (let k = 0; k < S; k++) { cs[k] = Math.cos(TAU * k / S); sn[k] = sign * Math.sin(TAU * k / S); }
+  for (let y = 0; y < S; y++) for (let k = 0; k < S; k++) {
+    let a = 0, b = 0;
+    for (let x = 0; x < S; x++) {
+      const m = (k * x) % S, pr = re[y * S + x], pi = im[y * S + x];
+      a += pr * cs[m] - pi * sn[m]; b += pr * sn[m] + pi * cs[m];
+    }
+    r1[y * S + k] = a; i1[y * S + k] = b;
+  }
+  const r2 = new Float64Array(S * S), i2 = new Float64Array(S * S);
+  for (let x = 0; x < S; x++) for (let k = 0; k < S; k++) {
+    let a = 0, b = 0;
+    for (let y = 0; y < S; y++) {
+      const m = (k * y) % S, pr = r1[y * S + x], pi = i1[y * S + x];
+      a += pr * cs[m] - pi * sn[m]; b += pr * sn[m] + pi * cs[m];
+    }
+    r2[k * S + x] = a; i2[k * S + x] = b;
+  }
+  if (sign < 0) { const f = 1 / (S * S); for (let i = 0; i < S * S; i++) { r2[i] *= f; i2[i] *= f; } }
+  return { re: r2, im: i2 };
+}
+function imageSpectrum(img, S) {
+  const F = dft2(img, new Float64Array(S * S), S, -1);
+  const order = Array.from({ length: S * S }, (_, i) => i);
+  const mag = i => Math.hypot(F.re[i], F.im[i]);
+  order.sort((a, b) => (mag(b) - mag(a)) || (a - b));
+  return { F, order };
+}
+function rebuildImage(spec, S, keep) {
+  const re = new Float64Array(S * S), im = new Float64Array(S * S);
+  for (let j = 0; j < keep; j++) { const i = spec.order[j]; re[i] = spec.F.re[i]; im[i] = spec.F.im[i]; }
+  return dft2(re, im, S, 1).re;
+}
+
+// Gaussian pulse of N samples centred at N/2 with standard deviation `width` samples.
+function pulse(N, width) {
+  const out = [];
+  for (let n = 0; n < N; n++) { const d = (n - N / 2) / width; out.push(Math.exp(-0.5 * d * d)); }
+  return out;
+}
+// Number of DFT terms (largest first) holding at least `frac` of the energy.
+function circlesForEnergy(coeffs, frac) {
+  const e = coeffs.map(c => c.amp * c.amp).sort((a, b) => b - a);
+  const total = e.reduce((s, v) => s + v, 0);
+  let acc = 0;
+  for (let i = 0; i < e.length; i++) { acc += e[i]; if (acc >= frac * total) return i + 1; }
+  return e.length;
+}
+</script>
+
+<script>
+"use strict";
+(function () {
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ['slate', 'slate-2', 'slate-3', 'line', 'grid', 'chalk', 'chalk-dim', 'chalk-faint', 'muted', 'yellow', 'pink', 'blue', 'green']
+    .forEach(k => { C[k] = css.getPropertyValue('--' + k).trim(); });
+  const MONO = '12px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+
+  const CHAPTERS = ['One circle', 'Adding circles', 'Draw anything', 'Where it shows up', 'What it means'];
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), canvas = $('board'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+
+  const S_IMG = 48;
+  const state = {
+    ch: -1, playing: !reduceMotion, t: 0, dirty: true,
+    c1: { speed: 0.3, radius: 0.8 },
+    c2: { terms: 5 },
+    c3: { data: null, count: 40, curve: null, curveFor: -1, drawing: false, stroke: [], building: null },
+    c4: { mode: 'sound', preset: 'odd', harm: 9, keep: 60, width: 6, img: null, spec: null, rebuilt: null, rebuiltFor: -1 },
+  };
+
+  // Always open on Origins; a hash such as #3 deep-links a chapter (#0 is Origins).
+  { const m = /^#(\d)$/.exec(location.hash || ''); if (m && Number(m[1]) <= 5) state.ch = Number(m[1]) - 1; }
+
+  // ---------- nav ----------
+  const nav = $('nav');
+  {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">0</span>Origins';
+    b.addEventListener('click', () => go(-1));
+    nav.appendChild(b);
+  }
+  CHAPTERS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">' + (i + 1) + '</span>' + name;
+    b.addEventListener('click', () => go(i));
+    nav.appendChild(b);
+  });
+  $('prevBtn').addEventListener('click', () => go(state.ch - 1));
+  $('nextBtn').addEventListener('click', () => go(state.ch + 1));
+  $('beginBtn').addEventListener('click', () => go(0));
+
+  function go(i) {
+    if (i < -1 || i > 4) return;
+    state.ch = i;
+    nav.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j - 1 === i ? 'true' : 'false'));
+    document.querySelector('.pager').hidden = i === -1;
+    document.querySelectorAll('section.brief[data-ch]').forEach(s => { s.hidden = Number(s.dataset.ch) !== i; });
+    $('prevBtn').disabled = i === -1; $('nextBtn').disabled = i === 4;
+    $('prevBtn').style.visibility = i === -1 ? 'hidden' : 'visible';
+    $('nextBtn').textContent = i === 4 ? 'Next' : 'Next: ' + CHAPTERS[i + 1];
+    $('nextBtn').style.visibility = i === 4 ? 'hidden' : 'visible';
+    stage.classList.toggle('drawable', i === 2);
+    $('hint').hidden = i !== 2;
+    if (i === 2 || i === 4) state.t = state.t % 1e6;
+    updateCaption(); updateReadouts();
+    state.dirty = true;
+  }
+
+  // ---------- play / pause ----------
+  const playBtn = $('playBtn');
+  function syncPlay() { playBtn.textContent = state.playing ? 'Pause' : 'Play'; playBtn.setAttribute('aria-pressed', state.playing ? 'false' : 'true'); }
+  playBtn.addEventListener('click', () => { state.playing = !state.playing; syncPlay(); state.dirty = true; });
+
+  // ---------- sizing ----------
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.c3.curveFor = -1;
+    state.dirty = true;
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  // ---------- drawing helpers ----------
+  function clear() {
+    ctx.fillStyle = C['slate-2']; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0.5; x < W; x += 32) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0.5; y < H; y += 32) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+  function circle(x, y, r, color, lw) {
+    if (r < 0.6) return;
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  }
+  function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+  function text(s, x, y, color, align) { ctx.font = MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y); }
+
+  // Generic: chain of circles for sum amp*sin(n*theta), with the traced wave unrolling to the right.
+  // opts: { harmonics, turnsPerSec, secondsShown, scale, cx, target, gibbsTerms }
+  function drawChainWave(o) {
+    const cy = H * 0.47;
+    const theta = TAU * o.turnsPerSec * state.t;
+    const x0 = o.x0, x1 = W - 16;
+    const span = TAU * o.turnsPerSec * o.secondsShown;
+    const ys = th => cy - o.scale * harmonicValue(o.harmonics, th);
+    // axes
+    ctx.strokeStyle = C['chalk-faint']; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.moveTo(x0, cy - o.scale); ctx.lineTo(x0, cy + o.scale); ctx.stroke();
+    text('+1', x0 - 6, cy - o.scale + 4, C.muted, 'right'); text('−1', x0 - 6, cy + o.scale + 4, C.muted, 'right');
+    // target
+    if (o.target) {
+      ctx.setLineDash([4, 5]); ctx.strokeStyle = C['chalk-dim']; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let x = x0; x <= x1; x += 1) {
+        const th = theta - span * (x - x0) / (x1 - x0);
+        const y = cy - o.scale * o.target(th);
+        if (x === x0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // wave
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    const step = Math.max(0.5, (x1 - x0) / 1400);
+    for (let x = x0; x <= x1; x += step) {
+      const th = theta - span * (x - x0) / (x1 - x0);
+      const y = ys(th);
+      if (x === x0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Gibbs annotation
+    if (o.gibbsTerms) {
+      const M = o.gibbsTerms, off = squarePeakAt(M), peak = squarePeak(M);
+      const mid = theta - span / 2;
+      const m = Math.round((mid - off) / TAU);
+      const thp = TAU * m + off;
+      const xp = x0 + (theta - thp) / span * (x1 - x0);
+      if (xp > x0 + 10 && xp < x1 - 10) {
+        const yp = cy - o.scale * peak, y1 = cy - o.scale;
+        ctx.strokeStyle = C.blue; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(xp - 40, y1); ctx.lineTo(xp + 40, y1); ctx.moveTo(xp - 40, yp); ctx.lineTo(xp + 40, yp); ctx.stroke();
+        dot(xp, yp, 4, C.blue);
+        const right = xp > x1 - 110;
+        text('peak ' + peak.toFixed(3), right ? xp - 8 : xp + 8, yp - 8, C.blue, right ? 'right' : 'left');
+      }
+    }
+    // chain
+    let x = o.cx, y = cy;
+    for (const h of o.harmonics) {
+      if (h.amp === 0) continue;
+      const r = h.amp * o.scale;
+      circle(x, y, r, C['chalk-dim'], 1);
+      const nx = x + r * Math.cos(h.n * theta), ny = y - r * Math.sin(h.n * theta);
+      ctx.strokeStyle = C.chalk; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.stroke();
+      x = nx; y = ny;
+    }
+    dot(o.cx, cy, 2.5, C.chalk);
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = C.yellow; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x0, y); ctx.stroke(); ctx.setLineDash([]);
+    dot(x, y, 4.5, C.yellow); dot(x0, y, 3.5, C.pink);
+  }
+
+  // ---------- chapter renderers ----------
+  function render1() {
+    const scale = Math.min(H * 0.36, W * 0.17);
+    const cx = Math.max(16 + scale, W * 0.2);
+    drawChainWave({
+      harmonics: [{ n: 1, amp: state.c1.radius }], turnsPerSec: state.c1.speed, secondsShown: 8,
+      scale, cx, x0: cx + scale + 28,
+    });
+  }
+  function render2() {
+    const M = state.c2.terms;
+    const scale = Math.min(H * 0.26, W * 0.1);
+    const cx = 16 + scale * 2;
+    drawChainWave({
+      harmonics: squareHarmonics(M), turnsPerSec: 0.12, secondsShown: 16,
+      scale, cx, x0: cx + scale * 1.4 + 22, target: squareTarget, gibbsTerms: M,
+    });
+  }
+
+  function loadExample(which) {
+    const raw = which === 'star' ? starPath() : notePath();
+    state.c3.data = prepareDrawing(raw, 256);
+    state.c3.curveFor = -1; state.t = 0;
+    updateReadouts(); state.dirty = true;
+  }
+  function c3Transform() {
+    const s = Math.min(W, H) * 0.42;
+    return { s, ox: W / 2, oy: H / 2 + 6 };
+  }
+  function render3(lapSeconds) {
+    const c3 = state.c3, d = c3.data, T = c3Transform();
+    const P = p => [T.ox + p[0] * T.s, T.oy + p[1] * T.s];
+    if (c3.drawing) {
+      if (c3.stroke.length > 1) {
+        ctx.strokeStyle = C.pink; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+        c3.stroke.forEach((p, i) => { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.stroke();
+      }
+      return;
+    }
+    if (!d) return;
+    const count = state.ch === 4 ? d.ordered.length - 1 : c3.count;
+    // original samples, faint
+    ctx.strokeStyle = C['chalk-faint']; ctx.lineWidth = 1.5; ctx.beginPath();
+    d.samples.forEach((p, i) => { const q = P(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.closePath(); ctx.stroke();
+    // approximation curve
+    const K = 600;
+    if (c3.curveFor !== count) {
+      c3.curve = [];
+      for (let i = 0; i <= K; i++) c3.curve.push(evalSeries(d.ordered, i / K, count + 1));
+      c3.curveFor = count;
+    }
+    const u = ((state.t / lapSeconds) % 1 + 1) % 1;
+    const upto = state.playing ? Math.floor(u * K) : K;
+    ctx.strokeStyle = C['chalk-dim']; ctx.lineWidth = 1; ctx.beginPath();
+    c3.curve.forEach((p, i) => { const q = P(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.stroke();
+    const tipPts = chain(d.ordered, u, count);
+    const tip = tipPts[tipPts.length - 1];
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i <= upto; i++) { const q = P(c3.curve[i]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+    if (state.playing) { const q = P(tip); ctx.lineTo(q[0], q[1]); }
+    ctx.stroke();
+    // circles
+    for (let i = 1; i < tipPts.length - 1; i++) {
+      const a = P(tipPts[i]), b = P(tipPts[i + 1]);
+      const r = d.ordered[i].amp * T.s;
+      circle(a[0], a[1], r, i < 6 ? C['chalk-dim'] : C['chalk-faint'], 1);
+      ctx.strokeStyle = C.chalk; ctx.globalAlpha = i < 12 ? 0.9 : 0.5; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    const q = P(tip); dot(q[0], q[1], 4.5, C.yellow);
+  }
+
+  // Origins: two calm chalk sketches. Left, Ptolemy's circle on a circle; right, Fourier's
+  // heat in a bar, written as fading sine waves (it cools, then gently warms again).
+  function renderOrigins() {
+    const wide = W >= 560;
+    const A = wide ? { x: 0, y: 0, w: W * 0.46, h: H } : { x: 0, y: 0, w: W, h: H * 0.5 };
+    const B = wide ? { x: W * 0.46, y: 0, w: W * 0.54, h: H } : { x: 0, y: H * 0.5, w: W, h: H * 0.5 };
+    // epicycles
+    const R = Math.min(A.h * (wide ? 0.36 : 0.34), A.w * 0.36), cx = A.x + A.w / 2, cy = A.y + A.h * (wide ? 0.5 : 0.56);
+    const r1 = R * 0.72, r2 = R * 0.28, k = 6, th = TAU * 0.04 * state.t;
+    text(wide ? 'c. 150 CE · Ptolemy: circles riding on circles' : 'c. 150 CE · Ptolemy', A.x + 16, A.y + 26, C.muted);
+    circle(cx, cy, r1, C['chalk-faint'], 1);
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i <= 720; i++) {
+      const a = TAU * i / 720, x = cx + r1 * Math.cos(a) + r2 * Math.cos(k * a), y = cy - r1 * Math.sin(a) - r2 * Math.sin(k * a);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    const ex = cx + r1 * Math.cos(th), ey = cy - r1 * Math.sin(th);
+    const px = ex + r2 * Math.cos(k * th), py = ey - r2 * Math.sin(k * th);
+    circle(ex, ey, r2, C['chalk-dim'], 1);
+    ctx.strokeStyle = C.chalk; ctx.lineWidth = 1.4; ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.lineTo(px, py); ctx.stroke();
+    dot(cx, cy, 4, C.blue); text('Earth', cx, cy + 18, C.muted, 'center');
+    dot(px, py, 4.5, C.yellow);
+    // heat in a bar: u(x, s) = sum b_n sin(n pi x) e^(-n^2 pi^2 s), starting hot in the middle
+    const left = B.x + 24, right = B.x + B.w - 24;
+    const s = 0.002 + 0.03 * (0.5 - 0.5 * Math.cos(TAU * 0.03 * state.t));
+    const bn = n => 2 / (n * Math.PI) * (Math.cos(0.3 * n * Math.PI) - Math.cos(0.7 * n * Math.PI));
+    const mode = (n, x) => bn(n) * Math.sin(n * Math.PI * x) * Math.exp(-n * n * Math.PI * Math.PI * s);
+    const u = x => { let v = 0; for (let n = 1; n <= 31; n++) v += mode(n, x); return v; };
+    text(wide ? '1807 · Fourier: how heat spreads along a bar' : '1807 · Fourier: heat in a bar', left, B.y + 26, C.muted);
+    const barY = B.y + (wide ? B.h * 0.17 : 40), barH = 16;
+    for (let x = left; x < right; x += 2) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, u((x - left) / (right - left)))) * 0.85;
+      ctx.fillStyle = C.pink; ctx.fillRect(x, barY, 2, barH);
+    }
+    ctx.globalAlpha = 1; ctx.strokeStyle = C.chalk; ctx.lineWidth = 1.2; ctx.strokeRect(left + 0.5, barY + 0.5, right - left - 1, barH);
+    const g0 = B.y + B.h * (wide ? 0.66 : 0.62), gh = B.h * (wide ? 0.36 : 0.3);
+    const gx = x => left + (right - left) * x, gy = v => g0 - v * gh;
+    ctx.strokeStyle = C['chalk-faint']; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, g0); ctx.lineTo(right, g0); ctx.stroke();
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = C['chalk-dim']; ctx.beginPath();
+    ctx.moveTo(gx(0), gy(0)); ctx.lineTo(gx(0.3), gy(0)); ctx.lineTo(gx(0.3), gy(1)); ctx.lineTo(gx(0.7), gy(1)); ctx.lineTo(gx(0.7), gy(0)); ctx.lineTo(gx(1), gy(0));
+    ctx.stroke(); ctx.setLineDash([]);
+    for (const n of [1, 3, 5]) {
+      ctx.strokeStyle = n === 1 ? C['chalk-dim'] : C['chalk-faint']; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = i / 200, X = gx(x), Y = gy(mode(n, x)); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const x = i / 300, X = gx(x), Y = gy(u(x)); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+    ctx.stroke();
+    if (wide) text('temperature along the bar · faint: its first sine waves', left, B.y + B.h * 0.86, C.muted);
+  }
+
+  // Chapter 4
+  function soundHarmonics() { return timbre(state.c4.preset, state.c4.harm).filter(h => h.amp > 0); }
+  function render4() {
+    const m = state.c4.mode;
+    if (m === 'sound') {
+      const hs = soundHarmonics();
+      let peak = 0;
+      for (let i = 0; i < 400; i++) peak = Math.max(peak, Math.abs(harmonicValue(hs, TAU * i / 400)));
+      const scaleBase = Math.min(H * 0.24, W * 0.12);
+      const norm = hs.map(h => ({ n: h.n, amp: h.amp / peak }));
+      const cx = Math.max(16 + scaleBase * 1.3, W * 0.17);
+      ctx.save();
+      drawChainWave({ harmonics: norm, turnsPerSec: 0.1, secondsShown: 20, scale: scaleBase, cx, x0: cx + scaleBase * 1.3 + 26 });
+      ctx.restore();
+      // spectrum strip
+      const top = H * 0.76, bh = H * 0.12, left = 16, right = W - 16;
+      const n = 16, bw = (right - left) / n;
+      text('harmonic sizes', left, top - 6, C.muted);
+      for (let k = 1; k <= n; k++) {
+        const h = timbre(state.c4.preset, state.c4.harm)[k - 1];
+        const a = h ? h.amp : 0;
+        const x = left + (k - 1) * bw;
+        ctx.fillStyle = a > 0 ? C.yellow : C['chalk-faint'];
+        ctx.fillRect(x + bw * 0.2, top + bh - Math.max(1, a * bh), bw * 0.6, Math.max(1, a * bh));
+        if (W > 500 || k % 2) text(String(k), x + bw / 2, top + bh + 13, C.muted, 'center');
+      }
+    } else if (m === 'picture') {
+      const c4 = state.c4;
+      if (!c4.img) { c4.img = makeTestImage(S_IMG); c4.spec = imageSpectrum(c4.img, S_IMG); }
+      const keep = keepCount();
+      if (c4.rebuiltFor !== keep) { c4.rebuilt = rebuildImage(c4.spec, S_IMG, keep); c4.rebuiltFor = keep; }
+      const pad = 16, label = 22;
+      const side = Math.floor(Math.min((W - pad * 3) / 2, H - pad * 2 - label * 2));
+      const y = Math.round((H - side) / 2);
+      const xA = Math.round((W - side * 2 - pad) / 2), xB = xA + side + pad;
+      drawImg(c4.img, xA, y, side); drawImg(c4.rebuilt, xB, y, side);
+      text('original: ' + (S_IMG * S_IMG) + ' pixels', xA, y - 8, C.muted);
+      text('rebuilt from ' + keep + ' ripples', xB, y - 8, C.yellow);
+    } else {
+      const N = 128, sig = pulse(N, state.c4.width), coeffs = dft(sig.map(v => [v, 0]));
+      const need = circlesForEnergy(coeffs, 0.99);
+      const left = 40, right = W - 16;
+      const tTop = H * 0.12, tH = H * 0.3;
+      text('the pulse (time)', left, tTop - 8, C.muted);
+      ctx.strokeStyle = C['chalk-faint']; ctx.beginPath(); ctx.moveTo(left, tTop + tH); ctx.lineTo(right, tTop + tH); ctx.stroke();
+      ctx.strokeStyle = C.pink; ctx.lineWidth = 2.2; ctx.beginPath();
+      sig.forEach((v, i) => { const x = left + (right - left) * i / (N - 1), y = tTop + tH - v * tH; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+      ctx.stroke();
+      // spectrum: |X_f| for f = -63..64, centred
+      const fTop = H * 0.56, fH = H * 0.32;
+      const sorted = coeffs.map((c, i) => ({ i, e: c.amp })).sort((a, b) => b.e - a.e || a.i - b.i);
+      const kept = new Set(sorted.slice(0, need).map(s => s.i));
+      let maxA = 0; coeffs.forEach(c => { maxA = Math.max(maxA, c.amp); });
+      text('its circles (frequency), sizes', left, fTop - 8, C.muted);
+      const bw = (right - left) / N;
+      for (let f = -N / 2 + 1; f <= N / 2; f++) {
+        const k = (f + N) % N, a = coeffs[k].amp / maxA;
+        const x = left + (f + N / 2 - 1) * bw;
+        ctx.fillStyle = kept.has(k) ? C.yellow : C['chalk-dim'];
+        const hgt = Math.max(1, a * fH);
+        ctx.fillRect(x, fTop + fH - hgt, Math.max(1, bw - 0.6), hgt);
+      }
+      text('← fast', left, fTop + fH + 16, C.muted); text('fast →', right, fTop + fH + 16, C.muted, 'right');
+      text('slow', left + (N / 2 - 1) * bw + bw / 2, fTop + fH + 16, C.muted, 'center');
+    }
+  }
+  let imgCanvas = null;
+  function drawImg(arr, x, y, side) {
+    if (!imgCanvas) { imgCanvas = document.createElement('canvas'); imgCanvas.width = S_IMG; imgCanvas.height = S_IMG; }
+    const ic = imgCanvas.getContext('2d'), data = ic.createImageData(S_IMG, S_IMG);
+    const lo = [23, 34, 31], hi = [233, 236, 226];
+    for (let i = 0; i < S_IMG * S_IMG; i++) {
+      const v = Math.max(0, Math.min(1, arr[i]));
+      data.data[i * 4] = lo[0] + (hi[0] - lo[0]) * v;
+      data.data[i * 4 + 1] = lo[1] + (hi[1] - lo[1]) * v;
+      data.data[i * 4 + 2] = lo[2] + (hi[2] - lo[2]) * v;
+      data.data[i * 4 + 3] = 255;
+    }
+    ic.putImageData(data, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(imgCanvas, x, y, side, side);
+    ctx.strokeStyle = C.line; ctx.strokeRect(x + 0.5, y + 0.5, side - 1, side - 1);
+  }
+  // Slider 0..100 mapped roughly logarithmically to 1..S^2 coefficients.
+  function keepCount() {
+    const total = S_IMG * S_IMG, v = state.c4.keep / 100;
+    return Math.max(1, Math.min(total, Math.round(Math.pow(total, v))));
+  }
+
+  function render() {
+    clear();
+    if (state.ch === -1) renderOrigins();
+    else if (state.ch === 0) render1();
+    else if (state.ch === 1) render2();
+    else if (state.ch === 2) render3(10);
+    else if (state.ch === 3) render4();
+    else render3(14);
+  }
+
+  // ---------- captions & readouts ----------
+  function updateCaption() {
+    const cap = $('cap');
+    const map = [
+      '<b class="k-yellow">yellow</b>: the arrow tip · <b class="k-pink">pink</b>: its height over time, newest on the left',
+      '<b class="k-yellow">yellow</b>: the tip · <b class="k-pink">pink</b>: the sum · dashed: the square wave it aims for',
+      '<b class="k-pink">pink</b>: drawn by the tip · faint: your loop',
+      '',
+      'Your loop from chapter 3, rebuilt with all 255 circles',
+    ];
+    cap.innerHTML = state.ch === -1
+      ? '<b class="k-yellow">yellow</b>: a planet on its epicycle · <b class="k-pink">pink</b>: its path, and heat fading along a bar'
+      : map[state.ch];
+    if (state.ch === 3) cap.innerHTML = state.c4.mode === 'sound' ? '<b class="k-pink">pink</b>: the shape of the tone, scaled to fit'
+      : state.c4.mode === 'picture' ? 'left: the picture · right: only the biggest ripples' : '<b class="k-yellow">yellow</b>: circles that carry 99% of the energy';
+  }
+  function updateReadouts() {
+    const c1 = state.c1;
+    $('c1speedOut').textContent = c1.speed.toFixed(2) + ' turns/s';
+    $('c1radiusOut').textContent = c1.radius.toFixed(2);
+    $('c1read').innerHTML = 'height = r · sin(2π · f · t)<br>r = <span>' + c1.radius.toFixed(2) + '</span>, f = <span>' + c1.speed.toFixed(2) + '</span> turns per second<br>one wave every <span>' + (1 / c1.speed).toFixed(2) + ' s</span>';
+
+    const M = state.c2.terms, pk = squarePeak(M);
+    $('c2termsOut').textContent = M;
+    $('c2read').innerHTML = 'speeds used: 1, 3, …, <span>' + (2 * M - 1) + '</span><br>' +
+      'peak height: <span>' + pk.toFixed(4) + '</span> (the square sits at 1)<br>' +
+      'overshoot: <span>' + ((pk - 1) / 2 * 100).toFixed(2) + '%</span> of the jump of 2<br>' +
+      'peak sits <span>' + squarePeakAt(M).toFixed(3) + '</span> rad after the jump<br>' +
+      'with endless circles the peak tends to <span>' + gibbsLimit().toFixed(4) + '</span>, not 1';
+
+    const d = state.c3.data;
+    if (d) {
+      const n = state.c3.count, err = truncationError(d.ordered, n);
+      let fmax = 0; for (let i = 1; i <= n && i < d.ordered.length; i++) fmax = Math.max(fmax, Math.abs(d.ordered[i].freq));
+      $('c3countOut').textContent = n + ' of ' + (d.ordered.length - 1);
+      $('c3read').innerHTML = 'circles used: <span>' + n + '</span> of ' + (d.ordered.length - 1) + '<br>' +
+        'fastest turns <span>' + fmax + '</span> times per lap<br>' +
+        'typical miss (RMS): <span>' + (err * 100).toFixed(2) + '%</span> of the drawing\'s radius';
+    }
+
+    const c4 = state.c4;
+    $('c4harmOut').textContent = c4.harm;
+    $('c4widthOut').textContent = c4.width.toFixed(1);
+    const keep = keepCount();
+    $('c4keepOut').textContent = keep + ' of ' + (S_IMG * S_IMG);
+    if (c4.mode === 'sound') {
+      const hs = soundHarmonics();
+      $('c4read').innerHTML = 'harmonics in the mix: <span>' + hs.map(h => h.n).join(', ') + '</span><br>frequencies: <span>' + hs.slice(0, 6).map(h => 220 * h.n).join(', ') + (hs.length > 6 ? ', …' : '') + '</span> Hz';
+    } else if (c4.mode === 'picture') {
+      $('c4read').innerHTML = 'kept: <span>' + keep + '</span> of ' + (S_IMG * S_IMG) + ' numbers (<span>' + (keep / (S_IMG * S_IMG) * 100).toFixed(1) + '%</span>)';
+    } else {
+      const coeffs = dft(pulse(128, c4.width).map(v => [v, 0]));
+      $('c4read').innerHTML = 'pulse width: <span>' + c4.width.toFixed(1) + '</span> samples (of 128)<br>circles for 99% of the energy: <span>' + circlesForEnergy(coeffs, 0.99) + '</span> of 128';
+    }
+  }
+
+  // ---------- controls ----------
+  function bindRange(id, fn) { const el = $(id); el.addEventListener('input', () => { fn(parseFloat(el.value)); updateReadouts(); state.dirty = true; }); }
+  bindRange('c1speed', v => { state.c1.speed = v; });
+  bindRange('c1radius', v => { state.c1.radius = v; });
+  bindRange('c2terms', v => { state.c2.terms = v; });
+  bindRange('c3count', v => { state.c3.count = v; stopBuild(); });
+  bindRange('c4harm', v => { state.c4.harm = v; });
+  bindRange('c4keep', v => { state.c4.keep = v; });
+  bindRange('c4width', v => { state.c4.width = v; });
+
+  $('c3note').addEventListener('click', () => { stopBuild(); loadExample('note'); });
+  $('c3star').addEventListener('click', () => { stopBuild(); loadExample('star'); });
+  const BUILD = [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 64, 80, 100, 128, 160, 200, 255];
+  function stopBuild() { if (state.c3.building) { clearInterval(state.c3.building); state.c3.building = null; } }
+  $('c3build').addEventListener('click', () => {
+    stopBuild();
+    let i = 0;
+    const step = () => {
+      const max = state.c3.data ? state.c3.data.ordered.length - 1 : 255;
+      const v = Math.min(BUILD[i], max);
+      state.c3.count = v; $('c3count').value = v; updateReadouts(); state.dirty = true;
+      i++;
+      if (i >= BUILD.length || v >= max) stopBuild();
+    };
+    step();
+    state.c3.building = setInterval(step, reduceMotion ? 1200 : 700);
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    state.c4.mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    document.querySelectorAll('[data-sub]').forEach(s => { s.hidden = s.dataset.sub !== state.c4.mode; });
+    updateCaption(); updateReadouts(); state.dirty = true;
+  }));
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    state.c4.preset = b.dataset.preset;
+    document.querySelectorAll('[data-preset]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    updateReadouts(); state.dirty = true;
+  }));
+
+  let audio = null;
+  $('c4play').addEventListener('click', () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audio) audio = new AC();
+      if (audio.state === 'suspended') audio.resume();
+      const hs = timbre(state.c4.preset, state.c4.harm);
+      const real = new Float32Array(hs.length + 1), imag = new Float32Array(hs.length + 1);
+      hs.forEach(h => { imag[h.n] = h.amp; });
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.setPeriodicWave(audio.createPeriodicWave(real, imag));
+      osc.frequency.value = 220;
+      const t0 = audio.currentTime;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.04);
+      g.gain.setValueAtTime(0.18, t0 + 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.5);
+      osc.connect(g).connect(audio.destination);
+      osc.start(t0); osc.stop(t0 + 1.55);
+    } catch (e) { /* audio unavailable */ }
+  });
+
+  // ---------- drawing on the board (chapter 3) ----------
+  function localPoint(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  canvas.addEventListener('pointerdown', e => {
+    if (state.ch !== 2) return;
+    stopBuild();
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    state.c3.drawing = true; state.c3.stroke = [localPoint(e)];
+    $('hint').hidden = true; state.dirty = true;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!state.c3.drawing) return;
+    const p = localPoint(e), s = state.c3.stroke, q = s[s.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 2) { s.push(p); state.dirty = true; }
+  });
+  function endStroke() {
+    if (!state.c3.drawing) return;
+    state.c3.drawing = false;
+    const s = state.c3.stroke;
+    if (s.length >= 8 && pathLength(s) > 60) {
+      state.c3.data = prepareDrawing(s, 256);
+      state.c3.curveFor = -1; state.t = 0;
+      updateReadouts();
+    } else {
+      $('hint').hidden = false;
+    }
+    state.dirty = true;
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  // ---------- loop ----------
+  let last = null;
+  function frame(now) {
+    if (last == null) last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.playing && !state.c3.drawing) { state.t += dt; state.dirty = true; }
+    if (state.dirty && W > 1) { render(); state.dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- start ----------
+  loadExample('note');
+  if (reduceMotion) state.t = 2.2;
+  // ---------- "Simply put" toggles ----------
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  document.querySelectorAll(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    document.querySelectorAll(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  syncPlay(); resize(); go(state.ch);
+  requestAnimationFrame(frame);
+})();
+</script>

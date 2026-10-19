@@ -1,0 +1,1518 @@
+<title>The Mandelbrot Coast</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A hydrographic chart at night. The page is deep water; the fractals are drawn as charts:
+   points that stay bounded are land (ochre), points that escape are sea, shaded by depth from
+   pale shoal water at the coast to deep blue far out. Hazards (the escape circle) use chart
+   magenta. Brass is for instruments: dividers, orbits, focus. */
+:root {
+  --ink: #0b161c;
+  --ink-2: #10212a;
+  --ink-3: #183039;
+  --rule: #2c4753;
+  --grid: #1b333d;
+  --text: #ebe5d2;
+  --muted: #9db0ac;
+  --brass: #e6bb62;
+  --brass-2: #a8833c;
+  --hazard: #d76c9e;
+  --land: #c4964a;
+  --land-2: #8c6a33;
+  --depth-0: #07131a;
+  --depth-1: #0d2a36;
+  --depth-2: #154c59;
+  --depth-3: #2b7a7a;
+  --depth-4: #79b4a2;
+  --depth-5: #cfe2c8;
+  --surf: #f5efda;
+  --chart: #eadfbd;
+  --chart-land: #dcc58c;
+  --chart-sea: #c5dbd3;
+  --chart-ink: #2f2a20;
+  --chart-red: #a8423a;
+  --steel: #34444b;
+  --font-display: "Gloock", "Didot", "Bodoni 72", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--ink); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header: a depth-sounding strip under the title */
+header .wrap { padding-top: 24px; padding-bottom: 6px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 0; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); border-color: var(--muted); }
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 14px;
+  border-bottom: 6px solid transparent;
+  border-image: linear-gradient(90deg, var(--depth-1), var(--depth-2) 25%, var(--depth-3) 45%, var(--depth-4) 62%, var(--depth-5) 76%, var(--surf) 84%, var(--land) 86%, var(--land) 100%) 1; }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 62px)/1 var(--font-display); color: var(--surf); letter-spacing: 0.005em; }
+.tagline { margin: 0; color: var(--muted); max-width: 54ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--ink-3); border-color: var(--brass); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--ink-2); border: 1px solid var(--rule); overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 740px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cv canvas.touch { touch-action: none; cursor: crosshair; }
+.cv canvas.grab { touch-action: none; cursor: grab; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2, .s3, .s5 { grid-template-rows: minmax(0, 1fr); }
+.s4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--depth-3); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--brass); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 560px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .s4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); height: 720px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 480px; }
+  .s0 { height: auto; grid-template-rows: 300px auto; }
+  .s1 { height: 560px; }
+  .s4 { height: 680px; }
+  .s5 { height: 600px; }
+}
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 0;
+  border: 1px solid var(--rule); background: var(--ink-3); color: var(--text); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); background: var(--ink); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+.lbl { margin: 14px 0 6px; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* brief */
+.brief { background: var(--ink-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.next { margin-top: 16px; width: 100%; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--ink-3); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; margin-bottom: 12px; }
+.status { min-height: 3.1em; font-weight: 700; }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.seed input { width: 8ch; min-height: 40px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--ink); font: 500 14px var(--font-mono); }
+.k { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 6px; }
+.k.land { background: var(--land); } .k.sea { background: var(--depth-4); } .k.haz { background: var(--hazard); } .k.brass { background: var(--brass); }
+
+table.readout { width: 100%; border-collapse: collapse; font: 400 13px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; margin: 0 0 12px; }
+table.readout th, table.readout td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--grid); }
+table.readout th { color: var(--muted); font-weight: 500; }
+table.readout th:first-child, table.readout td:first-child { text-align: left; }
+table.readout td.out { color: var(--hazard); }
+.big { font: 500 22px/1.2 var(--font-mono); color: var(--brass); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+.fine { font-size: 14px; color: var(--muted); padding-left: 18px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Mandelbrot Coast</h1>
+      <p class="tagline">One short rule, z → z² + c, draws a coastline with detail at every scale.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Measure the coast</button>
+      <button type="button" data-go="2"><span class="n">2</span>One rule</button>
+      <button type="button" data-go="3"><span class="n">3</span>The set</button>
+      <button type="button" data-go="4"><span class="n">4</span>Julia sets</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A nautical chart of a rugged coast. A pair of dividers walks along the shoreline, step by step. Each time it finishes, its span is halved and it walks again, and a table in the corner records a longer total each time."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1904</b><span>Helge von Koch publishes a curve with no tangent anywhere.</span></li>
+        <li><b>1918</b><span>Gaston Julia's memoir on iterating rational functions. Pierre Fatou's follows in 1919–20.</span></li>
+        <li><b>1961</b><span>Lewis Fry Richardson's coastline measurements appear, eight years after his death.</span></li>
+        <li><b>1967</b><span>Mandelbrot asks <i>How Long Is the Coast of Britain?</i> in <i>Science</i>.</span></li>
+        <li><b>1980</b><span>Mandelbrot publishes computer pictures of the set made at IBM.</span></li>
+        <li><b>1982</b><span><i>The Fractal Geometry of Nature</i>. Douady and Hubbard prove the set is connected.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A coastline seen from above, with the polygon traced by a ruler of the chosen length. Beside it, a log-log plot of measured length against ruler length with a fitted line."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" class="touch" tabindex="0" role="img" aria-label="The complex plane with the escape circle of radius 2. The orbit of the chosen point c is drawn as a path from z zero. Tap or drag to choose c; when focused, the arrow keys move c."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" class="grab" tabindex="0" role="img" aria-label="The Mandelbrot set drawn as a chart: the set is ochre land and the plane around it is sea shaded by escape time. Drag to pan, scroll or pinch to zoom, double tap to zoom in. When focused, arrow keys pan and plus and minus zoom."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4m" class="touch" tabindex="0" role="img" aria-label="The Mandelbrot set with a marker at the chosen point c. Tap or drag to move c; when focused, the arrow keys move it."></canvas></div>
+      <div class="cv"><canvas id="cv4j" role="img" aria-label="The Julia set for the chosen c, drawn as land and sea."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Three panels of self-similar shapes: a Koch coastline built level by level, a fern drawn by repeating four shrinking maps, and a branching tree like airways in a lung."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>How long is the coast of a country? A scientist found that the answer grows the smaller your ruler, because every bay has smaller bays inside it. Shapes like this, with wiggles inside wiggles, are called fractals, and computers let people draw the most famous one.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In the 1940s the English physicist Lewis Fry Richardson was studying the causes of war. He wanted to test whether neighbours with longer shared borders fought more often, so he looked up border lengths. The published figures disagreed: Spain gave its border with Portugal as 987 km, Portugal gave 1,214 km.</p>
+        <p>Richardson measured coasts and borders on maps by walking dividers along them. The shorter he set the dividers, the longer the line came out, following a steady power law. He died in 1953. The study appeared in 1961.</p>
+        <p>In 1967 Benoit Mandelbrot, a mathematician at IBM, asked in <i>Science</i> how long the coast of Britain is. His answer: it depends on your ruler, and the exponent in Richardson's law acts like a dimension between 1 and 2. Mathematicians had called such curves monsters. In 1975 he named them fractals.</p>
+        <p>Around 1918 Gaston Julia and Pierre Fatou had studied what happens when you repeat a rule like z → z² + c, with no way to see the result. At IBM, Mandelbrot had computers to draw it.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Measure the coast</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Walk a ruler along a wiggly shore and count the steps. A shorter ruler can follow more of the little bends, so the coast comes out longer every time. How fast it grows tells you how crinkly the shape is.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Walk a ruler along the shore, tip to tip, the way Richardson walked dividers over a map. Count the steps and multiply by the ruler. Then pick a shorter ruler.</p>
+        <p class="note">On log scales the points fall on a line. If its slope is −s, the dimension is D = 1 + s. A smooth line has D = 1; a curve that crinkles enough to fill a sheet approaches 2. Richardson's figures for the west coast of Britain give about 1.25.</p>
+      </div>
+      <div class="row" role="group" aria-label="Shape">
+        <button type="button" class="btn small" id="modeCoast" aria-pressed="true">Coast</button>
+        <button type="button" class="btn small" id="modeKoch" aria-pressed="false">Koch curve</button>
+      </div>
+      <p class="lbl">Ruler</p>
+      <div class="row" id="rulerRow"></div>
+      <div class="row"><button type="button" class="btn primary" id="measureAll">Measure with every ruler</button></div>
+      <p class="status" id="coastStatus" aria-live="polite"></p>
+      <p id="dimLine" class="big" aria-live="polite"></p>
+      <p id="coastExplain">A smooth curve settles on one length as the ruler shrinks. This coast never does: each shorter ruler finds bays the longer one stepped across.</p>
+      <div class="seed" id="seedRow"><label for="seedIn">Coast seed</label><input id="seedIn" type="number" inputmode="numeric" value="1961" min="1" max="99999"><button type="button" class="btn small" id="newCoast">New coast</button></div>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>One rule</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pick a point, then follow a simple recipe over and over: multiply your number by itself and add the point. For some points the numbers stay close to home forever; for others they run off further and further. Tap around to see which points stay and which escape.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Pick a point c on the plane. Start at z = 0 and apply z → z² + c again and again. The points z₁, z₂, z₃ … are the orbit of c. Tap or drag on the plane to choose c.</p>
+        <p><b>Why 2?</b> Once |z| is bigger than 2 (and at least |c|), squaring grows it faster than adding c can pull it back, so every later step is further out. Crossing the magenta circle means the orbit is gone for good.</p>
+      </div>
+      <p class="big" id="cRead">c = −0.40 + 0.60i</p>
+      <p class="status" id="orbitStatus" aria-live="polite"></p>
+      <table class="readout" id="orbitTable" aria-label="First steps of the orbit"></table>
+      <div class="row">
+        <button type="button" class="btn small" data-c="0,0">0</button>
+        <button type="button" class="btn small" data-c="-1,0">−1</button>
+        <button type="button" class="btn small" data-c="0,1">i</button>
+        <button type="button" class="btn small" data-c="-2,0">−2</button>
+        <button type="button" class="btn small" data-c="0.26,0">0.26</button>
+        <button type="button" class="btn small" data-c="1,0">1</button>
+        <button type="button" class="btn small" data-c="-0.12,0.75">−0.12+0.75i</button>
+      </div>
+      <div class="row"><button type="button" class="btn" id="scatterBtn">Test 600 more points</button><button type="button" class="btn" id="clearDots">Clear dots</button></div>
+      <p class="note"><span class="k land"></span>stayed inside after 200 steps <span class="k sea" style="margin-left:10px"></span>escaped</p>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The set</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Colour every point that stays close to home as land, and every point that runs away as sea. The coastline between them is the edge of the Mandelbrot set. Zoom in and you keep finding new curls, spirals and tiny copies of the whole shape.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Test every point of the plane. The points whose orbits stay bounded form the Mandelbrot set, drawn here as ochre land. Points that escape are sea, shaded by how many steps they took: pale water near the coast, deep water far out. The thin lines are contours of escape time.</p>
+        <p class="note">Drag to pan. Scroll, pinch or double tap to zoom. The picture sharpens row by row. Each pixel runs the rule up to a few thousand times; a pixel that has not escaped by then is counted as land, so the finest filaments are approximations.</p>
+        <p class="note" id="precNote">The numbers here are 64-bit floating point, good to about 16 digits. Past a zoom of about ×10¹³ neighbouring pixels get the same coordinates and the picture breaks into blocks, so the zoom stops there.</p>
+      </div>
+      <p class="big" id="zoomRead">×1</p>
+      <p class="note mono" id="centerRead"></p>
+      <div class="row">
+        <button type="button" class="btn small" id="zIn" aria-label="Zoom in">Zoom +</button>
+        <button type="button" class="btn small" id="zOut" aria-label="Zoom out">Zoom −</button>
+        <button type="button" class="btn small" id="zReset">Reset</button>
+      </div>
+      <p class="lbl">Dives</p>
+      <div class="row">
+        <button type="button" class="btn small" data-dive="sea">Seahorse Valley</button>
+        <button type="button" class="btn small" data-dive="ele">Elephant Valley</button>
+        <button type="button" class="btn small" data-dive="mini">A small copy</button>
+        <button type="button" class="btn small" data-dive="deep">Deep dive</button>
+      </div>
+      <p class="status" id="setStatus" aria-live="polite"></p>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Julia sets</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now keep the recipe the same and change where you start instead. Each point gives its own picture, called a Julia set. When the point is on the Mandelbrot land, its picture is all one piece; when it is out at sea, the picture breaks into dust.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Keep c fixed and change where you start: test every starting point z₀ under the same rule z → z² + c. The starting points that stay bounded form the Julia set of c.</p>
+        <p>Drag c across the Mandelbrot set on the first panel. The Julia set redraws live, coarse while you drag and sharp when you let go.</p>
+        <p class="note">Julia and Fatou proved the pattern on the panels: when c is in the Mandelbrot set its Julia set is one connected piece. When c is outside, the Julia set shatters into dust, infinitely many separate points. The Mandelbrot set is a map of which Julia sets hold together.</p>
+      </div>
+      <p class="big" id="jRead">c = −0.12 + 0.75i</p>
+      <p class="status" id="jStatus" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="btn small" data-j="0,0">0</button>
+        <button type="button" class="btn small" data-j="-1,0">−1</button>
+        <button type="button" class="btn small" data-j="-0.123,0.745">Rabbit</button>
+        <button type="button" class="btn small" data-j="0,1">i</button>
+        <button type="button" class="btn small" data-j="-0.75,0.11">Seahorse</button>
+        <button type="button" class="btn small" data-j="0.37,0.1">0.37+0.1i (dust)</button>
+      </div>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Some shapes, like coastlines, have no single length: the closer you look, the more wiggles you find. A very short recipe, repeated again and again, can draw a shape with detail at every size. Ferns, rivers and lungs use the same trick, though only for a few levels, not forever.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Some shapes have no single length. Measured with a shorter ruler they come out longer, and the rate of growth gives a dimension between 1 and 2.</li>
+          <li>A rule with one squaring and one addition, repeated, draws a boundary with detail at every zoom and small copies of the whole inside it.</li>
+          <li>The same idea of repeating a rule at smaller scales describes coastlines, ferns, river networks and the branching airways of lungs, over the range of scales where nature keeps it up.</li>
+        </ul>
+        <p><b>Small print</b></p>
+        <ul class="fine">
+          <li>The coast in chapter 1 is made by midpoint displacement with a fixed seed. Real coastlines are fractal only between some smallest and largest scale, and their measured dimension depends on the map and method.</li>
+          <li>Every picture of the set is an estimate. A pixel tests one point for a limited number of steps, so slow escapers can be drawn as land and thin filaments can be missed.</li>
+          <li>Zooming is limited by 64-bit numbers, near ×10¹³. Deeper zooms need higher-precision arithmetic.</li>
+          <li>Ferns and lungs repeat their pattern a handful of times, not forever. The fern here is Michael Barnsley's model from 1988, not a measured plant.</li>
+          <li>Douady and Hubbard proved the set is connected. Whether it is locally connected is still an open problem.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>L. F. Richardson, "The problem of contiguity: an appendix to <i>Statistics of Deadly Quarrels</i>", <i>General Systems Yearbook</i> 6 (1961).</li>
+          <li>B. Mandelbrot, "How Long Is the Coast of Britain? Statistical Self-Similarity and Fractional Dimension", <i>Science</i> 156 (1967), 636–638.</li>
+          <li>G. Julia, "Mémoire sur l'itération des fonctions rationnelles", <i>J. Math. Pures Appl.</i> (1918).</li>
+          <li>P. Fatou, "Sur les équations fonctionnelles", <i>Bull. Soc. Math. France</i> 47 (1919) and 48 (1920).</li>
+          <li>H. von Koch, "Sur une courbe continue sans tangente…", <i>Arkiv för Matematik</i> (1904).</li>
+          <li>B. Mandelbrot, "Fractal aspects of the iteration of z → λz(1−z) for complex λ and z", <i>Annals of the New York Academy of Sciences</i> 357 (1980).</li>
+          <li>B. Mandelbrot, <i>The Fractal Geometry of Nature</i>, W. H. Freeman (1982).</li>
+          <li>A. Douady and J. H. Hubbard, "Itération des polynômes quadratiques complexes", <i>C. R. Acad. Sci. Paris</i> 294 (1982), and <i>Étude dynamique des polynômes complexes</i>, Publ. Math. d'Orsay (1984–85). They named the set after Mandelbrot.</li>
+          <li>R. Brooks and J. P. Matelski, "The dynamics of 2-generator subgroups of PSL(2,C)", in <i>Riemann Surfaces and Related Topics: Proceedings of the 1978 Stony Brook Conference</i> (1981). An early printed picture of the set.</li>
+          <li>M. Barnsley, <i>Fractals Everywhere</i>, Academic Press (1988).</li>
+        </ol>
+      </div>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for The Mandelbrot Coast. No DOM. Everything is deterministic: the coastline
+   uses the seeded mulberry32 generator, so a seed always draws the same coast. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Midpoint displacement: start with the chord (0,0)-(1,0). At each level every segment's
+   midpoint moves sideways by a random fraction (up to `rough`) of the segment's length.
+   The same proportion at every scale makes the curve statistically self-similar. */
+function coastline(seed, levels, rough) {
+  if (levels === undefined) levels = 11;
+  if (rough === undefined) rough = 0.5;
+  const rnd = mulberry32(seed);
+  let xs = [0, 1], ys = [0, 0];
+  for (let l = 0; l < levels; l++) {
+    const nx = [xs[0]], ny = [ys[0]];
+    for (let i = 0; i < xs.length - 1; i++) {
+      const ax = xs[i], ay = ys[i], bx = xs[i + 1], by = ys[i + 1];
+      const dx = bx - ax, dy = by - ay;
+      const d = (rnd() * 2 - 1) * rough;
+      nx.push((ax + bx) / 2 - dy * d, bx);
+      ny.push((ay + by) / 2 + dx * d, by);
+    }
+    xs = nx; ys = ny;
+  }
+  return { xs, ys };
+}
+
+/* The Koch curve on the chord (0,0)-(1,0), bumps on the +y side. */
+function koch(level) {
+  let xs = [0, 1], ys = [0, 0];
+  const h = Math.sqrt(3) / 6;
+  for (let l = 0; l < level; l++) {
+    const nx = [xs[0]], ny = [ys[0]];
+    for (let i = 0; i < xs.length - 1; i++) {
+      const ax = xs[i], ay = ys[i], dx = xs[i + 1] - ax, dy = ys[i + 1] - ay;
+      nx.push(ax + dx / 3, ax + dx / 2 - dy * h, ax + 2 * dx / 3, xs[i + 1]);
+      ny.push(ay + dy / 3, ay + dy / 2 + dx * h, ay + 2 * dy / 3, ys[i + 1]);
+    }
+    xs = nx; ys = ny;
+  }
+  return { xs, ys };
+}
+
+/* Divider walk: from the start, swing a ruler of length r and land on the first later point
+   of the curve exactly r away. Repeat until the rest of the curve is shorter than r; add the
+   straight-line remainder. Returns the steps, the length and the landing points. */
+function divide(poly, r) {
+  const xs = poly.xs, ys = poly.ys, n = xs.length;
+  const r2 = r * r * (1 - 1e-9);
+  let px = xs[0], py = ys[0], i = 0, steps = 0;
+  const ox = [px], oy = [py];
+  while (steps < 1e6) {
+    let found = false;
+    for (let j = i; j < n - 1; j++) {
+      const bx = xs[j + 1], by = ys[j + 1];
+      const ex = bx - px, ey = by - py;
+      if (ex * ex + ey * ey >= r2) {
+        const ax = j === i ? px : xs[j], ay = j === i ? py : ys[j];
+        const gx = bx - ax, gy = by - ay, fx = ax - px, fy = ay - py;
+        const A = gx * gx + gy * gy, B = 2 * (fx * gx + fy * gy), C = fx * fx + fy * fy - r * r;
+        let t = A > 0 ? (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A) : 1;
+        t = Math.min(1, Math.max(0, t));
+        px = ax + gx * t; py = ay + gy * t; i = j;
+        ox.push(px); oy.push(py); steps++;
+        found = true;
+        break;
+      }
+    }
+    if (!found) break;
+  }
+  const rem = Math.hypot(xs[n - 1] - px, ys[n - 1] - py);
+  return { steps, rem, length: steps * r + rem, xs: ox, ys: oy };
+}
+
+/* Least-squares line through (ln r, ln L). The dimension is D = 1 - slope. */
+function fitLogLog(rulers, lengths) {
+  const n = rulers.length;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let k = 0; k < n; k++) {
+    const x = Math.log(rulers[k]), y = Math.log(lengths[k]);
+    sx += x; sy += y; sxx += x * x; sxy += x * y;
+  }
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  const intercept = (sy - slope * sx) / n;
+  return { slope, intercept, D: 1 - slope };
+}
+
+function measureDimension(poly, rulers) {
+  const lengths = rulers.map(r => divide(poly, r).length);
+  const fit = fitLogLog(rulers, lengths);
+  return { lengths, slope: fit.slope, intercept: fit.intercept, D: fit.D };
+}
+
+const KOCH_LEVEL = 7;
+const KOCH_RULERS = [1 / 3, 1 / 9, 1 / 27, 1 / 81, 1 / 243];
+const COAST_RULERS = [1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64, 1 / 128];
+const KOCH_D = Math.log(4) / Math.log(3);
+
+/* Escape time: iterate z -> z^2 + c from z0 = 0. Returns the first n with |z_n| > 2,
+   or maxIter if the orbit never leaves the disc of radius 2. */
+function escapeTime(cr, ci, maxIter) {
+  let x = 0, y = 0;
+  for (let n = 0; n < maxIter; n++) {
+    if (x * x + y * y > 4) return n;
+    const nx = x * x - y * y + cr;
+    y = 2 * x * y + ci; x = nx;
+  }
+  return maxIter;
+}
+
+/* The same test with a chosen starting point: the Julia set of c. */
+function juliaTime(zr, zi, cr, ci, maxIter) {
+  let x = zr, y = zi;
+  for (let n = 0; n < maxIter; n++) {
+    if (x * x + y * y > 4) return n;
+    const nx = x * x - y * y + cr;
+    y = 2 * x * y + ci; x = nx;
+  }
+  return maxIter;
+}
+
+/* The orbit z0 = 0, z1, z2, ... up to and including the first point outside |z| = 2. */
+function orbit(cr, ci, maxN) {
+  const xs = [0], ys = [0];
+  let x = 0, y = 0, escapedAt = -1;
+  for (let n = 1; n <= maxN; n++) {
+    const nx = x * x - y * y + cr;
+    y = 2 * x * y + ci; x = nx;
+    xs.push(x); ys.push(y);
+    if (x * x + y * y > 4) { escapedAt = n; break; }
+  }
+  return { xs, ys, escapedAt };
+}
+
+/* Is c inside the main cardioid or the period-2 disc? Those points never escape, so the
+   renderer can skip them. Exact geometric test, not an approximation. */
+function inBigComponents(cr, ci) {
+  const q = (cr - 0.25) * (cr - 0.25) + ci * ci;
+  if (q * (q + (cr - 0.25)) <= 0.25 * ci * ci) return true;
+  return (cr + 1) * (cr + 1) + ci * ci <= 0.0625;
+}
+
+/* Smooth (continuous) escape value for colouring. Uses a larger bailout so the fractional
+   part is smooth. Returns -1 for points still bounded after maxIter steps. */
+const SMOOTH_B = 256;
+function smoothValue(n, x2y2) {
+  const logz = Math.log(x2y2) / 2;
+  return Math.max(0, n + 1 - Math.log(logz / Math.LN2) / Math.LN2);
+}
+function mandelSmooth(cr, ci, maxIter) {
+  if (inBigComponents(cr, ci)) return -1;
+  let x = 0, y = 0, ox = 0, oy = 0, per = 0;
+  for (let n = 0; n < maxIter; n++) {
+    const x2 = x * x, y2 = y * y;
+    if (x2 + y2 > SMOOTH_B) return smoothValue(n, x2 + y2);
+    y = 2 * x * y + ci; x = x2 - y2 + cr;
+    if (x === ox && y === oy) return -1;   // exact repeat: an attracting cycle, bounded
+    if (++per === 24) { per = 0; ox = x; oy = y; }
+  }
+  return -1;
+}
+function juliaSmooth(zr, zi, cr, ci, maxIter) {
+  let x = zr, y = zi;
+  for (let n = 0; n < maxIter; n++) {
+    const x2 = x * x, y2 = y * y;
+    if (x2 + y2 > SMOOTH_B) return smoothValue(n, x2 + y2);
+    y = 2 * x * y + ci; x = x2 - y2 + cr;
+  }
+  return -1;
+}
+
+/* Barnsley's fern: four affine maps chosen with fixed probabilities, seeded. */
+function fern(seed, count) {
+  const rnd = mulberry32(seed), out = new Float32Array(count * 2);
+  let x = 0, y = 0;
+  for (let k = 0; k < count; k++) {
+    const p = rnd(); let nx, ny;
+    if (p < 0.01) { nx = 0; ny = 0.16 * y; }
+    else if (p < 0.86) { nx = 0.85 * x + 0.04 * y; ny = -0.04 * x + 0.85 * y + 1.6; }
+    else if (p < 0.93) { nx = 0.2 * x - 0.26 * y; ny = 0.23 * x + 0.22 * y + 1.6; }
+    else { nx = -0.15 * x + 0.28 * y; ny = 0.26 * x + 0.24 * y + 0.44; }
+    x = nx; y = ny; out[2 * k] = x; out[2 * k + 1] = y;
+  }
+  return out;
+}
+
+/* Halton low-discrepancy sequence for the "test more points" scatter. */
+function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fullStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) fullStore.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(fullStore.get("atlas-full-explanations") === "1", false);
+  const rs = getComputedStyle(document.documentElement);
+  const tok = n => rs.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["ink", "ink-2", "ink-3", "rule", "grid", "text", "muted", "brass", "brass-2", "hazard", "land", "land-2",
+   "depth-0", "depth-1", "depth-2", "depth-3", "depth-4", "depth-5", "surf", "chart", "chart-land", "chart-sea",
+   "chart-ink", "chart-red", "steel"].forEach(k => { C[k] = tok(k); });
+  const DISPLAY = '"Gloock", Georgia, serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const hexRGB = hex => { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  function rgba(hex, a) { const c = hexRGB(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const MINUS = "−";
+  const num = (v, d) => { const s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? MINUS : "") + s; };
+  function fmtC(re, im, d) {
+    const a = num(re, d), b = Math.abs(im).toFixed(d);
+    if (+b === 0) return a;
+    return `${a} ${im < 0 ? MINUS : "+"} ${b}i`;
+  }
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmtZoom(z) {
+    if (z < 1000) return "×" + (z < 10 ? z.toFixed(1) : Math.round(z));
+    const e = Math.floor(Math.log10(z)), m = z / Math.pow(10, e);
+    return "×" + m.toFixed(1) + "×10" + String(e).split("").map(ch => SUP[ch]).join("");
+  }
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+      if (cv._onResize) cv._onResize();
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function localXY(cv, e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+  /* ---- chart palette: depth ramp from deep water to surf ---- */
+  const LUT_N = 1024;
+  const LUT = new Uint8ClampedArray(LUT_N * 3);
+  (() => {
+    const stops = ["depth-0", "depth-1", "depth-2", "depth-3", "depth-4", "depth-5", "surf"].map(k => hexRGB(C[k]));
+    const pos = [0, 0.18, 0.38, 0.58, 0.76, 0.9, 1];
+    for (let i = 0; i < LUT_N; i++) {
+      const t = i / (LUT_N - 1);
+      let k = 0; while (k < pos.length - 2 && t > pos[k + 1]) k++;
+      const f = (t - pos[k]) / (pos[k + 1] - pos[k]);
+      for (let ch = 0; ch < 3; ch++) LUT[i * 3 + ch] = stops[k][ch] + (stops[k + 1][ch] - stops[k][ch]) * f;
+    }
+  })();
+  const LAND = hexRGB(C.land);
+
+  /* ================= progressive fractal view ================= */
+  // view: centre (cx, cy) and span = complex width of the canvas's shorter side.
+  class FView {
+    constructor(cv, kind, home) {
+      this.cv = cv; this.kind = kind; this.home = Object.assign({}, home); this.view = Object.assign({}, home);
+      this.c = [0, 0]; this.shown = null; this.job = null; this.dirty = true; this.live = false; this.done = false;
+      cv._onResize = () => { this.dirty = true; };
+    }
+    size() { return sizes.get(this.cv); }
+    scale() { const s = this.size(); return s ? this.view.span / Math.min(s.w, s.h) : 1; }
+    zoom() { return this.home.span / this.view.span; }
+    toC(x, y) { const s = this.size(), k = this.scale(); return [this.view.cx + (x - s.w / 2) * k, this.view.cy - (y - s.h / 2) * k]; }
+    toXY(re, im) { const s = this.size(), k = this.scale(); return [(re - this.view.cx) / k + s.w / 2, (this.view.cy - im) / k + s.h / 2]; }
+    maxIter() {
+      if (this.kind === "j") return this.live ? 120 : 360;
+      const z = Math.max(1, this.zoom());
+      return Math.round(Math.min(5000, (this.live ? 160 : 260) + 200 * Math.pow(Math.log10(z), 1.15)));
+    }
+    request(live) { this.live = !!live; this.dirty = true; this.done = false; }
+    start() {
+      const s = this.size(); if (!s || s.w < 8 || s.h < 8) { this.job = null; return; }
+      const levels = this.live ? [this.kind === "j" ? 5 : 7] : [4, 1];
+      this.job = { levels, li: 0, w: s.w, h: s.h, dpr: s.dpr, k: this.scale(), cx: this.view.cx, cy: this.view.cy,
+        c: this.c.slice(), max: this.maxIter(), vmin: 0, vmax: 1, live: this.live };
+      this.initLevel();
+    }
+    initLevel() {
+      const j = this.job, L = j.levels[j.li];
+      j.L = L; j.jw = Math.ceil(j.w * j.dpr / L); j.jh = Math.ceil(j.h * j.dpr / L);
+      j.canvas = document.createElement("canvas"); j.canvas.width = j.jw; j.canvas.height = j.jh;
+      j.cctx = j.canvas.getContext("2d");
+      j.img = j.cctx.createImageData(j.jw, j.jh);
+      j.vals = new Float32Array(j.jw * j.jh);
+      j.y = 0; j.coarse = j.li === 0;
+    }
+    colour(j, idx, v) {
+      const d = j.img.data, o = idx * 4;
+      if (v < 0) { d[o] = LAND[0]; d[o + 1] = LAND[1]; d[o + 2] = LAND[2]; d[o + 3] = 255; return; }
+      const lv = Math.log(1 + v);
+      let u = (lv - j.lmin) / j.lrange; u = u < 0 ? 0 : u > 1 ? 1 : u;
+      u = Math.pow(u, 0.85);
+      const li = (u * (LUT_N - 1)) | 0;
+      // depth contours: thin darker lines at equal steps of log escape time, fading near the coast
+      const f = (lv - j.lmin) * j.kc; const fr = f - Math.floor(f); const dd = fr < 0.5 ? fr : 1 - fr;
+      const dark = 1 - 0.2 * Math.max(0, 1 - dd / 0.06) * (1 - u);
+      d[o] = LUT[li * 3] * dark; d[o + 1] = LUT[li * 3 + 1] * dark; d[o + 2] = LUT[li * 3 + 2] * dark; d[o + 3] = 255;
+    }
+    setRange(j) {
+      const esc = [];
+      const step = Math.max(1, Math.floor(j.vals.length / 20000));
+      for (let i = 0; i < j.vals.length; i += step) if (j.vals[i] >= 0) esc.push(j.vals[i]);
+      if (!esc.length) { j.vmin = 0; j.vmax = 1; }
+      else { esc.sort((a, b) => a - b); j.vmin = esc[0]; j.vmax = esc[Math.min(esc.length - 1, Math.floor(esc.length * 0.985))]; }
+      j.lmin = Math.log(1 + j.vmin);
+      j.lrange = Math.max(0.35, Math.log(1 + j.vmax) - j.lmin);
+      j.kc = 7 / j.lrange;
+    }
+    work(budgetMs) {
+      if (this.dirty) { this.dirty = false; this.start(); }
+      const j = this.job; if (!j) return;
+      const t0 = performance.now();
+      const isM = this.kind === "m", mx = j.max, cr = j.c[0], ci = j.c[1];
+      while (true) {
+        const L = j.L, yStart = j.y;
+        while (j.y < j.jh) {
+          const y = j.y, im = j.cy - ((y * L + L / 2) / j.dpr - j.h / 2) * j.k;
+          const base = y * j.jw;
+          for (let x = 0; x < j.jw; x++) {
+            const re = j.cx + ((x * L + L / 2) / j.dpr - j.w / 2) * j.k;
+            const v = isM ? mandelSmooth(re, im, mx) : juliaSmooth(re, im, cr, ci, mx);
+            j.vals[base + x] = v;
+            if (!j.coarse) this.colour(j, base + x, v);
+          }
+          j.y++;
+          if (!j.live && performance.now() - t0 > budgetMs) break;
+        }
+        if (!j.coarse && j.y > yStart) j.cctx.putImageData(j.img, 0, 0, 0, yStart, j.jw, j.y - yStart);
+        if (j.y < j.jh) return;
+        if (j.coarse) {
+          this.setRange(j);
+          for (let i = 0; i < j.vals.length; i++) this.colour(j, i, j.vals[i]);
+          j.cctx.putImageData(j.img, 0, 0);
+        }
+        this.shown = { canvas: j.canvas, cx: j.cx, cy: j.cy, k: j.k, w: j.w, h: j.h, cssW: j.jw * j.L / j.dpr, cssH: j.jh * j.L / j.dpr, c: j.c };
+        if (j.li + 1 < j.levels.length) {
+          const keep = { vmin: j.vmin, vmax: j.vmax, lmin: j.lmin, lrange: j.lrange, kc: j.kc };
+          j.li++; this.initLevel(); Object.assign(j, keep);
+          if (performance.now() - t0 > budgetMs) return;
+        } else { this.job = null; this.done = !j.live; return; }
+      }
+    }
+    progress() {
+      const j = this.job; if (!j) return 1;
+      const per = 1 / j.levels.length;
+      return (j.li + j.y / j.jh) * per;
+    }
+    draw(ctx, w, h) {
+      ctx.fillStyle = C["depth-0"]; ctx.fillRect(0, 0, w, h);
+      const k = this.scale(), sh = this.shown;
+      if (sh) {
+        const re0 = sh.cx - sh.w / 2 * sh.k, im0 = sh.cy + sh.h / 2 * sh.k;
+        const x0 = (re0 - this.view.cx) / k + w / 2, y0 = (this.view.cy - im0) / k + h / 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(sh.canvas, x0, y0, sh.cssW * sh.k / k, sh.cssH * sh.k / k);
+      }
+      const j = this.job;
+      if (j && !j.coarse && j.y > 0) {
+        ctx.imageSmoothingEnabled = false;
+        const rows = j.y;
+        ctx.drawImage(j.canvas, 0, 0, j.jw, rows, 0, 0, j.jw * j.L / j.dpr, rows * j.L / j.dpr);
+        ctx.imageSmoothingEnabled = true;
+      }
+    }
+  }
+
+  /* ================= chapter 0: Origins ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const coast = coastline(1953, 9, 0.42);
+    const SPANS = [1 / 4, 1 / 8, 1 / 16, 1 / 32];
+    const KM = 480;
+    const walks = SPANS.map(r => divide(coast, r));
+    let wi = 0, t = 0, pause = 0;
+    const soundings = (() => { const rnd = mulberry32(31), a = []; for (let i = 0; i < 26; i++) a.push([rnd(), rnd(), 4 + Math.floor(rnd() * 60)]); return a; })();
+    if (reduceMotion) { wi = SPANS.length - 1; t = 1e9; }
+    function stepDur() { return clamp(3.2 / walks[wi].steps, 0.035, 0.7); }
+    return {
+      step(dt) {
+        if (reduceMotion) return;
+        if (pause > 0) { pause -= dt; if (pause <= 0) { wi = (wi + 1) % walks.length; t = 0; } return; }
+        t += dt;
+        if (t / stepDur() >= walks[wi].steps) pause = wi === walks.length - 1 ? 3 : 1.4;
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C.chart; ctx.fillRect(0, 0, w, h);
+        // neatline with graduated border
+        const m = 12;
+        ctx.strokeStyle = C["chart-ink"]; ctx.lineWidth = 1; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m); ctx.strokeRect(m + 5, m + 5, w - 2 * m - 10, h - 2 * m - 10);
+        ctx.fillStyle = C["chart-ink"];
+        for (let x = m + 5, k = 0; x < w - m - 5; x += 22, k++) if (k % 2 === 0) { ctx.fillRect(x, m, Math.min(22, w - m - 5 - x), 5); ctx.fillRect(x, h - m - 5, Math.min(22, w - m - 5 - x), 5); }
+        for (let y = m + 5, k = 0; y < h - m - 5; y += 22, k++) if (k % 2 === 0) { ctx.fillRect(m, y, 5, Math.min(22, h - m - 5 - y)); ctx.fillRect(w - m - 5, y, 5, Math.min(22, h - m - 5 - y)); }
+        const ix = m + 6, iy = m + 6, iw = w - 2 * ix, ih = h - 2 * iy;
+        ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+        ctx.fillStyle = C["chart-sea"]; ctx.fillRect(ix, iy, iw, ih);
+        const pad = Math.max(24, iw * 0.06);
+        const sc = iw - 2 * pad, X = x => ix + pad + x * sc, Y = y => iy + ih * 0.5 - y * sc;
+        // depth contours: shifted copies of the shore, out to sea
+        ctx.lineWidth = 1;
+        [[34, 0.35], [18, 0.55]].forEach(([off, a]) => {
+          ctx.strokeStyle = rgba(C["chart-ink"], a * 0.5); ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(ix, Y(coast.ys[0]) - off);
+          for (let i = 0; i < coast.xs.length; i += 4) ctx.lineTo(X(coast.xs[i]), Y(coast.ys[i]) - off);
+          ctx.lineTo(ix + iw, Y(coast.ys[coast.ys.length - 1]) - off); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        // soundings
+        soundings.forEach(([sx, sy, d]) => {
+          const px = ix + sx * iw, py = iy + 10 + sy * ih * 0.32;
+          text(ctx, String(d), px, py, `italic 400 11px ${BODY}`, rgba(C["chart-ink"], 0.55), "center");
+        });
+        // land
+        ctx.beginPath(); ctx.moveTo(ix, Y(coast.ys[0]));
+        for (let i = 0; i < coast.xs.length; i++) ctx.lineTo(X(coast.xs[i]), Y(coast.ys[i]));
+        ctx.lineTo(ix + iw, Y(coast.ys[coast.ys.length - 1])); ctx.lineTo(ix + iw, iy + ih); ctx.lineTo(ix, iy + ih); ctx.closePath();
+        ctx.fillStyle = C["chart-land"]; ctx.fill();
+        ctx.strokeStyle = C["chart-ink"]; ctx.lineWidth = 1.2; ctx.stroke();
+        // hatching on the land
+        ctx.save(); ctx.clip();
+        ctx.strokeStyle = rgba(C["chart-ink"], 0.12); ctx.lineWidth = 1;
+        for (let x = ix - ih; x < ix + iw; x += 9) { ctx.beginPath(); ctx.moveTo(x, iy + ih); ctx.lineTo(x + ih, iy); ctx.stroke(); }
+        ctx.restore();
+        // compass rose
+        const rx = ix + iw - 52, ry = iy + 50, rr = 34;
+        if (iw > 260) {
+          ctx.strokeStyle = rgba(C["chart-ink"], 0.7); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(rx, ry, rr - 6, 0, Math.PI * 2); ctx.stroke();
+          for (let a = 0; a < 32; a++) { const an = a * Math.PI / 16, l = a % 4 === 0 ? 6 : 3; ctx.beginPath(); ctx.moveTo(rx + Math.cos(an) * rr, ry + Math.sin(an) * rr); ctx.lineTo(rx + Math.cos(an) * (rr - l), ry + Math.sin(an) * (rr - l)); ctx.stroke(); }
+          for (let a = 0; a < 4; a++) {
+            const an = a * Math.PI / 2 - Math.PI / 2;
+            ctx.beginPath(); ctx.moveTo(rx + Math.cos(an) * (rr - 8), ry + Math.sin(an) * (rr - 8));
+            ctx.lineTo(rx + Math.cos(an + Math.PI / 2) * 5, ry + Math.sin(an + Math.PI / 2) * 5);
+            ctx.lineTo(rx, ry); ctx.closePath(); ctx.fillStyle = a === 0 ? C["chart-red"] : C["chart-ink"]; ctx.fill();
+            ctx.beginPath(); ctx.moveTo(rx + Math.cos(an) * (rr - 8), ry + Math.sin(an) * (rr - 8));
+            ctx.lineTo(rx + Math.cos(an - Math.PI / 2) * 5, ry + Math.sin(an - Math.PI / 2) * 5);
+            ctx.lineTo(rx, ry); ctx.closePath(); ctx.fillStyle = C.chart; ctx.fill(); ctx.stroke();
+          }
+          text(ctx, "N", rx, ry - rr - 4, `400 13px ${DISPLAY}`, C["chart-ink"], "center");
+        }
+        // finished walks (faint) and the current one
+        const done = reduceMotion ? walks.length : wi;
+        for (let k = 0; k < done && k < walks.length; k++) {
+          if (k === wi && !reduceMotion) continue;
+          const wk = walks[k];
+          ctx.strokeStyle = rgba(C["chart-red"], 0.18 + 0.1 * k); ctx.lineWidth = 1;
+          ctx.beginPath(); wk.xs.forEach((x, i) => i ? ctx.lineTo(X(x), Y(wk.ys[i])) : ctx.moveTo(X(x), Y(wk.ys[i]))); ctx.stroke();
+        }
+        const wk = walks[wi], sd = reduceMotion ? 1 : stepDur();
+        const fsteps = reduceMotion ? wk.steps : Math.min(wk.steps, t / sd);
+        const kk = Math.floor(fsteps), frac = fsteps - kk;
+        ctx.strokeStyle = C["chart-red"]; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= kk; i++) { const px = X(wk.xs[i]), py = Y(wk.ys[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+        ctx.fillStyle = C["chart-red"];
+        if (wk.steps < 70) for (let i = 0; i <= kk; i++) { ctx.beginPath(); ctx.arc(X(wk.xs[i]), Y(wk.ys[i]), 2.4, 0, Math.PI * 2); ctx.fill(); }
+        // the dividers: one leg on the last mark, the other swinging to the next
+        const piv = [X(wk.xs[kk]), Y(wk.ys[kk])];
+        const spanPx = SPANS[wi] * sc;
+        let a1;
+        if (kk < wk.steps) {
+          const nx = X(wk.xs[kk + 1]), ny = Y(wk.ys[kk + 1]);
+          const aNext = Math.atan2(ny - piv[1], nx - piv[0]);
+          let aPrev = kk > 0 ? Math.atan2(Y(wk.ys[kk - 1]) - piv[1], X(wk.xs[kk - 1]) - piv[0]) : aNext - Math.PI * 0.6;
+          let da = aNext - aPrev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+          a1 = aPrev + da * ease(frac);
+        } else {
+          a1 = kk > 0 ? Math.atan2(Y(wk.ys[kk - 1]) - piv[1], X(wk.xs[kk - 1]) - piv[0]) : 0;
+        }
+        const tip = [piv[0] + Math.cos(a1) * spanPx, piv[1] + Math.sin(a1) * spanPx];
+        const leg = Math.max(spanPx * 0.8, 46);
+        const mx = (piv[0] + tip[0]) / 2, my = (piv[1] + tip[1]) / 2;
+        const hgt = Math.sqrt(Math.max(0, leg * leg - (spanPx / 2) * (spanPx / 2)));
+        let nxp = -(tip[1] - piv[1]) / spanPx, nyp = (tip[0] - piv[0]) / spanPx;
+        if (nyp > 0) { nxp = -nxp; nyp = -nyp; }
+        const hx = mx + nxp * hgt, hy = my + nyp * hgt;
+        ctx.strokeStyle = C.steel; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(piv[0], piv[1]); ctx.moveTo(hx, hy); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+        ctx.lineCap = "butt";
+        ctx.fillStyle = C["brass-2"]; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = C["chart-ink"]; ctx.lineWidth = 1; ctx.stroke();
+        ctx.restore();
+        // log table on the land (one line on narrow screens)
+        if (iw < 460) {
+          const done1 = reduceMotion || kk >= wk.steps;
+          const line = `span ${(SPANS[wi] * KM).toFixed(0)} km · ${done1 ? wk.steps : kk} steps` + (done1 ? ` · ${Math.round(wk.length * KM)} km` : "");
+          const prevs = walks.slice(0, reduceMotion ? walks.length : wi).map(w2 => Math.round(w2.length * KM)).join(" < ");
+          ctx.fillStyle = rgba(C.chart, 0.92); ctx.fillRect(ix + 8, iy + ih - (prevs ? 46 : 28), iw - 16, prevs ? 40 : 22);
+          text(ctx, line, ix + 14, iy + ih - 13, `500 12px ${MONO}`, C["chart-red"]);
+          if (prevs) text(ctx, prevs + " km", ix + 14, iy + ih - 31, `400 11px ${MONO}`, C["chart-ink"]);
+          return;
+        }
+        const bx = ix + 12, by = iy + ih - 14 - 18 * (SPANS.length + 1);
+        const boxW = Math.min(250, iw - 24);
+        ctx.fillStyle = rgba(C.chart, 0.92); ctx.fillRect(bx, by - 4, boxW, 18 * (SPANS.length + 1) + 10);
+        ctx.strokeStyle = C["chart-ink"]; ctx.strokeRect(bx, by - 4, boxW, 18 * (SPANS.length + 1) + 10);
+        const f = `400 12px ${MONO}`;
+        text(ctx, "span", bx + 10, by + 10, f, rgba(C["chart-ink"], 0.7));
+        text(ctx, "steps", bx + boxW * 0.5, by + 10, f, rgba(C["chart-ink"], 0.7), "right");
+        text(ctx, "length", bx + boxW - 10, by + 10, f, rgba(C["chart-ink"], 0.7), "right");
+        for (let k = 0; k < SPANS.length; k++) {
+          const yy = by + 10 + 18 * (k + 1);
+          const shownRow = reduceMotion || k < wi || (k === wi && kk >= walks[k].steps);
+          const col = k === wi ? C["chart-red"] : C["chart-ink"];
+          text(ctx, `${(SPANS[k] * KM).toFixed(0)} km`, bx + 10, yy, f, col);
+          if (shownRow || k === wi) text(ctx, String(k === wi && !shownRow ? kk : walks[k].steps), bx + boxW * 0.5, yy, f, col, "right");
+          if (shownRow) text(ctx, `${Math.round(walks[k].length * KM)} km`, bx + boxW - 10, yy, f, col, "right");
+        }
+      }
+    };
+  })();
+
+  /* ================= chapter 1: Measure the coast ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    let mode = "coast", seed = 1961;
+    let poly = coastline(seed);
+    const kochPoly = koch(KOCH_LEVEL);
+    let results = {};   // ruler index -> divide result
+    let active = 2, anim = 0, queue = [];
+    const rulers = () => mode === "coast" ? COAST_RULERS : KOCH_RULERS;
+    const unit = () => mode === "coast" ? 512 : 1;
+    const curPoly = () => mode === "coast" ? poly : kochPoly;
+    function fmtLen(v) {
+      if (mode === "coast") return v >= 100 ? `${Math.round(v)} km` : v >= 10 ? `${v.toFixed(1)} km` : `${v.toFixed(2)} km`;
+      return v.toFixed(4);
+    }
+    function rulerLabel(i) {
+      if (mode === "coast") return fmtLen(COAST_RULERS[i] * 512);
+      return `1/${Math.round(1 / KOCH_RULERS[i])}`;
+    }
+    function buildButtons() {
+      const row = $("#rulerRow"); row.innerHTML = "";
+      rulers().forEach((r, i) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn small"; b.textContent = rulerLabel(i);
+        b.setAttribute("aria-pressed", String(i === active));
+        b.addEventListener("click", () => { queue = []; measure(i); });
+        row.appendChild(b);
+      });
+    }
+    function measure(i) {
+      active = i;
+      if (!results[i]) results[i] = divide(curPoly(), rulers()[i]);
+      anim = reduceMotion ? 1 : 0;
+      $$("#rulerRow button").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+      update();
+    }
+    function fit() {
+      const ks = Object.keys(results).map(Number).sort((a, b) => a - b);
+      if (ks.length < 3) return null;
+      return fitLogLog(ks.map(k => rulers()[k]), ks.map(k => results[k].length));
+    }
+    function update() {
+      const r = results[active], u = unit();
+      $("#coastStatus").textContent = r ? `Ruler ${rulerLabel(active)}: ${r.steps} steps, length ${fmtLen(r.length * u)}.` : "";
+      const f = fit();
+      const n = Object.keys(results).length;
+      if (f) $("#dimLine").textContent = mode === "koch" ? `D ≈ ${f.D.toFixed(4)} (log 4 / log 3 = ${KOCH_D.toFixed(4)})` : `D ≈ ${f.D.toFixed(3)}`;
+      else $("#dimLine").textContent = `Measure ${3 - n} more ruler${3 - n === 1 ? "" : "s"} to fit a line.`;
+      $("#coastExplain").textContent = mode === "coast"
+        ? "A smooth curve settles on one length as the ruler shrinks. This coast never does: each shorter ruler finds bays the longer one stepped across."
+        : "Each stage of the Koch curve swaps every segment for four pieces a third as long. A ruler three times shorter takes four times as many steps, so the length grows by 4/3 each time and D = log 4 / log 3.";
+      $("#seedRow").hidden = mode !== "coast";
+    }
+    function setMode(m) {
+      mode = m; results = {}; queue = []; active = 2;
+      $("#modeCoast").setAttribute("aria-pressed", String(m === "coast"));
+      $("#modeKoch").setAttribute("aria-pressed", String(m === "koch"));
+      buildButtons(); measure(active);
+    }
+    $("#modeCoast").addEventListener("click", () => setMode("coast"));
+    $("#modeKoch").addEventListener("click", () => setMode("koch"));
+    $("#measureAll").addEventListener("click", () => { queue = rulers().map((_, i) => i); measure(queue.shift()); });
+    function newSeed(s) {
+      seed = clamp(Math.round(s) || 1, 1, 99999); $("#seedIn").value = seed;
+      poly = coastline(seed); results = {}; queue = []; measure(active);
+    }
+    $("#seedIn").addEventListener("change", e => newSeed(+e.target.value));
+    $("#newCoast").addEventListener("click", () => newSeed(seed % 99999 + 1));
+    buildButtons(); measure(active);
+
+    function drawPlot(ctx, x, y, w, h) {
+      ctx.fillStyle = C["ink-2"]; ctx.fillRect(x, y, w, h);
+      const R = rulers(), u = unit();
+      const lr = R.map(r => Math.log10(r * u));
+      const pl = x + 52, pr = x + w - 16, pt = y + 34, pb = y + h - 40;
+      // y range from known lengths (expected window)
+      const lens = Object.keys(results).map(k => results[k].length * u);
+      const lo = mode === "coast" ? Math.log10(u * 0.9) : 0;
+      const hi = Math.max(lo + 0.6, ...lens.map(v => Math.log10(v) + 0.08), mode === "coast" ? Math.log10(u * 3.2) : Math.log10(Math.pow(4 / 3, 5)) + 0.05);
+      const xmin = Math.min(...lr) - 0.15, xmax = Math.max(...lr) + 0.15;
+      const PX = v => pr - (v - xmin) / (xmax - xmin) * (pr - pl);   // longer rulers on the left
+      const PY = v => pb - (v - lo) / (hi - lo) * (pb - pt);
+      text(ctx, "Length against ruler, log scales", x + 14, y + 20, `500 12px ${MONO}`, C.muted);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pb); ctx.lineTo(pr, pb); ctx.stroke();
+      R.forEach((r, i) => {
+        const px = PX(lr[i]);
+        ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(px, pt); ctx.lineTo(px, pb); ctx.stroke();
+        if (w > 300 || i % 2 === 0) text(ctx, rulerLabel(i).replace(" km", ""), px, pb + 16, `400 11px ${MONO}`, C.muted, "center");
+      });
+      text(ctx, mode === "coast" ? "ruler (km), shorter →" : "ruler, shorter →", (pl + pr) / 2, pb + 32, `400 11px ${MONO}`, C.muted, "center");
+      for (let e = Math.ceil(lo * 4) / 4; e <= hi; e += 0.25) {
+        const py = PY(e); if (py < pt - 1) continue;
+        ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(pl, py); ctx.lineTo(pr, py); ctx.stroke();
+        const v = Math.pow(10, e);
+        text(ctx, mode === "coast" ? String(Math.round(v)) : v.toFixed(2), pl - 6, py + 4, `400 11px ${MONO}`, C.muted, "right");
+      }
+      const f = fit();
+      if (f) {
+        // ln L = slope ln r + b; in our units L*u vs r*u
+        const line = lr0 => Math.log10(u) + (f.slope * Math.log(Math.pow(10, lr0) / u) + f.intercept) / Math.LN10;
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(PX(xmin), PY(line(xmin))); ctx.lineTo(PX(xmax), PY(line(xmax))); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, `slope ${num(f.slope, 3)}  →  D = ${f.D.toFixed(3)}`, pl + 8, pt + 4, `500 12px ${MONO}`, C.brass);
+      }
+      Object.keys(results).forEach(k => {
+        const px = PX(lr[k]), py = PY(Math.log10(results[k].length * u));
+        ctx.fillStyle = +k === active ? C.surf : C["depth-4"];
+        ctx.beginPath(); ctx.arc(px, py, +k === active ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    return {
+      step(dt) {
+        if (anim < 1) { anim = Math.min(1, anim + dt / 1.6); }
+        else if (queue.length) { measure(queue.shift()); }
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const wide = w >= 640;
+        const mw = wide ? Math.round(w * 0.6) : w, mh = wide ? h : Math.round(h * 0.56);
+        // map: sea gradient, land below the coast
+        const g = ctx.createLinearGradient(0, 0, 0, mh);
+        g.addColorStop(0, C["depth-1"]); g.addColorStop(1, C["depth-3"]);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, mw, mh);
+        const P = curPoly();
+        let ymin = Infinity, ymax = -Infinity;
+        for (let i = 0; i < P.ys.length; i++) { ymin = Math.min(ymin, P.ys[i]); ymax = Math.max(ymax, P.ys[i]); }
+        const pad = 22;
+        const sc = Math.min(mw - 2 * pad, (mh - 70) / Math.max(0.2, ymax - ymin));
+        const ox = (mw - sc) / 2, oy = 30 + (mh - 70) / 2 + (ymax + ymin) / 2 * sc;
+        const X = x => ox + x * sc, Y = y => oy - y * sc;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, mw, mh); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(0, Y(P.ys[0]));
+        for (let i = 0; i < P.xs.length; i++) ctx.lineTo(X(P.xs[i]), Y(P.ys[i]));
+        ctx.lineTo(mw, Y(P.ys[P.ys.length - 1])); ctx.lineTo(mw, mh); ctx.lineTo(0, mh); ctx.closePath();
+        ctx.fillStyle = C.land; ctx.fill();
+        ctx.strokeStyle = C.surf; ctx.lineWidth = 1.4; ctx.stroke();
+        // the ruler polygon
+        const r = results[active];
+        if (r) {
+          const n = Math.max(1, Math.floor(ease(anim) * (r.steps + 1)));
+          ctx.strokeStyle = C.brass; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+          ctx.beginPath();
+          for (let i = 0; i < Math.min(n, r.xs.length); i++) { const px = X(r.xs[i]), py = Y(r.ys[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+          if (anim >= 1) ctx.lineTo(X(P.xs[P.xs.length - 1]), Y(P.ys[P.ys.length - 1]));
+          ctx.stroke();
+          if (r.steps < 130) { ctx.fillStyle = C.brass; for (let i = 0; i < Math.min(n, r.xs.length); i++) { ctx.beginPath(); ctx.arc(X(r.xs[i]), Y(r.ys[i]), 2.8, 0, Math.PI * 2); ctx.fill(); } }
+        }
+        ctx.restore();
+        // scale bar
+        const R = rulers()[active] * sc;
+        ctx.fillStyle = rgba(C.ink, 0.75); ctx.fillRect(10, 10, Math.max(R, 60) + 110, 30);
+        ctx.fillStyle = C.brass; ctx.fillRect(18, 22, R, 6);
+        text(ctx, `ruler ${rulerLabel(active)}`, 26 + Math.max(R, 2), 30, `500 12px ${MONO}`, C.text);
+        if (r) {
+          const lbl = `${r.steps} steps · ${fmtLen(r.length * unit())}`;
+          ctx.font = `500 13px ${MONO}`; const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = rgba(C.ink, 0.75); ctx.fillRect(10, mh - 38, tw + 20, 28);
+          text(ctx, lbl, 20, mh - 19, `500 13px ${MONO}`, C.surf);
+        }
+        if (wide) drawPlot(ctx, mw, 0, w - mw, h); else drawPlot(ctx, 0, mh, w, h - mh);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath();
+        if (wide) { ctx.moveTo(mw + 0.5, 0); ctx.lineTo(mw + 0.5, h); } else { ctx.moveTo(0, mh + 0.5); ctx.lineTo(w, mh + 0.5); }
+        ctx.stroke();
+      }
+    };
+  })();
+
+  /* ================= chapter 2: One rule ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const V = { cx: -0.2, cy: 0, span: 4.9 };
+    let c = [-0.4, 0.6], orb = null, reveal = 0, dots = [], hal = 1;
+    const k = () => { const s = sizes.get(cv); return s ? V.span / Math.min(s.w, s.h) : 0.01; };
+    const toXY = (re, im) => { const s = sizes.get(cv), kk = k(); return [(re - V.cx) / kk + s.w / 2, (V.cy - im) / kk + s.h / 2]; };
+    const toC = (x, y) => { const s = sizes.get(cv), kk = k(); return [V.cx + (x - s.w / 2) * kk, V.cy - (y - s.h / 2) * kk]; };
+    function setC(re, im, keepReveal) {
+      c = [Math.round(re * 1000) / 1000, Math.round(im * 1000) / 1000];
+      orb = orbit(c[0], c[1], 1000);
+      reveal = reduceMotion || keepReveal ? 1e9 : 0;
+      const n = escapeTime(c[0], c[1], 1000);
+      dots.push([c[0], c[1], n >= 1000]);
+      if (dots.length > 4000) dots.shift();
+      $("#cRead").textContent = "c = " + fmtC(c[0], c[1], 3);
+      const st = $("#orbitStatus");
+      if (orb.escapedAt >= 0) { st.textContent = `Escaped: |z${sub(orb.escapedAt)}| > 2 at step ${orb.escapedAt}. c is outside the set.`; st.style.color = C.hazard; }
+      else { st.textContent = `Bounded: still inside |z| ≤ 2 after 1,000 steps. c is in the set.`; st.style.color = C.land; }
+      const rows = ["<tr><th>n</th><th>z<sub>n</sub></th><th>|z<sub>n</sub>|</th></tr>"];
+      for (let i = 0; i < Math.min(orb.xs.length, 8); i++) {
+        const m = Math.hypot(orb.xs[i], orb.ys[i]);
+        rows.push(`<tr><td>${i}</td><td>${fmtC(orb.xs[i], orb.ys[i], m > 1e4 ? 0 : 3)}</td><td class="${m > 2 ? "out" : ""}">${m > 1e6 ? m.toExponential(2) : m.toFixed(3)}</td></tr>`);
+      }
+      $("#orbitTable").innerHTML = rows.join("");
+    }
+    const SUBS = "₀₁₂₃₄₅₆₇₈₉";
+    const sub = n => String(n).split("").map(d => SUBS[+d]).join("");
+    let dragging = false;
+    cv.addEventListener("pointerdown", e => { dragging = true; cv.setPointerCapture(e.pointerId); const p = localXY(cv, e); const z = toC(p.x, p.y); setC(z[0], z[1]); });
+    cv.addEventListener("pointermove", e => { if (!dragging) return; const p = localXY(cv, e); const z = toC(p.x, p.y); dots.pop(); setC(z[0], z[1], true); });
+    const end = () => { dragging = false; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("keydown", e => {
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!m) return; e.preventDefault(); e.stopPropagation();
+      const st = e.shiftKey ? 0.1 : 0.01; setC(c[0] + m[0] * st, c[1] + m[1] * st, true);
+    });
+    $$("[data-c]").forEach(b => b.addEventListener("click", () => { const [a, bb] = b.dataset.c.split(",").map(Number); setC(a, bb); }));
+    $("#scatterBtn").addEventListener("click", () => {
+      for (let i = 0; i < 600; i++, hal++) {
+        const re = -2.2 + halton(hal, 2) * 2.8, im = -1.25 + halton(hal, 3) * 2.5;
+        dots.push([re, im, escapeTime(re, im, 200) >= 200]);
+      }
+      while (dots.length > 4000) dots.shift();
+    });
+    $("#clearDots").addEventListener("click", () => { dots = []; });
+    setC(c[0], c[1]); dots = [];
+
+    return {
+      step(dt) { reveal += dt * (2.5 + reveal * 0.9); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C["depth-1"]; ctx.fillRect(0, 0, w, h);
+        const kk = k();
+        // grid
+        ctx.lineWidth = 1;
+        for (let g = -3; g <= 3; g += 0.5) {
+          const [gx] = toXY(g, 0), [, gy] = toXY(0, g);
+          ctx.strokeStyle = g === 0 ? C.rule : rgba(C.rule, 0.45);
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+          if (Number.isInteger(g) && g !== 0) {
+            text(ctx, num(g, 0), gx + 3, toXY(0, 0)[1] + 13, `400 11px ${MONO}`, C.muted);
+            text(ctx, num(g, 0) + "i", toXY(0, 0)[0] + 4, gy - 3, `400 11px ${MONO}`, C.muted);
+          }
+        }
+        // escape circle
+        const [ox, oy] = toXY(0, 0);
+        ctx.strokeStyle = C.hazard; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(ox, oy, 2 / kk, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        const [lx, ly] = toXY(Math.SQRT1_2 * 2, -Math.SQRT1_2 * 2);
+        text(ctx, "|z| = 2", lx + 6, ly + 14, `500 12px ${MONO}`, C.hazard);
+        // dots
+        for (const [re, im, b] of dots) {
+          const [px, py] = toXY(re, im);
+          ctx.fillStyle = b ? C.land : rgba(C["depth-4"], 0.75);
+          ctx.fillRect(px - 1.6, py - 1.6, 3.2, 3.2);
+        }
+        // orbit
+        const n = Math.min(orb.xs.length - 1, Math.floor(reveal));
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+        ctx.strokeStyle = rgba(C.brass, 0.85); ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) {
+          const [px, py] = toXY(clamp(orb.xs[i], -1e4, 1e4), clamp(orb.ys[i], -1e4, 1e4));
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.stroke();
+        const lim = Math.min(n, 60); let lastLab = null;
+        for (let i = 0; i <= lim; i++) {
+          const [px, py] = toXY(orb.xs[i], orb.ys[i]);
+          const fade = n > 60 ? 0.5 : 1;
+          ctx.fillStyle = i === 0 ? C.surf : rgba(C.brass, fade);
+          ctx.beginPath(); ctx.arc(px, py, i === 0 ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+          if (i <= 4 && (i === 0 || !lastLab || Math.hypot(px - lastLab[0], py - lastLab[1]) > 22)) { text(ctx, "z" + sub(i), px + 6, py - 6, `500 12px ${MONO}`, C.surf); lastLab = [px, py]; }
+        }
+        // escaped: arrow toward the far point
+        if (orb.escapedAt >= 0 && n >= orb.escapedAt) {
+          const i = orb.escapedAt, [px, py] = toXY(orb.xs[i], orb.ys[i]);
+          const inside = px > 0 && px < w && py > 0 && py < h;
+          const ang = Math.atan2(py - oy, px - ox);
+          const ax = inside ? px : clamp(px, 24, w - 24), ay = inside ? py : clamp(py, 24, h - 24);
+          ctx.fillStyle = C.hazard;
+          ctx.beginPath(); ctx.moveTo(ax + Math.cos(ang) * 10, ay + Math.sin(ang) * 10);
+          ctx.lineTo(ax + Math.cos(ang + 2.5) * 9, ay + Math.sin(ang + 2.5) * 9);
+          ctx.lineTo(ax + Math.cos(ang - 2.5) * 9, ay + Math.sin(ang - 2.5) * 9); ctx.fill();
+          const m = Math.hypot(orb.xs[i], orb.ys[i]);
+          text(ctx, `escapes at step ${i}`, clamp(ax, 70, w - 70), clamp(ay + (ay > h / 2 ? -16 : 24), 16, h - 8), `500 12px ${MONO}`, C.hazard, "center");
+        }
+        ctx.restore();
+        // c marker
+        const [cx, cy] = toXY(c[0], c[1]);
+        ctx.strokeStyle = C.surf; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 13, cy); ctx.lineTo(cx - 9, cy); ctx.moveTo(cx + 9, cy); ctx.lineTo(cx + 13, cy);
+        ctx.moveTo(cx, cy - 13); ctx.lineTo(cx, cy - 9); ctx.moveTo(cx, cy + 9); ctx.lineTo(cx, cy + 13); ctx.stroke();
+        text(ctx, "c", cx + 12, cy + 16, `italic 700 14px ${BODY}`, C.surf);
+        text(ctx, "tap or drag to choose c", 12, h - 12, `400 12px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= chapter 3: The set ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    const HOME = { cx: -0.62, cy: 0, span: 2.7 };
+    const MAXZ = 1e13;
+    const fv = new FView(cv, "m", HOME);
+    const DIVES = {
+      sea: { cx: -0.7453, cy: 0.1127, span: 0.012, name: "Seahorse Valley, between the main body and the large bulb on its left." },
+      ele: { cx: 0.2822, cy: 0.0102, span: 0.012, name: "Elephant Valley, the cleft on the right of the main body." },
+      mini: { cx: -1.7686, cy: 0, span: 0.052, name: "A small copy of the whole set, out on the needle along the negative real axis." },
+      deep: { cx: -0.743643887037151, cy: 0.131825904205330, span: 3e-10, name: "Deep in Seahorse Valley, ten billion times closer." }
+    };
+    let anim = null, msg = "";
+    function clampView() {
+      fv.view.span = clamp(fv.view.span, HOME.span / MAXZ, 8);
+      fv.view.cx = clamp(fv.view.cx, -3, 2); fv.view.cy = clamp(fv.view.cy, -2, 2);
+    }
+    function zoomAt(x, y, f) {
+      const s = sizes.get(cv); if (!s) return;
+      const p = fv.toC(x, y);
+      fv.view.span *= f; clampView();
+      const k = fv.scale();
+      fv.view.cx = p[0] - (x - s.w / 2) * k; fv.view.cy = p[1] + (y - s.h / 2) * k;
+      clampView(); anim = null; msg = ""; fv.request(false);
+    }
+    function dive(target, label) {
+      const from = Object.assign({}, fv.view);
+      msg = label || "";
+      if (reduceMotion) { Object.assign(fv.view, target); fv.request(false); return; }
+      const dz = Math.abs(Math.log(from.span / target.span));
+      anim = { from, to: target, t: 0, dur: clamp(0.8 + dz * 0.18, 0.8, 5) };
+    }
+    // pointers: drag, pinch, double tap
+    const pts = new Map(); let lastTap = null, tapStart = null, pinchPrev = null;
+    cv.addEventListener("pointerdown", e => {
+      cv.setPointerCapture(e.pointerId); const p = localXY(cv, e); pts.set(e.pointerId, p);
+      anim = null;
+      if (pts.size === 1) tapStart = { x: p.x, y: p.y, t: performance.now(), moved: false };
+      else { tapStart = null; pinchPrev = null; }
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId)) return;
+      const p = localXY(cv, e), prev = pts.get(e.pointerId);
+      if (pts.size === 1) {
+        const k = fv.scale();
+        fv.view.cx -= (p.x - prev.x) * k; fv.view.cy += (p.y - prev.y) * k; clampView();
+        if (tapStart && Math.hypot(p.x - tapStart.x, p.y - tapStart.y) > 8) tapStart.moved = true;
+        if (p.x !== prev.x || p.y !== prev.y) { msg = ""; fv.request(false); }
+        pts.set(e.pointerId, p);
+      } else if (pts.size === 2) {
+        pts.set(e.pointerId, p);
+        const [a, b] = Array.from(pts.values());
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+        if (pinchPrev) {
+          const s = sizes.get(cv), cP = fv.toC(pinchPrev.mid.x, pinchPrev.mid.y);
+          fv.view.span *= pinchPrev.d / d; clampView();
+          const k = fv.scale();
+          fv.view.cx = cP[0] - (mid.x - s.w / 2) * k; fv.view.cy = cP[1] + (mid.y - s.h / 2) * k; clampView();
+          msg = ""; fv.request(false);
+        }
+        pinchPrev = { mid, d };
+      }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId); pinchPrev = null;
+      if (e.type === "pointerup" && tapStart && !tapStart.moved && performance.now() - tapStart.t < 350) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 360 && Math.hypot(tapStart.x - lastTap.x, tapStart.y - lastTap.y) < 30) { zoomAt(tapStart.x, tapStart.y, 1 / 3); lastTap = null; }
+        else lastTap = { x: tapStart.x, y: tapStart.y, t: now };
+      }
+      tapStart = null;
+    };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", e => {
+      e.preventDefault();
+      const p = localXY(cv, e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoomAt(p.x, p.y, Math.exp(clamp(dy, -200, 200) * 0.0022));
+    }, { passive: false });
+    cv.addEventListener("keydown", e => {
+      const s = sizes.get(cv); if (!s) return;
+      const pan = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (pan) { e.preventDefault(); e.stopPropagation(); const k = fv.scale() * Math.min(s.w, s.h) * 0.1; fv.view.cx += pan[0] * k; fv.view.cy -= pan[1] * k; clampView(); msg = ""; fv.request(false); }
+      else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(s.w / 2, s.h / 2, 0.5); }
+      else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomAt(s.w / 2, s.h / 2, 2); }
+    });
+    $("#zIn").addEventListener("click", () => { const s = sizes.get(cv); if (s) zoomAt(s.w / 2, s.h / 2, 0.4); });
+    $("#zOut").addEventListener("click", () => { const s = sizes.get(cv); if (s) zoomAt(s.w / 2, s.h / 2, 2.5); });
+    $("#zReset").addEventListener("click", () => dive(HOME, ""));
+    $$("[data-dive]").forEach(b => b.addEventListener("click", () => { const d = DIVES[b.dataset.dive]; dive(d, d.name); }));
+
+    let lastRead = "";
+    function readouts() {
+      const z = fv.zoom();
+      const prog = fv.progress();
+      const atFloor = fv.view.span <= HOME.span / MAXZ * 1.0001;
+      const st = anim ? "Diving…" : prog < 1 ? `Drawing… ${Math.round(prog * 100)}%` : atFloor ? "This is the floor: 64-bit numbers cannot resolve finer detail." : msg;
+      const key = z.toPrecision(4) + "|" + fv.view.cx + fv.view.cy + "|" + st;
+      if (key === lastRead) return; lastRead = key;
+      $("#zoomRead").textContent = fmtZoom(z);
+      const d = clamp(Math.ceil(Math.log10(z)) + 3, 3, 15);
+      $("#centerRead").textContent = `centre ${fmtC(fv.view.cx, fv.view.cy, d)} · up to ${fv.maxIter()} steps per pixel`;
+      $("#setStatus").textContent = st;
+    }
+    return {
+      enter() { fv.dirty = fv.dirty || !fv.shown; },
+      step(dt) {
+        if (anim) {
+          anim.t += dt;
+          const q = ease(Math.min(1, anim.t / anim.dur)), A = anim.from, B = anim.to;
+          const span = Math.exp(Math.log(A.span) + (Math.log(B.span) - Math.log(A.span)) * q);
+          let w = q;
+          if (Math.abs(A.span - B.span) > 1e-30) w = (A.span - span) / (A.span - B.span);
+          // keep the target point drifting to the centre as the view shrinks around it
+          fv.view.span = span; fv.view.cx = A.cx + (B.cx - A.cx) * w; fv.view.cy = A.cy + (B.cy - A.cy) * w;
+          if (anim.t >= anim.dur) { Object.assign(fv.view, { cx: B.cx, cy: B.cy, span: B.span }); anim = null; fv.request(false); }
+          else fv.request(true);
+        }
+        fv.work(11);
+        readouts();
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        fv.draw(ctx, w, h);
+        const p = fv.progress();
+        if (p < 1) { ctx.fillStyle = C.brass; ctx.fillRect(0, 0, w * p, 3); }
+        const z = fmtZoom(fv.zoom());
+        ctx.font = `500 13px ${MONO}`; const tw = ctx.measureText(z).width;
+        ctx.fillStyle = rgba(C.ink, 0.72); ctx.fillRect(10, h - 36, tw + 20, 26);
+        text(ctx, z, 20, h - 18, `500 13px ${MONO}`, C.surf);
+      }
+    };
+  })();
+
+  /* ================= chapter 4: Julia sets ================= */
+  const ch4 = (() => {
+    const cvm = $("#cv4m"), cvj = $("#cv4j");
+    const mv = new FView(cvm, "m", { cx: -0.6, cy: 0, span: 2.6 });
+    const jv = new FView(cvj, "j", { cx: 0, cy: 0, span: 3.3 });
+    let c = [-0.12, 0.75], dragging = false;
+    function setC(re, im, live) {
+      c = [clamp(Math.round(re * 1000) / 1000, -2.2, 1), clamp(Math.round(im * 1000) / 1000, -1.4, 1.4)];
+      jv.c = c.slice(); jv.request(live);
+      $("#jRead").textContent = "c = " + fmtC(c[0], c[1], 3);
+      const inside = escapeTime(c[0], c[1], 2000) >= 2000;
+      const st = $("#jStatus");
+      st.textContent = inside ? "c is in the Mandelbrot set: the Julia set is one connected piece." : "c is outside the Mandelbrot set: the Julia set is dust, scattered points with no area.";
+      st.style.color = inside ? C.land : C["depth-4"];
+    }
+    cvm.addEventListener("pointerdown", e => { dragging = true; cvm.setPointerCapture(e.pointerId); const p = localXY(cvm, e); const z = mv.toC(p.x, p.y); setC(z[0], z[1], true); });
+    cvm.addEventListener("pointermove", e => { if (!dragging) return; const p = localXY(cvm, e); const z = mv.toC(p.x, p.y); setC(z[0], z[1], true); });
+    const end = () => { if (dragging) { dragging = false; jv.request(false); } };
+    cvm.addEventListener("pointerup", end); cvm.addEventListener("pointercancel", end);
+    cvm.addEventListener("keydown", e => {
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!m) return; e.preventDefault(); e.stopPropagation();
+      const st = e.shiftKey ? 0.1 : 0.01; setC(c[0] + m[0] * st, c[1] + m[1] * st, false);
+    });
+    $$("[data-j]").forEach(b => b.addEventListener("click", () => { const [a, bb] = b.dataset.j.split(",").map(Number); setC(a, bb, false); }));
+    setC(c[0], c[1], false);
+    function label(ctx, s, x, y) {
+      ctx.font = `500 12px ${MONO}`; const tw = ctx.measureText(s).width;
+      ctx.fillStyle = rgba(C.ink, 0.72); ctx.fillRect(x - 6, y - 15, tw + 12, 22);
+      text(ctx, s, x, y, `500 12px ${MONO}`, C.surf);
+    }
+    return {
+      step() { mv.work(5); jv.work(8); },
+      draw() {
+        let o = ctxOf(cvm);
+        mv.draw(o.ctx, o.w, o.h);
+        const [x, y] = mv.toXY(c[0], c[1]);
+        o.ctx.strokeStyle = C.ink; o.ctx.lineWidth = 4; o.ctx.beginPath(); o.ctx.arc(x, y, 9, 0, Math.PI * 2); o.ctx.stroke();
+        o.ctx.strokeStyle = C.brass; o.ctx.lineWidth = 2; o.ctx.beginPath(); o.ctx.arc(x, y, 9, 0, Math.PI * 2); o.ctx.stroke();
+        o.ctx.fillStyle = C.brass; o.ctx.beginPath(); o.ctx.arc(x, y, 2, 0, Math.PI * 2); o.ctx.fill();
+        label(o.ctx, "c-plane: Mandelbrot set", 16, 26);
+        if (o.w > 200) text(o.ctx, "drag c", 12, o.h - 12, `400 12px ${MONO}`, C.muted);
+        o = ctxOf(cvj);
+        jv.draw(o.ctx, o.w, o.h);
+        label(o.ctx, "z-plane: Julia set of c", 16, 26);
+        const p = jv.progress();
+        if (p < 1) { o.ctx.fillStyle = C.brass; o.ctx.fillRect(0, 0, o.w * p, 3); }
+      }
+    };
+  })();
+
+  /* ================= chapter 5: What it means ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    const FERN_N = 60000, fernPts = fern(7, FERN_N);
+    const kochLv = [0, 1, 2, 3, 4, 5].map(l => koch(l));
+    let t = reduceMotion ? 1e6 : 0;
+    function panel(ctx, x, y, w, h, title, cap) {
+      ctx.fillStyle = C["ink-2"]; ctx.fillRect(x, y, w, h);
+      text(ctx, title, x + 14, y + 24, `400 20px ${DISPLAY}`, C.surf);
+      text(ctx, cap, x + 14, y + 42, `400 12px ${MONO}`, C.muted);
+    }
+    function tree(ctx, x, y, len, ang, depth, maxD) {
+      if (depth > maxD) return;
+      const x2 = x + Math.cos(ang) * len, y2 = y - Math.sin(ang) * len;
+      ctx.lineWidth = Math.max(0.7, (maxD - depth + 1) * 0.55);
+      ctx.strokeStyle = depth < 3 ? C.land : depth < 6 ? C["depth-4"] : C["depth-5"];
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      const sp = 0.42 + 0.06 * Math.sin(depth * 1.7);
+      tree(ctx, x2, y2, len * 0.74, ang + sp, depth + 1, maxD);
+      tree(ctx, x2, y2, len * 0.68, ang - sp * 0.9, depth + 1, maxD);
+    }
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        ctx.fillStyle = C.rule; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 620;
+        const boxes = wide ? [0, 1, 2].map(i => [i * (w + 1) / 3, 0, (w - 2) / 3, h]) : [0, 1, 2].map(i => [0, i * (h + 1) / 3, w, (h - 2) / 3]);
+        // 1. coast: Koch levels building up
+        let [x, y, bw, bh] = boxes[0];
+        panel(ctx, x, y, bw, bh, "Coast", "each part: the whole, ⅓ size");
+        const lv = Math.min(5, Math.floor(t / 1.1) % 8);
+        const P = kochLv[Math.min(5, lv)];
+        const kw = Math.min(bw - 32, (bh - 70) * 3.2), kx = x + (bw - kw) / 2, ky = y + 56 + (bh - 56) * 0.5;
+        ctx.beginPath(); ctx.moveTo(kx, y + bh);
+        for (let i = 0; i < P.xs.length; i++) ctx.lineTo(kx + P.xs[i] * kw, ky - P.ys[i] * kw);
+        ctx.lineTo(kx + kw, y + bh); ctx.closePath(); ctx.fillStyle = C.land; ctx.fill();
+        ctx.strokeStyle = C.surf; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (let i = 0; i < P.xs.length; i++) { const px = kx + P.xs[i] * kw, py = ky - P.ys[i] * kw; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+        text(ctx, `level ${Math.min(5, lv)} · length ${Math.pow(4 / 3, Math.min(5, lv)).toFixed(2)}`, x + 14, y + bh - 12, `400 12px ${MONO}`, C.text);
+        // 2. fern
+        [x, y, bw, bh] = boxes[1];
+        panel(ctx, x, y, bw, bh, "Fern", "each frond: a smaller fern");
+        const n = Math.min(FERN_N, Math.floor(t * 9000) + 400);
+        const fh = bh - 70, fs = Math.min(fh / 10, (bw - 20) / 5.6);
+        const fx = x + bw / 2, fy = y + bh - 10;
+        ctx.fillStyle = C["depth-4"];
+        for (let i = 0; i < n; i++) ctx.fillRect(fx + fernPts[2 * i] * fs, fy - fernPts[2 * i + 1] * fs, 1, 1);
+        // 3. branches
+        [x, y, bw, bh] = boxes[2];
+        panel(ctx, x, y, bw, bh, "Branches", "trees, rivers, airways");
+        const d = Math.min(10, 1 + Math.floor(t / 0.5) % 16);
+        const tl = Math.min((bh - 60) * 0.3, bw * 0.26);
+        tree(ctx, x + bw / 2, y + bh - 8, tl, Math.PI / 2, 0, Math.min(10, d));
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const canvasOf = { 0: "#cv0", 1: "#cv1", 2: "#cv2", 3: "#cv3", 4: "#cv4j", 5: "#cv5" };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    const sz = sizes.get($(canvasOf[current]));
+    if (sz && sz.w > 40 && sz.h > 40) { sc.step(dt); sc.draw(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

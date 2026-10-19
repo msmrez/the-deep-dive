@@ -1,0 +1,1135 @@
+<title>No Perfect Vote</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An 18th-century academy after a vote: Prussian-blue panelling, ballot paper, ink.
+   The five town proposals carry the only strong colours, so the eye follows the options.
+   Each option also carries its initial, so nothing depends on colour alone. */
+:root {
+  --hall: #0c1c29;
+  --hall-2: #11273a;
+  --hall-3: #173149;
+  --panel: #0f2233;
+  --rule: #2b4a63;
+  --rule-2: #3d6280;
+  --text: #ece5d3;
+  --muted: #a9b6bd;
+  --paper: #ebe3cc;
+  --paper-2: #d9cfb3;
+  --paper-ink: #17222c;
+  --ink: #0c1c29;
+  --gilt: #d7b56d;
+  --win: #ece5d3;
+  --lose: #e08a74;
+  --o0: #7cc47f; /* Garden */
+  --o1: #e7b44f; /* Library */
+  --o2: #f0896a; /* Market */
+  --o3: #63c6df; /* Pool */
+  --o4: #bd9ae8; /* Theatre */
+  --font-display: "Libre Caslon Display", "Big Caslon", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--hall); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 22px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 26px; }
+h1 { margin: 0; font: 400 clamp(40px, 6.2vw, 68px)/1.02 var(--font-display); letter-spacing: 0.005em; }
+.tagline { margin: 0; color: var(--muted); max-width: 58ch; }
+.ballot-rule { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; height: 4px; margin: 12px 0 0; max-width: 340px; }
+.ballot-rule span:nth-child(1) { background: var(--o0); } .ballot-rule span:nth-child(2) { background: var(--o1); }
+.ballot-rule span:nth-child(3) { background: var(--o2); } .ballot-rule span:nth-child(4) { background: var(--o3); }
+.ballot-rule span:nth-child(5) { background: var(--o4); }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px;
+  border: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); border-color: var(--rule-2); }
+nav.chapters button[aria-current="true"] { background: var(--paper); border-color: var(--paper); color: var(--paper-ink); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--hall-2); border: 1px solid var(--rule); min-width: 0;
+  box-shadow: inset 0 0 0 4px var(--hall-2), inset 0 0 0 5px var(--rule); }
+.scene { padding: 20px; min-width: 0; }
+.s0 { padding: 0; }
+.cv { position: relative; height: clamp(360px, 58vh, 560px); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 480px) { .scene { padding: 14px 12px; } .cv { height: 320px; } }
+
+.timeline { list-style: none; margin: 0; padding: 14px 18px 18px; border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--gilt); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+/* shared bits */
+.lab { margin: 0 0 8px; font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.opt { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; font: 700 0.85em/1 var(--font-body);
+  color: var(--ink); border-radius: 0; vertical-align: -0.35em; }
+.o0 { --c: var(--o0); } .o1 { --c: var(--o1); } .o2 { --c: var(--o2); } .o3 { --c: var(--o3); } .o4 { --c: var(--o4); }
+.opt { background: var(--c); }
+.name { white-space: nowrap; }
+.name .opt { margin-right: 6px; }
+.mono { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.btn { min-height: 42px; padding: 8px 14px; border-radius: 0; border: 1px solid var(--rule-2); background: var(--hall-3); color: var(--text); font-size: 15px; }
+.btn:hover:not(:disabled) { border-color: var(--paper-2); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--gilt); box-shadow: inset 0 -3px 0 var(--gilt); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+
+/* brief */
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--gilt); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+/* "Simply put" layer */
+.fulltoggle { margin-left: auto; align-self: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-2); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; border-radius: 0; }
+.fulltoggle:hover { color: var(--text); }
+.fulltoggle[aria-pressed="true"] { color: var(--gilt); border-color: var(--gilt); }
+.eli5 { border-left: 3px solid var(--gilt); background: var(--hall-3); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gilt); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-2); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; border-radius: 0; }
+.more-toggle:hover { border-color: var(--paper-2); }
+.more-toggle::before { content: "+ "; color: var(--gilt); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+
+.next { margin-top: 16px; width: 100%; }
+.status { min-height: 3.1em; font-weight: 700; }
+.rules-list li b { font-weight: 700; }
+.small-print li { font-size: 14px; color: var(--muted); }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+
+/* ---------- chapter 1: stacks of ballots ---------- */
+.stacks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; max-width: 720px; }
+.stack { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.stack .count { font: 500 15px var(--font-mono); font-variant-numeric: tabular-nums; }
+.sheet { position: relative; width: 100%; max-width: 92px; background: var(--paper); color: var(--paper-ink);
+  padding: 6px 5px 5px; display: grid; gap: 3px; }
+.sheet::before, .sheet::after { content: ""; position: absolute; left: 0; right: 0; height: 100%; background: var(--paper-2); z-index: -1; }
+.sheet { z-index: 0; isolation: isolate; }
+.sheet::before { top: calc(var(--d, 0) * -1px); left: calc(var(--d, 0) * 1px); right: calc(var(--d, 0) * -1px); opacity: 0.75; }
+.sheet::after { top: calc(var(--d, 0) * -2px); left: calc(var(--d, 0) * 2px); right: calc(var(--d, 0) * -2px); opacity: 0.45; }
+.sheet .ln { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); align-items: center; gap: 4px; font: 500 10px var(--font-mono); color: #5b6670; }
+.sheet .tile { height: 22px; display: grid; place-items: center; background: var(--c); color: var(--ink); font: 700 13px var(--font-body); }
+.sheet.empty { opacity: 0.35; }
+.stepper { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; max-width: 92px; }
+.stepper button { min-height: 40px; min-width: 0; padding: 0; border: 1px solid var(--rule-2); background: var(--hall-3); font: 500 18px/1 var(--font-mono); }
+.stepper button:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 480px) {
+  .stacks { gap: 6px; }
+  .sheet { padding: 4px 3px 3px; }
+  .sheet .ln { grid-template-columns: minmax(0, 1fr); }
+  .sheet .ln > span:first-child { display: none; }
+  .stepper { grid-template-columns: 1fr; }
+}
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+.verdicts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
+.verdict { display: grid; gap: 8px; align-content: start; justify-items: start; text-align: left; padding: 10px 10px 12px; min-height: 96px;
+  background: var(--hall-3); border: 1px solid var(--rule); color: var(--text); min-width: 0; }
+.verdict .rn { font: 500 12px/1.25 var(--font-mono); color: var(--muted); }
+.verdict .wn { display: flex; align-items: center; gap: 8px; font: 400 21px/1.1 var(--font-display); min-width: 0; }
+.verdict .wn .opt { font-size: 14px; flex: 0 0 auto; }
+.verdict[aria-pressed="true"] { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+.verdict[aria-pressed="true"] .rn { color: #4d5964; }
+@media (max-width: 760px) { .verdicts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .verdict:last-child { grid-column: span 2; } }
+
+.working { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 14px; min-height: 230px; }
+.working h3 { margin: 0 0 4px; font: 400 22px/1.15 var(--font-display); }
+.working .how { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 96px minmax(0, 1fr) 46px; align-items: center; gap: 8px; font-size: 14px; }
+.bar .track { position: relative; height: 18px; background: var(--hall); border: 1px solid var(--rule); }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); transition: width 0.35s; }
+.bar .v { font: 500 13px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.bar.lead .name { font-weight: 700; }
+.bar.out { opacity: 0.4; }
+.bar .tag { font: 500 11px var(--font-mono); color: var(--gilt); margin-left: 4px; }
+.track .half { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1px dashed var(--paper-2); }
+@media (max-width: 480px) { .bar { grid-template-columns: 78px minmax(0, 1fr) 40px; gap: 6px; } }
+
+.round { margin-bottom: 10px; }
+.round .rl { font: 500 12px var(--font-mono); color: var(--muted); margin-bottom: 4px; }
+.seg { position: relative; display: flex; height: 30px; background: var(--hall); border: 1px solid var(--rule); }
+.seg span { display: grid; place-items: center; background: var(--c); color: var(--ink); font: 700 12px var(--font-mono); overflow: hidden; min-width: 0; transition: flex-basis 0.35s; }
+.seg .half { position: absolute; left: 50%; top: -5px; bottom: -5px; border-left: 2px dashed var(--paper); }
+.round .note2 { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+.matrix { display: grid; gap: 3px; font: 500 12px var(--font-mono); max-width: 520px; }
+.matrix .h { display: grid; place-items: center; min-height: 30px; }
+.matrix .c { display: grid; place-items: center; min-height: 34px; background: var(--hall); border: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.matrix .c.w { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+.matrix .c.l { color: var(--muted); }
+.matrix .c.d { background: transparent; border-color: transparent; }
+
+/* ---------- chapter 2: the cycle ---------- */
+.voters { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 12px; justify-content: center; }
+.vcard { background: var(--paper); color: var(--paper-ink); padding: 8px; display: grid; gap: 4px; transition: box-shadow 0.25s, transform 0.25s; }
+.vcard .who { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #4d5964; }
+.vcard .tile { height: 26px; display: grid; grid-template-columns: 26px 1fr; align-items: center; background: var(--c); color: var(--ink); font: 700 13px var(--font-body); }
+.vcard .tile b { display: grid; place-items: center; height: 100%; background: rgba(12, 28, 41, 0.14); }
+.vcard .tile span { padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vcard.hot { box-shadow: 0 0 0 3px var(--gilt); transform: translateY(-3px); }
+.vcard.cold { opacity: 0.55; }
+@media (max-width: 480px) { .voters { gap: 6px; } .vcard { padding: 6px; } .vcard .tile { grid-template-columns: 22px 1fr; } .vcard .tile span { padding-left: 5px; font-size: 12px; } }
+.cycle-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px auto 0; }
+.cycle-svg .node { cursor: pointer; }
+.cycle-svg .node:focus { outline: none; }
+.cycle-svg .node:focus-visible .ring { stroke: var(--gilt); stroke-width: 4; }
+.cycle-svg text { font-family: var(--font-body); }
+
+/* ---------- chapter 3: spoiler ---------- */
+.nine { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; max-width: 760px; }
+.mini { width: 100%; max-width: 64px; background: var(--paper); padding: 4px; display: grid; gap: 3px; align-content: start; min-height: 96px; }
+.mini .tile { height: 24px; display: grid; place-items: center; background: var(--c); color: var(--ink); font: 700 12px var(--font-body); transition: opacity 0.3s, height 0.3s; }
+.mini .tile.gone { opacity: 0; height: 0; }
+.mini-wrap { display: grid; gap: 4px; justify-items: center; min-width: 0; font: 500 11px var(--font-mono); color: var(--muted); }
+@media (max-width: 640px) { .nine { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; } .mini { padding: 2px; min-height: 84px; } .mini .tile { height: 22px; font-size: 11px; } }
+.switchrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 6px; }
+.toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 8px; border: 1px solid var(--rule-2); background: var(--hall-3); font-size: 15px; }
+.toggle .knob { position: relative; width: 44px; height: 24px; background: var(--hall); border: 1px solid var(--rule-2); }
+.toggle .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--muted); transition: left 0.2s, background 0.2s; }
+.toggle[aria-pressed="true"] .knob::after { left: 22px; background: var(--o3); }
+.results3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.res { border: 1px solid var(--rule); background: var(--hall-3); padding: 10px 12px 12px; min-width: 0; }
+.res h3 { margin: 0 0 2px; font: 400 20px/1.15 var(--font-display); }
+.res .verdict-line { margin: 8px 0 0; font-size: 15px; }
+.res.flip { border-color: var(--gilt); }
+.res .bar { grid-template-columns: 70px minmax(0, 1fr) 30px; }
+@media (max-width: 860px) { .results3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- chapter 4: Arrow's switches ---------- */
+.arrow-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.arrow-table th, .arrow-table td { border: 1px solid var(--rule); padding: 0; }
+.arrow-table th.rule-h { width: 30%; text-align: left; padding: 6px 8px; font: 500 12px var(--font-mono); color: var(--muted); font-weight: 500; }
+.arrow-table th.rule { text-align: left; padding: 6px 8px; font-weight: 400; font-size: 14px; line-height: 1.25; }
+.arrow-table tr.pass th.rule { background: var(--paper); color: var(--paper-ink); font-weight: 700; }
+.arrow-table tr.pass td { background: rgba(235, 227, 204, 0.08); }
+.sw { width: 100%; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 6px 2px; border: 0; background: var(--hall-3); font: 500 11px/1.2 var(--font-mono); color: var(--muted); }
+.sw .k { position: relative; width: 30px; height: 16px; border: 1px solid var(--rule-2); background: var(--hall); }
+.sw .k::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--muted); transition: left 0.2s; }
+.sw[aria-pressed="true"] { color: var(--text); background: var(--hall-2); }
+.sw[aria-pressed="true"] .k::after { left: 16px; background: var(--gilt); }
+.cell { width: 100%; min-height: 42px; display: grid; place-items: center; border: 0; background: transparent; font: 700 16px var(--font-mono); color: var(--muted); }
+.cell.bad { color: var(--lose); }
+.cell.bad.off { color: var(--rule-2); }
+.cell.ok { cursor: default; }
+.cell[aria-pressed="true"] { background: var(--lose); color: var(--ink); }
+td.offcol { background: rgba(0, 0, 0, 0.18); }
+.arrow-sum { margin: 12px 0 0; font: 400 22px/1.2 var(--font-display); }
+.evidence { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 12px; min-height: 170px; }
+.evidence h3 { margin: 0 0 6px; font: 400 20px/1.2 var(--font-display); }
+.evidence p { margin: 0 0 8px; }
+.ev-ballots { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ev-ballots .vb { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; background: var(--paper); color: var(--paper-ink); font: 500 12px var(--font-mono); }
+.ev-ballots .vb .opt { width: 1.5em; height: 1.5em; font-size: 12px; vertical-align: 0; }
+.ev-ballots .vb.bad { box-shadow: 0 0 0 3px var(--lose); }
+@media (max-width: 560px) {
+  .arrow-table th.rule-h { width: 27%; }
+  .arrow-table th.rule { font-size: 12px; padding: 5px; }
+  .sw { font: 400 10px/1.15 var(--font-body); min-height: 70px; padding: 6px 0; letter-spacing: -0.01em; }
+  .sw .k { width: 26px; } .sw[aria-pressed="true"] .k::after { left: 12px; }
+}
+
+/* ---------- chapter 5 ---------- */
+.recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rc { border: 1px solid var(--rule); background: var(--hall-3); padding: 14px; min-width: 0; }
+.rc h3 { margin: 0 0 4px; font: 400 21px/1.15 var(--font-display); }
+.rc p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.rc .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rc .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; background: var(--hall); border: 1px solid var(--rule); font-size: 13px; }
+.rc svg { display: block; width: 100%; max-width: 260px; height: auto; margin-top: 6px; }
+@media (max-width: 640px) { .recap { grid-template-columns: minmax(0, 1fr); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar .fill, .seg span, .mini .tile, .vcard, .toggle .knob::after, .sw .k::after { transition: none; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <p class="atlas">Part of The Deep Dive</p>
+    <div class="masthead">
+      <h1>No Perfect Vote</h1>
+      <p class="tagline">The same ballots, counted five fair-sounding ways, can crown five different winners. Two centuries of mathematics explain why.</p>
+      <button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="ballot-rule" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Five winners</button>
+      <button type="button" data-go="2"><span class="n">2</span>The cycle</button>
+      <button type="button" data-go="3"><span class="n">3</span>The spoiler</button>
+      <button type="button" data-go="4"><span class="n">4</span>Arrow's switches</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A drawing of an eighteenth-century academy hall: tall arched windows, a chequered floor and a long table holding a ballot urn. Paper ballots, each marked with five coloured ranks, drift down into the urn."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1770</b><span>Borda proposes a ranked count to the Academy of Sciences in Paris.</span></li>
+        <li><b>1784</b><span>His <i>Mémoire sur les élections au scrutin</i> is printed.</span></li>
+        <li><b>1785</b><span>Condorcet's <i>Essai</i> finds that majorities can run in a circle.</span></li>
+        <li><b>1876</b><span>Dodgson's <i>A Method of Taking Votes on More than Two Issues</i>.</span></li>
+        <li><b>1951</b><span>Arrow's <i>Social Choice and Individual Values</i>. Nobel prize, 1972.</span></li>
+        <li><b>1973</b><span>Gibbard, then Satterthwaite in 1975: any such rule can reward a tactical vote.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <p class="lab" id="stackLab">The ballots</p>
+      <div class="stacks" id="stacks"></div>
+      <div class="legend" id="legend1"></div>
+      <div class="verdicts" id="verdicts" role="group" aria-label="Counting rules"></div>
+      <div class="working" id="working" aria-live="polite"></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <p class="lab">Three voters, three options</p>
+      <div class="voters" id="voters2"></div>
+      <svg class="cycle-svg" id="cycleSvg" viewBox="0 0 560 360" role="group" aria-label="Head-to-head majorities between Garden, Library and Pool. Arrows point from the winner of each vote to the loser."></svg>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <p class="lab">Nine voters</p>
+      <div class="nine" id="nine"></div>
+      <div class="switchrow">
+        <button type="button" class="toggle" id="poolToggle" aria-pressed="true"><span class="knob"></span><span>Pool on the ballot</span></button>
+      </div>
+      <div class="results3" id="results3" aria-live="polite"></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <p class="lab">Switch on the conditions you want. A rule survives only if it keeps every condition that is on.</p>
+      <table class="arrow-table" id="arrowTable"></table>
+      <p class="arrow-sum" id="arrowSum" aria-live="polite"></p>
+      <div class="evidence" id="evidence" aria-live="polite"></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="recap" id="recap"></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, some clever people noticed that the way you count votes can change who wins. They tried different ways of counting, and each one had a catch. Much later, a mathematician proved that no way of counting ranked votes can pass every one of a short list of fairness tests at once.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1770 Jean-Charles de Borda, a mathematician and naval engineer, put a worry to the Academy of Sciences in Paris. In the usual election each elector names one candidate and the most names wins. Borda showed this can elect someone most electors rank last. He proposed that electors rank every candidate and give points by position. His paper was printed in 1784.</p>
+      <p>In 1785 the Marquis de Condorcet, the Academy's secretary, tried another approach: compare candidates two at a time and elect the one who beats every rival by majority. In the same <i>Essai</i> he found the snag. Majorities can go round in a circle, so there may be no such candidate.</p>
+      <p>Charles Dodgson, better known as Lewis Carroll, returned to these puzzles in pamphlets on elections at Christ Church, Oxford, in the 1870s.</p>
+      <p>People assumed a careful enough count would reveal what a group wants. In 1951 Kenneth Arrow proved that, with three or more options, no rule that uses only rankings can meet a short list of fair-sounding conditions all at once.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>One electorate, five winners</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A town must choose one of five plans for an empty plot. Everyone lists the plans from favourite to least favourite. Count those same lists in five different sensible ways, and you can get five different winners.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>A town has one plot of land and five proposals for it. Each stack is a group of residents who handed in the same ranked ballot. The ballots stay fixed. Only the counting rule changes.</p>
+      <ul class="rules-list">
+        <li><b>Plurality:</b> the most first choices wins.</li>
+        <li><b>Two-round runoff:</b> unless someone has a majority, the top two on first choices go head to head.</li>
+        <li><b>Instant runoff:</b> drop the option with the fewest first choices, move its ballots to their next choice, repeat until one has a majority.</li>
+        <li><b>Borda:</b> 4 points for a first choice, 3 for second, down to 0 for last. Most points wins.</li>
+        <li><b>Pairwise:</b> the option that beats every other one head to head, if there is one.</li>
+      </ul>
+      </div>
+      <p class="status" id="winRead" aria-live="polite"></p>
+      <p class="note">Tap a rule to see its count. Use + and − to change a group's size. Ties go to the option earlier in the alphabet, and the later one is dropped first.</p>
+      <div class="row"><button type="button" class="btn small" id="resetGroups">Restore the original ballots</button></div>
+      <button type="button" class="btn primary next" data-go="2">Next: the cycle</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>The cycle</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Three friends each know what they like best. But when the group votes on two choices at a time, A beats B, B beats C, and C beats A, like rock, paper, scissors. So the group has no clear favourite, and whoever sets the order of the votes can steer the winner.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Condorcet's example needs only three voters. Each one has a perfectly sensible ranking. Now ask the group, two options at a time.</p>
+      </div>
+      <p>Try to name a winner: pick an option on the stage or here.</p>
+      <div class="row" id="crownRow" role="group" aria-label="Try a winner"></div>
+      <p class="status" id="cycleStatus" aria-live="polite"></p>
+      <p><b>Votes in sequence.</b> A chair could hold one vote, then pit its winner against the last option. Choose which pair votes first.</p>
+      <div class="row" id="agendaRow" role="group" aria-label="Choose the first vote"></div>
+      <p class="mono" id="agendaRead" aria-live="polite"></p>
+      <p class="note">Every voter is consistent, yet the majority is not. The arrows run in a loop, like rock, paper, scissors.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: the spoiler</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The spoiler</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Nine people choose between a garden and a library. Then a pool joins the vote, even though it cannot win. Nobody changes their mind about the garden and the library, yet adding the pool can change which of those two wins.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Nine voters choose between a Garden and a Library. Then a Pool joins the ballot. The Pool cannot win: it loses head to head to both of the others.</p>
+      </div>
+      <p>Switch the Pool on and off. Nobody changes their mind about the Garden versus the Library. Every ballot keeps those two in the same order.</p>
+      <p class="status" id="spoilRead" aria-live="polite"></p>
+      <p class="note">The fair-sounding rule this breaks is called <i>independence of irrelevant alternatives</i>: whether the group prefers the Garden or the Library should depend only on how people rank those two. Under plurality, the Pool splits the Garden's support. Under Borda, it changes the points gap.</p>
+      <button type="button" class="btn primary next" data-go="4">Next: Arrow's switches</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Arrow's switches</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Here are five rules for counting votes that each sound fair. Every counting rule shown here breaks at least one of them. A famous proof shows that with three or more choices, no way of counting ranked votes can keep all five.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Here are five conditions that each sound like plain fairness, for a choice among three options.</p>
+      </div>
+      <ul id="condList"></ul>
+      <p>Each row is a counting rule. Every cross was found by checking all 216 ways that three voters can rank three options, and confirmed with five voters. Tap a cross to see an example.</p>
+      <p>Arrow's theorem says that with three or more options, no rule that uses only ranked ballots keeps all five. Turn any one switch off and some rule gets through.</p>
+      <p class="note">Rated ballots, such as giving each option marks out of five, use more than rankings, so they sit outside Arrow's setting. They have their own trade-offs. Gibbard proved in 1973 that any rule with three or more possible outcomes, other than a dictatorship, sometimes rewards a voter for not voting sincerely. No rule escapes everything, and this page does not rank them.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Who wins an election depends on the votes and on how you count them. When people are split, different fair-sounding ways of counting can pick different winners. Every way of counting gives something up, so choosing one means choosing what to give up.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <ul>
+        <li>An election result depends on the ballots and on the counting rule. With three or more options, the rule can matter as much as the voters.</li>
+        <li>A group can hold preferences that go in a circle even when every member is consistent.</li>
+        <li>Every ranked rule gives up at least one fair-sounding condition. Choosing a rule means choosing which one to give up.</li>
+        <li>Many elections have one clear favourite, and then most rules agree. The trouble shows up when opinion is split.</li>
+      </ul>
+      <p><b>Small print</b></p>
+      <ul class="small-print">
+        <li>The examples use small, hand-built electorates chosen to show each effect clearly. They say nothing about how often these effects happen in real elections.</li>
+        <li>Arrow stated his theorem about a group <i>ranking</i>. The switches here use a simpler version about choosing a <i>winner</i>, checked by computer for three options and three or five voters. "No spoilers" is tested by dropping one losing option.</li>
+        <li>Ties are broken by alphabetical order. Real rules break ties in other ways, such as lots.</li>
+        <li>Every voter here votes sincerely. Tactical voting, the subject of Gibbard and Satterthwaite, is mentioned but not modelled.</li>
+      </ul>
+      <p><b>Sources</b></p>
+      <ol class="sources">
+        <li>J.-C. de Borda, "Mémoire sur les élections au scrutin", <i>Histoire de l'Académie Royale des Sciences</i> (1781, printed 1784).</li>
+        <li>Marquis de Condorcet, <i>Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix</i> (1785).</li>
+        <li>C. L. Dodgson, <i>A Method of Taking Votes on More than Two Issues</i> (1876).</li>
+        <li>D. Black, <i>The Theory of Committees and Elections</i>, Cambridge University Press (1958). Reprints Dodgson's pamphlets.</li>
+        <li>K. J. Arrow, "A Difficulty in the Concept of Social Welfare", <i>Journal of Political Economy</i> 58 (1950); <i>Social Choice and Individual Values</i>, Wiley (1951).</li>
+        <li>A. Gibbard, "Manipulation of Voting Schemes: A General Result", <i>Econometrica</i> 41 (1973).</li>
+        <li>M. A. Satterthwaite, "Strategy-proofness and Arrow's Conditions", <i>Journal of Economic Theory</i> 10 (1975).</li>
+      </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure voting logic. A profile is a list of groups {r: [option indices, best first], n: voters}.
+   A menu is the list of options on the ballot. Ties are always broken by the fixed ballot order:
+   the option with the lower index wins a tie and the higher index is eliminated first. */
+const TOWN = ["Garden", "Library", "Market", "Pool", "Theatre"];
+const ALL5 = [0, 1, 2, 3, 4];
+const TRIO = [0, 1, 3]; // Garden, Library, Pool
+
+const total = P => P.reduce((s, g) => s + g.n, 0);
+const restrict = (r, menu) => r.filter(x => menu.includes(x));
+const sortMenu = m => m.slice().sort((a, b) => a - b);
+
+function topOf(counts, menu) { // highest count, lowest index on ties
+  let b = null;
+  for (const m of sortMenu(menu)) if (b === null || counts[m] > counts[b]) b = m;
+  return b;
+}
+function bottomOf(counts, menu) { // lowest count, highest index on ties
+  let b = null;
+  for (const m of sortMenu(menu).reverse()) if (b === null || counts[m] < counts[b]) b = m;
+  return b;
+}
+function firstCounts(P, menu) {
+  const c = {}; for (const m of menu) c[m] = 0;
+  for (const g of P) { const r = restrict(g.r, menu); if (r.length) c[r[0]] += g.n; }
+  return c;
+}
+function headToHead(P, a, b) { // voters preferring a to b, and b to a
+  let x = 0, y = 0;
+  for (const g of P) { if (g.r.indexOf(a) < g.r.indexOf(b)) x += g.n; else y += g.n; }
+  return [x, y];
+}
+function plurality(P, menu) {
+  const counts = firstCounts(P, menu);
+  return { winner: topOf(counts, menu), counts };
+}
+function runoff(P, menu) {
+  const T = total(P), c1 = firstCounts(P, menu), a = topOf(c1, menu);
+  if (2 * c1[a] > T || menu.length === 1) return { winner: a, rounds: [c1], outright: true };
+  const b = topOf(c1, menu.filter(m => m !== a));
+  const [x, y] = headToHead(P, a, b);
+  const c2 = { [a]: x, [b]: y };
+  const winner = x > y ? a : y > x ? b : Math.min(a, b);
+  return { winner, rounds: [c1, c2], finalists: [a, b], outright: false };
+}
+function irv(P, menu) {
+  const T = total(P), rounds = []; let left = menu.slice();
+  while (true) {
+    const c = firstCounts(P, left), a = topOf(c, left);
+    if (2 * c[a] > T || left.length === 1) { rounds.push({ counts: c, out: null }); return { winner: a, rounds }; }
+    const out = bottomOf(c, left);
+    rounds.push({ counts: c, out });
+    left = left.filter(m => m !== out);
+  }
+}
+function borda(P, menu) {
+  const s = {}; for (const m of menu) s[m] = 0;
+  for (const g of P) { const r = restrict(g.r, menu); r.forEach((x, k) => { s[x] += g.n * (r.length - 1 - k); }); }
+  return { winner: topOf(s, menu), scores: s };
+}
+function pairwiseMatrix(P, menu) { // M[a][b] = voters preferring a to b minus voters preferring b to a
+  const M = {};
+  for (const a of menu) { M[a] = {}; for (const b of menu) { if (a === b) { M[a][b] = 0; continue; } const [x, y] = headToHead(P, a, b); M[a][b] = x - y; } }
+  return M;
+}
+function condorcet(P, menu) {
+  const M = pairwiseMatrix(P, menu);
+  const winner = menu.find(a => menu.every(b => b === a || M[a][b] > 0));
+  return { winner: winner === undefined ? null : winner, matrix: M };
+}
+const RULES5 = [
+  { id: "plurality", name: "Plurality", run: plurality },
+  { id: "runoff", name: "Two-round runoff", run: runoff },
+  { id: "irv", name: "Instant runoff", run: irv },
+  { id: "borda", name: "Borda count", run: borda },
+  { id: "condorcet", name: "Pairwise (Condorcet)", run: condorcet },
+];
+function allWinners(P, menu) { return RULES5.map(R => R.run(P, menu).winner); }
+
+/* The town's default ballots: six groups, five options, five different winners. */
+const DEFAULT_GROUPS = [
+  { r: [3, 4, 2, 0, 1], n: 18 },
+  { r: [1, 2, 4, 0, 3], n: 12 },
+  { r: [0, 1, 2, 4, 3], n: 10 },
+  { r: [4, 0, 2, 1, 3], n: 9 },
+  { r: [2, 1, 4, 0, 3], n: 4 },
+  { r: [2, 0, 4, 1, 3], n: 2 },
+];
+/* Condorcet's three voters. */
+const CYCLE = [{ r: [0, 1, 3], n: 1 }, { r: [1, 3, 0], n: 1 }, { r: [3, 0, 1], n: 1 }];
+/* Agenda: the first two options meet, the winner meets the third. */
+function agenda(P, first, second, third) {
+  const [x, y] = headToHead(P, first, second), w1 = x >= y ? first : second;
+  const [u, v] = headToHead(P, w1, third), w2 = u >= v ? w1 : third;
+  return { semi: w1, winner: w2, semiVotes: [x, y], finalVotes: [u, v] };
+}
+/* Spoiler: nine voters. Pool cannot win but decides between Garden and Library. */
+const SPOILER = [{ r: [0, 1, 3], n: 3 }, { r: [1, 0, 3], n: 2 }, { r: [1, 3, 0], n: 2 }, { r: [3, 0, 1], n: 2 }];
+
+/* ---- Arrow's switches, checked by brute force on 3 options ---- */
+const CONDITIONS = [
+  { id: "pareto", short: "Unanimity", long: "If every voter prefers X to Y, Y does not win." },
+  { id: "iia", short: "No spoilers", long: "Dropping a losing option never changes the winner (independence of irrelevant alternatives)." },
+  { id: "nodict", short: "No dictator", long: "No single voter always gets their way." },
+  { id: "domain", short: "Any ballots", long: "Every voter may rank the options in any order." },
+  { id: "trans", short: "No cycles", long: "There is always a clear winner: the group's preferences never go in a circle." },
+];
+const singlePeaked = P => P.every(g => restrict(g.r, TRIO)[2] !== 1); // nobody puts the middle option (Library) last
+const ARROW_RULES = [
+  { id: "plurality", name: "Plurality", pick: (P, m) => plurality(P, m).winner },
+  { id: "runoff", name: "Two-round runoff", pick: (P, m) => runoff(P, m).winner },
+  { id: "irv", name: "Instant runoff", pick: (P, m) => irv(P, m).winner },
+  { id: "borda", name: "Borda count", pick: (P, m) => borda(P, m).winner },
+  { id: "condorcet", name: "Pairwise majority", pick: (P, m) => condorcet(P, m).winner },
+  { id: "peaked", name: "Pairwise, single-peaked ballots only", pick: (P, m) => condorcet(P, m).winner, accepts: singlePeaked },
+  { id: "dictator", name: "Voter 1 decides", pick: (P, m) => restrict(P[0].r, m)[0] },
+  { id: "fixed", name: "Fixed order, ballots ignored", pick: (P, m) => sortMenu(m)[0] },
+];
+const PERMS3 = [[0, 1, 3], [0, 3, 1], [1, 0, 3], [1, 3, 0], [3, 0, 1], [3, 1, 0]];
+function* profiles(n) { // every way n voters can rank Garden, Library, Pool; each voter is a group of 1
+  const idx = Array(n).fill(0);
+  while (true) {
+    yield idx.map(i => ({ r: PERMS3[i], n: 1 }));
+    let k = n - 1; while (k >= 0 && ++idx[k] === 6) { idx[k] = 0; k--; }
+    if (k < 0) return;
+  }
+}
+const MENUS = [[0, 1, 3], [0, 1], [0, 3], [1, 3]];
+function audit(rule, n) {
+  const out = { pareto: null, iia: null, nodict: null, domain: null, trans: null, checked: 0 };
+  const dictCandidates = new Set(Array.from({ length: n }, (_, i) => i));
+  for (const P of profiles(n)) {
+    if (rule.accepts && !rule.accepts(P)) { if (!out.domain) out.domain = { P }; continue; }
+    out.checked++;
+    for (const m of MENUS) {
+      const w = rule.pick(P, m);
+      if (w === null || w === undefined) { if (!out.trans) out.trans = { P, menu: m }; continue; }
+      if (!out.pareto) { const x = m.find(x => x !== w && P.every(g => g.r.indexOf(x) < g.r.indexOf(w))); if (x !== undefined) out.pareto = { P, menu: m, winner: w, over: x }; }
+      for (const i of [...dictCandidates]) if (restrict(P[i].r, m)[0] !== w) dictCandidates.delete(i);
+      if (m.length === 3 && !out.iia) for (const z of m) {
+        if (z === w) continue;
+        const w2 = rule.pick(P, m.filter(x => x !== z));
+        if (w2 !== w) { out.iia = { P, menu: m, winner: w, dropped: z, after: w2 }; break; }
+      }
+    }
+  }
+  if (dictCandidates.size) out.nodict = { voter: [...dictCandidates][0] };
+  return out;
+}
+function auditAll(n) { const r = {}; for (const R of ARROW_RULES) r[R.id] = audit(R, n); return r; }
+
+/* Hand-picked evidence shown in the table, one per rule. Node tests confirm each one. */
+const RUNOFF_CASE = [{ r: [3, 1, 0], n: 8 }, { r: [0, 1, 3], n: 7 }, { r: [1, 0, 3], n: 6 }];
+const EVIDENCE = {
+  plurality: { cond: "iia", P: SPOILER, menu: TRIO, drop: 3 },
+  runoff: { cond: "iia", P: RUNOFF_CASE, menu: TRIO, drop: 3 },
+  irv: { cond: "iia", P: RUNOFF_CASE, menu: TRIO, drop: 3 },
+  borda: { cond: "iia", P: SPOILER, menu: TRIO, drop: 3 },
+  condorcet: { cond: "trans", P: CYCLE, menu: TRIO },
+  peaked: { cond: "domain", P: [{ r: [0, 1, 3], n: 1 }, { r: [3, 1, 0], n: 1 }, { r: [0, 3, 1], n: 1 }], menu: TRIO },
+  dictator: { cond: "nodict", P: [{ r: [3, 1, 0], n: 1 }, { r: [0, 1, 3], n: 1 }, { r: [0, 3, 1], n: 1 }], menu: TRIO },
+  fixed: { cond: "pareto", P: [{ r: [3, 1, 0], n: 3 }], menu: TRIO },
+};
+function ruleById(id) { return ARROW_RULES.find(R => R.id === id); }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fullStore = {
+    get() { try { return window.localStorage.getItem('atlas-full-explanations'); } catch (e) { return null; } },
+    set(v) { try { window.localStorage.setItem('atlas-full-explanations', v); } catch (e) { /* storage unavailable */ } },
+  };
+  function setMoreBox(btn, open) {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+    const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+  }
+  const moreToggles = Array.from(document.querySelectorAll('.more-toggle'));
+  moreToggles.forEach((b, i) => {
+    const id = 'more' + i; b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => setMoreBox(b, b.getAttribute('aria-expanded') !== 'true'));
+  });
+  const fullAllBtn = document.getElementById('fullAll');
+  function setAllMore(open, save) {
+    fullAllBtn.setAttribute('aria-pressed', String(open));
+    fullAllBtn.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+    moreToggles.forEach(b => setMoreBox(b, open));
+    if (save) fullStore.set(open ? '1' : '0');
+  }
+  fullAllBtn.addEventListener('click', () => setAllMore(fullAllBtn.getAttribute('aria-pressed') !== 'true', true));
+  setAllMore(fullStore.get() === '1', false);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const OPT_COL = [0, 1, 2, 3, 4].map(i => tok("o" + i));
+  const BODY = css.getPropertyValue("--font-body").trim();
+  const MONO = css.getPropertyValue("--font-mono").trim();
+  const DISPLAY = css.getPropertyValue("--font-display").trim();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const chip = i => `<span class="opt o${i}" aria-hidden="true">${TOWN[i][0]}</span>`;
+  const nm = i => `<span class="name">${chip(i)}${TOWN[i]}</span>`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  /* ================= chapter 0: the academy hall ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, t = 0;
+    let seed = 1785;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const slips = Array.from({ length: 14 }, () => newSlip(true));
+    function newSlip(anywhere) {
+      const order = [0, 1, 2, 3, 4];
+      for (let i = 4; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return { x: rnd(), y: anywhere ? rnd() * 0.9 : -0.08 - rnd() * 0.1, sp: 0.045 + rnd() * 0.04, ph: rnd() * 6.28, sway: 0.01 + rnd() * 0.02, order, rot: rnd() * 6.28 };
+    }
+    function resize() {
+      const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+      W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function arch(x, y, w, h) { // window outline: rectangle with a round top
+      ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2); ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath();
+    }
+    function draw() {
+      if (W < 40) return;
+      const floorY = H * 0.68;
+      // wall
+      const g = ctx.createLinearGradient(0, 0, 0, floorY);
+      g.addColorStop(0, "#0a1823"); g.addColorStop(1, "#16324a");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY);
+      // frieze with the academy's name
+      ctx.fillStyle = "rgba(235,227,204,0.06)"; ctx.fillRect(0, H * 0.05, W, H * 0.07);
+      ctx.strokeStyle = "rgba(235,227,204,0.18)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, H * 0.05); ctx.lineTo(W, H * 0.05); ctx.moveTo(0, H * 0.12); ctx.lineTo(W, H * 0.12); ctx.stroke();
+      ctx.fillStyle = "rgba(235,227,204,0.42)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `400 ${Math.max(11, Math.min(18, W / 46))}px ${DISPLAY}`;
+      const label = W < 480 ? "ACADÉMIE DES SCIENCES" : "ACADÉMIE  ROYALE  DES  SCIENCES";
+      ctx.fillText(label, W / 2, H * 0.087);
+      // windows and pilasters
+      const nWin = W < 520 ? 3 : 5, ww = Math.min(W / (nWin * 2.1), 110), top = H * 0.17, wh = floorY - top - H * 0.08;
+      for (let i = 0; i < nWin; i++) {
+        const cx = W * (i + 0.5) / nWin, x = cx - ww / 2;
+        // pilaster between windows
+        if (i > 0) { const px = W * i / nWin; ctx.fillStyle = "rgba(235,227,204,0.05)"; ctx.fillRect(px - 7, H * 0.12, 14, floorY - H * 0.12); }
+        const lg = ctx.createLinearGradient(0, top, 0, top + wh);
+        lg.addColorStop(0, "rgba(215,225,230,0.30)"); lg.addColorStop(1, "rgba(160,190,210,0.12)");
+        arch(x, top, ww, wh); ctx.fillStyle = lg; ctx.fill();
+        ctx.strokeStyle = "rgba(235,227,204,0.35)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = "rgba(12,28,41,0.6)";
+        ctx.beginPath(); ctx.moveTo(cx, top + 4); ctx.lineTo(cx, top + wh);
+        for (let k = 1; k < 4; k++) { const yy = top + ww / 2 + (wh - ww / 2) * k / 4; ctx.moveTo(x, yy); ctx.lineTo(x + ww, yy); }
+        ctx.stroke();
+        // light shaft falling on the floor
+        const s = Math.sin(t * 0.25 + i) * 0.5 + 0.5;
+        ctx.fillStyle = `rgba(220,230,235,${0.035 + 0.025 * s})`;
+        ctx.beginPath(); ctx.moveTo(x, top + wh * 0.3); ctx.lineTo(x + ww, top + wh * 0.3);
+        ctx.lineTo(x + ww + W * 0.12, H); ctx.lineTo(x + W * 0.05, H); ctx.closePath(); ctx.fill();
+      }
+      // chequered floor in perspective
+      ctx.fillStyle = "#0e2232"; ctx.fillRect(0, floorY, W, H - floorY);
+      const vx = W / 2, rows = 7;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, floorY, W, H - floorY); ctx.clip();
+      for (let r = 0; r < rows; r++) {
+        const y0 = floorY + (H - floorY) * Math.pow(r / rows, 1.6), y1 = floorY + (H - floorY) * Math.pow((r + 1) / rows, 1.6);
+        for (let c = -12; c < 12; c++) {
+          if ((r + c) % 2 === 0) continue;
+          const f0 = 0.35 + 0.65 * (y0 - floorY) / (H - floorY), f1 = 0.35 + 0.65 * (y1 - floorY) / (H - floorY), cw = W / 7;
+          ctx.fillStyle = "rgba(235,227,204,0.06)";
+          ctx.beginPath(); ctx.moveTo(vx + c * cw * f0, y0); ctx.lineTo(vx + (c + 1) * cw * f0, y0); ctx.lineTo(vx + (c + 1) * cw * f1, y1); ctx.lineTo(vx + c * cw * f1, y1); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+      // the long table
+      const tw = Math.min(W * 0.84, 760), tx = (W - tw) / 2, ty = floorY - H * 0.02, th = H * 0.06;
+      ctx.fillStyle = "#1d3b33"; ctx.fillRect(tx, ty, tw, th);
+      ctx.fillStyle = "#16302a"; ctx.fillRect(tx, ty + th, tw, H * 0.1);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(tx + 10, ty + th + H * 0.1, 8, H * 0.12); ctx.fillRect(tx + tw - 18, ty + th + H * 0.1, 8, H * 0.12);
+      ctx.strokeStyle = "rgba(215,181,109,0.5)"; ctx.beginPath(); ctx.moveTo(tx, ty + th); ctx.lineTo(tx + tw, ty + th); ctx.stroke();
+      // the urn
+      const ux = W / 2, uw = Math.min(90, W * 0.16), uy = ty - uw * 1.05;
+      ctx.fillStyle = "#c9a35a";
+      ctx.beginPath(); ctx.moveTo(ux - uw * 0.32, ty); ctx.lineTo(ux + uw * 0.32, ty);
+      ctx.quadraticCurveTo(ux + uw * 0.62, uy + uw * 0.45, ux + uw * 0.36, uy + uw * 0.12);
+      ctx.lineTo(ux - uw * 0.36, uy + uw * 0.12);
+      ctx.quadraticCurveTo(ux - uw * 0.62, uy + uw * 0.45, ux - uw * 0.32, ty); ctx.fill();
+      ctx.fillStyle = "#8d6f35"; ctx.fillRect(ux - uw * 0.42, uy + uw * 0.04, uw * 0.84, uw * 0.1);
+      ctx.fillStyle = "#0c1c29"; ctx.fillRect(ux - uw * 0.2, uy + uw * 0.06, uw * 0.4, uw * 0.05);
+      // piles of counted ballots on the table, five piles of tallies
+      for (let k = 0; k < 5; k++) {
+        const px = tx + tw * (k < 2 ? 0.1 + k * 0.13 : 0.64 + (k - 2) * 0.12), hgt = 4 + ((k * 7 + 3) % 5) * 3;
+        for (let j = 0; j < hgt; j += 2) { ctx.fillStyle = j % 4 ? "#d9cfb3" : "#ebe3cc"; ctx.fillRect(px + (j % 3), ty - 3 - j, 30, 2); }
+        ctx.fillStyle = OPT_COL[k]; ctx.fillRect(px, ty - 6 - hgt, 30, 3);
+      }
+      // falling ballots
+      for (const s of slips) {
+        const sx = s.x * W + Math.sin(t * 1.3 + s.ph) * W * s.sway, sy = s.y * H;
+        const target = Math.abs(sx - ux) < uw * 0.3 && sy > uy;
+        if (target) continue;
+        const sw = Math.max(26, Math.min(38, W * 0.045)), sh = sw * 0.68;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(t * 0.9 + s.ph) * 0.35 + s.rot * 0.05);
+        ctx.fillStyle = "#ebe3cc"; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+        s.order.forEach((o, k) => { ctx.fillStyle = OPT_COL[o]; ctx.fillRect(-sw / 2 + 3, -sh / 2 + 3 + k * (sh - 6) / 5, (sw - 6) * (1 - k * 0.15), (sh - 6) / 5 - 1); });
+        ctx.restore();
+      }
+    }
+    function step(dt) {
+      if (reduceMotion) return;
+      t += dt;
+      const ux = 0.5;
+      for (const s of slips) {
+        s.y += s.sp * dt;
+        s.x += (ux - s.x) * dt * (s.y > 0.35 ? 0.35 : 0.04);
+        if (s.y > 0.64) Object.assign(s, newSlip(false));
+      }
+    }
+    new ResizeObserver(resize).observe(cv); resize();
+    return { step, draw, enter() {} };
+  })();
+
+  /* ================= chapter 1: one electorate, five winners ================= */
+  const ch1 = (() => {
+    const groups = DEFAULT_GROUPS.map(g => ({ r: g.r.slice(), n: g.n }));
+    let sel = "plurality";
+    const stacks = $("#stacks"), verdicts = $("#verdicts"), working = $("#working");
+    $("#legend1").innerHTML = ALL5.map(nm).join("");
+    stacks.innerHTML = groups.map((g, gi) => `
+      <div class="stack">
+        <span class="count" id="cnt${gi}"></span>
+        <div class="sheet" id="sheet${gi}" role="img" aria-label="Ballot ranking: ${g.r.map(i => TOWN[i]).join(", then ")}">
+          ${g.r.map((o, k) => `<div class="ln"><span>${k + 1}</span><span class="tile o${o}" title="${TOWN[o]}">${TOWN[o][0]}</span></div>`).join("")}
+        </div>
+        <div class="stepper">
+          <button type="button" data-g="${gi}" data-d="1" aria-label="Add a voter to group ${gi + 1}">+</button>
+          <button type="button" data-g="${gi}" data-d="-1" aria-label="Remove a voter from group ${gi + 1}">−</button>
+        </div>
+      </div>`).join("");
+    verdicts.innerHTML = RULES5.map(R => `<button type="button" class="verdict" data-rule="${R.id}" aria-pressed="false"><span class="rn">${R.name}</span><span class="wn" id="wn-${R.id}"></span></button>`).join("");
+    stacks.addEventListener("click", e => {
+      const b = e.target.closest("button[data-g]"); if (!b) return;
+      const g = groups[+b.dataset.g]; g.n = Math.max(0, Math.min(60, g.n + +b.dataset.d)); render();
+    });
+    verdicts.addEventListener("click", e => { const b = e.target.closest("[data-rule]"); if (!b) return; sel = b.dataset.rule; render(); });
+    $("#resetGroups").addEventListener("click", () => { DEFAULT_GROUPS.forEach((g, i) => { groups[i].n = g.n; }); render(); });
+
+    const P = () => groups.filter(g => g.n > 0);
+    function bars(values, menu, opts = {}) {
+      const max = Math.max(1, ...menu.map(m => values[m]));
+      return `<div class="bars">${menu.map(m => {
+        const lead = m === opts.lead, out = opts.out && opts.out.includes(m);
+        return `<div class="bar o${m}${lead ? " lead" : ""}${out ? " out" : ""}">${nm(m)}<div class="track"><span class="fill" style="width:${(100 * values[m] / (opts.scale || max)).toFixed(2)}%"></span>${opts.half ? `<span class="half" style="left:${(100 * opts.half / (opts.scale || max)).toFixed(2)}%"></span>` : ""}</div><span class="v">${values[m]}</span></div>`;
+      }).join("")}</div>`;
+    }
+    function seg(counts, left, T) {
+      return `<div class="seg">${left.filter(m => counts[m] > 0).map(m => `<span class="o${m}" style="flex:0 0 ${(100 * counts[m] / T).toFixed(3)}%" title="${TOWN[m]} ${counts[m]}">${counts[m] / T > 0.06 ? TOWN[m][0] + " " + counts[m] : ""}</span>`).join("")}<span class="half" aria-hidden="true"></span></div>`;
+    }
+    function work(id, prof, T) {
+      if (T === 0) return `<h3>No ballots</h3><p class="how">Add some voters with the + buttons.</p>`;
+      const half = T / 2;
+      if (id === "plurality") {
+        const r = plurality(prof, ALL5);
+        return `<h3>Plurality: ${TOWN[r.winner]}</h3><p class="how">Count first choices only. ${TOWN[r.winner]} has the most, ${r.counts[r.winner]} of ${T}${2 * r.counts[r.winner] > T ? ", a majority" : ", short of a majority"}.</p>${bars(r.counts, ALL5, { lead: r.winner })}`;
+      }
+      if (id === "runoff") {
+        const r = runoff(prof, ALL5);
+        if (r.outright) return `<h3>Runoff: ${TOWN[r.winner]}</h3><p class="how">${TOWN[r.winner]} has a majority of first choices, so there is no second round.</p>${bars(r.rounds[0], ALL5, { lead: r.winner, scale: T, half })}`;
+        const [a, b] = r.finalists, loser = r.winner === a ? b : a;
+        return `<h3>Runoff: ${TOWN[r.winner]}</h3><p class="how">No majority in round one, so the top two, ${TOWN[a]} and ${TOWN[b]}, meet. Every ballot then counts for whichever of the two it ranks higher.</p>
+          <div class="round"><div class="rl">ROUND 1 · FIRST CHOICES</div>${bars(r.rounds[0], ALL5, { lead: a, out: ALL5.filter(m => m !== a && m !== b), scale: T, half })}</div>
+          <div class="round"><div class="rl">ROUND 2 · ${TOWN[a].toUpperCase()} AGAINST ${TOWN[b].toUpperCase()}</div>${bars(r.rounds[1], [a, b], { lead: r.winner, scale: T, half })}<div class="note2">${TOWN[r.winner]} ${r.rounds[1][r.winner]}, ${TOWN[loser]} ${r.rounds[1][loser]}. The dashed line marks half the voters.</div></div>`;
+      }
+      if (id === "irv") {
+        const r = irv(prof, ALL5); let left = ALL5.slice();
+        const rows = r.rounds.map((rd, k) => {
+          const html = `<div class="round"><div class="rl">ROUND ${k + 1}</div>${seg(rd.counts, left, T)}<div class="note2">${rd.out !== null ? `No majority. ${TOWN[rd.out]} has the fewest (${rd.counts[rd.out]}) and is dropped; its ballots move on.` : `${TOWN[r.winner]} has ${rd.counts[r.winner]} of ${T}, past the dashed halfway line.`}</div></div>`;
+          if (rd.out !== null) left = left.filter(m => m !== rd.out);
+          return html;
+        }).join("");
+        return `<h3>Instant runoff: ${TOWN[r.winner]}</h3><p class="how">Each bar is all ${T} ballots, coloured by the top choice still standing.</p>${rows}`;
+      }
+      if (id === "borda") {
+        const r = borda(prof, ALL5);
+        return `<h3>Borda: ${TOWN[r.winner]}</h3><p class="how">Points: 4 for first, 3 for second, 2, 1, 0 for last. ${TOWN[r.winner]} scores ${r.scores[r.winner]}.</p>${bars(r.scores, ALL5, { lead: r.winner })}`;
+      }
+      const r = condorcet(prof, ALL5), M = r.matrix;
+      const head = `<span class="h"></span>` + ALL5.map(b => `<span class="h">${chip(b)}</span>`).join("");
+      const body = ALL5.map(a => `<span class="h">${chip(a)}</span>` + ALL5.map(b => {
+        if (a === b) return `<span class="c d"></span>`;
+        const [x, y] = headToHead(prof, a, b);
+        return `<span class="c ${M[a][b] > 0 ? "w" : "l"}" title="${TOWN[a]} against ${TOWN[b]}">${x}–${y}</span>`;
+      }).join("")).join("");
+      return `<h3>Pairwise: ${r.winner === null ? "no winner" : TOWN[r.winner]}</h3><p class="how">Each row shows how its option does head to head against each column, voters for and against. Light cells are wins. ${r.winner === null ? "No option wins every one of its contests. The majority goes in a circle." : `${TOWN[r.winner]} wins all four of its contests.`}</p>
+        <div class="matrix" style="grid-template-columns: 34px repeat(5, minmax(0, 1fr))" role="table" aria-label="Head-to-head results">${head}${body}</div>`;
+    }
+    function render() {
+      const prof = P(), T = total(prof);
+      groups.forEach((g, i) => {
+        $("#cnt" + i).textContent = g.n + (g.n === 1 ? " voter" : "");
+        const sh = $("#sheet" + i); sh.style.setProperty("--d", Math.min(6, Math.ceil(g.n / 4))); sh.classList.toggle("empty", g.n === 0);
+        stacks.querySelector(`[data-g="${i}"][data-d="-1"]`).disabled = g.n === 0;
+        stacks.querySelector(`[data-g="${i}"][data-d="1"]`).disabled = g.n >= 60;
+      });
+      $("#stackLab").textContent = `${plural(T, "ballot")} in ${plural(prof.length, "group")}`;
+      const ws = T ? RULES5.map(R => R.run(prof, ALL5).winner) : RULES5.map(() => null);
+      RULES5.forEach((R, k) => {
+        const w = ws[k];
+        $("#wn-" + R.id).innerHTML = w === null ? `<span>none</span>` : `${chip(w)}<span>${TOWN[w]}</span>`;
+        verdicts.querySelector(`[data-rule="${R.id}"]`).setAttribute("aria-pressed", String(R.id === sel));
+      });
+      const distinct = new Set(ws.filter(w => w !== null)).size;
+      $("#winRead").textContent = T === 0 ? "No ballots left." : `Same ballots, five rules: ${distinct === 1 ? "every rule agrees" : `${distinct} different winners`}${ws.includes(null) ? ", and pairwise finds none" : ""}.`;
+      working.innerHTML = work(sel, prof, T);
+      lastWinners = ws;
+    }
+    let lastWinners = [];
+    render();
+    return { step() {}, draw() {}, enter() {}, winners: () => lastWinners };
+  })();
+
+  /* ================= chapter 2: the cycle ================= */
+  const ch2 = (() => {
+    const svg = $("#cycleSvg");
+    const pos = { 0: [280, 70], 1: [460, 290], 3: [100, 290] };
+    const tried = new Set(); let crowned = null, agendaState = null;
+    $("#voters2").innerHTML = CYCLE.map((g, v) => `<div class="vcard" id="v2-${v}"><span class="who">Voter ${v + 1}</span>${g.r.map((o, k) => `<div class="tile o${o}"><b>${k + 1}</b><span>${TOWN[o]}</span></div>`).join("")}</div>`).join("");
+    $("#crownRow").innerHTML = TRIO.map(o => `<button type="button" class="btn small" data-crown="${o}" aria-pressed="false">${chip(o)} ${TOWN[o]}</button>`).join("");
+    const AG = [[0, 1, 3], [1, 3, 0], [0, 3, 1]];
+    $("#agendaRow").innerHTML = AG.map((a, k) => `<button type="button" class="btn small" data-ag="${k}" aria-pressed="false">${TOWN[a[0]]} v ${TOWN[a[1]]}</button>`).join("");
+    const beats = (a, b) => { const [x, y] = headToHead(CYCLE, a, b); return x > y; };
+    const edges = [[0, 1], [1, 3], [3, 0]]; // winner -> loser
+    function arrowPath(a, b) {
+      const [x1, y1] = pos[a], [x2, y2] = pos[b], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const sx = x1 + ux * 52, sy = y1 + uy * 52, ex = x2 - ux * 60, ey = y2 - uy * 60;
+      const mx = (sx + ex) / 2 - uy * 26, my = (sy + ey) / 2 + ux * 26; // bow outwards
+      return { d: `M${sx},${sy} Q${mx},${my} ${ex},${ey}`, lx: (sx + ex) / 2 - uy * 46, ly: (sy + ey) / 2 + ux * 46, ex, ey, ang: Math.atan2(ey - my, ex - mx) };
+    }
+    function render() {
+      const hot = new Set();
+      let hotEdge = null, semiEdge = null;
+      if (crowned !== null) {
+        const ch = TRIO.find(o => o !== crowned && beats(o, crowned));
+        hotEdge = [ch, crowned];
+        CYCLE.forEach((g, v) => { if (g.r.indexOf(ch) < g.r.indexOf(crowned)) hot.add(v); });
+      }
+      if (agendaState) { semiEdge = agendaState.semiEdge; hotEdge = agendaState.finalEdge; }
+      let s = `<defs>${["m", "h"].map(k => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${k === "h" ? tok("gilt") : tok("muted")}"/></marker>`).join("")}</defs>`;
+      for (const [a, b] of edges) {
+        const p = arrowPath(a, b), isHot = hotEdge && hotEdge[0] === a && hotEdge[1] === b, isSemi = semiEdge && semiEdge[0] === a && semiEdge[1] === b;
+        const col = isHot || isSemi ? tok("gilt") : tok("rule-2");
+        s += `<path d="${p.d}" fill="none" stroke="${col}" stroke-width="${isHot ? 5 : isSemi ? 4 : 3}" ${isSemi && !isHot ? 'stroke-dasharray="8 6"' : ""} marker-end="url(#ah-${isHot || isSemi ? "h" : "m"})"/>`;
+        s += `<text x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="middle" fill="${isHot || isSemi ? tok("gilt") : tok("muted")}" font-size="16" font-family="${MONO}">2 to 1</text>`;
+      }
+      for (const o of TRIO) {
+        const [x, y] = pos[o], isC = crowned === o, wasT = tried.has(o);
+        const agW = agendaState && agendaState.winner === o;
+        s += `<g class="node" tabindex="0" role="button" data-node="${o}" aria-label="Try ${TOWN[o]} as the winner">
+          <circle class="ring" cx="${x}" cy="${y}" r="46" fill="${tok("hall")}" stroke="${isC || agW ? tok("gilt") : tok("rule-2")}" stroke-width="${isC || agW ? 4 : 2}"/>
+          <circle cx="${x}" cy="${y}" r="34" fill="${OPT_COL[o]}"/>
+          <text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="middle" font-size="26" font-weight="700" fill="${tok("ink")}">${TOWN[o][0]}</text>
+          <text x="${x}" y="${y + (o === 0 ? -60 : 66)}" text-anchor="middle" font-size="17" fill="${tok("text")}">${TOWN[o]}${wasT && crowned !== o ? "  ✗" : ""}</text>
+        </g>`;
+      }
+      svg.innerHTML = s;
+      CYCLE.forEach((g, v) => {
+        const c = $("#v2-" + v);
+        c.classList.toggle("hot", hot.has(v)); c.classList.toggle("cold", crowned !== null && !hot.has(v));
+      });
+      $$("[data-crown]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.crown === crowned)));
+    }
+    function crown(o) {
+      agendaState = null; $$("[data-ag]").forEach(b => b.setAttribute("aria-pressed", "false")); $("#agendaRead").textContent = "";
+      crowned = o; tried.add(o);
+      const ch = TRIO.find(x => x !== o && beats(x, o));
+      const who = CYCLE.map((g, v) => g.r.indexOf(ch) < g.r.indexOf(o) ? v + 1 : null).filter(Boolean);
+      let msg = `${TOWN[o]}? Voters ${who[0]} and ${who[1]} prefer ${TOWN[ch]}, so ${TOWN[ch]} beats ${TOWN[o]} 2 to 1.`;
+      if (tried.size === 3) msg += " Every option loses to another. There is no Condorcet winner.";
+      else msg += ` Try ${tried.size === 1 ? "another" : "the last one"}.`;
+      $("#cycleStatus").textContent = msg;
+      render();
+    }
+    svg.addEventListener("click", e => { const g = e.target.closest("[data-node]"); if (g) crown(+g.dataset.node); });
+    svg.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest("[data-node]"); if (g) { e.preventDefault(); crown(+g.dataset.node); } });
+    $("#crownRow").addEventListener("click", e => { const b = e.target.closest("[data-crown]"); if (b) crown(+b.dataset.crown); });
+    $("#agendaRow").addEventListener("click", e => {
+      const b = e.target.closest("[data-ag]"); if (!b) return;
+      const [a, c, d] = AG[+b.dataset.ag], r = agenda(CYCLE, a, c, d);
+      crowned = null;
+      const semiLoser = r.semi === a ? c : a, finLoser = r.winner === r.semi ? d : r.semi;
+      agendaState = { semiEdge: [r.semi, semiLoser], finalEdge: [r.winner, finLoser], winner: r.winner };
+      $$("[data-ag]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $("#agendaRead").textContent = `${TOWN[r.semi]} beats ${TOWN[semiLoser]} ${Math.max(...r.semiVotes)}–${Math.min(...r.semiVotes)}. Then ${TOWN[r.winner]} beats ${TOWN[finLoser]} 2–1. ${TOWN[r.winner]} wins: the option held back to the last vote.`;
+      $("#cycleStatus").textContent = "Whoever sets the order of votes picks the winner.";
+      render();
+    });
+    render();
+    return { step() {}, draw() {}, enter() {} };
+  })();
+
+  /* ================= chapter 3: the spoiler ================= */
+  const ch3 = (() => {
+    let withPool = true;
+    const voters = []; SPOILER.forEach(g => { for (let i = 0; i < g.n; i++) voters.push(g.r); });
+    $("#nine").innerHTML = voters.map((r, v) => `<div class="mini-wrap"><div class="mini" role="img" aria-label="Voter ${v + 1}: ${r.map(o => TOWN[o]).join(", then ")}">${r.map(o => `<span class="tile o${o}" data-o="${o}">${TOWN[o][0]}</span>`).join("")}</div><span>${v + 1}</span></div>`).join("");
+    const btn = $("#poolToggle");
+    btn.addEventListener("click", () => { withPool = !withPool; render(); });
+    const two = [0, 1];
+    function block(title, how, values, menu, w, other, flipped) {
+      const max = Math.max(1, ...menu.map(m => values[m]));
+      return `<div class="res${flipped ? " flip" : ""}"><h3>${title}</h3><div class="mono" style="color:var(--muted);font-size:12px">${how}</div>
+        <div class="bars" style="margin-top:8px">${menu.map(m => `<div class="bar o${m}${m === w ? " lead" : ""}">${nm(m)}<div class="track"><span class="fill" style="width:${(100 * values[m] / max).toFixed(1)}%"></span></div><span class="v">${values[m]}</span></div>`).join("")}</div>
+        <p class="verdict-line">Winner: <b>${TOWN[w]}</b>${flipped ? ` <span style="color:var(--gilt)">(was ${TOWN[other]})</span>` : ""}</p></div>`;
+    }
+    function render() {
+      const menu = withPool ? TRIO : two;
+      btn.setAttribute("aria-pressed", String(withPool));
+      $$("#nine .tile[data-o='3']").forEach(t => t.classList.toggle("gone", !withPool));
+      const p = plurality(SPOILER, menu), b = borda(SPOILER, menu), base = plurality(SPOILER, two).winner;
+      const h = headToHead(SPOILER, 0, 1), hv = { 0: h[0], 1: h[1] };
+      $("#results3").innerHTML =
+        block("Plurality", "FIRST CHOICES", p.counts, menu, p.winner, base, p.winner !== base) +
+        block("Borda", withPool ? "2, 1, 0 POINTS" : "1, 0 POINTS", b.scores, menu, b.winner, base, b.winner !== base) +
+        block("Garden v Library", "HEAD TO HEAD, UNCHANGED", hv, two, h[0] > h[1] ? 0 : 1, null, false);
+      $("#spoilRead").textContent = withPool
+        ? `With the Pool on the ballot, the Library wins under plurality and Borda, though 5 of 9 voters prefer the Garden to the Library.`
+        : `Without the Pool, the Garden wins under both rules: 5 of 9 voters prefer it to the Library.`;
+    }
+    render();
+    return { step() {}, draw() {}, enter() {} };
+  })();
+
+  /* ================= chapter 4: Arrow's switches ================= */
+  const ch4 = (() => {
+    const audit3 = auditAll(3);
+    const on = new Set(CONDITIONS.map(c => c.id));
+    let pick = null;
+    $("#condList").innerHTML = CONDITIONS.map(c => `<li><b>${c.short}.</b> ${c.long}</li>`).join("");
+    const table = $("#arrowTable");
+    function ballotsHTML(P, badIdx) {
+      const out = []; let v = 0;
+      P.forEach((g, gi) => { for (let i = 0; i < g.n; i++) { out.push(`<span class="vb${badIdx === gi ? " bad" : ""}">V${++v} ${g.r.map(chip).join("")}</span>`); } });
+      return `<div class="ev-ballots">${out.join("")}</div>`;
+    }
+    function evidenceHTML(id) {
+      const R = ruleById(id), e = EVIDENCE[id], C = CONDITIONS.find(c => c.id === e.cond);
+      let body = "";
+      if (e.cond === "iia") {
+        const a = R.pick(e.P, e.menu), b = R.pick(e.P, e.menu.filter(x => x !== e.drop));
+        const [x, y] = headToHead(e.P, a, b);
+        body = `<p>With all three options, ${TOWN[a]} wins. Drop the ${TOWN[e.drop]}, which lost, and ${TOWN[b]} wins instead. Nobody changed how they rank ${TOWN[a]} against ${TOWN[b]} (${y} to ${x} for ${TOWN[b]}).</p>`;
+      } else if (e.cond === "trans") {
+        body = `<p>${TOWN[0]} beats ${TOWN[1]}, ${TOWN[1]} beats ${TOWN[3]}, and ${TOWN[3]} beats ${TOWN[0]}, each by 2 votes to 1. The rule has no winner to give.</p>`;
+      } else if (e.cond === "domain") {
+        body = `<p>This rule lines the options up by cost (${TOWN[0]}, ${TOWN[1]}, ${TOWN[3]}) and only accepts <i>single-peaked</i> ballots: nobody may put the middle one last. Then pairwise majority never cycles, as Duncan Black showed in 1948. But voter 3's ballot is refused.</p>`;
+      } else if (e.cond === "nodict") {
+        body = `<p>Voters 2 and 3 both rank ${TOWN[0]} first. Voter 1 alone wants ${TOWN[3]}, and ${TOWN[3]} wins. It always goes voter 1's way.</p>`;
+      } else if (e.cond === "pareto") {
+        body = `<p>Every voter ranks ${TOWN[3]} first and ${TOWN[0]} last. The fixed order still picks ${TOWN[0]}.</p>`;
+      }
+      const bad = e.cond === "domain" ? 2 : -1;
+      return `<h3>${R.name} breaks “${C.short}”</h3>${ballotsHTML(e.P, bad)}${body}`;
+    }
+    function render() {
+      const head = `<thead><tr><th class="rule-h" scope="col">Rule</th>${CONDITIONS.map(c => `<th scope="col"><button type="button" class="sw" data-sw="${c.id}" aria-pressed="${on.has(c.id)}" title="${esc(c.long)}"><span class="k" aria-hidden="true"></span>${c.short}</button></th>`).join("")}</tr></thead>`;
+      let passing = [];
+      const rows = ARROW_RULES.map(R => {
+        const A = audit3[R.id];
+        const pass = CONDITIONS.every(c => !on.has(c.id) || !A[c.id]);
+        if (pass) passing.push(R);
+        return `<tr class="${pass ? "pass" : ""}"><th scope="row" class="rule">${R.name}</th>${CONDITIONS.map(c => {
+          const bad = !!A[c.id], off = !on.has(c.id);
+          return `<td class="${off ? "offcol" : ""}">${bad
+            ? `<button type="button" class="cell bad${off ? " off" : ""}" data-ev="${R.id}" aria-pressed="${pick === R.id && EVIDENCE[R.id].cond === c.id}" aria-label="${R.name} breaks ${c.short}. Show example.">✗</button>`
+            : `<span class="cell ok" aria-label="${R.name} keeps ${c.short}">✓</span>`}</td>`;
+        }).join("")}</tr>`;
+      }).join("");
+      table.innerHTML = head + `<tbody>${rows}</tbody>`;
+      const nOn = on.size;
+      $("#arrowSum").textContent = nOn === 5
+        ? "All five switches on: no rule survives."
+        : passing.length
+          ? `${plural(passing.length, "rule")} survive${passing.length === 1 ? "s" : ""}: ${passing.map(r => r.name).join(", ")}.`
+          : "No rule survives.";
+      $("#evidence").innerHTML = pick ? evidenceHTML(pick) : `<p class="note">Tap any ✗ to see the ballots that break that rule.</p>`;
+    }
+    table.addEventListener("click", e => {
+      const s = e.target.closest("[data-sw]");
+      if (s) { const id = s.dataset.sw; on.has(id) ? on.delete(id) : on.add(id); render(); const again = table.querySelector(`[data-sw="${id}"]`); if (again) again.focus(); return; }
+      const c = e.target.closest("[data-ev]");
+      if (c) { pick = c.dataset.ev; render(); const again = table.querySelector(`[data-ev="${pick}"]`); if (again) again.focus(); }
+    });
+    pick = "plurality";
+    render();
+    return { step() {}, draw() {}, enter() {} };
+  })();
+
+  /* ================= chapter 5: recap ================= */
+  const ch5 = (() => {
+    function render() {
+      const ws = ch1.winners();
+      const distinct = new Set(ws.filter(w => w !== null)).size;
+      const tri = `<svg viewBox="0 0 260 120" aria-hidden="true">
+        ${[[0, 1], [1, 3], [3, 0]].map(([a, b]) => { const P = { 0: [130, 22], 1: [220, 98], 3: [40, 98] }; const [x1, y1] = P[a], [x2, y2] = P[b]; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); return `<line x1="${x1 + dx / L * 22}" y1="${y1 + dy / L * 22}" x2="${x2 - dx / L * 26}" y2="${y2 - dy / L * 26}" stroke="${tok("gilt")}" stroke-width="3" marker-end="url(#rh)"/>`; }).join("")}
+        <defs><marker id="rh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${tok("gilt")}"/></marker></defs>
+        ${[[0, 130, 22], [1, 220, 98], [3, 40, 98]].map(([o, x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${OPT_COL[o]}"/><text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="middle" font-family="${BODY}" font-weight="700" font-size="15" fill="${tok("ink")}">${TOWN[o][0]}</text>`).join("")}
+      </svg>`;
+      $("#recap").innerHTML = `
+        <div class="rc"><h3>Same ballots, ${distinct === 1 ? "one winner" : `${distinct} winners`}</h3>
+          <div class="chips">${RULES5.map((R, k) => `<span class="chip">${ws[k] === null ? "–" : chip(ws[k])}${R.name}</span>`).join("")}</div>
+          <p>Each rule is a reasonable reading of “what the town wants”. They disagree when opinion is split.</p></div>
+        <div class="rc"><h3>Majorities can cycle</h3>${tri}<p>Three consistent voters, and the group prefers Garden to Library to Pool to Garden.</p></div>
+        <div class="rc"><h3>A loser can pick the winner</h3>
+          <div class="chips"><span class="chip">${chip(0)}without the Pool</span><span class="chip">${chip(1)}with the Pool</span></div>
+          <p>Adding an option that cannot win flips plurality and Borda between the other two.</p></div>
+        <div class="rc"><h3>Arrow: something has to give</h3>
+          <div class="chips">${CONDITIONS.map(c => `<span class="chip">${c.short}</span>`).join("")}</div>
+          <p>No ranked rule keeps all five. Each rule is a choice about which to give up.</p></div>`;
+    }
+    return { step() {}, draw() {}, enter: render };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (current === 0) { ch0.step(dt); ch0.draw(); }
+    requestAnimationFrame(loop);
+  }
+  ch0.draw();
+  requestAnimationFrame(loop);
+})();
+</script>

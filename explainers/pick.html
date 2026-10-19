@@ -1,0 +1,1334 @@
+<title>Counting Dots</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A classroom geoboard: birch plywood drilled in a square grid, brass pegs,
+   a red rubber band, chalk-green walls. Interior pegs are marked green, boundary pegs blue. */
+:root {
+  --wall: #e4e9e2;
+  --wall-2: #d6ddd4;
+  --paper: #f5f6f1;
+  --rule: #a9b4a8;
+  --grid: #c9d1c6;
+  --text: #17221d;
+  --muted: #4c5a53;
+  --board: #d2b07a;
+  --board-2: #be9a62;
+  --board-3: #8f6c3c;
+  --hole: #5b4426;
+  --peg: #e0bb56;
+  --peg-2: #8b6a1c;
+  --band: #c3302a;
+  --band-2: #7d1a16;
+  --inside: #157a52;
+  --inside-2: #b9e0cc;
+  --edge: #1f4f96;
+  --edge-2: #c3d4ef;
+  --fill-a: rgba(195, 48, 42, 0.16);
+  --fill-b: rgba(31, 79, 150, 0.16);
+  --desk: #2b211a;
+  --desk-2: #43331f;
+  --font-display: "Alfa Slab One", "Rockwell", "Roboto Slab", "Courier New", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--wall); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--edge); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--edge); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--paper); color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle[aria-pressed="true"] { color: var(--edge); border-color: var(--edge); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--text); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 66px)/1 var(--font-display); color: var(--band); letter-spacing: 0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--band); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--text); background: var(--paper); color: var(--text); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper); border: 1px solid var(--rule); min-width: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.board .cv { height: clamp(400px, 56vh, 620px); }
+.s4 .cv { height: clamp(400px, 56vh, 600px); }
+@media (max-width: 520px) {
+  .s0 .cv { height: 300px; }
+  .board .cv { height: 372px; }
+  .s4 .cv { height: 372px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--grid); }
+.toolbar.top { border-top: 0; border-bottom: 1px solid var(--grid); }
+.grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn { min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--wall); color: var(--text); font-size: 15px; border-radius: 0; }
+.btn:hover:not(:disabled) { border-color: var(--text); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--band); border-color: var(--band-2); color: #fff; }
+.btn[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--paper); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--band); background: transparent; }
+.status { margin: 0; padding: 0 14px 10px; font-size: 14px; color: var(--muted); min-height: 1.6em; }
+.status.warn { color: var(--band-2); }
+
+/* live counter */
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--grid); }
+.counts.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.counts.c6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.counts > div { padding: 10px 12px 12px; border-right: 1px solid var(--grid); min-width: 0; }
+.counts > div:last-child { border-right: 0; }
+.counts .k { display: block; font: 500 11px/1.3 var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
+.counts .v { display: block; font: 400 30px/1.15 var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; }
+.counts .v.in { color: var(--inside); } .counts .v.ed { color: var(--edge); } .counts .v.ok { color: var(--band); } .counts .v.bad { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+.counts .sub { display: block; font: 400 12px/1.3 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .counts, .counts.c5, .counts.c6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counts > div { border-bottom: 1px solid var(--grid); }
+  .counts > div:nth-child(2n) { border-right: 0; }
+  .counts .v { font-size: 24px; }
+}
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--band); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--text); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--band); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 19px/1.2 var(--font-display); margin: 16px 0 6px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--wall); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 4px solid var(--band); background: var(--wall); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--band); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--band); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.key.in { background: var(--inside); } .key.ed { background: var(--paper); box-shadow: inset 0 0 0 3px var(--edge); }
+
+/* chapter 5 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .fig { font: 400 32px/1.1 var(--font-display); color: var(--band); margin: 6px 0 4px; overflow-wrap: anywhere; }
+.ledger .fig.ed { color: var(--edge); } .ledger .fig.in { color: var(--inside); }
+.ledger p { margin: 0; font-size: 15px; }
+.ledger .entry .btn { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Counting Dots</h1>
+      <p class="tagline">Stretch a band over a pegboard, count the pegs it touches and the pegs it traps, and the area falls out.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Squares and triangles</button>
+      <button data-go="2"><span class="n">2</span>Your own band</button>
+      <button data-go="3"><span class="n">3</span>Why it works</button>
+      <button data-go="4"><span class="n">4</span>Where it fails</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk under a lamp: a sheet of dotted paper with a red band moving from shape to shape over the dots, the trapped dots lighting up green and the touched dots blue, beside a thin journal marked Lotos, Prag, 1899, an inkwell and a pen."></canvas></div>
+      <ol class="timeline">
+        <li><b>1859</b><span>Georg Alexander Pick is born in Vienna.</span></li>
+        <li><b>1896</b><span>Hermann Minkowski's <i>Geometrie der Zahlen</i> makes grids of points a tool of number theory.</span></li>
+        <li><b>1899</b><span>Pick publishes his dot-counting area rule in Prague.</span></li>
+        <li><b>1942</b><span>Pick, aged 82, dies in the Theresienstadt camp.</span></li>
+        <li><b>1957</b><span>John Reeve shows the rule has no simple 3D copy.</span></li>
+      </ol>
+    </div>
+
+    <!-- 1 -->
+    <div class="scene s1 board" data-scene="1" hidden>
+      <div class="toolbar top">
+        <div class="grp" role="group" aria-label="Shapes">
+          <span class="lbl">Shape</span>
+          <button class="btn" data-shape="0" aria-pressed="false">Unit square</button>
+          <button class="btn" data-shape="1" aria-pressed="true">3 × 3 square</button>
+          <button class="btn" data-shape="2" aria-pressed="false">Right triangle</button>
+          <button class="btn" data-shape="3" aria-pressed="false">Tilted square</button>
+          <button class="btn" data-shape="4" aria-pressed="false">Sliver</button>
+          <button class="btn" data-shape="5" aria-pressed="false">Hexagon</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A pegboard with a red band around the chosen shape. Pegs inside the band are green, pegs the band touches are blue."></canvas></div>
+      <div class="counts" id="k1" aria-live="polite"></div>
+    </div>
+
+    <!-- 2 -->
+    <div class="scene s2 board" data-scene="2" hidden>
+      <div class="toolbar top">
+        <div class="grp">
+          <button class="btn" id="undo">Undo</button>
+          <button class="btn" id="clear">Clear</button>
+          <button class="btn primary" id="closeBand">Close the band</button>
+          <button class="btn" id="randomBand">Random band</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv2" tabindex="0" role="application" aria-label="Pegboard. Tap pegs to stretch the band. With the keyboard, use the arrow keys to move the cursor and Enter to hook the band on that peg. Once closed, drag a corner to move it."></canvas></div>
+      <p class="status" id="status2" aria-live="polite"></p>
+      <div class="counts" id="k2" aria-live="polite"></div>
+    </div>
+
+    <!-- 3 -->
+    <div class="scene s3 board" data-scene="3" hidden>
+      <div class="toolbar top">
+        <div class="grp" role="group" aria-label="View">
+          <button class="btn" data-why="glue" aria-pressed="true">Glue two pieces</button>
+          <button class="btn" data-why="tri" aria-pressed="false">Cut into triangles</button>
+          <button class="btn" data-why="small" aria-pressed="false">The smallest triangle</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="The band from the pegboard, shown cut along a line into two pieces, or cut into the smallest possible triangles."></canvas></div>
+      <div class="toolbar" id="whyCtl">
+        <div class="grp" role="group" aria-label="Shape" id="whySrc">
+          <span class="lbl">Shape</span>
+          <button class="btn" data-src="ex" aria-pressed="true">Example</button>
+          <button class="btn" data-src="you" aria-pressed="false">Your band</button>
+        </div>
+        <div class="slider" id="triSlider" hidden>
+          <label for="triK"><span>Triangles laid</span><b id="triKo">0</b></label>
+          <input type="range" id="triK" min="0" max="10" value="0" step="1">
+        </div>
+        <button class="btn" id="triPlay" hidden>Lay them all</button>
+        <div class="slider" id="shearSlider" hidden>
+          <label for="shear"><span>Lean the top corner</span><b id="shearo">0</b></label>
+          <input type="range" id="shear" min="0" max="7" value="3" step="1">
+        </div>
+      </div>
+      <div class="counts" id="k3" aria-live="polite"></div>
+    </div>
+
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="toolbar top">
+        <div class="grp" role="group" aria-label="Case">
+          <button class="btn" data-fail="holes" aria-pressed="true">Holes</button>
+          <button class="btn" data-fail="off" aria-pressed="false">Off the grid</button>
+          <button class="btn" data-fail="3d" aria-pressed="false">In 3D</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Cases where the dot count gives the wrong area: a shape with holes, a triangle with a corner between pegs, and a tall thin tetrahedron in three dimensions."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Number of holes" id="holeCtl">
+          <span class="lbl">Holes</span>
+          <button class="btn" data-holes="0" aria-pressed="false">0</button>
+          <button class="btn" data-holes="1" aria-pressed="true">1</button>
+          <button class="btn" data-holes="2" aria-pressed="false">2</button>
+        </div>
+        <div class="slider" id="offCtl" hidden>
+          <label for="offx"><span>Top corner across</span><b id="offxo">3</b></label>
+          <input type="range" id="offx" min="4" max="36" value="13" step="1">
+        </div>
+        <div class="slider" id="r3Ctl" hidden>
+          <label for="r3"><span>Height of the top corner</span><b id="r3o">3</b></label>
+          <input type="range" id="r3" min="1" max="8" value="3" step="1">
+        </div>
+      </div>
+      <div class="counts c6" id="k4" aria-live="polite"></div>
+    </div>
+
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">The rule</span><div class="fig">A = I + B/2 − 1</div><p>Count the trapped pegs, add half the touched pegs, take away one. That is the area of any band whose corners sit on pegs and which does not cross itself.</p><button class="btn" data-go="2">Try your own</button></div>
+        <div class="entry"><span class="no">Why</span><div class="fig in">½ each</div><p>Every such shape cuts into triangles that hold no pegs but their corners, and each of those has area exactly one half.</p><button class="btn" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">With holes</span><div class="fig ed">+ h</div><p>Each hole adds one: A = I + B/2 − 1 + h. Off-grid corners and 3D shapes break the rule outright.</p><button class="btn" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Elsewhere in The Deep Dive</span><div class="fig">Area by counting</div><p>Areas built from squares appear again in <a href="https://claude.ai/artifact/87oCuovm2QdVqFZHM2FP3u" target="_blank" rel="noopener">Pythagoras</a>, and measuring by cutting into pieces in <a href="https://claude.ai/artifact/JzX4ZNKdtgaKwK6U1trnaS" target="_blank" rel="noopener">Slices</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A short paper from Prague, 1899</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put a stretchy band around some pegs on a board. If you count the pegs inside and the pegs the band touches, you can work out how much board the band covers, without a ruler. A teacher in Prague found this trick more than a hundred years ago.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Georg Alexander Pick was born in Vienna in 1859 and spent most of his working life as a mathematics professor at the German university in Prague. In the 1890s, number theorists were learning to answer questions about whole numbers by drawing grids of points and looking at shapes laid over them. Hermann Minkowski's book on this "geometry of numbers" appeared in 1896.</p>
+        <p>In 1899 Pick published a short paper, <i>Geometrisches zur Zahlenlehre</i>, in a Prague science journal, <i>Lotos</i>. In it was a rule: for a polygon whose corners are grid points, the area equals the points inside plus half the points on the edge, minus one. Area, a thing you measure, became a thing you count.</p>
+        <p>The rule drew little notice for decades. Hugo Steinhaus's popular book <i>Mathematical Snapshots</i> later brought it to a wide audience, and it is now a school favourite.</p>
+        <p>Pick retired in 1927 and moved to Vienna. After Nazi Germany annexed Austria in 1938 he returned to Prague. In July 1942 he was deported to the Theresienstadt concentration camp, where he died on 26 July 1942, aged 82. He was one of the many Jewish people murdered in the Holocaust.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Squares and triangles</p>
+      <h2>Count, halve, take one away</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Green pegs are trapped inside the band. Blue pegs are the ones the band touches. Add the green pegs to half the blue pegs, take away one, and you get the area in little squares. Try each shape and watch the last two numbers under the board agree.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The pegs sit one unit apart, so each little square of the board has area 1. For a shape on the board write <b>I</b> for the pegs strictly inside (<span class="key in"></span>green) and <b>B</b> for the pegs on the band (<span class="key ed"></span>blue). Pick's theorem says the area is <span class="math">A = I + B/2 − 1</span>.</p>
+        <p>The counter checks this against the <b>shoelace formula</b>, which works the area out from the corner coordinates alone: add up <span class="math">x₁y₂ − x₂y₁</span> around the shape and halve the total.</p>
+        <p><b>B</b> is counted edge by edge. An edge that runs 6 across and 4 up passes through <span class="math">gcd(6, 4) = 2</span> steps, so it holds 2 pegs if you count one end and not the other. Adding that up around the shape counts every touched peg once.</p>
+        <p>The 3 × 3 square has I = 4 and B = 12: 4 + 6 − 1 = 9. The tilted square touches only its 4 corners, yet traps 16 pegs: 16 + 2 − 1 = 17. The sliver traps nothing and touches 3 pegs, so its area is ½ even though it is 8 units long.</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Your own band</p>
+      <h2>Stretch it any way you like</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Tap pegs one after another to hook the band around them, then tap the first peg again to close it. The band is not allowed to cross itself. However odd your shape, the peg count and the measured area come out the same.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each tap adds a corner. A corner that would make the band cross or touch itself is refused, because the theorem is about <b>simple</b> polygons: one closed loop with no crossings. Close the band on the first peg or with the button. Once closed, drag any corner to another peg; moves that would tangle the band are refused.</p>
+        <p>With the keyboard, focus the board, move the cursor with the arrow keys and press Enter to hook the band on a peg.</p>
+        <p><b>Random band</b> draws a simple polygon from a numbered seed, so the same seed always gives the same shape. A peg can lie on the band without being a corner; it still counts in B.</p>
+        <p>The shape does not have to be convex. Dents, spikes and long thin arms all obey the rule.</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Why it works</p>
+      <h2>Glue, cut, and one half</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Cut a shape into two pieces and the peg counts of the pieces add up the right way, just like the areas do. Keep cutting until every piece is a tiny triangle with no pegs inside. Each tiny triangle covers exactly half a square, so counting them is the same as counting pegs.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>1. The count adds up when you glue</h3>
+        <p>Cut a shape along a line between two corners. Say the cut has <i>k</i> steps, so k + 1 pegs. In the whole shape, the k − 1 pegs in the middle of the cut are inside. In the pieces, each of them is on the edge of both pieces, so it counts ½ + ½ = 1. The two end pegs count ½ each in the whole and ½ + ½ each in the pieces, one extra in total, and the pieces' extra "− 1" pays for it exactly. So <span class="math">I + B/2 − 1</span> of the whole equals the sum for the pieces, just as areas add.</p>
+        <h3>2. Everything cuts into empty triangles</h3>
+        <p>Any polygon with corners on pegs cuts into triangles with corners on pegs. A triangle with a peg on an edge splits in two, one with a peg inside splits in three. In the end every triangle touches only its 3 corners and traps nothing. Its count is 0 + 3/2 − 1 = ½.</p>
+        <h3>3. Empty triangles have area ½</h3>
+        <p>Turn a copy of an empty triangle around and the two make a parallelogram with pegs only at its corners. Copies of that parallelogram tile the whole board with one peg per tile, so each tile has area 1, the same as one square, and the triangle has area ½. Leaning it further changes its shape and keeps its area.</p>
+        <p>Put together: area and the count both add when you glue, and they agree on the smallest pieces, so they agree on every shape. Counting the pieces gives <span class="math">2I + B − 2</span> triangles.</p>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Where it fails</p>
+      <h2>Holes, stray corners, and 3D</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The trick needs three things: one band with no holes in the middle, every corner on a peg, and a flat board. Cut holes and each one adds one to the answer. Put a corner between pegs, or go up into 3D, and the trick stops working.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>Holes</h3>
+        <p>For a region with <i>h</i> polygonal holes, counting the pegs on every boundary in B, the area is <span class="math">A = I + B/2 − 1 + h</span>. Gluing explains it: each hole is a missing piece, and putting it back costs one. Another way to write it is <span class="math">A = I + B/2 − χ</span>, where χ = 1 − h is the Euler characteristic of the region.</p>
+        <h3>Corners between pegs</h3>
+        <p>Move the top corner off the pegs. The triangle keeps its base and height, so its area stays 24. The peg counts jump around as edges sweep over pegs, so <span class="math">I + B/2 − 1</span> drifts. It is right only when the corner lands on a peg.</p>
+        <h3>3D</h3>
+        <p>In 1957 John Reeve described tetrahedra with corners (0,0,0), (1,0,0), (0,1,0) and (1,1,r). For every height r they contain no grid points except their 4 corners, yet their volume is r/6. Same counts, any volume you like, so no formula in those two counts can work. Reeve showed that a correct 3D formula needs extra information, such as counts on a finer grid.</p>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Area you can count</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>On a pegboard you never need a ruler to find an area: count the trapped pegs, add half the touched pegs, take away one. It works because every such shape breaks into tiny triangles that each cover half a square.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Pick's theorem links two different ideas of size. Area is continuous; peg counts are whole numbers. On a grid with corners on grid points they always agree, and the reason is that the smallest grid triangles all have the same area.</p>
+        <p>The same tie between counting and measuring runs through the geometry of numbers, and in higher dimensions it grows into the theory of Ehrhart polynomials, which counts grid points in scaled-up shapes.</p>
+        <h3>Small print</h3>
+        <ul>
+          <li>The board is 11 by 11 pegs. The theorem holds on a grid of any size.</li>
+          <li>It needs a simple polygon (one loop, no crossings) with every corner on a peg. Holes are handled by the + h version.</li>
+          <li>It also works on a slanted grid of evenly spaced points, if area is measured in grid cells (the parallelogram between four neighbouring points).</li>
+          <li>All counts here are exact whole-number arithmetic; the counter checks each shape against the shoelace formula.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>G. Pick, "Geometrisches zur Zahlenlehre", <i>Sitzungsberichte des deutschen naturwissenschaftlich-medicinischen Vereines für Böhmen "Lotos" in Prag</i>, 1899.</li>
+          <li>J. E. Reeve, "On the volume of lattice polyhedra", <i>Proceedings of the London Mathematical Society</i>, 1957.</li>
+          <li>H. Steinhaus, <i>Mathematical Snapshots</i>, Oxford University Press.</li>
+          <li>B. Grünbaum and G. C. Shephard, "Pick's theorem", <i>The American Mathematical Monthly</i>, 1993.</li>
+          <li>J. J. O'Connor and E. F. Robertson, "Georg Alexander Pick", MacTutor History of Mathematics archive, University of St Andrews.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure lattice geometry. No DOM, no randomness except a seeded generator. All arithmetic on integers. */
+const Pick = (() => {
+  "use strict";
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const sgn = v => (v > 0) - (v < 0);
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+  /* twice the signed area (shoelace) */
+  function shoelace2(P) {
+    let s = 0;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; }
+    return s;
+  }
+  /* lattice points on the boundary: each edge contributes gcd(|dx|,|dy|) */
+  function boundaryGcd(P) {
+    let s = 0;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += gcd(b[0] - a[0], b[1] - a[1]); }
+    return s;
+  }
+  function onSeg(p, a, b) {
+    return cross(a, b, p) === 0 && Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1]);
+  }
+  /* -1 outside, 0 on boundary, 1 strictly inside (exact for integer input) */
+  function locate(p, P) {
+    let inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const a = P[i], b = P[j];
+      if (onSeg(p, a, b)) return 0;
+      if ((a[1] > p[1]) !== (b[1] > p[1])) {
+        // x of crossing compared exactly: p.x < a.x + (p.y-a.y)(b.x-a.x)/(b.y-a.y)
+        const num = (p[1] - a[1]) * (b[0] - a[0]), den = b[1] - a[1];
+        const lhs = (p[0] - a[0]) * den;
+        if (den > 0 ? lhs < num : lhs > num) inside = !inside;
+      }
+    }
+    return inside ? 1 : -1;
+  }
+  function bbox(P) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+    return [x0, y0, x1, y1];
+  }
+  /* brute-force count of interior and boundary lattice points, with the points themselves */
+  function count(P) {
+    const [x0, y0, x1, y1] = bbox(P);
+    const inner = [], edge = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const l = locate([x, y], P);
+      if (l === 1) inner.push([x, y]); else if (l === 0) edge.push([x, y]);
+    }
+    return { I: inner.length, B: edge.length, inner, edge };
+  }
+  /* everything the counter panel shows; area2 is twice the shoelace area, pick2 is twice I + B/2 - 1 */
+  function stats(P) {
+    const c = count(P), area2 = Math.abs(shoelace2(P)), Bg = boundaryGcd(P);
+    return { I: c.I, B: Bg, Bbrute: c.B, area2, pick2: 2 * c.I + Bg - 2, inner: c.inner, edge: c.edge };
+  }
+
+  /* closed segments ab and cd share at least one point */
+  function touch(a, b, c, d) {
+    const d1 = cross(a, b, c), d2 = cross(a, b, d), d3 = cross(c, d, a), d4 = cross(c, d, b);
+    if (sgn(d1) * sgn(d2) < 0 && sgn(d3) * sgn(d4) < 0) return true;
+    return (d1 === 0 && onSeg(c, a, b)) || (d2 === 0 && onSeg(d, a, b)) || (d3 === 0 && onSeg(a, c, d)) || (d4 === 0 && onSeg(b, c, d));
+  }
+  /* two edges meeting at shared vertex v (a-v, v-b) fold back on each other */
+  const folds = (a, v, b) => cross(v, a, b) === 0 && ((a[0] - v[0]) * (b[0] - v[0]) + (a[1] - v[1]) * (b[1] - v[1])) > 0;
+
+  /* simple path/polygon test: no repeated vertices, no touching non-adjacent edges, no fold-backs */
+  function isSimple(P, closed) {
+    const n = P.length;
+    if (closed === undefined) closed = true;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (same(P[i], P[j])) return false;
+    if (closed && n < 3) return false;
+    const m = closed ? n : n - 1;
+    for (let i = 0; i < m; i++) {
+      const a = P[i], b = P[(i + 1) % n];
+      for (let j = i + 1; j < m; j++) {
+        const c = P[j], d = P[(j + 1) % n];
+        const adjNext = j === i + 1, adjWrap = closed && i === 0 && j === n - 1;
+        if (adjNext) { if (folds(a, b, d)) return false; continue; }
+        if (adjWrap) { if (folds(b, a, c)) return false; continue; }
+        if (touch(a, b, c, d)) return false;
+      }
+    }
+    if (closed && shoelace2(P) === 0) return false;
+    return true;
+  }
+  const canAdd = (path, p) => isSimple(path.concat([p]), false);
+  const canClose = path => path.length >= 3 && isSimple(path, true);
+
+  /* seeded generator (mulberry32) */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const ri = (r, n) => Math.floor(r() * n);
+
+  /* random simple lattice polygon in [lo, hi]^2. Two constructions, every candidate checked by isSimple. */
+  function randomPolygon(seed, opts) {
+    const o = Object.assign({ lo: 0, hi: 10, minN: 3, maxN: 9 }, opts || {});
+    const r = rng(seed);
+    for (let tries = 0; tries < 500; tries++) {
+      const side = o.hi - o.lo + 1;
+      const n = Math.min(o.minN + ri(r, o.maxN - o.minN + 1), side * side);
+      const pts = [], seen = new Set();
+      while (pts.length < n) {
+        const p = [o.lo + ri(r, o.hi - o.lo + 1), o.lo + ri(r, o.hi - o.lo + 1)];
+        const k = p[0] + "," + p[1];
+        if (!seen.has(k)) { seen.add(k); pts.push(p); }
+      }
+      let P;
+      if (r() < 0.5) {
+        // star-shaped: sort by angle about the mean
+        const cx = pts.reduce((s, p) => s + p[0], 0) / n, cy = pts.reduce((s, p) => s + p[1], 0) / n;
+        P = pts.map(p => ({ p, a: Math.atan2(p[1] - cy, p[0] - cx), d: (p[0] - cx) ** 2 + (p[1] - cy) ** 2 }))
+          .sort((u, v) => u.a - v.a || u.d - v.d).map(u => u.p);
+      } else {
+        // 2-opt untangling of a random order
+        P = pts.slice();
+        for (let it = 0; it < 400; it++) {
+          let fixed = false;
+          outer: for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+            if (i === 0 && j === n - 1) continue;
+            const a = P[i], b = P[i + 1], c = P[j], d = P[(j + 1) % n];
+            const d1 = cross(a, b, c), d2 = cross(a, b, d), d3 = cross(c, d, a), d4 = cross(c, d, b);
+            if (sgn(d1) * sgn(d2) < 0 && sgn(d3) * sgn(d4) < 0) {
+              let lo = i + 1, hi = j; while (lo < hi) { const t = P[lo]; P[lo] = P[hi]; P[hi] = t; lo++; hi--; }
+              fixed = true; break outer;
+            }
+          }
+          if (!fixed) break;
+        }
+      }
+      if (isSimple(P, true)) return P;
+    }
+    return [[o.lo, o.lo], [o.lo + 1, o.lo], [o.lo, o.lo + 1]];
+  }
+
+  /* is the segment P[i]-P[j] a diagonal lying inside the polygon? */
+  function isDiagonal(P, i, j) {
+    const n = P.length;
+    if (i === j || (i + 1) % n === j || (j + 1) % n === i) return false;
+    const a = P[i], b = P[j];
+    for (let k = 0; k < n; k++) {
+      const c = P[k], d = P[(k + 1) % n];
+      const ki = k === i || (k + 1) % n === i, kj = k === j || (k + 1) % n === j;
+      if (ki || kj) {
+        // incident edge: may only meet the diagonal at the shared vertex
+        const v = ki ? a : b, w = ki ? b : a, other = same(c, v) ? d : c;
+        if (ki && kj) continue;
+        if (folds(w, v, other)) return false;
+        if (onSeg(other, a, b)) return false;
+        continue;
+      }
+      if (touch(a, b, c, d)) return false;
+    }
+    // midpoint inside (doubled coordinates keep it integral)
+    const Q = P.map(p => [2 * p[0], 2 * p[1]]);
+    return locate([a[0] + b[0], a[1] + b[1]], Q) === 1;
+  }
+  function splitAt(P, i, j) {
+    if (i > j) { const t = i; i = j; j = t; }
+    return [P.slice(i, j + 1), P.slice(j).concat(P.slice(0, i + 1))];
+  }
+  /* the diagonal that cuts the area most evenly (for the glue picture) */
+  function bestSplit(P) {
+    const n = P.length, total = Math.abs(shoelace2(P));
+    let best = null;
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+      if (!isDiagonal(P, i, j)) continue;
+      const [A, B] = splitAt(P, i, j);
+      const s = Math.abs(Math.abs(shoelace2(A)) - Math.abs(shoelace2(B)));
+      if (!best || s < best.s) best = { s, i, j, A, B };
+    }
+    return best ? { i: best.i, j: best.j, A: best.A, B: best.B, total } : null;
+  }
+  function fanTriangles(P) {
+    if (P.length === 3) return [P.slice()];
+    for (let i = 0; i < P.length; i++) for (let j = i + 2; j < P.length; j++) {
+      if (isDiagonal(P, i, j)) { const [A, B] = splitAt(P, i, j); return fanTriangles(A).concat(fanTriangles(B)); }
+    }
+    throw new Error("no diagonal");
+  }
+  /* cut a lattice triangle into triangles of area 1/2 */
+  function primitive(T) {
+    const a2 = Math.abs(shoelace2(T));
+    if (a2 === 0) return [];
+    if (a2 === 1) return [T];
+    const [x0, y0, x1, y1] = bbox(T);
+    for (let e = 0; e < 3; e++) {
+      const a = T[e], b = T[(e + 1) % 3], c = T[(e + 2) % 3];
+      const g = gcd(b[0] - a[0], b[1] - a[1]);
+      if (g > 1) {
+        const m = [a[0] + (b[0] - a[0]) / g, a[1] + (b[1] - a[1]) / g];
+        return primitive([a, m, c]).concat(primitive([m, b, c]));
+      }
+    }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (locate([x, y], T) === 1) { const p = [x, y]; return primitive([T[0], T[1], p]).concat(primitive([T[1], T[2], p]), primitive([T[2], T[0], p])); }
+    }
+    throw new Error("unreachable");
+  }
+  /* the polygon cut into triangles of area 1/2, ordered bottom to top */
+  function triangulate(P) {
+    const tris = [];
+    for (const t of fanTriangles(P)) for (const q of primitive(t)) tris.push(q);
+    const key = q => [(q[0][1] + q[1][1] + q[2][1]) * 1000 + (q[0][0] + q[1][0] + q[2][0])];
+    return tris.map((q, i) => ({ q, k: key(q)[0], i })).sort((a, b) => a.k - b.k || a.i - b.i).map(o => o.q);
+  }
+
+  /* region with holes: outer polygon minus hole polygons that sit strictly inside it and apart from each other */
+  function regionStats(outer, holes) {
+    const [x0, y0, x1, y1] = bbox(outer);
+    let I = 0, Bb = 0;
+    const inner = [], edge = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = [x, y], lo = locate(p, outer);
+      if (lo === -1) continue;
+      if (lo === 0) { Bb++; edge.push(p); continue; }
+      let st = 1;
+      for (const H of holes) { const lh = locate(p, H); if (lh === 0) { st = 0; break; } if (lh === 1) { st = -1; break; } }
+      if (st === 1) { I++; inner.push(p); } else if (st === 0) { Bb++; edge.push(p); }
+    }
+    const area2 = Math.abs(shoelace2(outer)) - holes.reduce((s, H) => s + Math.abs(shoelace2(H)), 0);
+    const B = boundaryGcd(outer) + holes.reduce((s, H) => s + boundaryGcd(H), 0);
+    const h = holes.length;
+    return { I, B, Bbrute: Bb, h, area2, pick2: 2 * I + B - 2, holes2: 2 * I + B - 2 + 2 * h, chi: 1 - h, inner, edge };
+  }
+
+  /* polygon whose vertices are given in units of 1/q: count true lattice points exactly */
+  function rationalStats(Pq, q) {
+    const [x0, y0, x1, y1] = bbox(Pq);
+    const inner = [], edge = [];
+    for (let y = Math.ceil(y0 / q); y * q <= y1; y++) for (let x = Math.ceil(x0 / q); x * q <= x1; x++) {
+      const l = locate([x * q, y * q], Pq);
+      if (l === 1) inner.push([x, y]); else if (l === 0) edge.push([x, y]);
+    }
+    const I = inner.length, B = edge.length;
+    // areas returned in units of 1/(2 q^2): area = area2q / (2 q^2)
+    return { I, B, area2q: Math.abs(shoelace2(Pq)), q, pick2: 2 * I + B - 2, inner, edge };
+  }
+
+  /* Reeve tetrahedron (0,0,0) (1,0,0) (0,1,0) (1,1,r) */
+  const det3 = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  function reeve(r) {
+    const V = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, r]];
+    const vol6 = Math.abs(det3(sub(V[1], V[0]), sub(V[2], V[0]), sub(V[3], V[0])));
+    const faces = [[1, 2, 3, 0], [0, 2, 3, 1], [0, 1, 3, 2], [0, 1, 2, 3]];
+    let I = 0, B = 0;
+    for (let z = 0; z <= r; z++) for (let y = 0; y <= 1; y++) for (let x = 0; x <= 1; x++) {
+      const p = [x, y, z];
+      let zero = false, out = false;
+      for (const [a, b, c, o] of faces) {
+        const s = det3(sub(V[b], V[a]), sub(V[c], V[a]), sub(p, V[a]));
+        const so = det3(sub(V[b], V[a]), sub(V[c], V[a]), sub(V[o], V[a]));
+        if (s === 0) zero = true; else if (sgn(s) !== sgn(so)) out = true;
+      }
+      if (out) continue;
+      if (zero) B++; else I++;
+    }
+    return { V, I, B, vol6 };
+  }
+
+  return { gcd, shoelace2, boundaryGcd, locate, count, stats, touch, isSimple, canAdd, canClose, rng, randomPolygon,
+    isDiagonal, bestSplit, triangulate, primitive, regionStats, rationalStats, reeve };
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["wall", "paper", "rule", "grid", "text", "muted", "board", "board-2", "board-3", "hole", "peg", "peg-2", "band", "band-2", "inside", "inside-2", "edge", "edge-2", "fill-a", "fill-b", "desk", "desk-2"]
+    .forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const SLAB = '"Alfa Slab One", Rockwell, serif';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const N = 10; // pegs 0..N each way
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const num = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? "−" : "") + String(Math.abs(r)); };
+  const half = n2 => num(n2 / 2);
+  function setCounts(el, cells) {
+    el.innerHTML = cells.map(c => `<div><span class="k">${c[0]}</span><span class="v ${c[2] || ""}">${c[1]}</span>${c[3] ? `<span class="sub">${c[3]}</span>` : ""}</div>`).join("");
+  }
+  function pickCells(st) {
+    const ok = st.area2 === st.pick2;
+    return [
+      ["I · pegs inside", st.I, "in"],
+      ["B · pegs on the band", st.B, "ed", "sum of gcds"],
+      ["Area · shoelace", half(st.area2), "", ""],
+      ["I + B/2 − 1", half(st.pick2), ok ? "ok" : "bad", `${st.I} + ${half(st.B)} − 1${ok ? " ✓ equal" : ""}`]
+    ];
+  }
+
+  /* ---------- the pegboard ---------- */
+  function boardGeom(w, h, n) {
+    n = n || N;
+    const pad = Math.min(w, h) < 420 ? 0.55 : 0.7;
+    const s = Math.min((w - 8) / (n + 2 * pad), (h - 8) / (n + 2 * pad));
+    const size = s * (n + 2 * pad);
+    const bx = (w - size) / 2, by = (h - size) / 2;
+    const ox = bx + pad * s, oy = by + pad * s;
+    return {
+      s, bx, by, size, n,
+      X: x => ox + x * s, Y: y => oy + (n - y) * s,
+      toLat: (px, py) => [(px - ox) / s, n - (py - oy) / s]
+    };
+  }
+  function drawBoard(ctx, w, h, G) {
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+    // shadow and plywood
+    ctx.fillStyle = "rgba(40,30,15,0.18)"; ctx.fillRect(G.bx + 4, G.by + 6, G.size, G.size);
+    const g = ctx.createLinearGradient(G.bx, G.by, G.bx + G.size, G.by + G.size);
+    g.addColorStop(0, C.board); g.addColorStop(1, C.board2);
+    ctx.fillStyle = g; ctx.fillRect(G.bx, G.by, G.size, G.size);
+    // grain (deterministic)
+    ctx.save(); ctx.beginPath(); ctx.rect(G.bx, G.by, G.size, G.size); ctx.clip();
+    ctx.strokeStyle = "rgba(120,85,40,0.16)"; ctx.lineWidth = 1;
+    for (let i = 0; i < 26; i++) {
+      const y0 = G.by + (i + 0.5) * G.size / 26;
+      ctx.beginPath();
+      for (let x = 0; x <= G.size; x += 8) {
+        const y = y0 + Math.sin(x * 0.013 + i * 1.7) * 5 + Math.sin(x * 0.041 + i) * 1.5;
+        if (x === 0) ctx.moveTo(G.bx + x, y); else ctx.lineTo(G.bx + x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = C.board3; ctx.lineWidth = 2; ctx.strokeRect(G.bx + 1, G.by + 1, G.size - 2, G.size - 2);
+  }
+  function drawPegs(ctx, G, mark) {
+    const r = Math.max(2.4, G.s * 0.12);
+    for (let y = 0; y <= G.n; y++) for (let x = 0; x <= G.n; x++) {
+      const px = G.X(x), py = G.Y(y);
+      const m = mark && mark.get(x + "," + y);
+      ctx.fillStyle = "rgba(60,40,15,0.35)"; ctx.beginPath(); ctx.arc(px + r * 0.35, py + r * 0.45, r, 0, 7); ctx.fill();
+      if (m === "in") {
+        ctx.fillStyle = C.inside; ctx.beginPath(); ctx.arc(px, py, r * 1.55, 0, 7); ctx.fill();
+        ctx.fillStyle = C.inside2; ctx.beginPath(); ctx.arc(px - r * 0.3, py - r * 0.3, r * 0.45, 0, 7); ctx.fill();
+      } else {
+        ctx.fillStyle = C.peg; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+        ctx.strokeStyle = C.peg2; ctx.lineWidth = 1; ctx.stroke();
+        if (m === "ed") { ctx.strokeStyle = C.edge; ctx.lineWidth = Math.max(2.5, r * 0.75); ctx.beginPath(); ctx.arc(px, py, r * 1.75, 0, 7); ctx.stroke(); }
+      }
+    }
+  }
+  function markMap(inner, edge, frac) {
+    const m = new Map();
+    const all = inner.map(p => [p, "in"]).concat(edge.map(p => [p, "ed"]));
+    const k = frac >= 1 ? all.length : Math.floor(all.length * frac);
+    all.sort((a, b) => (a[0][1] - b[0][1]) || (a[0][0] - b[0][0]));
+    for (let i = 0; i < k; i++) m.set(all[i][0][0] + "," + all[i][0][1], all[i][1]);
+    return m;
+  }
+  function pathOf(ctx, G, P, closed) {
+    ctx.beginPath();
+    P.forEach((p, i) => { const x = G.X(p[0]), y = G.Y(p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    if (closed) ctx.closePath();
+  }
+  function fillPoly(ctx, G, P, col) { pathOf(ctx, G, P, true); ctx.fillStyle = col; ctx.fill(); }
+  function drawBand(ctx, G, P, closed, col, col2) {
+    if (P.length < 2) return;
+    const lw = Math.max(3, G.s * 0.1);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    pathOf(ctx, G, P, closed); ctx.strokeStyle = "rgba(40,10,5,0.25)"; ctx.lineWidth = lw + 3; ctx.stroke();
+    pathOf(ctx, G, P, closed); ctx.strokeStyle = col2 || C.band2; ctx.lineWidth = lw + 1; ctx.stroke();
+    pathOf(ctx, G, P, closed); ctx.strokeStyle = col || C.band; ctx.lineWidth = lw - 1; ctx.stroke();
+  }
+  function dot(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+  /* ================= Chapter 0: the desk ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const shapes = [
+      [[1, 1], [6, 1], [6, 4], [1, 4]],
+      [[1, 1], [7, 2], [3, 5]],
+      [[2, 1], [5, 1], [7, 3], [5, 5], [2, 5], [1, 3]],
+      [[1, 1], [7, 1], [7, 5], [4, 2], [1, 5]]
+    ].map(P => ({ P, st: Pick.stats(P) }));
+    // pad to same vertex count for morphing
+    const M = 6;
+    const padded = shapes.map(s => { const out = []; for (let i = 0; i < M; i++) out.push(s.P[Math.floor(i * s.P.length / M)]); return out; });
+    const HOLD = 2.6, MOVE = 1.2, CYC = HOLD + MOVE;
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        // desk
+        const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C.desk2); g.addColorStop(1, C.desk);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(255,220,160,0.05)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 18; i++) { const y = (i + 0.5) * h / 18; ctx.beginPath(); for (let x = 0; x <= w; x += 10) { const yy = y + Math.sin(x * 0.01 + i * 2.1) * 4; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke(); }
+        // lamp glow
+        const lg = ctx.createRadialGradient(w * 0.42, h * 0.35, 10, w * 0.42, h * 0.35, Math.max(w, h) * 0.75);
+        lg.addColorStop(0, "rgba(255,226,160,0.34)"); lg.addColorStop(1, "rgba(255,226,160,0)");
+        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+
+        const narrow = w < 620;
+        // journal at the side
+        const jw = narrow ? w * 0.26 : w * 0.18, jh = jw * 1.38;
+        const jx = narrow ? w * 0.70 : w * 0.76, jy = narrow ? h * 0.06 : h * 0.12;
+        ctx.save(); ctx.translate(jx + jw / 2, jy + jh / 2); ctx.rotate(0.07);
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-jw / 2 + 5, -jh / 2 + 7, jw, jh);
+        ctx.fillStyle = "#b9ae8c"; ctx.fillRect(-jw / 2, -jh / 2, jw, jh);
+        ctx.strokeStyle = "#6e6448"; ctx.lineWidth = 1; ctx.strokeRect(-jw / 2 + 6, -jh / 2 + 6, jw - 12, jh - 12);
+        ctx.fillStyle = "#3a3324"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = `400 ${Math.max(11, jw * 0.17)}px ${SLAB}`; ctx.fillText("LOTOS", 0, -jh * 0.26);
+        ctx.font = `500 ${Math.max(9, jw * 0.085)}px ${MONO}`; ctx.fillText("Prag · 1899", 0, -jh * 0.1);
+        ctx.strokeStyle = "rgba(58,51,36,0.5)";
+        for (let i = 0; i < 5; i++) { const y = jh * 0.04 + i * jh * 0.07; ctx.beginPath(); ctx.moveTo(-jw * 0.32, y); ctx.lineTo(jw * (0.32 - (i % 2) * 0.12), y); ctx.stroke(); }
+        ctx.restore();
+        // inkwell and pen
+        const ix = narrow ? w * 0.83 : w * 0.86, iy = narrow ? h * 0.78 : h * 0.74, ir = Math.min(w, h) * 0.06;
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(ix + 4, iy + 6, ir * 1.1, ir * 0.6, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#1b2430"; ctx.beginPath(); ctx.ellipse(ix, iy, ir, ir * 0.55, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#0b0f15"; ctx.beginPath(); ctx.ellipse(ix, iy - ir * 0.05, ir * 0.45, ir * 0.22, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#cdb98a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ix - ir * 0.1, iy - ir * 0.1); ctx.lineTo(ix - ir * 2.2, iy - ir * 2.6); ctx.stroke();
+
+        // dotted sheet of paper
+        const pw = narrow ? w * 0.66 : w * 0.56, ph = Math.min(h * 0.84, pw * 0.78);
+        const px = narrow ? w * 0.04 : w * 0.12, py = (h - ph) / 2 + (narrow ? h * 0.05 : 0);
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.035);
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+        ctx.fillStyle = "#efe9d8"; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        const cols = 8, rows = 6;
+        const s = Math.min((pw * 0.86) / cols, (ph * 0.8) / rows);
+        const gx = -s * cols / 2, gy = s * rows / 2 - ph * 0.02;
+        const G = { s, n: rows, X: x => gx + x * s, Y: y => gy - y * s };
+        // band morph
+        const cyc = Math.floor(t / CYC), ph2 = t - cyc * CYC;
+        const a = cyc % shapes.length, b = (cyc + 1) % shapes.length;
+        const u = ph2 < HOLD ? 0 : (ph2 - HOLD) / MOVE;
+        const e = u * u * (3 - 2 * u);
+        const settled = ph2 < HOLD;
+        const cur = padded[a].map((p, i) => [p[0] + (padded[b][i][0] - p[0]) * e, p[1] + (padded[b][i][1] - p[1]) * e]);
+        const st = shapes[a].st;
+        const mark = settled ? markMap(st.inner, st.edge, reduceMotion ? 1 : Math.min(1, ph2 / 1.2)) : new Map();
+        for (let y = 0; y <= rows; y++) for (let x = 0; x <= cols; x++) {
+          const m = mark.get(x + "," + y);
+          dot(ctx, G.X(x), G.Y(y), m ? s * 0.11 : s * 0.055, m === "in" ? C.inside : m === "ed" ? C.edge : "#5a5446");
+        }
+        ctx.lineJoin = "round";
+        ctx.beginPath(); cur.forEach((p, i) => { const X = G.X(p[0]), Y = G.Y(p[1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath();
+        ctx.strokeStyle = C.band; ctx.lineWidth = Math.max(2.5, s * 0.07); ctx.stroke();
+        // pencilled sum
+        if (settled) {
+          ctx.fillStyle = "#3d3a33"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+          ctx.font = `500 ${Math.max(11, s * 0.36)}px ${MONO}`;
+          const txt = `${st.I} + ${half(st.B)} − 1 = ${half(st.pick2)}`;
+          ctx.fillText(txt, -pw / 2 + s * 0.4, -ph / 2 + s * 0.62);
+        }
+        ctx.restore();
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: presets ================= */
+  const PRESETS = [
+    [[4, 4], [5, 4], [5, 5], [4, 5]],
+    [[3, 3], [6, 3], [6, 6], [3, 6]],
+    [[1, 2], [7, 2], [1, 6]],
+    [[3, 1], [7, 2], [6, 6], [2, 5]],
+    [[1, 4], [9, 5], [8, 5]],
+    [[3, 1], [7, 1], [9, 5], [7, 9], [3, 9], [1, 5]]
+  ];
+  const ch1 = (() => {
+    let idx = 1, st = Pick.stats(PRESETS[1]), anim = 1;
+    function choose(i) {
+      idx = i; st = Pick.stats(PRESETS[i]); anim = reduceMotion ? 1 : 0;
+      $$("[data-shape]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.shape === i)));
+      setCounts($("#k1"), pickCells(st));
+    }
+    $$("[data-shape]").forEach(b => b.addEventListener("click", () => choose(+b.dataset.shape)));
+    choose(1); anim = 1;
+    return {
+      step(dt) { if (anim < 1) anim = Math.min(1, anim + dt / 0.9); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        const G = boardGeom(w, h);
+        drawBoard(ctx, w, h, G);
+        fillPoly(ctx, G, PRESETS[idx], "rgba(255,250,235,0.35)");
+        drawPegs(ctx, G, markMap(st.inner, st.edge, anim));
+        drawBand(ctx, G, PRESETS[idx], true);
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: your own band ================= */
+  const ch2 = (() => {
+    let path = [[2, 2], [8, 3], [6, 8], [4, 5], [1, 7]], closed = true, seed = 0;
+    let cursor = [5, 5], showCursor = false, drag = -1, hover = null;
+    const cv = $("#cv2"), status = $("#status2");
+    let G = null;
+    function say(msg, warn) { status.textContent = msg; status.classList.toggle("warn", !!warn); }
+    function refresh() {
+      $("#undo").disabled = path.length === 0;
+      $("#clear").disabled = path.length === 0;
+      $("#closeBand").disabled = closed || path.length < 3;
+      if (closed) setCounts($("#k2"), pickCells(Pick.stats(path)));
+      else setCounts($("#k2"), [["I · pegs inside", "–", "in"], ["B · pegs on the band", "–", "ed"], ["Area · shoelace", "–"], ["I + B/2 − 1", "–", "", `${path.length} corner${path.length === 1 ? "" : "s"} so far`]]);
+      shared.you = closed ? path.map(p => p.slice()) : null;
+      ch3.sourceChanged();
+    }
+    function tap(p) {
+      const k = p[0] + "," + p[1];
+      const vi = path.findIndex(q => q[0] === p[0] && q[1] === p[1]);
+      if (closed) { say("The band is closed. Drag a corner to move it, or press Clear to start again."); return; }
+      if (vi === 0 && path.length >= 3) { close(); return; }
+      if (vi >= 0) { say("That peg is already a corner of the band.", true); return; }
+      if (!Pick.canAdd(path, p)) { say("That would make the band cross or double back on itself.", true); return; }
+      path.push(p); say(path.length === 1 ? "Now tap more pegs. Tap the first peg again to close the band." : `Corner ${path.length} hooked on (${k.replace(",", ", ")}).`);
+      refresh();
+    }
+    function close() {
+      if (path.length < 3) { say("You need at least 3 corners.", true); return; }
+      if (!Pick.canClose(path)) { say("Closing here would make the band cross itself or enclose nothing. Undo a corner or try another.", true); return; }
+      closed = true; say("Closed. The counts are live: drag any corner to another peg."); refresh();
+    }
+    function nearestPeg(ev) {
+      const r = cv.getBoundingClientRect();
+      const [lx, ly] = G.toLat(ev.clientX - r.left, ev.clientY - r.top);
+      const x = Math.round(lx), y = Math.round(ly);
+      if (x < 0 || y < 0 || x > N || y > N) return null;
+      if (Math.hypot(lx - x, ly - y) > 0.5) return null;
+      return [x, y];
+    }
+    cv.addEventListener("pointerdown", ev => {
+      if (!G) return;
+      const p = nearestPeg(ev); if (!p) return;
+      showCursor = false;
+      if (closed) {
+        const vi = path.findIndex(q => q[0] === p[0] && q[1] === p[1]);
+        if (vi >= 0) { drag = vi; cv.setPointerCapture(ev.pointerId); say("Dragging a corner."); ev.preventDefault(); return; }
+      }
+      tap(p);
+    });
+    cv.addEventListener("pointermove", ev => {
+      if (!G) return;
+      const p = nearestPeg(ev); hover = p;
+      if (drag < 0 || !p) return;
+      const cur = path[drag]; if (cur[0] === p[0] && cur[1] === p[1]) return;
+      const cand = path.map((q, i) => i === drag ? p : q);
+      if (Pick.isSimple(cand, true)) { path = cand; refresh(); }
+    });
+    const endDrag = () => { if (drag >= 0) { drag = -1; say("Corner moved. Every shape still obeys the rule."); } };
+    cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+    cv.addEventListener("pointerleave", () => { hover = null; });
+    cv.addEventListener("focus", () => { showCursor = true; });
+    cv.addEventListener("blur", () => { showCursor = false; });
+    cv.addEventListener("keydown", e => {
+      const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (mv) { e.preventDefault(); showCursor = true; cursor = [Math.max(0, Math.min(N, cursor[0] + mv[0])), Math.max(0, Math.min(N, cursor[1] + mv[1]))]; return; }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showCursor = true; tap(cursor.slice()); }
+      if (e.key === "Backspace") { e.preventDefault(); undo(); }
+    });
+    function undo() {
+      if (closed) { closed = false; say("Band reopened. Tap pegs to carry on, or close it again."); }
+      else if (path.length) { path.pop(); say(path.length ? "Removed the last corner." : "Empty board. Tap a peg to start."); }
+      refresh();
+    }
+    $("#undo").addEventListener("click", undo);
+    $("#clear").addEventListener("click", () => { path = []; closed = false; say("Empty board. Tap a peg to start the band."); refresh(); });
+    $("#closeBand").addEventListener("click", close);
+    $("#randomBand").addEventListener("click", () => {
+      seed += 1;
+      path = Pick.randomPolygon(seed, { lo: 0, hi: N, minN: 4, maxN: 10 }); closed = true;
+      say(`Random band, seed ${seed}. Drag a corner to change it.`); refresh();
+    });
+    return {
+      init() { say("Tap a corner and drag it to another peg, or press Clear and build your own band."); refresh(); },
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        G = boardGeom(w, h);
+        drawBoard(ctx, w, h, G);
+        let mark = null;
+        if (closed) { const st = Pick.stats(path); fillPoly(ctx, G, path, "rgba(255,250,235,0.35)"); mark = markMap(st.inner, st.edge, 1); }
+        drawPegs(ctx, G, mark);
+        drawBand(ctx, G, path, closed);
+        if (!closed && path.length) {
+          const f = path[0];
+          ctx.strokeStyle = C.text; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(G.X(f[0]), G.Y(f[1]), G.s * 0.32, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+          if (hover && path.length) {
+            const l = path[path.length - 1];
+            ctx.strokeStyle = "rgba(195,48,42,0.45)"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+            ctx.beginPath(); ctx.moveTo(G.X(l[0]), G.Y(l[1])); ctx.lineTo(G.X(hover[0]), G.Y(hover[1])); ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+        if (closed) path.forEach(p => { ctx.strokeStyle = C.text; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(G.X(p[0]), G.Y(p[1]), G.s * 0.26, 0, 7); ctx.stroke(); });
+        if (showCursor) {
+          ctx.strokeStyle = C.edge; ctx.lineWidth = 3;
+          const cx = G.X(cursor[0]), cy = G.Y(cursor[1]), r = G.s * 0.38;
+          ctx.strokeRect(cx - r, cy - r, 2 * r, 2 * r);
+        }
+        if (!path.length) {
+          ctx.fillStyle = C.text; ctx.font = `400 ${Math.max(14, G.s * 0.42)}px ${SLAB}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("Tap a peg to start", w / 2, G.by + G.size / 2);
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: why it works ================= */
+  const shared = { you: null };
+  const EXAMPLE = [[1, 2], [5, 1], [9, 3], [8, 7], [5, 9], [4, 6], [1, 8]];
+  const ch3 = (() => {
+    let mode = "glue", src = "ex", P = EXAMPLE, tris = [], split = null, k = 0, playing = false, acc = 0, shear = 3;
+    const triK = $("#triK");
+    function load() {
+      P = src === "you" && shared.you ? shared.you : EXAMPLE;
+      tris = Pick.triangulate(P);
+      split = P.length > 3 ? Pick.bestSplit(P) : null;
+      triK.max = String(tris.length);
+      if (k > tris.length) k = tris.length;
+      triK.value = String(k);
+      update();
+    }
+    function update() {
+      $("#triSlider").hidden = mode !== "tri"; $("#triPlay").hidden = mode !== "tri";
+      $("#shearSlider").hidden = mode !== "small"; $("#whySrc").hidden = mode === "small";
+      const st = Pick.stats(P);
+      if (mode === "glue") {
+        if (!split) {
+          setCounts($("#k3"), [["Whole shape", half(st.pick2), "ok", "a triangle cannot be cut along a diagonal"], ["", ""], ["", ""], ["", ""]]);
+        } else {
+          const a = Pick.stats(split.A), b = Pick.stats(split.B);
+          setCounts($("#k3"), [
+            ["Red piece: I + B/2 − 1", half(a.pick2), "", `${a.I} + ${half(a.B)} − 1`],
+            ["Blue piece: I + B/2 − 1", half(b.pick2), "ed", `${b.I} + ${half(b.B)} − 1`],
+            ["Pieces together", half(a.pick2 + b.pick2), "ok"],
+            ["Whole: I + B/2 − 1", half(st.pick2), "ok", `${st.I} + ${half(st.B)} − 1`]
+          ]);
+        }
+      } else if (mode === "tri") {
+        $("#triKo").textContent = `${k} of ${tris.length}`;
+        setCounts($("#k3"), [
+          ["Triangles laid", k, "", "each holds no pegs but its corners"],
+          ["Area laid · ½ each", half(k), ""],
+          ["2I + B − 2", 2 * st.I + st.B - 2, "ok", `2·${st.I} + ${st.B} − 2`],
+          ["Whole area", half(st.area2), "ok", "= (2I + B − 2) × ½"]
+        ]);
+      } else {
+        $("#shearo").textContent = String(shear);
+        setCounts($("#k3"), [["I", 0, "in"], ["B", 3, "ed"], ["I + B/2 − 1", "½", "ok"], ["Shoelace area", "½", "ok", `corners (1,4) (2,4) (${1 + shear},5)`]]);
+      }
+    }
+    $$("[data-why]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.why; playing = false; $("#triPlay").textContent = "Lay them all";
+      $$("[data-why]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update();
+    }));
+    $$("[data-src]").forEach(b => b.addEventListener("click", () => {
+      if (b.disabled) return; src = b.dataset.src;
+      $$("[data-src]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); k = 0; load();
+    }));
+    triK.addEventListener("input", () => { k = +triK.value; playing = false; $("#triPlay").textContent = "Lay them all"; update(); });
+    $("#triPlay").addEventListener("click", () => {
+      if (reduceMotion) { k = tris.length; triK.value = String(k); update(); return; }
+      playing = !playing; if (playing && k >= tris.length) k = 0;
+      $("#triPlay").textContent = playing ? "Pause" : "Lay them all";
+    });
+    $("#shear").addEventListener("input", e => { shear = +e.target.value; update(); });
+    return {
+      sourceChanged() {
+        const yb = $('[data-src="you"]'); yb.disabled = !shared.you;
+        yb.title = shared.you ? "" : "Close a band in chapter 2 first";
+        if (src === "you") { if (!shared.you) { src = "ex"; $$("[data-src]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.src === "ex"))); } load(); }
+      },
+      init() { load(); },
+      step(dt) {
+        if (!playing) return;
+        acc += dt * Math.max(8, tris.length / 3);
+        while (acc >= 1) { acc -= 1; if (k < tris.length) k++; }
+        if (k >= tris.length) { playing = false; $("#triPlay").textContent = "Lay them all"; }
+        triK.value = String(k); update();
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        const G = boardGeom(w, h);
+        drawBoard(ctx, w, h, G);
+        if (mode === "small") {
+          const T = [[1, 4], [2, 4], [1 + shear, 5]];
+          const Q = [[1, 4], [2, 4], [2 + shear, 5], [1 + shear, 5]];
+          // tile the board with copies of the parallelogram
+          ctx.save(); ctx.beginPath(); ctx.rect(G.bx, G.by, G.size, G.size); ctx.clip();
+          for (let j = -12; j <= 12; j++) for (let i = -30; i <= 30; i++) {
+            const dx = i + j * shear, dy = j;
+            const R = Q.map(p => [p[0] + dx, p[1] + dy]);
+            if (R.every(p => p[0] < -1 || p[0] > N + 1) || R.every(p => p[1] < -1 || p[1] > N + 1)) continue;
+            fillPoly(ctx, G, R, (i + j) % 2 === 0 ? "rgba(31,79,150,0.10)" : "rgba(31,79,150,0.20)");
+            pathOf(ctx, G, R, true); ctx.strokeStyle = "rgba(31,79,150,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+          }
+          ctx.restore();
+          fillPoly(ctx, G, Q, "rgba(31,79,150,0.30)");
+          drawPegs(ctx, G, markMap([], [[1, 4], [2, 4], [1 + shear, 5]], 1));
+          fillPoly(ctx, G, T, "rgba(195,48,42,0.35)");
+          drawBand(ctx, G, T, true);
+          return;
+        }
+        if (mode === "glue" && split) {
+          fillPoly(ctx, G, split.A, C.filla); fillPoly(ctx, G, split.B, C.fillb);
+          const st = Pick.stats(P);
+          drawPegs(ctx, G, markMap(st.inner, st.edge, 1));
+          drawBand(ctx, G, P, true);
+          const a = P[split.i], b = P[split.j];
+          ctx.setLineDash([8, 6]); ctx.strokeStyle = C.text; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(G.X(a[0]), G.Y(a[1])); ctx.lineTo(G.X(b[0]), G.Y(b[1])); ctx.stroke(); ctx.setLineDash([]);
+          // pegs on the cut
+          const g = Pick.gcd(b[0] - a[0], b[1] - a[1]);
+          for (let i = 0; i <= g; i++) {
+            const x = a[0] + (b[0] - a[0]) * i / g, y = a[1] + (b[1] - a[1]) * i / g;
+            ctx.strokeStyle = C.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(G.X(x), G.Y(y), G.s * 0.3, 0, 7); ctx.stroke();
+          }
+          return;
+        }
+        if (mode === "glue") { const st = Pick.stats(P); fillPoly(ctx, G, P, C.filla); drawPegs(ctx, G, markMap(st.inner, st.edge, 1)); drawBand(ctx, G, P, true); return; }
+        // triangles
+        for (let i = 0; i < k; i++) {
+          const T = tris[i];
+          fillPoly(ctx, G, T, i % 2 ? "rgba(195,48,42,0.30)" : "rgba(31,79,150,0.26)");
+          pathOf(ctx, G, T, true); ctx.strokeStyle = "rgba(23,34,29,0.55)"; ctx.lineWidth = 1; ctx.stroke();
+        }
+        drawPegs(ctx, G, null);
+        drawBand(ctx, G, P, true);
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: where it fails ================= */
+  const ch4 = (() => {
+    let mode = "holes", nh = 1, xq = 13, r3 = 3, t = 0;
+    const OUT = [[1, 1], [9, 1], [9, 9], [1, 9]];
+    const HOLES = [[[2, 2], [4, 2], [4, 4], [2, 4]], [[5, 5], [7, 6], [6, 8], [4, 7]]];
+    function update() {
+      $("#holeCtl").hidden = mode !== "holes"; $("#offCtl").hidden = mode !== "off"; $("#r3Ctl").hidden = mode !== "3d";
+      const el = $("#k4");
+      if (mode === "holes") {
+        const rs = Pick.regionStats(OUT, HOLES.slice(0, nh));
+        el.className = "counts c6";
+        setCounts(el, [
+          ["I · inside", rs.I, "in"], ["B · all edges", rs.B, "ed"], ["h · holes", rs.h],
+          ["Area · shoelace", half(rs.area2), "", nh ? "outside minus holes" : ""],
+          ["I + B/2 − 1", half(rs.pick2), rs.pick2 === rs.area2 ? "ok" : "bad", rs.pick2 === rs.area2 ? "equal" : `short by ${rs.h}`],
+          ["I + B/2 − 1 + h", half(rs.holes2), "ok", "equal"]
+        ]);
+      } else if (mode === "off") {
+        const s = Pick.rationalStats([[4, 4], [36, 4], [xq, 28]], 4);
+        const x = xq / 4;
+        $("#offxo").textContent = num(x) + (xq % 4 ? " (between pegs)" : " (on a peg)");
+        const area = s.area2q / 32, pv = s.pick2 / 2;
+        el.className = "counts";
+        setCounts(el, [
+          ["I · inside", s.I, "in"], ["B · on the band", s.B, "ed"],
+          ["Area · shoelace", num(area), "", `top corner at (${num(x)}, 7)`],
+          ["I + B/2 − 1", num(pv), pv === area ? "ok" : "bad", pv === area ? "equal" : `off by ${num(Math.abs(pv - area))}`]
+        ]);
+      } else {
+        const R = Pick.reeve(r3);
+        $("#r3o").textContent = String(r3);
+        el.className = "counts c5";
+        setCounts(el, [
+          ["I · inside", R.I, "in"], ["B · on the surface", R.B, "ed"],
+          ["Volume", `${R.vol6}/6`, "ok", `= ${num(R.vol6 / 6)}`],
+          ["Height r", r3],
+          ["Counts say", "same", "", "for every r"]
+        ]);
+      }
+    }
+    $$("[data-fail]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.fail; $$("[data-fail]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update();
+    }));
+    $$("[data-holes]").forEach(b => b.addEventListener("click", () => {
+      nh = +b.dataset.holes; $$("[data-holes]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update();
+    }));
+    $("#offx").addEventListener("input", e => { xq = +e.target.value; update(); });
+    $("#r3").addEventListener("input", e => { r3 = +e.target.value; update(); });
+
+    function draw3d(ctx, w, h) {
+      ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+      const R = Pick.reeve(r3);
+      const ang = reduceMotion ? 0.7 : 0.7 + t * 0.35, tilt = 0.42;
+      const cx = 0.5, cy = 0.5;
+      const scale = Math.min(w * 0.34, h * 0.8 / (r3 * 0.95 + 0.7));
+      const proj = p => {
+        const x = p[0] - cx, y = p[1] - cy, z = p[2] - r3 / 2;
+        const xr = x * Math.cos(ang) - y * Math.sin(ang), yr = x * Math.sin(ang) + y * Math.cos(ang);
+        return [w / 2 + xr * scale, h / 2 - (z * Math.cos(tilt) - yr * Math.sin(tilt)) * scale, yr];
+      };
+      // grid points of the box [0,1]x[0,1]x[0,r]
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let z = 0; z <= r3; z++) {
+        const sq = [[0, 0, z], [1, 0, z], [1, 1, z], [0, 1, z]].map(proj);
+        ctx.beginPath(); sq.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+      }
+      for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const a = proj([x, y, 0]), b = proj([x, y, r3]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      const V = R.V.map(proj);
+      const faces = [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]];
+      faces.map(f => ({ f, d: (V[f[0]][2] + V[f[1]][2] + V[f[2]][2]) / 3 })).sort((a, b) => b.d - a.d).forEach(({ f }, i) => {
+        ctx.beginPath(); f.forEach((vi, j) => j ? ctx.lineTo(V[vi][0], V[vi][1]) : ctx.moveTo(V[vi][0], V[vi][1])); ctx.closePath();
+        ctx.fillStyle = i % 2 ? "rgba(195,48,42,0.16)" : "rgba(195,48,42,0.26)"; ctx.fill();
+      });
+      ctx.strokeStyle = C.band; ctx.lineWidth = 3; ctx.lineJoin = "round";
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { ctx.beginPath(); ctx.moveTo(V[a][0], V[a][1]); ctx.lineTo(V[b][0], V[b][1]); ctx.stroke(); }
+      for (let z = 0; z <= r3; z++) for (let y = 0; y <= 1; y++) for (let x = 0; x <= 1; x++) {
+        const p = proj([x, y, z]);
+        const isV = R.V.some(v => v[0] === x && v[1] === y && v[2] === z);
+        if (isV) { dot(ctx, p[0], p[1], 8, C.paper); ctx.strokeStyle = C.edge; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke(); }
+        else dot(ctx, p[0], p[1], 3.5, C.muted);
+      }
+      ctx.fillStyle = C.text; ctx.font = `500 13px ${MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(`corners (0,0,0) (1,0,0) (0,1,0) (1,1,${r3})`, 12, 12);
+      ctx.fillStyle = C.muted; ctx.fillText("grey dots: grid points, all outside", 12, 32);
+    }
+    return {
+      init() { update(); },
+      step(dt) { if (mode === "3d" && !reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        if (mode === "3d") { draw3d(ctx, w, h); return; }
+        const G = boardGeom(w, h);
+        drawBoard(ctx, w, h, G);
+        if (mode === "holes") {
+          const hs = HOLES.slice(0, nh), rs = Pick.regionStats(OUT, hs);
+          ctx.beginPath();
+          [OUT].concat(hs).forEach(P => { P.forEach((p, i) => i ? ctx.lineTo(G.X(p[0]), G.Y(p[1])) : ctx.moveTo(G.X(p[0]), G.Y(p[1]))); ctx.closePath(); });
+          ctx.fillStyle = "rgba(255,250,235,0.45)"; ctx.fill("evenodd");
+          hs.forEach(H => fillPoly(ctx, G, H, "rgba(70,45,15,0.28)"));
+          drawPegs(ctx, G, markMap(rs.inner, rs.edge, 1));
+          drawBand(ctx, G, OUT, true);
+          hs.forEach(H => drawBand(ctx, G, H, true));
+        } else {
+          const x = xq / 4, T = [[1, 1], [9, 1], [x, 7]];
+          const s = Pick.rationalStats([[4, 4], [36, 4], [xq, 28]], 4);
+          fillPoly(ctx, G, T, "rgba(255,250,235,0.45)");
+          drawPegs(ctx, G, markMap(s.inner, s.edge, 1));
+          drawBand(ctx, G, T, true);
+          if (xq % 4) {
+            // a nail driven between the pegs
+            dot(ctx, G.X(x), G.Y(7), Math.max(4, G.s * 0.15), C.text);
+            ctx.fillStyle = C.text; ctx.font = `500 ${Math.max(12, G.s * 0.3)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+            ctx.fillText("extra nail", G.X(x), G.Y(7) - G.s * 0.35);
+          }
+        }
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  ch3.init(); ch2.init(); ch4.init();
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "CANVAS" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

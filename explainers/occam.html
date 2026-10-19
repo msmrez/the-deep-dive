@@ -1,0 +1,1199 @@
+<title>Occam's Razor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Texturina:opsz,wght@12..72,400;12..72,600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A surveyor's field book crossed with a scriptorium: pale green graph paper, iron-gall ink blue
+   for the data you have, rubric red for new data, graphite for your fitted curve,
+   verdigris for the hidden truth and for what cross-validation picks. */
+:root {
+  --paper: #e3e9da;
+  --paper-2: #edf1e6;
+  --paper-3: #f6f8f2;
+  --grid: #d3dcc8;
+  --grid-2: #b5c4a9;
+  --rule: #8a9d8b;
+  --text: #17201a;
+  --muted: #485649;
+  --ink: #1d4f7a;
+  --ink-2: #7d9fc0;
+  --rubric: #ad281c;
+  --rubric-2: #dc9b91;
+  --graphite: #2a2d2a;
+  --verdigris: #2c7a5f;
+  --verdigris-2: #9cc8b6;
+  --gilt: #9a6c0c;
+  --vellum: #efe5cb;
+  --vellum-2: #d6c597;
+  --oak: #5d4128;
+  --oak-2: #44301d;
+  --oak-3: #2f2114;
+  --flame: #ffcf6e;
+  --font-display: "Texturina", "Goudy Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--rubric); border-color: var(--rubric); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 600 clamp(40px, 6.2vw, 68px)/1 var(--font-display); color: var(--text); letter-spacing: 0.005em; }
+h1 .r { color: var(--rubric); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--rubric); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--paper-2); background: var(--paper-2); color: var(--text); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(420px, 60vh, 580px); }
+.s2 .cv { height: clamp(440px, 62vh, 600px); }
+.s3 .cv { height: clamp(500px, 66vh, 640px); }
+.s4 .cv { height: clamp(440px, 60vh, 580px); }
+.s5 .cv { height: clamp(420px, 58vh, 560px); }
+@media (max-width: 700px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 380px; }
+  .s2 .cv { height: 640px; }
+  .s3 .cv { height: 620px; }
+  .s4 .cv { height: 600px; }
+  .s4.complex .cv { height: 420px; }
+  .s5 .cv { height: 420px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid-2); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--graphite); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--rubric); color: var(--rubric); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--graphite); background: var(--graphite); color: var(--paper-3); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+.degrow { display: flex; align-items: center; gap: 6px; flex: 1 1 300px; min-width: min(300px, 100%); }
+.degrow .slider { flex: 1 1 auto; min-width: 0; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--graphite); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid-2);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rubric); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 600 20px/1.1 var(--font-display); color: var(--text); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+  .timeline li b { font-size: 17px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--rubric); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 600 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 600 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--text); }
+.brief blockquote { margin: 0 0 12px; padding: 4px 0 4px 12px; border-left: 2px solid var(--rubric); font-style: italic; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--rubric); background: var(--paper-3); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--rubric); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--rubric); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid-2); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.6 var(--font-mono); color: var(--text); background: var(--paper-3); border: 1px solid var(--grid-2); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 600 24px/1.15 var(--font-display); }
+.k-ink { color: var(--ink); } .k-red { color: var(--rubric); } .k-ver { color: var(--verdigris); }
+.sources { font-size: 14px; padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--grid-2); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Occam's <span class="r">Razor</span></h1>
+      <p class="tagline">Fit curves to noisy points, then meet new data, and see why the simpler curve often guesses better.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Fit by hand</button>
+      <button data-go="2"><span class="n">2</span>New data</button>
+      <button data-go="3"><span class="n">3</span>Cross-validation</button>
+      <button data-go="4"><span class="n">4</span>The razor</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A writing desk lit by a candle. On a parchment page, ink dots are joined by a wobbly line. A straight razor slides across the page and leaves a smooth curve behind it."></canvas></div>
+      <ol class="timeline">
+        <li><b>4th c. BC</b><span>Aristotle prefers the proof with fewer assumptions, other things being equal.</span></li>
+        <li><b>c. 150</b><span>Ptolemy's <i>Almagest</i> favours the simplest hypothesis that saves the appearances.</span></li>
+        <li><b>c. 1320</b><span>Ockham, at Oxford: plurality should not be posited without necessity.</span></li>
+        <li><b>1639</b><span>John Punch prints "entities are not to be multiplied without necessity".</span></li>
+        <li><b>1713</b><span>Newton adds his Rules of Reasoning to the <i>Principia</i>.</span></li>
+        <li><b>1973</b><span>Hirotugu Akaike publishes an information criterion that charges for every parameter.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Twenty blue measurement points and the least-squares curve of the chosen degree through them."></canvas></div>
+      <div class="toolbar">
+        <div class="degrow">
+          <button class="btn small" data-degstep="-1" aria-label="Lower degree">&minus;</button>
+          <div class="slider"><label for="deg1">Degree of the curve <b class="degout">1</b></label><input type="range" class="deg" id="deg1" min="0" max="12" value="1"></div>
+          <button class="btn small" data-degstep="1" aria-label="Higher degree">+</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" data-truth aria-pressed="false">Show the hidden curve</button>
+          <button class="btn small" data-newpts>New points</button>
+          <span class="seed seedout">seed 3</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: the fitted curve with the blue training points and red fresh test points. Right: training error and test error plotted against degree, on a log scale."></canvas></div>
+      <div class="toolbar">
+        <div class="degrow">
+          <button class="btn small" data-degstep="-1" aria-label="Lower degree">&minus;</button>
+          <div class="slider"><label for="deg2">Degree of the curve <b class="degout">1</b></label><input type="range" class="deg" id="deg2" min="0" max="12" value="1"></div>
+          <button class="btn small" data-degstep="1" aria-label="Higher degree">+</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="freshTest">Draw fresh test points</button>
+          <button class="btn small" data-truth aria-pressed="false">Show the hidden curve</button>
+          <button class="btn small" data-newpts>New points</button>
+          <span class="seed seedout">seed 3</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Top: the twenty training points, with the held-out fold in red and a curve fitted to the rest. Bottom: cross-validation error against degree, filling in fold by fold."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Number of folds">
+          <span class="lbl">Folds</span>
+          <button class="btn small" data-k="5" aria-pressed="true">5</button>
+          <button class="btn small" data-k="10" aria-pressed="false">10</button>
+          <button class="btn small" data-k="20" aria-pressed="false">Leave one out</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="cvRun">Run cross-validation</button>
+          <button class="btn small" id="cvStep">Step one fold</button>
+        </div>
+        <div class="degrow">
+          <button class="btn small" data-degstep="-1" aria-label="Lower degree">&minus;</button>
+          <div class="slider"><label for="deg3">Degree drawn on top <b class="degout">1</b></label><input type="range" class="deg" id="deg3" min="0" max="12" value="1"></div>
+          <button class="btn small" data-degstep="1" aria-label="Higher degree">+</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" data-truth aria-pressed="false">Show the hidden curve</button>
+          <button class="btn small" data-newpts>New points</button>
+          <span class="seed seedout">seed 3</span>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="tabs" role="group" aria-label="View">
+        <button class="btn small" data-tab="mars" aria-pressed="true">Two pictures of Mars</button>
+        <button class="btn small" data-tab="complex" aria-pressed="false">When the world is complex</button>
+      </div>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Mars seen from Earth in two ways: Sun-centred circles, and an Earth-centred deferent carrying an epicycle. Both give the same direction to Mars."></canvas></div>
+      <div class="toolbar" data-tabbar="mars">
+        <div class="grp">
+          <button class="btn small" id="marsPlay" aria-pressed="true">Pause</button>
+          <button class="btn small" id="marsTrail" aria-pressed="true">Trail</button>
+        </div>
+        <div class="slider"><label for="marsSpeed">Speed <b id="marsSpeedO">1 year in 4 s</b></label><input type="range" id="marsSpeed" min="1" max="8" value="4"></div>
+      </div>
+      <div class="toolbar" data-tabbar="complex" hidden>
+        <div class="slider"><label for="cxN">Number of points <b id="cxNo">20</b></label><input type="range" id="cxN" min="10" max="300" value="20"></div>
+        <div class="grp">
+          <button class="btn small" id="cxTruth" aria-pressed="true">Show the true curve</button>
+          <button class="btn small" id="cxNew">New points</button>
+          <span class="seed" id="cxSeedO">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Squared bias falls and variance rises with degree. Their sum plus the noise gives the expected test error, which is lowest at the true degree, three."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A friar's rule of thumb</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>About seven hundred years ago a friar called William liked to say: don't add extra things to an explanation unless you need them. If a short story explains what you see, skip the long one. People later called this his razor, because it shaves the extras off.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>William of Ockham (c. 1287&ndash;1347) was an English Franciscan friar. Around 1320, lecturing at Oxford on Peter Lombard's <i>Sentences</i>, the standard theology textbook, he was arguing about what really exists. Many scholars of his day filled the world with extra things: universals as real things outside the mind, relations as things in their own right, and "species", likenesses that were meant to carry what you see into your mind. Ockham cut most of them away. He wrote that plurality should not be posited without necessity, and that nothing should be assumed without a reason unless it is self-evident, known by experience or proved by the authority of Scripture.</p>
+        <p>The idea was older. Aristotle preferred a proof that needs fewer assumptions, other things being equal, and Ptolemy called it a good principle to explain the heavens by the simplest hypothesis possible.</p>
+        <p>The famous wording, "entities must not be multiplied beyond necessity", is not found in Ockham's surviving works. It appears in 1639, in John Punch's commentary on Duns Scotus. Newton made a version his first Rule of Reasoning in 1713. In the twentieth century statisticians turned the rule into arithmetic, and that is what you will play with here.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Fit by hand</p>
+      <h2>How bendy should the curve be?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The blue dots are measurements of something, with a little wobble from small mistakes. You choose how bendy your curve may be. A stiff curve misses the dots, and a very bendy one can almost touch every dot.</p></div>
+      <div class="readout" id="ro1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Behind the dots is a hidden curve: a polynomial of degree 2, 3 or 4. Each of the 20 measurements is that curve plus random noise with a spread of 0.25. You can't see the curve, only the dots.</p>
+        <p>A curve of <b>degree d</b> has d + 1 numbers you can tune. Degree 0 is a flat line, 1 a sloped line, 2 a parabola. For each degree the computer picks the numbers by <b>least squares</b>: it makes the sum of the squared vertical misses as small as possible.</p>
+        <p>The <b>training error</b> is the average squared miss on these 20 dots. Raise the degree and it never goes up, because every stiffer curve is still available to the bendier family. At degree 12 the curve has 13 numbers for 20 dots and starts to thread between them.</p>
+        <p>Which degree would you bet on? Remember your choice for the next chapter.</p>
+        <p class="note">How it is computed: the curve is written in Legendre polynomials, which describe exactly the same curves as powers of x but keep the arithmetic well behaved, and solved with a Householder QR factorisation. The check script confirms it recovers a noiseless polynomial to about 12 decimal places.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · New data</p>
+      <h2>The test of fresh points</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now red dots arrive, measured in the same way as the blue ones. A good curve should land near them too. The very bendy curve that chased every blue dot often misses the red ones badly, because it copied the random wobbles as if they were part of the shape.</p></div>
+      <div class="readout" id="ro2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The red points are 100 fresh measurements from the same hidden curve with the same noise. The curve was fitted to the blue points only. The <b>test error</b> is its average squared miss on the red ones.</p>
+        <p>The chart shows both errors for every degree, on a log scale. Training error (blue) only falls. Test error (red) falls while the extra bends capture real shape, then rises as they start to chase noise. That U shape is the core of the story.</p>
+        <ul>
+          <li><b>Left of the dip</b><span>: the curve is too stiff to follow the shape. Statisticians call this error <i>bias</i>, or underfitting.</span></li>
+          <li><b>Right of the dip</b><span>: the curve follows the noise in this particular sample, so it would change a lot with a different sample. That is <i>variance</i>, or overfitting.</span></li>
+        </ul>
+        <p>The dashed line is the noise floor, 0.0625, the squared spread of the noise. On average no curve can beat it on new data, however clever.</p>
+        <p>In this game the lowest test error falls at the hidden degree or one above it for 89% of seeds 1 to 200, and never below it. Press <b>New points</b> to try others.</p>
+        <p class="note">There is a catch. If you keep choosing the degree by peeking at the test points, they slowly become training points too. Real work holds the test set back until the end, which is why the next chapter matters.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Cross-validation</p>
+      <h2>Let the data pick</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>In real life nobody hands you fresh red dots. So you hide a few of your own dots, draw the curve through the rest, and see how well it guesses the hidden ones. Everyone takes a turn being hidden, and you keep the bendiness that guessed best.</p></div>
+      <div class="readout" id="ro3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>k-fold cross-validation</b> splits the 20 training points at random into k groups, called folds. For each fold in turn, it fits every degree to the other points and measures the squared misses on the held-out fold. Averaging over all held-out points gives an estimate of the test error that uses only the data you have.</p>
+        <p>Press <b>Run</b> and watch the red fold move. The chart fills in as folds finish. The degree with the lowest cross-validation error is the pick. <b>Leave one out</b> is the extreme case: 20 folds of one point each.</p>
+        <p>High degrees do badly here for a clear reason. When a held-out point sits at the edge, a wiggly curve fitted without it flies off, and the miss is huge.</p>
+        <p>With 5 folds, the pick is within one degree of the hidden curve's degree for about 88% of seeds 1 to 200. It can still be wrong: a different random split, or an unlucky sample, can shift it.</p>
+        <p class="note">The method was set out by Mervyn Stone in 1974 and Seymour Geisser in 1975. Akaike's criterion (AIC, 1973) reaches a similar goal another way: it adds a penalty of 2 for each fitted parameter to a measure of misfit.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · The razor</p>
+      <h2>Simple is a bet</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Choosing the simpler story is a good habit when you only have a few clues. It is still a bet, and the world never promised to be simple. With more clues, the data can show you that a more complicated story is needed.</p></div>
+      <div class="readout" id="ro4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>A rule for choosing</h3>
+        <p>Newton's first Rule of Reasoning, in Andrew Motte's 1729 translation:</p>
+        <blockquote>We are to admit no more causes of natural things than such as are both true and sufficient to explain their appearances.</blockquote>
+        <p>People read the razor in different ways. Some take it as a claim about nature, that the world is simple. Some take it as a rule of method: simple theories are easier to test and to reject. Some point to statistics, where a model with fewer knobs is less able to fit noise, as you saw. Philosophers still argue about which reading, if any, is right.</p>
+        <h3>The epicycles story</h3>
+        <p>Seen from Earth, Mars sometimes seems to move backwards for a few weeks. Ptolemy's astronomy made that loop with an <i>epicycle</i>, a small circle riding on a larger one called the deferent. Copernicus' <i>De revolutionibus</i> (1543) put the Sun near the centre, and the loop became a side effect of Earth overtaking Mars.</p>
+        <p>With plain circles the two pictures give exactly the same direction to Mars, as the stage shows. Copernicus still needed small epicycles of his own to match the observations, because real orbits are not circles. Historians who have counted the circles find his system was not much simpler than the Ptolemaic models of his day, and not more accurate. Its gain was in explanation: the loops, and the order and relative sizes of the orbits, all followed from one arrangement. Kepler's ellipses (1609) were what made the Sun-centred picture both simpler and far more accurate.</p>
+        <h3>Where it runs out</h3>
+        <p>Open <b>When the world is complex</b>. The true curve is two sine waves. With 20 points cross-validation picks a gentle curve that misses the small ripples; with a few hundred it picks degree 10 or more. Simple was a sensible bet with little data, and still wrong about the world.</p>
+        <p>"Simple" also depends on your language. Two sine waves are short to write with sines and long as a polynomial.</p>
+        <p class="note">Modern machine learning adds a twist. Some very large models keep improving on test data after they have enough parameters to fit the training data exactly, a pattern called "double descent" (Belkin and colleagues, 2019). It suggests that counting parameters is a crude measure of complexity. It doesn't settle what simplicity is.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>Fit less, predict more</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A curve that learns every dot by heart does badly on new dots. A curve that is too stiff misses the real shape. The best one sits in between, and you can find it by testing on dots you kept hidden.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>More flexible models always fit the data you have at least as well. That alone says little about new data.</li>
+          <li>Expected test error splits into squared bias, variance and noise. The stage shows all three, averaged over 200 training sets from the default hidden cubic. Bias falls with degree, variance rises, and their sum is lowest at the true degree.</li>
+          <li>Cross-validation estimates test error from the data you have. AIC and similar criteria charge a price per parameter.</li>
+          <li>The razor is a good bet when data are few and noisy. It is not a proof that the simpler story is true.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">One input variable on [&minus;1, 1], polynomial curves only, noise that is Gaussian with a fixed spread, and squared error as the only score. Except in the "complex" tab, the hidden curve is itself a low-degree polynomial, so the right answer is always in the family on offer; real data rarely is so kind. Degree is the only measure of complexity used. The Mars model uses circular, coplanar orbits.</p>
+        <h3>Sources</h3>
+        <ol class="sources">
+          <li>P. V. Spade and C. Panaccio, "William of Ockham", <i>Stanford Encyclopedia of Philosophy</i>.</li>
+          <li>W. M. Thorburn, "The Myth of Occam's Razor", <i>Mind</i> 27 (1918) 345&ndash;353.</li>
+          <li>A. Baker, "Simplicity", <i>Stanford Encyclopedia of Philosophy</i>.</li>
+          <li>I. Newton, <i>Philosophiae Naturalis Principia Mathematica</i>, 2nd ed. 1713, 3rd ed. 1726; trans. A. Motte, 1729.</li>
+          <li>T. S. Kuhn, <i>The Copernican Revolution</i> (1957); O. Gingerich, <i>The Book Nobody Read</i> (2004).</li>
+          <li>H. Akaike, "Information theory and an extension of the maximum likelihood principle", 2nd International Symposium on Information Theory (1973).</li>
+          <li>M. Stone, "Cross-validatory choice and assessment of statistical predictions", <i>J. Royal Statistical Society B</i> 36 (1974) 111&ndash;147.</li>
+          <li>S. Geman, E. Bienenstock and R. Doursat, "Neural networks and the bias/variance dilemma", <i>Neural Computation</i> 4 (1992) 1&ndash;58.</li>
+          <li>M. Belkin, D. Hsu, S. Ma and S. Mandal, "Reconciling modern machine-learning practice and the classical bias&ndash;variance trade-off", <i>PNAS</i> 116 (2019) 15849&ndash;15854.</li>
+          <li>T. Hastie, R. Tibshirani and J. Friedman, <i>The Elements of Statistical Learning</i>, 2nd ed. (2009), chapter 7.</li>
+        </ol>
+      </div>
+    </section>
+  </aside>
+</main>
+<script id="logic">
+"use strict";
+/* Pure logic: no DOM, no unseeded randomness, no clock. Every result depends only on its arguments. */
+const MAX_DEG = 12;
+const N_TRAIN = 20;
+const N_TEST = 100;
+const SIGMA = 0.25;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gauss(rng) {
+  let u = 0; while (u === 0) u = rng();
+  const v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+/* Mix a seed and a stream label into one 32-bit seed. */
+function seedOf(seed, stream) {
+  let h = (seed | 0) ^ Math.imul(stream | 0, 0x9E3779B1);
+  h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B); h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/* Legendre polynomials P0..Pdeg at x. They span the same space as 1, x, ..., x^deg,
+   but are far better conditioned on [-1, 1] than raw powers. */
+function legendreRow(x, deg) {
+  const r = new Array(deg + 1);
+  r[0] = 1; if (deg >= 1) r[1] = x;
+  for (let k = 1; k < deg; k++) r[k + 1] = ((2 * k + 1) * x * r[k] - k * r[k - 1]) / (k + 1);
+  return r;
+}
+
+/* Least squares by Householder QR. A is m×n (array of rows), m >= n, full column rank. */
+function lstsq(A, b) {
+  const m = A.length, n = A[0].length;
+  if (m < n) throw new Error("lstsq needs at least as many rows as columns");
+  const R = A.map(row => row.slice());
+  const y = b.slice();
+  for (let k = 0; k < n; k++) {
+    let norm = 0;
+    for (let i = k; i < m; i++) norm += R[i][k] * R[i][k];
+    norm = Math.sqrt(norm);
+    if (norm === 0) continue;
+    const alpha = R[k][k] > 0 ? -norm : norm;
+    const v = new Array(m).fill(0);
+    for (let i = k; i < m; i++) v[i] = R[i][k];
+    v[k] -= alpha;
+    let vv = 0; for (let i = k; i < m; i++) vv += v[i] * v[i];
+    if (vv === 0) continue;
+    for (let j = k; j < n; j++) {
+      let s = 0; for (let i = k; i < m; i++) s += v[i] * R[i][j];
+      s = 2 * s / vv; for (let i = k; i < m; i++) R[i][j] -= s * v[i];
+    }
+    let s = 0; for (let i = k; i < m; i++) s += v[i] * y[i];
+    s = 2 * s / vv; for (let i = k; i < m; i++) y[i] -= s * v[i];
+  }
+  const c = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = y[i]; for (let j = i + 1; j < n; j++) s -= R[i][j] * c[j];
+    c[i] = R[i][i] === 0 ? 0 : s / R[i][i];
+  }
+  return c;
+}
+
+/* Fit a polynomial of the given degree (capped at points - 1 so it is never underdetermined). */
+function fitPoly(xs, ys, deg) {
+  const d = Math.max(0, Math.min(deg, xs.length - 1));
+  const A = xs.map(x => legendreRow(x, d));
+  return { deg: d, coef: lstsq(A, ys) };
+}
+function evalPoly(fit, x) {
+  const r = legendreRow(x, fit.deg); let s = 0;
+  for (let k = 0; k <= fit.deg; k++) s += fit.coef[k] * r[k];
+  return s;
+}
+function mse(fit, xs, ys) {
+  let s = 0; for (let i = 0; i < xs.length; i++) { const e = evalPoly(fit, xs[i]) - ys[i]; s += e * e; }
+  return s / xs.length;
+}
+
+/* A hidden simple curve: degree 2, 3 or 4, written in the Legendre basis with a clear top term. */
+function makeTruth(seed) {
+  const rng = mulberry32(seedOf(seed, 1));
+  const deg = 2 + (Math.floor(rng() * 3));
+  const coef = [];
+  for (let k = 0; k <= deg; k++) {
+    const mag = k === 0 ? 0.3 * rng() : (k === deg ? 0.75 + 0.35 * rng() : 0.25 + 0.6 * rng());
+    coef.push((rng() < 0.5 ? -1 : 1) * mag);
+  }
+  return { deg, coef };
+}
+/* Evenly spread x values with jitter, sorted. */
+function spreadX(rng, n) {
+  const xs = [];
+  for (let i = 0; i < n; i++) xs.push(-1 + (i + 0.15 + 0.7 * rng()) * 2 / n);
+  return xs;
+}
+function sample(truthFn, xs, rng, sigma) { return xs.map(x => truthFn(x) + sigma * gauss(rng)); }
+
+function makeWorld(seed, testSeed, opts) {
+  const o = Object.assign({ n: N_TRAIN, m: N_TEST, sigma: SIGMA }, opts || {});
+  const truth = makeTruth(seed);
+  const f = x => evalPoly(truth, x);
+  const r1 = mulberry32(seedOf(seed, 2));
+  const tx = spreadX(r1, o.n);
+  const ty = sample(f, tx, r1, o.sigma);
+  const r2 = mulberry32(seedOf(seed * 7919 + (testSeed | 0), 3));
+  const vx = []; for (let i = 0; i < o.m; i++) vx.push(-1 + 2 * r2());
+  vx.sort((a, b) => a - b);
+  const vy = sample(f, vx, r2, o.sigma);
+  return { seed, testSeed, sigma: o.sigma, truth, train: { x: tx, y: ty }, test: { x: vx, y: vy } };
+}
+
+/* Training and test error for every degree 0..maxDeg. */
+function errorCurves(world, maxDeg) {
+  const D = maxDeg == null ? MAX_DEG : maxDeg;
+  const train = [], test = [], fits = [];
+  for (let d = 0; d <= D; d++) {
+    const f = fitPoly(world.train.x, world.train.y, d);
+    fits.push(f); train.push(mse(f, world.train.x, world.train.y)); test.push(mse(f, world.test.x, world.test.y));
+  }
+  return { train, test, fits };
+}
+function argmin(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] < a[b]) b = i; return b; }
+
+/* k-fold assignment: a seeded shuffle, then deal points round-robin into folds. */
+function foldsFor(n, k, seed) {
+  const idx = []; for (let i = 0; i < n; i++) idx.push(i);
+  const rng = mulberry32(seedOf(seed, 4));
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  const fold = new Array(n);
+  idx.forEach((p, r) => { fold[p] = r % k; });
+  return fold;
+}
+/* Held-out error of each fold at each degree. perFold[f][d]; mean[d] averages over all held-out points. */
+function crossValidate(xs, ys, k, maxDeg, seed) {
+  const D = maxDeg == null ? MAX_DEG : maxDeg;
+  const fold = foldsFor(xs.length, k, seed);
+  const perFold = [], sumSq = new Array(D + 1).fill(0);
+  for (let f = 0; f < k; f++) {
+    const ix = [], iy = [], ox = [], oy = [];
+    for (let i = 0; i < xs.length; i++) (fold[i] === f ? (ox.push(xs[i]), oy) : (ix.push(xs[i]), iy)).push(ys[i]);
+    const row = [];
+    for (let d = 0; d <= D; d++) {
+      const fit = fitPoly(ix, iy, d);
+      const e = mse(fit, ox, oy); row.push(e); sumSq[d] += e * ox.length;
+    }
+    perFold.push(row);
+  }
+  const mean = sumSq.map(s => s / xs.length);
+  return { fold, perFold, mean, pick: argmin(mean) };
+}
+
+/* A world that is not simple in powers of x: two sine waves. Used to show the razor's limit. */
+function complexTruth(x) { return Math.sin(4.2 * x + 0.4) + 0.35 * Math.sin(13 * x); }
+function makeComplex(seed, n, sigma) {
+  const s = sigma == null ? 0.2 : sigma;
+  const rng = mulberry32(seedOf(seed, 5));
+  const xs = spreadX(rng, n);
+  return { x: xs, y: sample(complexTruth, xs, rng, s), sigma: s };
+}
+
+/* Bias and variance of the degree-d fit, averaged over x, across many training sets
+   drawn from one fixed truth. Squared bias + variance + noise = expected test error. */
+function biasVariance(seed, trials, maxDeg, opts) {
+  const o = Object.assign({ n: N_TRAIN, sigma: SIGMA, grid: 81 }, opts || {});
+  const D = maxDeg == null ? MAX_DEG : maxDeg;
+  const truth = makeTruth(seed);
+  const gx = []; for (let i = 0; i < o.grid; i++) gx.push(-1 + 2 * i / (o.grid - 1));
+  const gt = gx.map(x => evalPoly(truth, x));
+  const sum = [], sum2 = [];
+  for (let d = 0; d <= D; d++) { sum.push(new Array(o.grid).fill(0)); sum2.push(new Array(o.grid).fill(0)); }
+  for (let t = 0; t < trials; t++) {
+    const rng = mulberry32(seedOf(seed * 104729 + t, 6));
+    const xs = spreadX(rng, o.n);
+    const ys = sample(x => evalPoly(truth, x), xs, rng, o.sigma);
+    for (let d = 0; d <= D; d++) {
+      const f = fitPoly(xs, ys, d);
+      for (let i = 0; i < o.grid; i++) { const p = evalPoly(f, gx[i]); sum[d][i] += p; sum2[d][i] += p * p; }
+    }
+  }
+  const bias2 = [], variance = [];
+  for (let d = 0; d <= D; d++) {
+    let b = 0, v = 0;
+    for (let i = 0; i < o.grid; i++) {
+      const m = sum[d][i] / trials; b += (m - gt[i]) ** 2; v += Math.max(0, sum2[d][i] / trials - m * m);
+    }
+    bias2.push(b / o.grid); variance.push(v / o.grid);
+  }
+  return { truthDeg: truth.deg, bias2, variance, noise: o.sigma * o.sigma };
+}
+
+/* Mars seen from Earth, two ways. Circular, coplanar orbits (radii in AU, periods in years). */
+const EARTH = { r: 1, T: 1 }, MARS = { r: 1.524, T: 1.881 };
+function helio(body, t) { const a = 2 * Math.PI * t / body.T; return [body.r * Math.cos(a), body.r * Math.sin(a)]; }
+/* Sun-centred: subtract Earth's position from Mars's. */
+function marsFromEarthHelio(t) { const m = helio(MARS, t), e = helio(EARTH, t); return [m[0] - e[0], m[1] - e[1]]; }
+/* Earth-centred: a deferent (Mars's circle) carrying an epicycle (Earth's circle, turned half a turn). */
+function marsFromEarthEpicycle(t) {
+  const a = 2 * Math.PI * t / MARS.T, b = 2 * Math.PI * t / EARTH.T + Math.PI;
+  return [MARS.r * Math.cos(a) + EARTH.r * Math.cos(b), MARS.r * Math.sin(a) + EARTH.r * Math.sin(b)];
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "paper-3", "grid", "grid-2", "rule", "text", "muted", "ink", "ink-2", "rubric", "rubric-2", "graphite", "verdigris", "verdigris-2", "gilt", "vellum", "vellum-2", "oak", "oak-2", "oak-3", "flame"]
+    .forEach(n => { C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim(); });
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Texturina", "Palatino Linotype", serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const f3 = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(3);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- shared game state ---------- */
+  const S = { seed: 3, testSeed: 1, deg: 1, showTruth: false };
+  let W = null, E = null;               // world and error curves
+  let yr = [-1, 1];
+  const NS = 240;                        // samples along a drawn curve
+  const SX = []; for (let i = 0; i < NS; i++) SX.push(-1 + 2 * i / (NS - 1));
+  let shownY = null;                     // curve currently drawn (tweens toward target)
+  function rebuild() {
+    W = makeWorld(S.seed, S.testSeed);
+    E = errorCurves(W);
+    const tv = SX.map(x => evalPoly(W.truth, x));
+    let lo = Math.min(...tv, ...W.train.y, ...W.test.y), hi = Math.max(...tv, ...W.train.y, ...W.test.y);
+    const pad = 0.18 * (hi - lo);
+    yr = [lo - pad, hi + pad];
+    cv.reset();
+    $$(".seedout").forEach(e => { e.textContent = "seed " + S.seed; });
+    updateReadouts();
+  }
+  function targetY() { const f = E.fits[S.deg]; return SX.map(x => clampY(evalPoly(f, x))); }
+  function clampY(y) { const span = yr[1] - yr[0]; return Math.max(yr[0] - span, Math.min(yr[1] + span, y)); }
+
+  function setDeg(d) {
+    S.deg = Math.max(0, Math.min(MAX_DEG, d));
+    $$("input.deg").forEach(i => { i.value = S.deg; });
+    $$(".degout").forEach(o => { o.textContent = String(S.deg); });
+    updateReadouts();
+  }
+  $$("input.deg").forEach(i => i.addEventListener("input", () => setDeg(+i.value)));
+  $$("[data-degstep]").forEach(b => b.addEventListener("click", () => setDeg(S.deg + +b.dataset.degstep)));
+  $$("[data-truth]").forEach(b => b.addEventListener("click", () => {
+    S.showTruth = !S.showTruth;
+    $$("[data-truth]").forEach(x => x.setAttribute("aria-pressed", String(S.showTruth)));
+    updateReadouts();
+  }));
+  $$("[data-newpts]").forEach(b => b.addEventListener("click", () => {
+    S.seed += 1; S.testSeed = 1; rebuild();
+    if (current === 3) cv.run();
+  }));
+  $("#freshTest").addEventListener("click", () => { S.testSeed += 1; rebuild(); });
+
+  function updateReadouts() {
+    if (!E) return;
+    const d = S.deg, best = argmin(E.test);
+    const truthLine = S.showTruth ? `<br>hidden curve: <span class="k-ver">degree ${W.truth.deg}</span>` : "";
+    $("#ro1").innerHTML = `<span class="big">Degree ${d}</span> · ${d + 1} number${d ? "s" : ""} to tune<br>training error <span class="k-ink">${f3(E.train[d])}</span>${truthLine}`;
+    $("#ro2").innerHTML = `<span class="big">Degree ${d}</span><br>training error <span class="k-ink">${f3(E.train[d])}</span><br>test error <span class="k-red">${f3(E.test[d])}</span><br>lowest test error at degree <b>${best}</b>${truthLine}`;
+    cv.readout();
+  }
+
+  /* ---------- plot primitives ---------- */
+  function paperGrid(ctx, x0, y0, w, h, step) {
+    ctx.fillStyle = C.paper3; ctx.fillRect(x0, y0, w, h);
+    ctx.lineWidth = 1;
+    let i = 0;
+    for (let x = x0; x <= x0 + w + 0.1; x += step, i++) { ctx.strokeStyle = i % 5 ? C.grid : C.grid2; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y0 + h); ctx.stroke(); }
+    i = 0;
+    for (let y = y0 + h; y >= y0 - 0.1; y -= step, i++) { ctx.strokeStyle = i % 5 ? C.grid : C.grid2; ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + 0.5); ctx.lineTo(x0 + w, Math.round(y) + 0.5); ctx.stroke(); }
+    ctx.strokeStyle = C.rule; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+  }
+  function mapper(box, xr, yrr) {
+    return {
+      X: x => box.x + (x - xr[0]) / (xr[1] - xr[0]) * box.w,
+      Y: y => box.y + box.h - (y - yrr[0]) / (yrr[1] - yrr[0]) * box.h
+    };
+  }
+  function curve(ctx, box, M, xs, ys, col, width, dash) {
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = "round";
+    ctx.beginPath(); xs.forEach((x, i) => { const px = M.X(x), py = M.Y(ys[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+    ctx.restore();
+  }
+  function dots(ctx, M, xs, ys, col, r, ring) {
+    for (let i = 0; i < xs.length; i++) {
+      ctx.beginPath(); ctx.arc(M.X(xs[i]), M.Y(ys[i]), r, 0, 7);
+      if (ring) { ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.paper3; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+  }
+  function legend(ctx, x, y, items, small) {
+    const fs = small ? 11 : 12; let cx = x;
+    for (const it of items) {
+      ctx.font = `500 ${fs}px ${MONO}`;
+      const tw = ctx.measureText(it.label).width;
+      if (it.kind === "dot") { ctx.beginPath(); ctx.arc(cx + 5, y - 4, 4, 0, 7); if (it.ring) { ctx.strokeStyle = it.col; ctx.lineWidth = 1.5; ctx.stroke(); } else { ctx.fillStyle = it.col; ctx.fill(); } }
+      else { ctx.strokeStyle = it.col; ctx.lineWidth = it.width || 2.5; ctx.setLineDash(it.dash || []); ctx.beginPath(); ctx.moveTo(cx, y - 4); ctx.lineTo(cx + 14, y - 4); ctx.stroke(); ctx.setLineDash([]); }
+      txt(ctx, it.label, cx + 19, y, `500 ${fs}px ${MONO}`, C.muted);
+      cx += 19 + tw + 14;
+    }
+  }
+  /* Data plot: training dots, optional test rings, truth, fitted curve. */
+  function dataPlot(ctx, box, o) {
+    const step = Math.max(10, Math.round(box.w / 40));
+    paperGrid(ctx, box.x, box.y, box.w, box.h, step);
+    const M = mapper(box, [-1.04, 1.04], yr);
+    if (S.showTruth || o.forceTruth) curve(ctx, box, M, SX, SX.map(x => evalPoly(W.truth, x)), C.verdigris, 2, [7, 5]);
+    if (o.test) dots(ctx, M, W.test.x, W.test.y, C.rubric, 3.2, true);
+    if (o.curveY) curve(ctx, box, M, SX, o.curveY, C.graphite, 2.6);
+    if (o.train !== false) dots(ctx, M, W.train.x, W.train.y, C.ink, 4.6);
+    return M;
+  }
+  /* Error-vs-degree chart on a log scale. series: [{vals, col, label, upto}] */
+  function errChart(ctx, box, series, o) {
+    ctx.fillStyle = C.paper3; ctx.fillRect(box.x, box.y, box.w, box.h);
+    const lo = Math.log10(o.lo), hi = Math.log10(o.hi);
+    const X = d => box.x + 14 + d / MAX_DEG * (box.w - 28);
+    const Y = v => box.y + box.h - (Math.log10(Math.max(o.lo, Math.min(o.hi, v))) - lo) / (hi - lo) * box.h;
+    ctx.lineWidth = 1;
+    for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) {
+      const yy = Math.round(Y(10 ** e)) + 0.5;
+      ctx.strokeStyle = C.grid2; ctx.beginPath(); ctx.moveTo(box.x, yy); ctx.lineTo(box.x + box.w, yy); ctx.stroke();
+      txt(ctx, e >= 0 ? String(10 ** e) : (10 ** e).toFixed(-e), box.x + 4, yy - 3, `500 10px ${MONO}`, C.muted);
+      for (let k = 2; k < 10; k++) { const y2 = Y(k * 10 ** e); if (y2 > box.y && y2 < box.y + box.h) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(box.x, Math.round(y2) + 0.5); ctx.lineTo(box.x + box.w, Math.round(y2) + 0.5); ctx.stroke(); } }
+    }
+    for (let d = 0; d <= MAX_DEG; d++) txt(ctx, String(d), X(d), box.y + box.h + 14, `500 10px ${MONO}`, d === o.mark ? C.text : C.muted, "center");
+    txt(ctx, "degree", box.x + box.w, box.y + box.h + 28, `500 10px ${MONO}`, C.muted, "right");
+    ctx.strokeStyle = C.rule; ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+    if (o.noise) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(box.x, Y(o.noise)); ctx.lineTo(box.x + box.w, Y(o.noise)); ctx.stroke(); ctx.restore(); txt(ctx, "noise floor", box.x + box.w - 4, Y(o.noise) - 4, `500 10px ${MONO}`, C.muted, "right"); }
+    if (o.mark != null) { ctx.strokeStyle = C.graphite; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(o.mark), box.y); ctx.lineTo(X(o.mark), box.y + box.h); ctx.stroke(); }
+    if (o.pick != null) {
+      ctx.fillStyle = C.verdigris; ctx.globalAlpha = 0.16; ctx.fillRect(X(o.pick) - 9, box.y, 18, box.h); ctx.globalAlpha = 1;
+    }
+    for (const s of series) {
+      const n = s.upto == null ? s.vals.length : s.upto;
+      ctx.strokeStyle = s.col; ctx.lineWidth = s.width || 2.2; ctx.setLineDash(s.dash || []); ctx.globalAlpha = s.alpha || 1;
+      ctx.beginPath(); for (let d = 0; d < n; d++) { const px = X(d), py = Y(s.vals[d]); d ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.setLineDash([]);
+      if (!s.thin) for (let d = 0; d < n; d++) {
+        ctx.beginPath(); ctx.arc(X(d), Y(s.vals[d]), d === o.mark ? 4.5 : 3, 0, 7); ctx.fillStyle = s.col; ctx.fill();
+        if (s.vals[d] > o.hi) txt(ctx, "↑", X(d), box.y + 11, `500 11px ${MONO}`, s.col, "center");
+      }
+      ctx.globalAlpha = 1;
+    }
+    return { X, Y };
+  }
+
+  /* ================= Chapter 0: the desk ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const rng = mulberry32(1320);
+    const DX = [], DY = [];
+    for (let i = 0; i < 9; i++) { const x = -0.9 + i * 0.225 + (rng() - 0.5) * 0.08; DX.push(x); DY.push(0.55 * x * x - 0.25 * x - 0.15 + (rng() - 0.5) * 0.36); }
+    const wig = fitPoly(DX, DY, 8), smooth = fitPoly(DX, DY, 2);
+    const GX = []; for (let i = 0; i <= 160; i++) GX.push(-1 + i / 80);
+    const WY = GX.map(x => evalPoly(wig, x)), SY = GX.map(x => evalPoly(smooth, x));
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      // oak desk
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C.oak); g.addColorStop(1, C.oak3);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { const y = h * (i + 0.5) / 14; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= w; x += 20) ctx.lineTo(x, y + Math.sin(x * 0.013 + i * 1.7) * 3); ctx.stroke(); }
+      // candle glow
+      const cx = w * 0.1 + 10, cy = h * 0.5;
+      const fl = reduceMotion ? 1 : 1 + 0.06 * Math.sin(t * 9) + 0.04 * Math.sin(t * 23.3);
+      const glow = ctx.createRadialGradient(cx, cy - 30, 4, cx, cy - 30, Math.max(w, h) * 0.55 * fl);
+      glow.addColorStop(0, "rgba(255,207,110,0.35)"); glow.addColorStop(1, "rgba(255,207,110,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      // page
+      const pw = Math.min(w * 0.62, 640), ph = Math.min(h * 0.84, pw * 0.82);
+      const px = (w - pw) / 2 + w * 0.04, py = (h - ph) / 2;
+      ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.025);
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+      const pg = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0); pg.addColorStop(0, C.vellum); pg.addColorStop(1, C.vellum2);
+      ctx.fillStyle = pg; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+      // rubricated initial and lines of script
+      const m = Math.max(14, pw * 0.06), cap = Math.max(26, ph * 0.13);
+      ctx.fillStyle = C.rubric; ctx.fillRect(-pw / 2 + m, -ph / 2 + m, cap, cap);
+      txt(ctx, "P", -pw / 2 + m + cap / 2, -ph / 2 + m + cap * 0.78, `600 ${cap * 0.8}px ${DISP}`, C.vellum, "center");
+      ctx.strokeStyle = "rgba(40,30,25,0.6)"; ctx.lineWidth = 1.3;
+      const lines = 4;
+      for (let i = 0; i < lines; i++) {
+        const yy = -ph / 2 + m + 6 + i * (cap / (lines - 1));
+        let xx = -pw / 2 + m + cap + 10; ctx.beginPath(); ctx.moveTo(xx, yy);
+        const end = pw / 2 - m - (i === lines - 1 ? pw * 0.3 : 0);
+        while (xx < end) { xx += 5; ctx.lineTo(xx, yy + Math.sin(xx * 1.9 + i * 3) * 1.4); }
+        ctx.stroke();
+      }
+      // the diagram
+      const box = { x: -pw / 2 + m, y: -ph / 2 + m + cap + 16, w: pw - 2 * m, h: ph - 2 * m - cap - 16 };
+      const M = mapper(box, [-1.05, 1.05], [-0.9, 1.0]);
+      const P = reduceMotion ? 0.8 : (t % 9) / 9;
+      const sweep = Math.max(0, Math.min(1, (P - 0.15) / 0.45));
+      const cut = -1 + 2 * sweep;
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+      ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(30,40,70,0.85)";
+      ctx.beginPath(); let started = false;
+      GX.forEach((x, i) => { if (x < cut) { const X = M.X(x), Y = M.Y(SY[i]); started ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); started = true; } }); ctx.stroke();
+      ctx.beginPath(); started = false; ctx.strokeStyle = "rgba(30,40,70,0.55)";
+      GX.forEach((x, i) => { if (x >= cut) { const X = M.X(x), Y = M.Y(WY[i]); started ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); started = true; } }); ctx.stroke();
+      ctx.restore();
+      for (let i = 0; i < DX.length; i++) { ctx.fillStyle = "rgba(25,25,40,0.9)"; ctx.beginPath(); ctx.arc(M.X(DX[i]), M.Y(DY[i]), Math.max(2.6, pw * 0.007), 0, 7); ctx.fill(); }
+      // shavings
+      if (sweep > 0 && sweep < 1) {
+        ctx.fillStyle = "rgba(30,40,70,0.45)";
+        for (let k = 0; k < 6; k++) { const a = t * 3 + k; ctx.fillRect(M.X(cut) - 6 - k * 5, M.Y(0.65) + Math.sin(a) * 10 + k * 4, 3, 1.5); }
+      }
+      // the razor
+      const rx = sweep <= 0 ? box.x - 30 : sweep >= 1 ? box.x + box.w + 30 : M.X(cut);
+      const ry = box.y + box.h * 0.12;
+      ctx.save(); ctx.translate(rx, ry); ctx.rotate(0.08);
+      const bl = Math.max(70, pw * 0.22);
+      ctx.fillStyle = "#cfd3d6"; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(10, box.h * 0.82); ctx.lineTo(-2, box.h * 0.82); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#8b9196"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#f2f4f5"; ctx.fillRect(-6, 4, 3, box.h * 0.78);
+      ctx.fillStyle = C.oak2; ctx.fillRect(-7, -bl * 0.55, 14, bl * 0.55);
+      ctx.fillStyle = C.gilt; ctx.beginPath(); ctx.arc(0, -2, 3, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.restore();
+      // candle
+      const ch = Math.min(h * 0.32, 120);
+      ctx.fillStyle = "#e8e0c8"; ctx.fillRect(cx - 9, cy - 10, 18, ch);
+      ctx.fillStyle = "#2a2018"; ctx.fillRect(cx - 18, cy - 10 + ch, 36, 6);
+      ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 18); ctx.stroke();
+      const fh = 22 * fl;
+      ctx.fillStyle = C.flame; ctx.beginPath(); ctx.ellipse(cx + (reduceMotion ? 0 : Math.sin(t * 5) * 1.2), cy - 18 - fh / 2, 5.5, fh / 2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff6d8"; ctx.beginPath(); ctx.ellipse(cx, cy - 18 - fh * 0.35, 2.4, fh * 0.25, 0, 0, 7); ctx.fill();
+      // inkwell and quill
+      const ix = w * 0.92 - 6, iy = h * 0.74;
+      ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.ellipse(ix, iy, 18, 9, 0, 0, 7); ctx.fill(); ctx.fillRect(ix - 18, iy - 20, 36, 20);
+      ctx.fillStyle = "#30303a"; ctx.beginPath(); ctx.ellipse(ix, iy - 20, 18, 7, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#ece6d6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix + 2, iy - 22); ctx.quadraticCurveTo(ix + 20, iy - 90, ix + 6, iy - Math.min(170, h * 0.5)); ctx.stroke();
+      ctx.fillStyle = "rgba(236,230,214,0.75)"; ctx.beginPath(); ctx.moveTo(ix + 10, iy - 60); ctx.quadraticCurveTo(ix + 34, iy - 120, ix + 6, iy - Math.min(170, h * 0.5)); ctx.quadraticCurveTo(ix + 12, iy - 110, ix + 10, iy - 60); ctx.fill();
+    }
+    return { step(dt) { t += dt; }, draw };
+  })();
+
+  /* ================= Chapter 1: fit by hand ================= */
+  function tween(dt) {
+    const tgt = targetY();
+    if (!shownY || reduceMotion) { shownY = tgt; return; }
+    const k = 1 - Math.exp(-dt * 10);
+    for (let i = 0; i < NS; i++) shownY[i] = lerp(shownY[i], tgt[i], k);
+  }
+  const ch1 = {
+    step(dt) { tween(dt); },
+    draw() {
+      const { ctx, w, h } = fit($("#cv1"));
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const pad = w < 500 ? 10 : 18;
+      const box = { x: pad, y: 34, w: w - 2 * pad, h: h - 34 - pad };
+      dataPlot(ctx, box, { curveY: shownY });
+      const items = [{ kind: "dot", col: C.ink, label: "your 20 points" }, { kind: "line", col: C.graphite, label: "degree " + S.deg + " fit" }];
+      if (S.showTruth) items.push({ kind: "line", col: C.verdigris, dash: [7, 5], width: 2, label: "hidden curve" });
+      legend(ctx, pad, 22, items, w < 500);
+    }
+  };
+
+  /* ================= Chapter 2: new data ================= */
+  const ch2 = {
+    step(dt) { tween(dt); },
+    draw() {
+      const { ctx, w, h } = fit($("#cv2"));
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const side = w >= 760, pad = w < 500 ? 10 : 18;
+      let A, B;
+      if (side) { const cw = (w - 3 * pad) * 0.55; A = { x: pad, y: 34, w: cw, h: h - 34 - pad }; B = { x: 2 * pad + cw + 4, y: 50, w: w - 3 * pad - cw - 4, h: h - 50 - 40 }; }
+      else { const ah = (h - 34) * 0.52; A = { x: pad, y: 34, w: w - 2 * pad, h: ah }; B = { x: pad, y: 34 + ah + 44, w: w - 2 * pad, h: h - 34 - ah - 44 - 36 }; }
+      dataPlot(ctx, A, { curveY: shownY, test: true });
+      const items = [{ kind: "dot", col: C.ink, label: "training" }, { kind: "dot", ring: true, col: C.rubric, label: "new test points" }];
+      if (S.showTruth) items.push({ kind: "line", col: C.verdigris, dash: [7, 5], width: 2, label: "hidden" });
+      legend(ctx, A.x, 22, items, w < 500);
+      const all = E.train.concat(E.test);
+      errChart(ctx, B, [
+        { vals: E.train, col: C.ink },
+        { vals: E.test, col: C.rubric }
+      ], { lo: Math.min(0.01, Math.min(...all) * 0.8), hi: 30, mark: S.deg, noise: W.sigma * W.sigma, pick: S.showTruth ? W.truth.deg : null });
+      legend(ctx, B.x, B.y - 10, [{ kind: "line", col: C.ink, label: "training error" }, { kind: "line", col: C.rubric, label: "test error" }], w < 500);
+    }
+  };
+
+  /* ================= Chapter 3: cross-validation ================= */
+  const cv = (() => {
+    let k = 5, res = null, done = 0, running = false, clock = 0, counts = [], started = false;
+    function reset() { res = null; done = 0; running = false; started = false; $("#cvRun").textContent = "Run cross-validation"; }
+    function ensure() {
+      if (res) return;
+      res = crossValidate(W.train.x, W.train.y, k, MAX_DEG, S.seed);
+      counts = new Array(k).fill(0); res.fold.forEach(f => counts[f]++);
+    }
+    function partial() {
+      const D = MAX_DEG + 1, out = new Array(D).fill(0); let n = 0;
+      for (let f = 0; f < done; f++) { n += counts[f]; for (let d = 0; d < D; d++) out[d] += res.perFold[f][d] * counts[f]; }
+      return n ? out.map(v => v / n) : null;
+    }
+    function run() { reset(); ensure(); started = true; if (reduceMotion) { done = k; } else { running = true; clock = 0; $("#cvRun").textContent = "Running…"; } readout(); }
+    function stepFold() { ensure(); started = true; running = false; $("#cvRun").textContent = "Run cross-validation"; done = done >= k ? 1 : done + 1; readout(); }
+    function readout() {
+      const el = $("#ro3"); if (!el) return;
+      if (!res || done === 0) { el.innerHTML = `<span class="big">${k === 20 ? "Leave one out" : k + " folds"}</span><br>Press Run, or step one fold at a time.`; return; }
+      const p = partial(); const pick = argmin(p);
+      const fin = done >= k;
+      el.innerHTML = `<span class="big">${fin ? "The data picks degree " + pick : "Fold " + done + " of " + k}</span><br>`
+        + `cross-validation error at degree ${S.deg}: <span class="k-ver">${f3(p[S.deg])}</span>`
+        + (fin ? `<br>actual test error at ${pick}: <span class="k-red">${f3(E.test[pick])}</span>` : "")
+        + (S.showTruth ? `<br>hidden curve: <span class="k-ver">degree ${W.truth.deg}</span>` : "");
+    }
+    $$("[data-k]").forEach(b => b.addEventListener("click", () => {
+      k = +b.dataset.k; $$("[data-k]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); run();
+    }));
+    $("#cvRun").addEventListener("click", run);
+    $("#cvStep").addEventListener("click", stepFold);
+    return {
+      reset, run, readout,
+      enter() { if (!started) run(); },
+      step(dt) {
+        tween(dt);
+        if (running) { clock += dt; const per = k > 10 ? 0.35 : 0.8; if (clock >= per) { clock = 0; done++; readout(); if (done >= k) { running = false; $("#cvRun").textContent = "Run again"; } } }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+        ensure();
+        const pad = w < 500 ? 10 : 18;
+        const ah = (h - 34) * 0.55;
+        const A = { x: pad, y: 34, w: w - 2 * pad, h: ah };
+        const B = { x: pad, y: 34 + ah + 44, w: w - 2 * pad, h: h - 34 - ah - 44 - 36 };
+        const showF = done === 0 ? 0 : (done >= k && !running ? -1 : done - 1);
+        const heldF = running ? Math.min(done, k - 1) : showF;
+        // fit on the points outside the held fold, at the chosen degree
+        let curveY = shownY;
+        if (heldF >= 0) {
+          const ix = [], iy = [];
+          W.train.x.forEach((x, i) => { if (res.fold[i] !== heldF) { ix.push(x); iy.push(W.train.y[i]); } });
+          const f = fitPoly(ix, iy, S.deg); curveY = SX.map(x => clampY(evalPoly(f, x)));
+        }
+        const M = dataPlot(ctx, A, { curveY, train: false });
+        W.train.x.forEach((x, i) => {
+          const held = res.fold[i] === heldF;
+          const px = M.X(x), py = M.Y(W.train.y[i]);
+          ctx.beginPath(); ctx.arc(px, py, held ? 6 : 4.6, 0, 7);
+          ctx.fillStyle = held ? C.rubric : C.ink; ctx.fill(); ctx.strokeStyle = C.paper3; ctx.lineWidth = 1; ctx.stroke();
+          if (k <= 10) txt(ctx, String(res.fold[i] + 1), px, py + (W.train.y[i] > evalPoly(W.truth, x) ? -10 : 18), `500 10px ${MONO}`, held ? C.rubric : C.muted, "center");
+        });
+        legend(ctx, A.x, 22, [{ kind: "dot", col: C.ink, label: "fit on these" }, { kind: "dot", col: C.rubric, label: heldF >= 0 ? "held out: fold " + (heldF + 1) : "held out" }, { kind: "line", col: C.graphite, label: "degree " + S.deg }], w < 500);
+        const p = done ? partial() : null;
+        const series = [];
+        if (done) for (let f = 0; f < Math.min(done, k); f++) series.push({ vals: res.perFold[f], col: C.verdigris2, thin: true, width: 1, alpha: 0.7 });
+        if (p) series.push({ vals: p, col: C.verdigris, width: 2.6 });
+        errChart(ctx, B, series, { lo: 0.01, hi: 30, mark: S.deg, noise: W.sigma * W.sigma, pick: done >= k && !running ? argmin(p) : null });
+        legend(ctx, B.x, B.y - 10, [{ kind: "line", col: C.verdigris, label: "cross-validation error" }, { kind: "line", col: C.verdigris2, width: 1, label: "each fold" }], w < 500);
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: the razor ================= */
+  const ch4 = (() => {
+    let tab = "mars", t = 0.3, playing = !reduceMotion, trail = true, speed = 4;
+    let cxSeed = 1, cxN = 20, cxData = null, cxRes = null, cxFit = null, cxShowTruth = true;
+    function cxBuild() {
+      cxData = makeComplex(cxSeed, cxN);
+      cxRes = crossValidate(cxData.x, cxData.y, 5, MAX_DEG, cxSeed);
+      cxFit = fitPoly(cxData.x, cxData.y, cxRes.pick);
+      $("#cxNo").textContent = String(cxN); $("#cxSeedO").textContent = "seed " + cxSeed;
+      readout();
+    }
+    function readout() {
+      const el = $("#ro4");
+      if (tab === "mars") {
+        const a = marsFromEarthHelio(t), b = marsFromEarthEpicycle(t);
+        const ang = v => ((Math.atan2(v[1], v[0]) * 180 / Math.PI) + 360) % 360;
+        el.innerHTML = `<span class="big">Direction to Mars</span><br>Sun-centred: ${ang(a).toFixed(1)}°<br>Earth-centred: ${ang(b).toFixed(1)}°`;
+      } else {
+        el.innerHTML = `<span class="big">${cxN} points</span><br>cross-validation picks <span class="k-ver">degree ${cxRes.pick}</span>`;
+      }
+    }
+    $$("[data-tab]").forEach(b => b.addEventListener("click", () => {
+      tab = b.dataset.tab;
+      $$("[data-tab]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $$("[data-tabbar]").forEach(x => { x.hidden = x.dataset.tabbar !== tab; });
+      $(".s4").classList.toggle("complex", tab === "complex");
+      $("#cv4").setAttribute("aria-label", tab === "mars"
+        ? "Mars seen from Earth in two ways: Sun-centred circles, and an Earth-centred deferent carrying an epicycle. Both give the same direction to Mars."
+        : "Points from a curve made of two sine waves, with the polynomial that cross-validation picks for the chosen number of points.");
+      readout();
+    }));
+    $("#marsPlay").addEventListener("click", e => { playing = !playing; e.currentTarget.setAttribute("aria-pressed", String(playing)); e.currentTarget.textContent = playing ? "Pause" : "Play"; });
+    $("#marsTrail").addEventListener("click", e => { trail = !trail; e.currentTarget.setAttribute("aria-pressed", String(trail)); });
+    $("#marsSpeed").addEventListener("input", e => { speed = +e.target.value; $("#marsSpeedO").textContent = "1 year in " + (16 / speed).toFixed(speed > 8 ? 1 : 0) + " s"; });
+    $("#cxN").addEventListener("input", e => { cxN = +e.target.value; cxBuild(); });
+    $("#cxNew").addEventListener("click", () => { cxSeed++; cxBuild(); });
+    $("#cxTruth").addEventListener("click", e => { cxShowTruth = !cxShowTruth; e.currentTarget.setAttribute("aria-pressed", String(cxShowTruth)); });
+    if (!playing) { $("#marsPlay").setAttribute("aria-pressed", "false"); $("#marsPlay").textContent = "Play"; }
+    $("#marsSpeedO").textContent = "1 year in 4 s";
+
+    function orbitPanel(ctx, box, title, sub, fn) {
+      ctx.fillStyle = C.paper3; ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+      txt(ctx, title, box.x + 10, box.y + 24, `600 ${box.w < 330 ? 17 : 20}px ${DISP}`, C.text);
+      txt(ctx, sub, box.x + 10, box.y + 42, `500 11px ${MONO}`, C.muted);
+      const cx = box.x + box.w / 2, cy = box.y + 50 + (box.h - 58) / 2;
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x + 1, box.y + 50, box.w - 2, box.h - 51); ctx.clip();
+      fn(cx, cy, Math.min(box.w, box.h - 58) / 2 - 10);
+      ctx.restore();
+    }
+    function sightLine(ctx, ox, oy, dx, dy, len) {
+      const L = Math.hypot(dx, dy); ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = C.rubric; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + dx / L * len, oy + dy / L * len); ctx.stroke(); ctx.restore();
+    }
+    function disc(ctx, x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); }
+    function ring(ctx, x, y, r, col, dash) { ctx.save(); ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }
+
+    function drawMars(ctx, w, h) {
+      const pad = w < 500 ? 10 : 16, side = w >= 640;
+      const A = side ? { x: pad, y: pad, w: (w - 3 * pad) / 2, h: h - 2 * pad } : { x: pad, y: pad, w: w - 2 * pad, h: (h - 3 * pad) / 2 };
+      const B = side ? { x: 2 * pad + A.w, y: pad, w: A.w, h: A.h } : { x: pad, y: 2 * pad + A.h, w: A.w, h: A.h };
+      const e = helio(EARTH, t), m = helio(MARS, t);
+      orbitPanel(ctx, A, "Sun at the centre", "Earth and Mars on circles", (cx, cy, R) => {
+        const s = R / 1.6;
+        ring(ctx, cx, cy, s * EARTH.r, C.ink2); ring(ctx, cx, cy, s * MARS.r, C.rubric2);
+        disc(ctx, cx, cy, 8, C.gilt);
+        const ex = cx + e[0] * s, ey = cy - e[1] * s, mx = cx + m[0] * s, my = cy - m[1] * s;
+        sightLine(ctx, ex, ey, mx - ex, my - ey, R * 2.2);
+        disc(ctx, ex, ey, 6, C.ink); disc(ctx, mx, my, 5, C.rubric);
+        txt(ctx, "Sun", cx, cy + 22, `500 11px ${MONO}`, C.muted, "center");
+        txt(ctx, "Earth", ex, ey - 10, `500 11px ${MONO}`, C.ink, "center");
+        txt(ctx, "Mars", mx, my - 10, `500 11px ${MONO}`, C.rubric, "center");
+      });
+      orbitPanel(ctx, B, "Earth at the centre", "a deferent carrying an epicycle", (cx, cy, R) => {
+        const s = R / 2.6;
+        const a = 2 * Math.PI * t / MARS.T;
+        const dx = cx + MARS.r * Math.cos(a) * s, dy = cy - MARS.r * Math.sin(a) * s;
+        const p = marsFromEarthEpicycle(t), mx = cx + p[0] * s, my = cy - p[1] * s;
+        ring(ctx, cx, cy, MARS.r * s, C.graphite, [5, 4]);
+        if (trail) {
+          ctx.strokeStyle = C.rubric2; ctx.lineWidth = 1.6; ctx.beginPath();
+          for (let i = 0; i <= 220; i++) { const tt = t - 3.2 * (1 - i / 220); const q = marsFromEarthEpicycle(tt); const X = cx + q[0] * s, Y = cy - q[1] * s; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+          ctx.stroke();
+        }
+        ring(ctx, dx, dy, EARTH.r * s, C.graphite);
+        ctx.strokeStyle = C.graphite; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(dx, dy); ctx.lineTo(mx, my); ctx.stroke();
+        sightLine(ctx, cx, cy, mx - cx, my - cy, R * 1.2);
+        disc(ctx, dx, dy, 3, C.graphite);
+        disc(ctx, cx, cy, 6, C.ink); disc(ctx, mx, my, 5, C.rubric);
+        txt(ctx, "Earth", cx, cy + 20, `500 11px ${MONO}`, C.ink, "center");
+        txt(ctx, "Mars", mx, my - 10, `500 11px ${MONO}`, C.rubric, "center");
+      });
+      // retrograde flag: is the apparent direction decreasing?
+      const ang = tt => { const v = marsFromEarthHelio(tt); return Math.atan2(v[1], v[0]); };
+      let dA = ang(t + 0.002) - ang(t); if (dA > Math.PI) dA -= 2 * Math.PI; if (dA < -Math.PI) dA += 2 * Math.PI;
+      if (dA < 0) {
+        ctx.font = `700 12px ${MONO}`; const label = "Mars appears to move backwards"; const tw = ctx.measureText(label).width;
+        const bx = B.x + B.w - tw - 22, by = B.y + B.h - 34;
+        ctx.fillStyle = C.rubric; ctx.fillRect(bx, by, tw + 14, 24); txt(ctx, label, bx + 7, by + 16, `700 12px ${MONO}`, C.paper3);
+      }
+      txt(ctx, "year " + t.toFixed(2), A.x + 10, A.y + A.h - 12, `500 11px ${MONO}`, C.muted);
+    }
+    function drawComplex(ctx, w, h) {
+      const pad = w < 500 ? 10 : 18;
+      const box = { x: pad, y: 34, w: w - 2 * pad, h: h - 34 - pad };
+      const xs = []; for (let i = 0; i < 300; i++) xs.push(-1 + 2 * i / 299);
+      const yrr = [-1.9, 1.9];
+      paperGrid(ctx, box.x, box.y, box.w, box.h, Math.max(10, Math.round(box.w / 40)));
+      const M = mapper(box, [-1.04, 1.04], yrr);
+      if (cxShowTruth) curve(ctx, box, M, xs, xs.map(complexTruth), C.verdigris, 2, [7, 5]);
+      const r = cxN > 150 ? 2.4 : cxN > 60 ? 3.2 : 4.4;
+      dots(ctx, M, cxData.x, cxData.y, C.ink, r);
+      curve(ctx, box, M, xs, xs.map(x => Math.max(-3, Math.min(3, evalPoly(cxFit, x)))), C.graphite, 2.6);
+      const items = [{ kind: "dot", col: C.ink, label: cxN + " points" }, { kind: "line", col: C.graphite, label: "picked: degree " + cxRes.pick }];
+      if (cxShowTruth) items.push({ kind: "line", col: C.verdigris, dash: [7, 5], width: 2, label: "true curve" });
+      legend(ctx, pad, 22, items, w < 500);
+    }
+    cxBuild();
+    return {
+      readout,
+      step(dt) { if (tab === "mars" && playing) { t += dt * speed / 16; readout(); } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+        if (tab === "mars") drawMars(ctx, w, h); else drawComplex(ctx, w, h);
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: bias and variance ================= */
+  const ch5 = (() => {
+    let bv = null;
+    return {
+      step() {},
+      draw() {
+        if (!bv) bv = biasVariance(3, 200);
+        const { ctx, w, h } = fit($("#cv5"));
+        ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+        const pad = w < 500 ? 10 : 18;
+        const top = w < 500 ? 92 : 80;
+        const box = { x: pad, y: top, w: w - 2 * pad, h: h - top - 40 };
+        const total = bv.bias2.map((b, d) => b + bv.variance[d] + bv.noise);
+        const best = argmin(total);
+        txt(ctx, "Where test error comes from", pad, 26, `600 ${w < 500 ? 19 : 22}px ${DISP}`, C.text);
+        txt(ctx, w < 500 ? "200 training sets of 20, hidden cubic" : "200 training sets of 20 points from the default hidden cubic", pad, 46, `500 ${w < 500 ? 10 : 11}px ${MONO}`, C.muted);
+        errChart(ctx, box, [
+          { vals: bv.bias2, col: C.ink },
+          { vals: bv.variance, col: C.rubric },
+          { vals: total, col: C.graphite, width: 3 }
+        ], { lo: 1e-5, hi: 3, mark: best, noise: bv.noise });
+        const items = [{ kind: "line", col: C.ink, label: "squared bias" }, { kind: "line", col: C.rubric, label: "variance" }, { kind: "line", col: C.graphite, width: 3, label: "expected test error" }];
+        if (w < 500) { legend(ctx, pad, 66, items.slice(0, 2), true); legend(ctx, pad, 82, items.slice(2), true); }
+        else legend(ctx, pad, 68, items, false);
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, cv, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n === 3) cv.enter();
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+
+  rebuild();
+  setDeg(1);
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

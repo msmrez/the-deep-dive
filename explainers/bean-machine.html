@@ -1,0 +1,1222 @@
+<title>The Bean Machine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A Victorian instrument maker's bench: dark walnut, brass pins, pale beans behind glass,
+   and a cool blue-grey ink for the drawn curves. One deliberate dark look. */
+:root {
+  --walnut-0: #160f0a;
+  --walnut-1: #1f160f;
+  --walnut-2: #2a1e14;
+  --walnut-3: #36271a;
+  --rule: #4d3826;
+  --grain: #2e2117;
+  --text: #f1e7d6;
+  --muted: #bba78d;
+  --brass: #d8ad55;
+  --brass-dim: #8c6d33;
+  --bean: #ece0c6;
+  --bean-edge: #b9a582;
+  --ink: #8fc3d8;
+  --oxide: #e0775a;
+  --sage: #9cc79a;
+  --font-display: "Old Standard TT", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--walnut-0); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 24px; padding-bottom: 6px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 62px)/1 var(--font-display); letter-spacing: -0.005em; }
+h1 em { font-style: italic; color: var(--brass); }
+.tagline { margin: 0; color: var(--muted); max-width: 54ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--walnut-3); border-color: var(--brass); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--walnut-1); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv + .cv { border-top: 1px solid var(--grain); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+.s1, .s2, .s5 { grid-template-rows: minmax(0, 1fr); }
+.s3 { grid-template-rows: 150px minmax(0, 1fr); }
+.s4 { grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); }
+#srcCanvas { touch-action: none; cursor: crosshair; }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grain);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--brass); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 400px auto; }
+  .s3 { height: 660px; grid-template-rows: 140px minmax(0, 1fr); }
+  .s4 { height: 640px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 520px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .s3 { height: 640px; }
+  .s4 { height: 620px; }
+}
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 3px 7px; border-radius: 2px;
+  background: color-mix(in srgb, var(--walnut-1) 80%, transparent);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--text); font-weight: 500; }
+.key { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+.key.bean { background: var(--bean); height: 8px; width: 10px; }
+.key.brass { background: var(--brass); }
+.key.ink { background: var(--ink); }
+.key.oxide { background: var(--oxide); }
+.key.sage { background: var(--sage); }
+.tool { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--walnut-3); color: var(--text); font-size: 15px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { border-color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); background: var(--walnut-2); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* brief */
+.brief { background: var(--walnut-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 31px/1.1 var(--font-display); }
+.brief h3 { margin: 16px 0 6px; font: 700 17px/1.2 var(--font-display); color: var(--brass); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.ctl { margin: 12px 0; }
+.ctl label, .ctl .lab { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+.ctl output, .ctl .val { font: 500 13px var(--font-mono); color: var(--text); text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--brass); background: transparent; }
+.next { margin-top: 16px; width: 100%; }
+.stat { margin: 10px 0 12px; padding: 10px 12px; border-left: 2px solid var(--brass-dim); background: var(--walnut-1);
+  font: 400 13px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat b { color: var(--text); font-weight: 500; }
+.formula { font: 400 15px var(--font-mono); color: var(--text); }
+blockquote { margin: 0 0 12px; padding: 4px 0 4px 14px; border-left: 2px solid var(--brass); font: italic 400 18px/1.4 var(--font-display); }
+blockquote cite { display: block; margin-top: 4px; font: 400 13px var(--font-body); color: var(--muted); font-style: normal; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); border-color: var(--muted); }
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); }
+.eli5 { border-left: 3px solid var(--brass); background: var(--walnut-1); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The <em>Bean Machine</em></h1>
+      <p class="tagline">Add up enough small random nudges and the same bell-shaped pile appears, almost whatever the nudges are.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>The board</button>
+      <button type="button" data-go="2"><span class="n">2</span>Tilt</button>
+      <button type="button" data-go="3"><span class="n">3</span>Strange dice</button>
+      <button type="button" data-go="4"><span class="n">4</span>When it fails</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Simulation">
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="A wooden quincunx behind glass. Pale beans fall from a hopper through a triangle of brass pins and pile up in slots below, roughly following a bell curve painted on the glass."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1733</b><span>De Moivre's Latin note approximates coin-toss sums with a bell curve.</span></li>
+        <li><b>1810</b><span>Laplace extends it to sums of many independent errors.</span></li>
+        <li><b>1870s</b><span>Galton has a board of pins built: the quincunx.</span></li>
+        <li><b>1889</b><span>Galton describes it in <i>Natural Inheritance</i>.</span></li>
+        <li><b>1901</b><span>Lyapunov proves the theorem under general conditions.</span></li>
+        <li><b>1920</b><span>Pólya calls it the <i>central</i> limit theorem.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="boardCanvas" role="img" aria-label="A bean machine: beans fall through rows of pins into bins. Brass marks show the predicted count for each bin."></canvas>
+        <div class="readout" id="boardRead"></div></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="tiltCanvas" role="img" aria-label="A tilted bean machine with a blue normal curve drawn over the bins."></canvas>
+        <div class="readout" id="tiltRead"></div></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="srcCanvas" tabindex="0" role="img" aria-label="The strange die: twelve faces, 0 to 11, with a bar for how likely each face is. Drag or use arrow keys to reshape it."></canvas>
+        <div class="readout" id="srcRead"></div></div>
+      <div class="cv"><canvas id="sumCanvas" role="img" aria-label="Four histograms of the sum of 1, 2, 5 and 30 rolls, each with a matching normal curve."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="runCanvas" role="img" aria-label="Running average of draws from a normal source and from a heavy-tailed source, against number of draws on a log scale."></canvas>
+        <div class="readout" id="runRead"></div></div>
+      <div class="cv"><canvas id="avgCanvas" role="img" aria-label="Histograms of many averages for the two sources side by side."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="mixCanvas" role="img" aria-label="Histogram of a quantity built from many small random effects, with a normal curve of the same mean and spread."></canvas>
+        <div class="readout" id="mixRead"></div></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Drop lots of beans through rows of pins and they pile up in a bell shape: tall in the middle, low at the edges. Mathematicians found this same bell whenever many small chance bumps are added together. A board full of pins was built to show why.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1733 Abraham de Moivre, a French Protestant living in London by tutoring mathematics and advising on games of chance, faced sums nobody could finish by hand: the chance of, say, between 450 and 550 heads in 1,000 coin tosses. Each term involves numbers hundreds of digits long. He found that the terms trace a smooth bell-shaped curve, and the area under it gives the answer. The 1738 edition of <i>The Doctrine of Chances</i> printed it in English.</p>
+      <p>For decades it stayed a trick for coins. Around 1810 Pierre-Simon Laplace showed that the same curve describes the sum of many small independent errors of any kind. Astronomers came to call it the law of error.</p>
+      <p>Francis Galton, studying how traits like height vary and pass down, wanted people to see why. In the 1870s he had a board built where lead shot falls through rows of pins into slots. He named it the quincunx, after the pattern of the pins. Today it is often called a bean machine.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>The board</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each bean bounces left or right at every pin, like flipping a coin. Only a few paths end at the far edges, but lots of paths end near the middle. So the middle slots fill up fastest and the beans make a bell.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Each bean hits one pin in every row and goes left or right, like a coin toss. To land in bin <i>k</i> it must go right exactly <i>k</i> times out of <i>n</i> rows.</p>
+      <p>There are C(<i>n</i>, <i>k</i>) routes that do that, out of 2<sup><i>n</i></sup> in all. The middle bins have the most routes, so they fill fastest. The brass marks show <span class="formula">N·C(n,k)/2ⁿ</span>, the count you should expect after N beans.</p>
+      </div>
+      <div class="ctl">
+        <label for="rowsRange">Rows of pins <output id="rowsOut" for="rowsRange"></output></label>
+        <input type="range" id="rowsRange" min="2" max="16" step="1" value="12">
+      </div>
+      <div class="ctl">
+        <label for="rateRange">Beans per second <output id="rateOut" for="rateRange"></output></label>
+        <input type="range" id="rateRange" min="1" max="60" step="1" value="12">
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="boardBurst">Pour 1,000</button>
+        <button type="button" class="btn" id="boardReset">Reset</button>
+      </div>
+      <div class="stat" id="boardStat" aria-live="polite"></div>
+      <p class="note">With a few beans the pile is ragged. Pour a few thousand and the bars hug the brass marks to within a fraction of a percent.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: tilt the board</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Tilt the board</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Tip the board so beans bounce right more often than left. The pile slides to one side, but it still makes a bell. With very few rows it can look squashed, and adding rows brings the bell back.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Now each bounce goes right with chance <i>p</i>. Tip the board and the pile slides sideways, yet it keeps its bell shape.</p>
+      <p>The blue curve is the normal curve with mean <span class="formula">np</span> and variance <span class="formula">np(1−p)</span>. It is fitted by formula, before any bean falls.</p>
+      </div>
+      <div class="ctl">
+        <label for="pRange"><span>Chance of going right, <i>p</i></span> <output id="pOut" for="pRange"></output></label>
+        <input type="range" id="pRange" min="0.05" max="0.95" step="0.05" value="0.7">
+      </div>
+      <div class="ctl">
+        <label for="rows2Range">Rows of pins <output id="rows2Out" for="rows2Range"></output></label>
+        <input type="range" id="rows2Range" min="2" max="16" step="1" value="14">
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="tiltBurst">Pour 1,000</button>
+        <button type="button" class="btn" id="tiltReset">Reset</button>
+      </div>
+      <div class="stat" id="tiltStat" aria-live="polite"></div>
+      <p class="note">Push <i>p</i> to 0.1 with only a few rows and the pile is squashed against the wall, lopsided. Add rows and the bell comes back. The curve is an approximation that gets better as <i>n</i> grows, and it needs more rows the further <i>p</i> is from 1/2.</p>
+      <button type="button" class="btn primary next" data-go="3">Next: strange dice</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Strange dice</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Swap the coin for a strange, loaded die and add up many rolls. Whatever shape the die has, the totals pile up into a smooth bell once you add enough rolls.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>A pin is a fair coin. Swap it for something stranger: a 12-sided die with faces 0 to 11, loaded however you like. Roll it <i>n</i> times and add up the faces.</p>
+      <p>The four panels show 20,000 sums each, for <i>n</i> = 1, 2, 5 and 30. Watch the shape of the die wash out.</p>
+      <p>The blue curves use only two numbers from the die: its mean and its variance, each multiplied by <i>n</i>. Everything else about its shape, the humps, the gaps, the lean, fades. By 30 rolls even a die with gaps gives a smooth bell.</p>
+      </div>
+      <div class="ctl">
+        <span class="lab">Pick a die</span>
+        <div class="row" id="srcPick" role="group" aria-label="Source distribution">
+          <button type="button" class="btn small" data-src="uniform">Flat</button>
+          <button type="button" class="btn small" data-src="twoPeak">Two humps</button>
+          <button type="button" class="btn small" data-src="lopsided">Lopsided</button>
+          <button type="button" class="btn small" data-src="custom">Draw your own</button>
+        </div>
+      </div>
+      <p class="note">Drag on the die's bars to reshape it. With the keyboard, focus the die, pick a face with left and right, and change it with up and down.</p>
+      <div class="stat" id="srcStat" aria-live="polite"></div>
+      <button type="button" class="btn primary next" data-go="4">Next: when it fails</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>When it fails</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The bell only appears if no single piece can be wildly huge. Some random things now and then throw out a giant value that swamps everything else. Then averaging more of them does not calm things down at all.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>The theorem has a condition: each draw must have a finite variance. Divide one normal draw by another and you get the Cauchy distribution. Most of its draws are small, but the denominator sometimes lands near zero and throws out a huge value.</p>
+      <p>Top: the running average of 20,000 draws from each source. The green one settles on 0. The red one keeps getting knocked off course by single wild draws, however long you wait.</p>
+      <p>Bottom: 4,000 averages of <i>n</i> draws each. For the normal source, the pile narrows as <i>n</i> grows. For the Cauchy source, the average of 100 draws is exactly as spread out as a single draw.</p>
+      </div>
+      <div class="ctl">
+        <span class="lab"><span>Draws per average, <i>n</i></span></span>
+        <div class="row" id="avgPick" role="group" aria-label="Draws per average">
+          <button type="button" class="btn small" data-n="1">1</button>
+          <button type="button" class="btn small" data-n="10">10</button>
+          <button type="button" class="btn small" data-n="100">100</button>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="runReplay">Replay</button>
+        <button type="button" class="btn" id="runSeed">New draws</button>
+      </div>
+      <div class="stat" id="avgStat" aria-live="polite"></div>
+      <p class="note">Real data with heavy tails, such as some insurance losses or market crashes, can behave like this: one event can outweigh thousands of ordinary ones.</p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When something is made by adding up many small, separate chance bits, like a measuring mistake or a person's height, it tends to form a bell. If the bits multiply instead of add, the pile leans to one side with a long tail.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>The central limit theorem says: add up many independent random pieces, none of which dominates, each with a finite variance, and the total is close to a normal curve. Only the mean and the variance of the pieces survive.</p>
+      <p>That is why bells turn up wherever a quantity is a sum of many small causes:</p>
+      <ul>
+        <li><b>Measurement errors</b>: many small disturbances in the instrument, the air, the reader.</li>
+        <li><b>Heights</b>: many genes and many years of food and health, each adding a little.</li>
+        <li><b>Test scores</b>: many questions, each a small win or loss.</li>
+      </ul>
+      <h3>Small print</h3>
+      <ul class="note">
+        <li>The theorem is about a limit. With finite <i>n</i> the curve is an approximation, best near the middle and worst far out in the tails.</li>
+        <li>It assumes independent pieces. Errors that share a cause, such as a miscalibrated scale, do not average away.</li>
+        <li>Mixed groups can break the bell. Heights of adults look closest to normal within one sex and one population.</li>
+        <li>Test scores are often scaled to look normal on purpose, so their shape is partly a design choice.</li>
+        <li>The board here is idealised: every bounce is an exact coin toss, independent of the last. Galton's real pins and pellets were not so tidy.</li>
+      </ul>
+      <blockquote>“I know of scarcely anything so apt to impress the imagination as the wonderful form of cosmic order expressed by the ‘Law of Frequency of Error.’”<cite>Francis Galton, <i>Natural Inheritance</i> (1889)</cite></blockquote>
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li>Francis Galton, <i>Natural Inheritance</i>, Macmillan, London, 1889.</li>
+        <li>Abraham de Moivre, <i>The Doctrine of Chances</i>, 2nd edition, London, 1738 (includes the 1733 approximation).</li>
+        <li>Hans Fischer, <i>A History of the Central Limit Theorem: From Classical to Modern Probability Theory</i>, Springer, 2011.</li>
+        <li>George Pólya, “Über den zentralen Grenzwertsatz der Wahrscheinlichkeitsrechnung und das Momentenproblem”, <i>Mathematische Zeitschrift</i>, 1920.</li>
+      </ol>
+      </div>
+      <p>Try the switch below. Multiply the effects instead of adding them and the pile leans right, with a long tail. Incomes and city sizes grow by percentages, so they look more like this.</p>
+      <div class="ctl">
+        <span class="lab">Combine the effects by</span>
+        <div class="row" id="mixPick" role="group" aria-label="Combine effects by">
+          <button type="button" class="btn small" data-mode="add">Adding</button>
+          <button type="button" class="btn small" data-mode="multiply">Multiplying</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label for="kRange">Number of small effects <output id="kOut" for="kRange"></output></label>
+        <input type="range" id="kRange" min="1" max="40" step="1" value="12">
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for The Bean Machine. No DOM. Every random draw comes from a seeded PRNG. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Binomial coefficient, exact for the board sizes used here (n <= 60). */
+function choose(n, k) {
+  if (k < 0 || k > n) return 0;
+  k = Math.min(k, n - k);
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return Math.round(r);
+}
+
+/* Chance of landing in bin k after n rows, when each bounce goes right with chance p. */
+function binomPMF(n, p) {
+  const out = [];
+  for (let k = 0; k <= n; k++) out.push(choose(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k));
+  return out;
+}
+
+function normalPdf(x, mu, sd) {
+  const z = (x - mu) / sd;
+  return Math.exp(-0.5 * z * z) / (sd * Math.sqrt(2 * Math.PI));
+}
+
+/* One bean: n left/right choices. Returns the choices (1 = right) and the bin. */
+function dropBean(n, p, rng) {
+  const path = new Array(n);
+  let k = 0;
+  for (let r = 0; r < n; r++) { const right = rng() < p ? 1 : 0; path[r] = right; k += right; }
+  return { path, bin: k };
+}
+
+function simulateBoard(n, p, drops, seed) {
+  const rng = mulberry32(seed), counts = new Array(n + 1).fill(0);
+  for (let i = 0; i < drops; i++) counts[dropBean(n, p, rng).bin]++;
+  return counts;
+}
+
+/* How far observed bin counts sit from the predicted shares. */
+function fitStats(counts, probs) {
+  const N = counts.reduce((a, b) => a + b, 0);
+  let chi2 = 0, maxAbsDiff = 0, df = -1;
+  for (let k = 0; k < counts.length; k++) {
+    const e = N * probs[k];
+    if (e > 0) { chi2 += (counts[k] - e) * (counts[k] - e) / e; df++; }
+    if (N > 0) maxAbsDiff = Math.max(maxAbsDiff, Math.abs(counts[k] / N - probs[k]));
+  }
+  return { N, chi2, df: Math.max(df, 0), maxAbsDiff };
+}
+
+/* Strange dice: 12 faces showing 0..11, with lopsided weights. */
+const FACES = 12;
+const SOURCES = {
+  uniform:  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  twoPeak:  [6, 9, 5, 1.2, 0.3, 0.1, 0.1, 0.3, 1.2, 5, 9, 6],
+  lopsided: [10, 6.2, 3.8, 2.4, 1.5, 0.9, 0.56, 0.35, 0.22, 0.14, 0.09, 0.05],
+  custom:   [0.4, 7, 0.4, 0, 0, 0, 2.4, 0, 0, 0, 0, 9]
+};
+
+function normalize(w) {
+  const s = w.reduce((a, b) => a + Math.max(0, b), 0);
+  return s > 0 ? w.map(v => Math.max(0, v) / s) : w.map(() => 1 / w.length);
+}
+
+/* Mean, variance and skewness of a distribution on 0, 1, 2, ... given as probabilities. */
+function pmfMoments(pmf) {
+  let m = 0;
+  for (let i = 0; i < pmf.length; i++) m += i * pmf[i];
+  let v = 0, s3 = 0;
+  for (let i = 0; i < pmf.length; i++) { const d = i - m; v += d * d * pmf[i]; s3 += d * d * d * pmf[i]; }
+  return { mean: m, variance: v, skew: v > 0 ? s3 / Math.pow(v, 1.5) : 0 };
+}
+
+/* Exact distribution of the sum of n independent rolls (repeated convolution). */
+function sumPMF(w, n) {
+  const p = normalize(w);
+  let acc = [1];
+  for (let t = 0; t < n; t++) {
+    const next = new Array(acc.length + p.length - 1).fill(0);
+    for (let i = 0; i < acc.length; i++) if (acc[i]) for (let j = 0; j < p.length; j++) next[i + j] += acc[i] * p[j];
+    acc = next;
+  }
+  return acc;
+}
+
+function makeSampler(w) {
+  const p = normalize(w), cum = [];
+  let s = 0;
+  for (const v of p) { s += v; cum.push(s); }
+  cum[cum.length - 1] = 1;
+  return function (rng) {
+    const u = rng();
+    for (let i = 0; i < cum.length; i++) if (u < cum[i]) return i;
+    return cum.length - 1;
+  };
+}
+
+function sampleSums(w, n, count, seed) {
+  const rng = mulberry32(seed), draw = makeSampler(w), out = new Array(count);
+  for (let c = 0; c < count; c++) { let s = 0; for (let i = 0; i < n; i++) s += draw(rng); out[c] = s; }
+  return out;
+}
+
+function sampleMoments(xs) {
+  const N = xs.length;
+  let m = 0;
+  for (const x of xs) m += x;
+  m /= N;
+  let v = 0, s3 = 0;
+  for (const x of xs) { const d = x - m; v += d * d; s3 += d * d * d; }
+  v /= N; s3 /= N;
+  return { mean: m, variance: v, skew: v > 0 ? s3 / Math.pow(v, 1.5) : 0 };
+}
+
+/* Moments straight from a histogram of integer values (counts[i] = how often value i came up). */
+function countMoments(counts) {
+  let N = 0, m = 0;
+  for (let i = 0; i < counts.length; i++) { N += counts[i]; m += i * counts[i]; }
+  if (!N) return { N: 0, mean: 0, variance: 0, skew: 0 };
+  m /= N;
+  let v = 0, s3 = 0;
+  for (let i = 0; i < counts.length; i++) if (counts[i]) { const d = i - m; v += d * d * counts[i]; s3 += d * d * d * counts[i]; }
+  v /= N; s3 /= N;
+  return { N, mean: m, variance: v, skew: v > 0 ? s3 / Math.pow(v, 1.5) : 0 };
+}
+
+/* Standard normal draw (Box-Muller) and a heavy-tailed draw: the ratio of two normals (Cauchy). */
+function gauss(rng) {
+  const u = 1 - rng(), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function cauchy(rng) {
+  return gauss(rng) / gauss(rng);
+}
+const STREAMS = { normal: gauss, cauchy: cauchy };
+
+/* Running average after 1, 2, ..., count draws. */
+function runningMeans(kind, count, seed) {
+  const rng = mulberry32(seed), f = STREAMS[kind], out = new Float64Array(count);
+  let s = 0;
+  for (let i = 0; i < count; i++) { s += f(rng); out[i] = s / (i + 1); }
+  return out;
+}
+
+/* reps independent averages, each of n draws. */
+function averagesOf(kind, n, reps, seed) {
+  const rng = mulberry32(seed), f = STREAMS[kind], out = new Float64Array(reps);
+  for (let r = 0; r < reps; r++) { let s = 0; for (let i = 0; i < n; i++) s += f(rng); out[r] = s / n; }
+  return out;
+}
+
+function quantile(xs, q) {
+  const a = Array.from(xs).sort((x, y) => x - y);
+  const i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
+  return a[lo] + (a[hi] - a[lo]) * (i - lo);
+}
+function iqr(xs) { return quantile(xs, 0.75) - quantile(xs, 0.25); }
+
+/* Many small effects, added or multiplied. Each effect is uniform on [-1, 1] (added)
+   or a factor uniform on [0.8, 1.2] (multiplied). */
+function combineEffects(k, mode, reps, seed) {
+  const rng = mulberry32(seed), out = new Float64Array(reps);
+  for (let r = 0; r < reps; r++) {
+    let x = mode === "multiply" ? 1 : 0;
+    for (let i = 0; i < k; i++) {
+      if (mode === "multiply") x *= 0.8 + 0.4 * rng(); else x += 2 * rng() - 1;
+    }
+    out[r] = x;
+  }
+  return out;
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rs = getComputedStyle(document.documentElement);
+  const tok = n => rs.getPropertyValue(n).trim();
+  const C = {
+    w0: tok("--walnut-0"), w1: tok("--walnut-1"), w2: tok("--walnut-2"), w3: tok("--walnut-3"),
+    rule: tok("--rule"), grain: tok("--grain"), text: tok("--text"), muted: tok("--muted"),
+    brass: tok("--brass"), brassDim: tok("--brass-dim"), bean: tok("--bean"), beanEdge: tok("--bean-edge"),
+    ink: tok("--ink"), oxide: tok("--oxide"), sage: tok("--sage")
+  };
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const SERIF = '"Old Standard TT", Georgia, serif';
+  let playing = !reduceMotion;
+
+  /* ---------- "Simply put" toggles ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  function fit(cv) {
+    const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx, W: r.width, H: r.height };
+  }
+  const fmt = (x, d) => x.toFixed(d);
+  const commas = x => Math.round(x).toLocaleString("en-GB");
+  function bean(ctx, x, y, r, rot) {
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.74, rot, 0, Math.PI * 2); ctx.fill();
+  }
+  function txt(ctx, s, x, y, color, font, align, base) {
+    ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+
+  /* ================= the board (chapters 0, 1, 2) ================= */
+  class Board {
+    constructor(cv, opts) {
+      this.cv = cv; this.o = Object.assign({ n: 12, p: 0.5, rate: 12, seed: 1, normal: false, cabinet: false }, opts);
+      this.n = this.o.n; this.p = this.o.p; this.rate = this.o.rate; this.seed = this.o.seed;
+      this.reset();
+    }
+    reset() {
+      this.rng = mulberry32(this.seed);
+      this.counts = new Array(this.n + 1).fill(0);
+      this.balls = []; this.acc = 0; this.landed = 0;
+      this.pmf = binomPMF(this.n, this.p);
+      this.version = (this.version || 0) + 1;
+    }
+    setN(n) { this.n = n; this.reset(); }
+    setP(p) { this.p = p; this.reset(); }
+    spawn() {
+      const b = dropBean(this.n, this.p, this.rng), pre = [0];
+      for (let r = 0; r < this.n; r++) pre.push(pre[r] + b.path[r]);
+      this.balls.push({ pre, bin: b.bin, t: -1, rot: (this.rng() - 0.5) * 1.2 });
+    }
+    pour(m) {
+      for (let i = 0; i < m; i++) { const b = dropBean(this.n, this.p, this.rng); this.counts[b.bin]++; this.landed++; }
+      this.version++;
+    }
+    step(dt) {
+      this.acc += this.rate * dt;
+      let made = 0;
+      while (this.acc >= 1 && made < 40) { this.acc -= 1; made++; if (reduceMotion) this.pour(1); else this.spawn(); }
+      if (this.acc > 1) this.acc = 1;
+      const speed = Math.max(7, (this.n + 2) / 1.4);
+      for (const b of this.balls) b.t += dt * speed;
+      const keep = [];
+      for (const b of this.balls) {
+        if (b.t >= this.n + 1) { this.counts[b.bin]++; this.landed++; this.version++; } else keep.push(b);
+      }
+      this.balls = keep;
+    }
+    geom(W, H) {
+      const n = this.n, cab = this.o.cabinet;
+      const padX = cab ? Math.max(30, W * 0.08) : 14, padTop = cab ? 70 : 54, padBot = cab ? 40 : 30;
+      const binH = Math.max(80, (H - padTop - padBot) * (cab ? 0.36 : 0.4));
+      const binBottom = H - padBot, binTop = binBottom - binH;
+      const pegTop = padTop + 18, pegBottom = binTop - 14;
+      const dx = Math.min((W - 2 * padX) / (n + 1), 64);
+      const dy = n > 0 ? (pegBottom - pegTop) / Math.max(1, n - 1 + 0.8) : 0;
+      const cx = W / 2;
+      const pr = Math.max(1.6, Math.min(4, dx * 0.08, dy * 0.12));
+      const br = Math.max(2.2, Math.min(6.5, dx * 0.26, dy * 0.32));
+      return { n, W, H, padX, padTop, binTop, binBottom, binH, pegTop, dx, dy, cx, pr, br };
+    }
+    pegX(g, r, j) { return g.cx + (j - r / 2) * g.dx; }
+    pegY(g, r) { return g.pegTop + r * g.dy; }
+    binX(g, k) { return g.cx + (k - g.n / 2) * g.dx; }
+    layoutPile(g) {
+      // Show individual beans while they fit; switch to bars once a bin overflows.
+      const beanD = Math.max(3, Math.min(g.dx * 0.42, 11));
+      const perRow = Math.max(1, Math.floor((g.dx - 3) / (beanD * 1.02)));
+      const rowH = beanD * 0.78;
+      const rowsFit = Math.floor((g.binH - 6) / rowH);
+      const cap = perRow * rowsFit;
+      const maxC = Math.max(...this.counts);
+      const maxE = this.landed * Math.max(...this.pmf);
+      const beanMode = maxC <= cap && maxE <= cap * 1.05;
+      const per = beanMode ? rowH / perRow : (g.binH - 10) / Math.max(1, maxC, maxE * 1.04);
+      return { beanD, perRow, rowH, cap, beanMode, per, maxC };
+    }
+    ballPos(g, b, pile) {
+      const n = this.n, lift = g.pr + g.br * 0.9;
+      if (b.t < 0) {
+        const s = b.t + 1;
+        return [this.pegX(g, 0, 0), g.pegTop - 34 + (34 - lift) * s * s];
+      }
+      const r = Math.floor(b.t), s = b.t - r;
+      if (r < n) {
+        const x0 = this.pegX(g, r, b.pre[r]), y0 = this.pegY(g, r) - lift;
+        let x1, y1;
+        if (r + 1 < n) { x1 = this.pegX(g, r + 1, b.pre[r + 1]); y1 = this.pegY(g, r + 1) - lift; }
+        else { x1 = this.binX(g, b.pre[n]); y1 = g.binTop; }
+        const e = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;
+        return [x0 + (x1 - x0) * e, y0 + (y1 - y0) * s * s - g.dy * 0.42 * 4 * s * (1 - s) * 0.5];
+      }
+      const s2 = b.t - n;
+      const c = this.counts[b.bin];
+      const top = g.binBottom - (pile.beanMode ? Math.floor(c / pile.perRow) * pile.rowH + pile.rowH / 2 : c * pile.per + g.br);
+      return [this.binX(g, b.bin), g.binTop + (Math.max(g.binTop, top) - g.binTop) * s2 * s2];
+    }
+    draw() {
+      const { ctx, W, H } = fit(this.cv);
+      if (W < 20 || H < 20) return;
+      ctx.clearRect(0, 0, W, H);
+      const g = this.geom(W, H), n = this.n;
+      const pile = this.layoutPile(g);
+      if (this.o.cabinet) this.drawCabinet(ctx, g);
+
+      // hopper / funnel
+      const fx = this.pegX(g, 0, 0), fy = g.pegTop - 34;
+      ctx.strokeStyle = C.brassDim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(fx - 34, fy - 22); ctx.lineTo(fx - 6, fy); ctx.lineTo(fx - 6, fy + 6);
+      ctx.moveTo(fx + 34, fy - 22); ctx.lineTo(fx + 6, fy); ctx.lineTo(fx + 6, fy + 6); ctx.stroke();
+      ctx.fillStyle = C.bean;
+      for (let i = 0; i < 9; i++) bean(ctx, fx - 18 + (i % 5) * 9 + (i > 4 ? 4 : 0), fy - 12 - (i > 4 ? 6 : 0), 3.6, i * 0.7);
+
+      // pins
+      ctx.fillStyle = C.brass;
+      for (let r = 0; r < n; r++) for (let j = 0; j <= r; j++) {
+        ctx.beginPath(); ctx.arc(this.pegX(g, r, j), this.pegY(g, r), g.pr, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // bin walls and floor
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k <= n + 1; k++) {
+        const x = this.binX(g, k - 0.5);
+        ctx.moveTo(x, g.binTop - 4); ctx.lineTo(x, g.binBottom);
+      }
+      ctx.moveTo(this.binX(g, -0.5) - 4, g.binBottom); ctx.lineTo(this.binX(g, n + 0.5) + 4, g.binBottom);
+      ctx.stroke();
+
+      // the pile
+      const inner = g.dx - 3;
+      for (let k = 0; k <= n; k++) {
+        const c = this.counts[k], left = this.binX(g, k - 0.5) + 1.5;
+        if (pile.beanMode) {
+          ctx.fillStyle = C.bean;
+          const cell = inner / pile.perRow;
+          for (let i = 0; i < c; i++) {
+            const row = Math.floor(i / pile.perRow), col = i % pile.perRow;
+            const jit = ((i * 7 + k * 13) % 5 - 2) * 0.05;
+            bean(ctx, left + (col + 0.5) * cell + (row % 2 ? cell * 0.12 : -cell * 0.12) * (pile.perRow > 1 ? 1 : 0),
+              g.binBottom - (row + 0.5) * pile.rowH, pile.beanD / 2, jit + ((i + k) % 3 - 1) * 0.35);
+          }
+        } else if (c > 0) {
+          const h = c * pile.per;
+          ctx.fillStyle = C.bean;
+          ctx.fillRect(left, g.binBottom - h, inner, h);
+          ctx.fillStyle = C.beanEdge;
+          for (let y = g.binBottom - 5; y > g.binBottom - h; y -= 6) ctx.fillRect(left, y, inner, 0.6);
+        }
+      }
+
+      // predicted counts N * pmf(k)
+      if (this.landed > 0 && !this.o.cabinet) {
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k <= n; k++) {
+          const y = g.binBottom - this.landed * this.pmf[k] * pile.per;
+          const x = this.binX(g, k);
+          ctx.moveTo(x - g.dx * 0.42, y); ctx.lineTo(x + g.dx * 0.42, y);
+        }
+        ctx.stroke();
+        if (this.o.normal) {
+          const mu = n * this.p, sd = Math.sqrt(n * this.p * (1 - this.p));
+          if (sd > 0) {
+            ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let x = -0.5, first = true; x <= n + 0.5001; x += 0.05) {
+              const y = g.binBottom - this.landed * normalPdf(x, mu, sd) * pile.per;
+              const X = this.binX(g, x), Y = Math.max(g.binTop - 30, y);
+              if (first) { ctx.moveTo(X, Y); first = false; } else ctx.lineTo(X, Y);
+            }
+            ctx.stroke();
+            // mean marker
+            const mx = this.binX(g, mu);
+            ctx.setLineDash([3, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(mx, g.binTop - 6); ctx.lineTo(mx, g.binBottom); ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+      }
+
+      // bin labels
+      if (!this.o.cabinet) {
+        const step = g.dx < 18 ? 2 : 1;
+        for (let k = 0; k <= n; k += step) txt(ctx, String(k), this.binX(g, k), g.binBottom + 15, C.muted, `400 11px ${MONO}`, "center");
+      }
+
+      // beans in flight
+      ctx.fillStyle = C.bean;
+      for (const b of this.balls) { const [x, y] = this.ballPos(g, b, pile); bean(ctx, x, y, g.br, b.rot + b.t * 0.8); }
+    }
+    drawCabinet(ctx, g) {
+      const { W, H } = g, fx = Math.max(10, g.padX - 20), fy = 16, fw = W - 2 * fx, fh = H - 26;
+      // wooden case
+      ctx.fillStyle = C.w3; ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeStyle = C.grain; ctx.lineWidth = 1;
+      for (let i = 0; i < 26; i++) {
+        const y = fy + 4 + i * (fh / 26);
+        ctx.beginPath(); ctx.moveTo(fx, y);
+        for (let x = fx; x <= fx + fw; x += 20) ctx.lineTo(x, y + Math.sin(x * 0.03 + i * 1.7) * 2.2);
+        ctx.stroke();
+      }
+      // glass panel
+      const ix = fx + 14, iy = fy + 14, iw = fw - 28, ih = fh - 28;
+      ctx.fillStyle = C.w1; ctx.fillRect(ix, iy, iw, ih);
+      ctx.strokeStyle = C.brassDim; ctx.lineWidth = 1; ctx.strokeRect(ix + 0.5, iy + 0.5, iw - 1, ih - 1);
+      // painted law-of-error curve on the glass
+      const n = this.n, mu = n / 2, sd = Math.sqrt(n) / 2;
+      const peakH = g.binH * 0.86;
+      ctx.strokeStyle = C.brassDim; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let x = -0.5, first = true; x <= n + 0.5001; x += 0.1) {
+        const y = g.binBottom - peakH * Math.exp(-0.5 * Math.pow((x - mu) / sd, 2));
+        if (first) { ctx.moveTo(this.binX(g, x), y); first = false; } else ctx.lineTo(this.binX(g, x), y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // glass sheen
+      ctx.fillStyle = "rgba(255,255,255,0.035)";
+      ctx.beginPath(); ctx.moveTo(ix + iw * 0.62, iy); ctx.lineTo(ix + iw * 0.78, iy); ctx.lineTo(ix + iw * 0.42, iy + ih); ctx.lineTo(ix + iw * 0.26, iy + ih); ctx.fill();
+      // brass name plate
+      const pw = Math.min(150, iw * 0.4);
+      ctx.fillStyle = C.brassDim; ctx.fillRect(W / 2 - pw / 2, fy + fh - 11, pw, 14);
+      txt(ctx, "QUINCUNX", W / 2, fy + fh - 1, C.w0, `700 10px ${MONO}`, "center");
+    }
+  }
+
+  /* ================= chapter 0: the cabinet ================= */
+  const ch0 = (() => {
+    const board = new Board($("#originCanvas"), { n: 10, rate: 9, seed: 1873, cabinet: true });
+    if (reduceMotion) board.pour(160);
+    return {
+      step(dt) {
+        board.step(dt);
+        const r = board.cv.getBoundingClientRect(), pile = board.layoutPile(board.geom(r.width, r.height));
+        if (board.landed > 0 && Math.max(...board.counts) >= pile.cap * 0.82) { board.seed++; board.reset(); }
+      },
+      draw() { board.draw(); }
+    };
+  })();
+
+  /* ================= chapter 1: the board ================= */
+  function boardChapter(canvasSel, readSel, statSel, opts) {
+    const board = new Board($(canvasSel), opts);
+    let shownVersion = -1;
+    function stat() {
+      if (shownVersion === board.version) return;
+      shownVersion = board.version;
+      const f = fitStats(board.counts, board.pmf);
+      const n = board.n;
+      $(readSel).innerHTML = `<span class="key bean"></span>beans <b>${commas(board.landed)}</b><br><span class="key brass"></span>expected N·P(k)` +
+        (opts.normal ? `<br><span class="key ink"></span>normal curve` : "");
+      let html = `Beans landed <b>${commas(f.N)}</b><br>`;
+      if (opts.normal) {
+        const sd = Math.sqrt(n * board.p * (1 - board.p));
+        html += `Mean np <b>${fmt(n * board.p, 2)}</b>, sd √(np(1−p)) <b>${fmt(sd, 2)}</b><br>`;
+      } else {
+        const mid = Math.floor(n / 2);
+        html += `Middle bin C(${n},${mid})/2<sup>${n}</sup> = <b>${commas(choose(n, mid))}/${commas(Math.pow(2, n))}</b> = <b>${fmt(100 * board.pmf[mid], 1)}%</b><br>`;
+      }
+      if (f.N > 0) {
+        html += `Largest miss <b>${fmt(100 * f.maxAbsDiff, 2)}</b> percentage points<br>`;
+        html += `Chi-square <b>${fmt(f.chi2, 1)}</b> on ${f.df} degrees of freedom` + (f.N >= 200 ? ` <span>(near ${f.df} is a good fit)</span>` : "");
+      } else html += `Waiting for the first bean`;
+      $(statSel).innerHTML = html;
+    }
+    return {
+      board,
+      step(dt) { board.step(dt); },
+      draw() { board.draw(); stat(); }
+    };
+  }
+  const ch1 = boardChapter("#boardCanvas", "#boardRead", "#boardStat", { n: 12, rate: 12, seed: 1889 });
+  const ch2 = boardChapter("#tiltCanvas", "#tiltRead", "#tiltStat", { n: 14, p: 0.7, rate: 20, seed: 1810, normal: true });
+  if (reduceMotion) { ch1.board.pour(300); ch2.board.pour(600); }
+
+  const rowsR = $("#rowsRange"), rateR = $("#rateRange");
+  const syncCh1 = () => { $("#rowsOut").textContent = rowsR.value; $("#rateOut").textContent = rateR.value; };
+  rowsR.addEventListener("input", () => { ch1.board.setN(+rowsR.value); syncCh1(); });
+  rateR.addEventListener("input", () => { ch1.board.rate = +rateR.value; syncCh1(); });
+  $("#boardReset").addEventListener("click", () => ch1.board.reset());
+  $("#boardBurst").addEventListener("click", () => ch1.board.pour(1000));
+  syncCh1();
+
+  const pR = $("#pRange"), rows2R = $("#rows2Range");
+  const syncCh2 = () => { $("#pOut").textContent = (+pR.value).toFixed(2); $("#rows2Out").textContent = rows2R.value; };
+  pR.addEventListener("input", () => { ch2.board.setP(+pR.value); syncCh2(); });
+  rows2R.addEventListener("input", () => { ch2.board.setN(+rows2R.value); syncCh2(); });
+  $("#tiltReset").addEventListener("click", () => ch2.board.reset());
+  $("#tiltBurst").addEventListener("click", () => ch2.board.pour(1000));
+  syncCh2();
+
+  /* ================= chapter 3: strange dice ================= */
+  const ch3 = (() => {
+    const NS = [1, 2, 5, 30], TOTAL = 20000;
+    const weights = {};
+    for (const k in SOURCES) weights[k] = SOURCES[k].slice();
+    let src = "lopsided", sel = 0, panels = [];
+    const srcCv = $("#srcCanvas"), sumCv = $("#sumCanvas");
+    function rebuild() {
+      const w = weights[src];
+      const base = pmfMoments(normalize(w));
+      panels = NS.map((n, i) => ({ n, counts: new Array(11 * n + 1).fill(0), total: 0, rng: mulberry32(3000 + 97 * i), draw: makeSampler(w), mean: n * base.mean, sd: Math.sqrt(n * base.variance) }));
+      $$("#srcPick button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.src === src)));
+      if (reduceMotion || !playing) fill(TOTAL);
+      statDirty = true;
+    }
+    function fill(m) {
+      for (const P of panels) {
+        const k = Math.min(m, TOTAL - P.total);
+        for (let c = 0; c < k; c++) { let s = 0; for (let i = 0; i < P.n; i++) s += P.draw(P.rng); P.counts[s]++; }
+        P.total += k;
+      }
+      if (m > 0) statDirty = true;
+    }
+    let statDirty = true, lastStat = 0;
+    function stat(now) {
+      if (!statDirty || now - lastStat < 250) return;
+      statDirty = false; lastStat = now;
+      const base = pmfMoments(normalize(weights[src]));
+      let html = `This die: mean <b>${fmt(base.mean, 2)}</b>, variance <b>${fmt(base.variance, 2)}</b>, skew <b>${fmt(base.skew, 2)}</b><br>`;
+      html += panels.map(P => { const m = countMoments(P.counts); return `n = ${String(P.n).padStart(2, " ")}: skew <b>${fmt(m.skew, 2)}</b>`; }).join("<br>");
+      $("#srcStat").innerHTML = html;
+      $("#srcRead").innerHTML = `die face <b>${sel}</b>: <b>${fmt(100 * normalize(weights[src])[sel], 1)}%</b>`;
+    }
+    function setSrc(name) { src = name; rebuild(); }
+    function editAt(i, h) {
+      if (src !== "custom") { weights.custom = weights[src].slice(); src = "custom"; }
+      const w = weights.custom, mx = Math.max(...w, 1e-9);
+      // heights are relative to the tallest bar, so scale everything to that first
+      for (let j = 0; j < w.length; j++) w[j] = w[j] / mx;
+      w[i] = Math.max(0, Math.min(1, h));
+      if (w.every(v => v <= 0)) w[i] = 0.05;
+      sel = i; rebuild();
+    }
+    function srcGeom() {
+      const r = srcCv.getBoundingClientRect();
+      const L = 16, R = 84, T = 34, B = 24;
+      return { W: r.width, H: r.height, L, T, bw: (r.width - L - R) / FACES, bh: r.height - T - B, base: r.height - B, left: r.left, top: r.top };
+    }
+    let dragging = false;
+    function pointer(e) {
+      const g = srcGeom();
+      const i = Math.max(0, Math.min(FACES - 1, Math.floor((e.clientX - g.left - g.L) / g.bw)));
+      const h = (g.base - (e.clientY - g.top)) / g.bh;
+      editAt(i, h);
+    }
+    srcCv.addEventListener("pointerdown", e => { dragging = true; srcCv.setPointerCapture(e.pointerId); pointer(e); });
+    srcCv.addEventListener("pointermove", e => { if (dragging) pointer(e); });
+    srcCv.addEventListener("pointerup", () => { dragging = false; });
+    srcCv.addEventListener("pointercancel", () => { dragging = false; });
+    srcCv.addEventListener("keydown", e => {
+      const w = weights[src], mx = Math.max(...w, 1e-9);
+      if (e.key === "ArrowLeft") { sel = (sel + FACES - 1) % FACES; statDirty = true; }
+      else if (e.key === "ArrowRight") { sel = (sel + 1) % FACES; statDirty = true; }
+      else if (e.key === "ArrowUp") editAt(sel, w[sel] / mx + 0.1);
+      else if (e.key === "ArrowDown") editAt(sel, w[sel] / mx - 0.1);
+      else return;
+      e.preventDefault();
+    });
+    $$("#srcPick button").forEach(b => b.addEventListener("click", () => setSrc(b.dataset.src)));
+
+    function drawSrc() {
+      const { ctx, W, H } = fit(srcCv);
+      ctx.clearRect(0, 0, W, H);
+      const g = srcGeom(), p = normalize(weights[src]), mx = Math.max(...p);
+      for (let i = 0; i < FACES; i++) {
+        const h = mx > 0 ? p[i] / mx * g.bh : 0, x = g.L + i * g.bw;
+        ctx.fillStyle = i === sel && document.activeElement === srcCv ? C.brass : C.bean;
+        ctx.fillRect(x + 2, g.base - h, g.bw - 4, h);
+        txt(ctx, String(i), x + g.bw / 2, g.base + 16, i === sel ? C.text : C.muted, `400 11px ${MONO}`, "center");
+      }
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(g.L, g.base + 0.5); ctx.lineTo(W - 84, g.base + 0.5); ctx.stroke();
+    }
+
+    function drawSums() {
+      const { ctx, W, H } = fit(sumCv);
+      ctx.clearRect(0, 0, W, H);
+      const cols = W >= 640 ? 4 : 2, rows = 4 / cols;
+      const pw = W / cols, ph = H / rows;
+      panels.forEach((P, idx) => {
+        const ox = (idx % cols) * pw, oy = Math.floor(idx / cols) * ph;
+        const L = ox + 12, R = ox + pw - 12, T = oy + 44, B = oy + ph - 26;
+        txt(ctx, `n = ${P.n}`, L, oy + 26, C.text, `400 21px ${SERIF}`);
+        if (pw >= 230) txt(ctx, P.n === 1 ? "one roll" : `sum of ${P.n} rolls`, R, oy + 25, C.muted, `400 11px ${MONO}`, "right");
+        const hi0 = 11 * P.n;
+        let lo = 0, hi = hi0;
+        if (P.n > 1) { lo = Math.max(0, Math.floor(P.mean - 4.2 * P.sd)); hi = Math.min(hi0, Math.ceil(P.mean + 4.2 * P.sd)); }
+        const span = hi - lo + 1, bw = Math.max(1, Math.ceil(span / 44));
+        const nb = Math.ceil(span / bw), bins = new Array(nb).fill(0);
+        for (let v = lo; v <= hi; v++) bins[Math.floor((v - lo) / bw)] += P.counts[v];
+        const wpx = (R - L) / nb;
+        const peakN = P.sd > 0 ? TOTAL * bw * normalPdf(P.mean, P.mean, P.sd) : TOTAL;
+        const ymax = Math.max(Math.max(...bins) * (TOTAL / Math.max(1, P.total)), peakN) * 1.08;
+        const yOf = c => B - c / ymax * (B - T);
+        ctx.fillStyle = C.bean;
+        for (let b = 0; b < nb; b++) if (bins[b]) { const y = yOf(bins[b]); ctx.fillRect(L + b * wpx + (wpx > 4 ? 1 : 0), y, Math.max(1, wpx - (wpx > 4 ? 2 : 0)), B - y); }
+        // normal curve scaled to the current number of samples
+        if (P.sd > 0 && P.total > 0) {
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath();
+          const lx = lo - 0.5, rx = lo - 0.5 + nb * bw;
+          for (let i = 0; i <= 160; i++) {
+            const v = lx + (rx - lx) * i / 160;
+            const X = L + (v - lx) / (rx - lx) * (R - L);
+            const Y = yOf(P.total * bw * normalPdf(v, P.mean, P.sd));
+            if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+          }
+          ctx.stroke();
+        }
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.stroke();
+        txt(ctx, String(lo), L, B + 15, C.muted, `400 10px ${MONO}`, "left");
+        txt(ctx, String(hi), R, B + 15, C.muted, `400 10px ${MONO}`, "right");
+        if (idx % cols) { ctx.strokeStyle = C.grain; ctx.beginPath(); ctx.moveTo(ox + 0.5, oy + 8); ctx.lineTo(ox + 0.5, oy + ph - 8); ctx.stroke(); }
+        if (idx >= cols) { ctx.strokeStyle = C.grain; ctx.beginPath(); ctx.moveTo(ox + 8, oy + 0.5); ctx.lineTo(ox + pw - 8, oy + 0.5); ctx.stroke(); }
+      });
+    }
+    rebuild();
+    return {
+      step(dt) { fill(Math.ceil(dt * 30000)); },
+      draw() { drawSrc(); drawSums(); stat(performance.now()); },
+      enter() { if (!playing) fill(TOTAL); }
+    };
+  })();
+
+  /* ================= chapter 4: when it fails ================= */
+  const ch4 = (() => {
+    const COUNT = 20000, REPS = 4000;
+    let seed = 4, norm, cau, shownLog = 0, nAvg = 10, avgN, avgC;
+    const runCv = $("#runCanvas"), avgCv = $("#avgCanvas");
+    function makeRuns() {
+      norm = runningMeans("normal", COUNT, seed * 2 + 1);
+      cau = runningMeans("cauchy", COUNT, seed * 2 + 2);
+      shownLog = reduceMotion || !playing ? Math.log10(COUNT) : 0;
+    }
+    function makeAvgs() {
+      avgN = averagesOf("normal", nAvg, REPS, 500 + seed);
+      avgC = averagesOf("cauchy", nAvg, REPS, 700 + seed);
+      $$("#avgPick button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === nAvg)));
+      const outC = Array.from(avgC).filter(v => Math.abs(v) > 5).length;
+      $("#avgStat").innerHTML =
+        `Middle half of the averages, n = ${nAvg}<br><span class="key sage"></span>normal: width <b>${fmt(iqr(avgN), 2)}</b><br>` +
+        `<span class="key oxide"></span>Cauchy: width <b>${fmt(iqr(avgC), 2)}</b><br>Cauchy averages beyond ±5: <b>${outC}</b> of ${commas(REPS)}`;
+    }
+    $$("#avgPick button").forEach(b => b.addEventListener("click", () => { nAvg = +b.dataset.n; makeAvgs(); }));
+    $("#runReplay").addEventListener("click", () => { shownLog = reduceMotion || !playing ? Math.log10(COUNT) : 0; });
+    $("#runSeed").addEventListener("click", () => { seed++; makeRuns(); makeAvgs(); });
+
+    function drawRun() {
+      const { ctx, W, H } = fit(runCv);
+      ctx.clearRect(0, 0, W, H);
+      const L = 44, R = W - 16, T = 64, B = H - 30, YM = 3;
+      const xOf = i => L + Math.log10(i) / Math.log10(COUNT) * (R - L);
+      const yOf = v => (T + B) / 2 - Math.max(-YM, Math.min(YM, v)) / YM * (B - T) / 2;
+      ctx.strokeStyle = C.grain; ctx.lineWidth = 1; ctx.beginPath();
+      for (const v of [-3, -2, -1, 1, 2, 3]) { ctx.moveTo(L, yOf(v)); ctx.lineTo(R, yOf(v)); }
+      ctx.stroke();
+      for (const v of [-2, 0, 2]) txt(ctx, String(v), L - 8, yOf(v) + 4, C.muted, `400 11px ${MONO}`, "right");
+      ctx.strokeStyle = C.brassDim; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(L, yOf(0)); ctx.lineTo(R, yOf(0)); ctx.stroke(); ctx.setLineDash([]);
+      for (const e of [0, 1, 2, 3, 4]) { const x = xOf(Math.pow(10, e)); txt(ctx, commas(Math.pow(10, e)), x, B + 18, C.muted, `400 11px ${MONO}`, e === 0 ? "left" : "center"); }
+      txt(ctx, "draws, log scale", R, B - 6, C.muted, `400 11px ${MONO}`, "right");
+      const upto = Math.max(1, Math.min(COUNT, Math.floor(Math.pow(10, shownLog))));
+      const line = (arr, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath();
+        let lastX = -1;
+        for (let i = 1; i <= upto; i++) {
+          const x = xOf(i);
+          if (i > 50 && x - lastX < 0.5 && i !== upto) continue;
+          lastX = x;
+          if (i === 1) ctx.moveTo(x, yOf(arr[0])); else ctx.lineTo(x, yOf(arr[i - 1]));
+        }
+        ctx.stroke();
+        const v = arr[upto - 1], y = yOf(v);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xOf(upto), y, 4, 0, Math.PI * 2); ctx.fill();
+      };
+      line(norm, C.sage); line(cau, C.oxide);
+      $("#runRead").innerHTML = `draws <b>${commas(upto)}</b><br><span class="key sage"></span>normal average <b>${fmt(norm[upto - 1], 3)}</b><br><span class="key oxide"></span>Cauchy average <b>${fmt(cau[upto - 1], 3)}</b>`;
+    }
+    function hist(ctx, arr, L, R, T, B, col, label) {
+      const lo = -5, hi = 5, NB = 50, bins = new Array(NB).fill(0);
+      for (const v of arr) if (v >= lo && v < hi) bins[Math.floor((v - lo) / (hi - lo) * NB)]++;
+      const ymax = Math.max(REPS * 0.2, Math.max(...bins)) * 1.05, w = (R - L) / NB;
+      ctx.fillStyle = col;
+      bins.forEach((c, i) => { const h = c / ymax * (B - T); ctx.fillRect(L + i * w + 0.5, B - h, Math.max(1, w - 1), h); });
+      ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.stroke();
+      for (const v of [-4, 0, 4]) txt(ctx, String(v), L + (v - lo) / (hi - lo) * (R - L), B + 15, C.muted, `400 10px ${MONO}`, "center");
+      txt(ctx, label, L, T - 30, C.text, `400 18px ${SERIF}`);
+      txt(ctx, `averages of ${nAvg}`, L, T - 12, C.muted, `400 11px ${MONO}`);
+    }
+    function drawAvg() {
+      const { ctx, W, H } = fit(avgCv);
+      ctx.clearRect(0, 0, W, H);
+      const half = W / 2;
+      hist(ctx, avgN, 14, half - 12, 64, H - 26, C.sage, "Normal source");
+      hist(ctx, avgC, half + 12, W - 14, 64, H - 26, C.oxide, "Cauchy source");
+      ctx.strokeStyle = C.grain; ctx.beginPath(); ctx.moveTo(half + 0.5, 12); ctx.lineTo(half + 0.5, H - 12); ctx.stroke();
+    }
+    makeRuns(); makeAvgs();
+    return {
+      step(dt) { shownLog = Math.min(Math.log10(COUNT), shownLog + dt * 0.55); },
+      draw() { drawRun(); drawAvg(); },
+      enter() {}
+    };
+  })();
+
+  /* ================= chapter 5: adding versus multiplying ================= */
+  const ch5 = (() => {
+    const REPS = 20000, cv = $("#mixCanvas");
+    let mode = "add", k = 12, data, mom;
+    function rebuild() {
+      data = combineEffects(k, mode, REPS, 77 + k);
+      mom = sampleMoments(data);
+      $$("#mixPick button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      $("#kOut").textContent = k;
+    }
+    $$("#mixPick button").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; rebuild(); }));
+    $("#kRange").addEventListener("input", e => { k = +e.target.value; rebuild(); });
+    function draw() {
+      const { ctx, W, H } = fit(cv);
+      ctx.clearRect(0, 0, W, H);
+      const L = 20, R = W - 20, T = 130, B = H - 34;
+      const sd = Math.sqrt(mom.variance);
+      let lo = mom.mean - 4 * sd, hi = mom.mean + 4 * sd;
+      if (mode === "multiply") { lo = Math.max(0, quantileLo()); hi = mom.mean + 5 * sd; }
+      function quantileLo() { let m = Infinity; for (const v of data) if (v < m) m = v; return m; }
+      const NB = Math.max(20, Math.min(60, Math.floor((R - L) / 9))), bw = (hi - lo) / NB, bins = new Array(NB).fill(0);
+      let outside = 0;
+      for (const v of data) { const i = Math.floor((v - lo) / bw); if (i >= 0 && i < NB) bins[i]++; else outside++; }
+      const peak = REPS * bw * normalPdf(mom.mean, mom.mean, sd);
+      const ymax = Math.max(Math.max(...bins), peak) * 1.08;
+      const X = v => L + (v - lo) / (hi - lo) * (R - L), Y = c => B - c / ymax * (B - T);
+      ctx.fillStyle = C.bean;
+      const w = (R - L) / NB;
+      bins.forEach((c, i) => { const y = Y(c); ctx.fillRect(L + i * w + 1, y, Math.max(1, w - 2), B - y); });
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const v = lo + (hi - lo) * i / 200, y = Y(REPS * bw * normalPdf(v, mom.mean, sd)); if (i) ctx.lineTo(X(v), y); else ctx.moveTo(X(v), y); }
+      ctx.stroke();
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.stroke();
+      const dp = hi - lo < 4 ? 2 : 1;
+      txt(ctx, fmt(lo, dp), L, B + 18, C.muted, `400 11px ${MONO}`, "left");
+      txt(ctx, fmt(mom.mean, dp), X(mom.mean), B + 18, C.muted, `400 11px ${MONO}`, "center");
+      txt(ctx, fmt(hi, dp), R, B + 18, C.muted, `400 11px ${MONO}`, "right");
+      const title = mode === "add" ? `${k} small effects added` : `${k} small factors multiplied`;
+      const each = mode === "add" ? "each effect: anything from −1 to +1" : "each factor: anything from ×0.8 to ×1.2";
+      $("#mixRead").innerHTML = `<b>${title}</b><br>${each}<br><span class="key bean"></span>${commas(REPS)} results<br><span class="key ink"></span>normal, same mean and spread<br>skew <b>${fmt(mom.skew, 2)}</b>` + (outside ? `<br>off the chart: <b>${outside}</b>` : "");
+    }
+    rebuild();
+    return { step() {}, draw, enter() {} };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const N_CH = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  $("nav.chapters").addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : N_CH - 1)) % N_CH, true);
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  setPlaying(playing);
+
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

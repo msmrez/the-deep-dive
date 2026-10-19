@@ -1,0 +1,1270 @@
+<title>The Road That Slowed Everyone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A city transit diagram on cool map paper. The header is a motorway direction sign.
+   Route via A is blue, route via B is plum, the shortcut is road-works amber.
+   Roads that clog shade from calm sage to jam red as their travel time grows. */
+:root {
+  --paper: #edf1ee;
+  --paper-2: #f7f9f7;
+  --panel: #ffffff;
+  --ink: #17201e;
+  --muted: #4f5d59;
+  --rule: #c1cbc6;
+  --grid: #dbe3df;
+  --sign: #0c6340;
+  --sign-2: #094f33;
+  --sign-ink: #f3f8f4;
+  --asphalt: #38424a;
+  --fixed: #7e8d95;
+  --route-a: #1f5fb0;
+  --route-b: #8a3a8e;
+  --short: #d8900c;
+  --short-ink: #7a4f00;
+  --calm: #8fb0a3;
+  --jam: #c7362b;
+  --water: #cddfe9;
+  --park: #d7e6d2;
+  --block: #e2e7e3;
+  --font-display: "Overpass", "Highway Gothic", "DIN Alternate", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--route-a); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header: a direction sign */
+header .wrap { padding-top: 20px; }
+.atlas { margin: 0 0 10px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.sign {
+  background: var(--sign); color: var(--sign-ink); border-radius: 6px; padding: 5px;
+  box-shadow: 0 2px 0 var(--sign-2);
+}
+.sign-in { border: 2px solid var(--sign-ink); border-radius: 4px; padding: 14px 18px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+h1 { margin: 0; font: 800 clamp(30px, 5.2vw, 56px)/1.02 var(--font-display); letter-spacing: -0.005em; display: flex; align-items: center; gap: 14px; }
+h1 .arrow { flex: 0 0 auto; width: 0.8em; height: 0.8em; }
+.tagline { margin: 0; color: var(--sign-ink); opacity: 0.92; max-width: 46ch; font-size: 16px; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px 8px 8px; border: 1px solid var(--rule); border-radius: 21px;
+  background: var(--paper-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); font: 500 12px var(--font-mono); background: var(--panel); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-color: var(--ink); background: var(--panel); }
+nav.chapters button[aria-current="true"] .n { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 74vh, 720px); grid-template-rows: minmax(0, 1fr); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid); background: var(--panel);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); position: relative; }
+.timeline li::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--panel); border: 3px solid var(--ink); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--ink); margin: 4px 0 2px; }
+.timeline li i { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .scene { height: 540px; }
+  .s0 { height: auto; grid-template-rows: 340px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-left: 22px; }
+  .timeline li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; border-top: 0; border-left: 3px solid var(--ink); padding: 0 0 0 18px; }
+  .timeline li::before { top: 2px; left: -8px; }
+  .timeline li b { margin: 0; }
+}
+@media (max-width: 480px) {
+  .scene { height: 440px; }
+  .s1 { height: 390px; }
+  .s0 { height: auto; grid-template-rows: 280px auto; }
+  .s2 { height: 520px; }
+  .s3 { height: 500px; }
+  .s4 { height: 470px; }
+  .s5 { height: 470px; }
+}
+
+/* controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); font-size: 15px;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--sign); border-color: var(--sign-2); color: var(--sign-ink); }
+.btn.primary:hover:not(:disabled) { background: var(--sign-2); }
+.btn.amber { border-color: var(--short); box-shadow: inset 4px 0 0 var(--short); }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row + .row { margin-top: 6px; }
+
+.brief { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--sign); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 800 30px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { background: var(--sign); border-color: var(--sign-2); color: var(--sign-ink); }
+.eli5 { border-left: 4px solid var(--sign); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; border-radius: 0 4px 4px 0; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sign); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); }
+.more-toggle::before { content: "+ "; color: var(--sign); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; margin-bottom: 12px; }
+.next { margin-top: 16px; width: 100%; }
+.status { min-height: 3.1em; font-weight: 700; }
+.mono { font-family: var(--font-mono); font-size: 14px; }
+
+.field { margin: 12px 0; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+.field label output { font: 500 14px var(--font-mono); color: var(--ink); }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--sign); margin: 0; }
+
+/* route board */
+.board { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 14px; }
+.board th { text-align: left; font: 500 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0 4px 4px; border-bottom: 1px solid var(--rule); }
+.board td { padding: 6px 4px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.board td.num { text-align: right; font-family: var(--font-mono); }
+.board th.num { text-align: right; }
+.board tr.avg td { font-weight: 700; border-bottom: 0; }
+.k { display: inline-block; width: 22px; height: 6px; border-radius: 3px; vertical-align: 3px; margin-right: 6px; }
+.k.a { background: var(--route-a); } .k.b { background: var(--route-b); } .k.c { background: var(--short); }
+.k.ink { background: var(--ink); }
+
+.compare { display: grid; gap: 6px; margin: 10px 0 12px; }
+.compare div { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
+.compare b { font-family: var(--font-mono); font-weight: 500; }
+.poa { font: 800 22px/1.2 var(--font-display); margin: 4px 0 12px; }
+
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="sign"><div class="sign-in">
+      <h1><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L4 12 Q4 6 10 6 L17 6 M13 2 L18 6 L13 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>The Road That Slowed Everyone</h1>
+      <p class="tagline">Build a new road, and every driver can end up arriving later. This is Braess's paradox.</p>
+    </div></div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Two roads</button>
+      <button type="button" data-go="2"><span class="n">2</span>Add the shortcut</button>
+      <button type="button" data-go="3"><span class="n">3</span>Selfish vs planned</button>
+      <button type="button" data-go="4"><span class="n">4</span>Beyond roads</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Stage">
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A city drawn as a transit diagram, with coloured lines, stations and dots for cars flowing along them. A dashed amber new link flickers on between two lines."></canvas></div>
+      <ol class="timeline">
+        <li><b>1920</b><span>Pigou's <i>The Economics of Welfare</i> uses two roads to show selfish choices can crowd the wrong one.</span></li>
+        <li><b>1950</b><span>John Nash defines an equilibrium: nobody gains by changing plan alone.</span></li>
+        <li><b>1952</b><span>John Glen Wardrop states his traffic principles: used routes end up equally slow.</span></li>
+        <li><b>1968</b><span>Dietrich Braess publishes "Über ein Paradoxon aus der Verkehrsplanung".</span></li>
+        <li><b>1990</b><span>New York closes 42nd Street for Earth Day. <i>The New York Times</i> reports traffic did not get worse.</span></li>
+        <li><b>2005</b><span>Seoul reopens the Cheonggyecheon stream where an elevated highway stood. Braess's paper appears in English.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A road network from S to E with two routes, via A and via B. Dots are cars; they bunch up on the roads that clog. Each road shows its travel time."></canvas></div>
+    </div>
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="The same network with a shortcut from A to B. Below it, a chart traces each route's travel time as drivers switch one at a time."></canvas></div>
+    </div>
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A network carrying the planner's chosen flows, and bars comparing the planner's average trip with the selfish result and the best possible plan."></canvas></div>
+    </div>
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A weight hangs from two springs joined by a short string, with two slack safety strings. When the middle string is cut, the weight rises."></canvas></div>
+    </div>
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="A recap: the network without the shortcut at 65 minutes and with it at 80 minutes, and a scale of the price of anarchy up to the 4/3 limit."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine every driver picking whichever road gets them to work fastest. You would think building an extra road could only help. But a mathematician showed that sometimes a new road makes every single driver's trip longer.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1920 the economist Arthur Cecil Pigou pictured two roads between the same towns. Each driver picks whatever is best for them, so traffic piles onto the better road until the two feel equally bad. Shifting a few drivers back, he argued, could help everyone left behind.</p>
+        <p>In 1952 the road engineer John Glen Wardrop put this as a rule: when drivers have settled, every route in use takes the same time, and no unused route is quicker. It is the traffic form of John Nash's 1950 equilibrium, where nobody can gain by changing plan alone.</p>
+        <p>Planners still took it for granted that a new road could only help. In 1968 the German mathematician Dietrich Braess showed a network where adding a road makes every single driver slower.</p>
+        <p>Cities later reported cases that fit: Stuttgart around 1969, New York's 42nd Street on Earth Day 1990, and Seoul's Cheonggyecheon highway, taken down between 2003 and 2005. Real traffic is messier than any model, so treat these as reports.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Two roads</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>4,000 drivers can take one of two routes to work. Each route has one road that gets slower the more cars use it, and one long road that always takes the same time. Drivers keep switching to whichever route is quicker until both take the same time.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>4,000 drivers go from S to E each morning, via A or via B. Each route has one road that clogs, taking <span class="mono">drivers ÷ 100</span> minutes, and one long road that always takes 45 minutes.</p>
+        <p class="note" style="margin-top:12px">Drag the split and let go. Drivers on the slower route switch one at a time until neither route is quicker. Each dot is 50 drivers. Dots crawl on clogged roads, so they bunch up where traffic is heavy.</p>
+      </div>
+      <div class="field">
+        <label for="split1"><span>Drivers via A</span><output id="split1Out">2,000</output></label>
+        <input type="range" id="split1" min="0" max="4000" step="50" value="2000">
+      </div>
+      <table class="board" aria-label="Route times">
+        <thead><tr><th>Route</th><th class="num">Drivers</th><th class="num">Minutes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="k a"></span>S→A→E</td><td class="num" id="b1n0">2,000</td><td class="num" id="b1t0">65.0</td></tr>
+          <tr><td><span class="k b"></span>S→B→E</td><td class="num" id="b1n1">2,000</td><td class="num" id="b1t1">65.0</td></tr>
+        </tbody>
+      </table>
+      <p class="status" id="status1" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="btn" id="drift1">Let drivers choose</button>
+        <button type="button" class="btn small" id="reset1">Even split</button>
+      </div>
+      <button type="button" class="btn primary next" data-go="2">Next: add the shortcut</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>Add the shortcut</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the city builds a super-fast shortcut joining the two routes. Each driver takes it because it looks quicker for them, but then everyone piles onto the roads that clog. In the end every trip takes 80 minutes instead of 65.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The city builds a road from A to B so fast it takes no time at all. That opens a third route, S→A→B→E, which uses both of the roads that clog.</p>
+        <p class="note">Drivers decide one at a time in a fixed order. Each moves only if the switch is strictly quicker for them, given where everyone else is. Ties go to the first route in the list.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn amber" id="toggle2">Open the shortcut</button>
+        <button type="button" class="btn" id="run2" aria-pressed="false">Run</button>
+        <button type="button" class="btn" id="step2">One driver</button>
+      </div>
+      <div class="row"><button type="button" class="btn small" id="scatter2">Start from another split</button></div>
+      <table class="board" aria-label="Route times">
+        <thead><tr><th>Route</th><th class="num">Drivers</th><th class="num">Minutes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="k a"></span>S→A→E</td><td class="num" id="b2n0"></td><td class="num" id="b2t0"></td></tr>
+          <tr><td><span class="k b"></span>S→B→E</td><td class="num" id="b2n1"></td><td class="num" id="b2t1"></td></tr>
+          <tr id="b2r2"><td><span class="k c"></span>S→A→B→E</td><td class="num" id="b2n2"></td><td class="num" id="b2t2"></td></tr>
+          <tr class="avg"><td><span class="k ink"></span>Average trip</td><td></td><td class="num" id="b2avg"></td></tr>
+        </tbody>
+      </table>
+      <p class="mono" id="log2" aria-live="polite" style="min-height:2.6em"></p>
+      <p class="status" id="status2" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="3">Next: selfish vs planned</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Selfish vs planned</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now you get to tell every driver which way to go. A careful plan can give a shorter average trip than everyone choosing only for themselves. In these examples, the selfish result is at most a third slower than the best plan.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Now you are the planner. You tell each driver which route to take, and you want the shortest average trip.</p>
+        <p id="text3"></p>
+        <p class="note">The price of anarchy is the selfish average divided by the best average. Tim Roughgarden and Éva Tardos proved in 2002 that when travel times grow in a straight line with traffic, it can never exceed 4/3. Pigou's two roads reach that limit.</p>
+      </div>
+      <div class="row" role="group" aria-label="Network">
+        <button type="button" class="btn small" data-net="braess" aria-pressed="true">Braess's network</button>
+        <button type="button" class="btn small" data-net="pigou" aria-pressed="false">Pigou's two roads</button>
+      </div>
+      <div id="plan3b">
+        <div class="field">
+          <label for="t3"><span>Drivers sent through the shortcut</span><output id="t3Out"></output></label>
+          <input type="range" id="t3" min="0" max="4000" step="50" value="0">
+        </div>
+        <div class="field">
+          <label for="a3"><span>Of the rest, share via A</span><output id="a3Out"></output></label>
+          <input type="range" id="a3" min="0" max="100" step="1" value="50">
+        </div>
+      </div>
+      <div id="plan3p" hidden>
+        <p class="note">The broad road always takes 60 minutes. The narrow road takes 60 minutes if all 4,000 use it, and less when fewer do.</p>
+        <div class="field">
+          <label for="p3"><span>Drivers on the narrow road</span><output id="p3Out"></output></label>
+          <input type="range" id="p3" min="0" max="4000" step="50" value="4000">
+        </div>
+      </div>
+      <div class="compare">
+        <div><span>Your plan</span><b id="c3you"></b></div>
+        <div><span>Selfish drivers</span><b id="c3self"></b></div>
+        <div><span>Best plan</span><b id="c3best"></b></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="best3">Show the best plan</button>
+        <button type="button" class="btn" id="self3">Show the selfish result</button>
+      </div>
+      <p class="poa" id="poa3"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: beyond roads</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Beyond roads</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The same surprise happens with springs and strings. A weight hangs from two springs joined by a short string. Cut that string, and the weight goes up instead of dropping.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1991 Joel Cohen and Paul Horowitz showed the same paradox in springs and string. A weight hangs from a spring, a short string, and a second spring. Two longer safety strings hang slack beside them.</p>
+        <p>Each spring stretches 10 cm under the full weight. Here the springs play the roads that clog, the safety strings play the fixed 45-minute roads, and the short middle string plays the shortcut.</p>
+        <p class="note">With the middle string, the springs hang in a chain and each carries the whole weight. Cut it, and they hang side by side, each carrying half, so each stretches only half as far. Cohen and Horowitz described an electrical circuit that behaves the same way.</p>
+        <p class="note">This is an ideal set-up: weightless string, springs that stretch in proportion to load, and the small sideways offsets ignored.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn amber" id="cut4" aria-pressed="false">Cut the middle string</button>
+      </div>
+      <p class="status" id="status4" aria-live="polite"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When everyone picks the best path just for themselves, the result can be bad for all of them. Adding a road, a string or a wire changes where things settle, and not always for the better. Sometimes taking a link away helps everyone.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>When everyone picks the quickest route for themselves, traffic settles where nobody can gain by switching alone. That settling point need not be good for anyone.</li>
+          <li>A new road changes where traffic settles. In Braess's network every driver goes from 65 to 80 minutes, and closing the road brings 65 back.</li>
+          <li>A planner can do better than selfish drivers. With straight-line delays, selfish routing is at most 4/3 as slow as the best plan.</li>
+          <li>The same pattern appears in springs and circuits, wherever flow picks its own path.</li>
+        </ul>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>The drivers here are identical, know every travel time exactly, and react instantly. Real drivers are none of these.</li>
+          <li>The numbers (4,000 drivers, 45 minutes, drivers ÷ 100) are a common teaching version, not Braess's own example.</li>
+          <li>Real cases such as Stuttgart, 42nd Street and Cheonggyecheon involve many other changes, and drivers also change when and whether they travel. They are reports that fit the idea, not proofs of it.</li>
+          <li>On the map, the zero-minute shortcut is given a short crossing time so you can see dots on it.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>D. Braess, "Über ein Paradoxon aus der Verkehrsplanung", <i>Unternehmensforschung</i> 12 (1968).</li>
+          <li>D. Braess, A. Nagurney, T. Wakolbinger, "On a paradox of traffic planning" (English translation), <i>Transportation Science</i> 39 (2005).</li>
+          <li>A. C. Pigou, <i>The Economics of Welfare</i>, Macmillan (1920).</li>
+          <li>J. G. Wardrop, "Some theoretical aspects of road traffic research", <i>Proceedings of the Institution of Civil Engineers</i>, Part II, 1 (1952).</li>
+          <li>J. F. Nash, "Equilibrium points in n-person games", <i>Proceedings of the National Academy of Sciences</i> 36 (1950).</li>
+          <li>T. Roughgarden, É. Tardos, "How bad is selfish routing?", <i>Journal of the ACM</i> 49 (2002).</li>
+          <li>J. E. Cohen, P. Horowitz, "Paradoxical behaviour of mechanical and electrical networks", <i>Nature</i> 352 (1991).</li>
+        </ol>
+      </div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure model: no DOM. A network has links with travel-time functions and routes made of links.
+   Drivers are discrete and identical. */
+const DEMAND = 4000;
+
+const BRAESS = {
+  demand: DEMAND,
+  links: { SA: x => x / 100, AE: () => 45, SB: () => 45, BE: x => x / 100, AB: () => 0 },
+  variable: { SA: true, BE: true },
+  routes: [["SA", "AE"], ["SB", "BE"], ["SA", "AB", "BE"]],
+  names: ["S→A→E", "S→B→E", "S→A→B→E"]
+};
+
+const PIGOU = {
+  demand: DEMAND,
+  links: { T: () => 60, N: x => 60 * x / DEMAND },
+  variable: { N: true },
+  routes: [["T"], ["N"]],
+  names: ["Broad road", "Narrow road"]
+};
+
+function linkFlows(net, n) {
+  const f = {};
+  for (const k in net.links) f[k] = 0;
+  net.routes.forEach((r, i) => r.forEach(l => { f[l] += n[i]; }));
+  return f;
+}
+function linkTimes(net, n) {
+  const f = linkFlows(net, n), t = {};
+  for (const k in net.links) t[k] = net.links[k](f[k]);
+  return t;
+}
+function routeTimes(net, n) {
+  const t = linkTimes(net, n);
+  return net.routes.map(r => r.reduce((s, l) => s + t[l], 0));
+}
+function averageTime(net, n) {
+  const t = routeTimes(net, n);
+  let s = 0, d = 0;
+  for (let i = 0; i < n.length; i++) { s += n[i] * t[i]; d += n[i]; }
+  return d ? s / d : 0;
+}
+
+/* The route a driver now on `from` would pick, given everyone else stays put.
+   They move only for a strictly shorter trip; ties go to the lowest-numbered route.
+   A driver on a route that is not allowed (a closed road) must move. */
+function bestReply(net, n, from, allowed) {
+  const current = allowed[from] ? routeTimes(net, n)[from] : Infinity;
+  let to = from, cost = current;
+  for (let r = 0; r < n.length; r++) {
+    if (r === from || !allowed[r]) continue;
+    const m = n.slice(); m[from]--; m[r]++;
+    const c = routeTimes(net, m)[r];
+    if (c < cost - 1e-9) { to = r; cost = c; }
+  }
+  return { to, cost, current };
+}
+
+function assignDrivers(net, split) {
+  const routes = new Uint8Array(net.demand);
+  let k = 0;
+  split.forEach((c, r) => { for (let j = 0; j < c; j++) routes[k++] = r; });
+  return routes;
+}
+
+/* Best-response dynamics: drivers 0, 1, 2, ... take turns, cycling, until a full lap passes with no move. */
+function createDynamics(net, split, allowed) {
+  return { net, routes: assignDrivers(net, split), counts: split.slice(), allowed: allowed.slice(), cursor: 0, quiet: 0, moves: 0, checks: 0 };
+}
+function setAllowed(d, allowed) { d.allowed = allowed.slice(); d.quiet = 0; }
+function settled(d) { return d.quiet >= d.net.demand; }
+function checkOne(d) {
+  const i = d.cursor, from = d.routes[i];
+  const br = bestReply(d.net, d.counts, from, d.allowed);
+  d.cursor = (i + 1) % d.net.demand; d.checks++;
+  if (br.to !== from) {
+    d.routes[i] = br.to; d.counts[from]--; d.counts[br.to]++;
+    d.quiet = 0; d.moves++;
+    return { driver: i, from, to: br.to, before: br.current, after: br.cost };
+  }
+  d.quiet++;
+  return null;
+}
+function nextMove(d) {
+  while (!settled(d)) { const m = checkOne(d); if (m) return m; }
+  return null;
+}
+function runDynamics(net, split, allowed, maxChecks) {
+  const d = createDynamics(net, split, allowed), cap = maxChecks || 1e7;
+  while (!settled(d) && d.checks < cap) checkOne(d);
+  return d;
+}
+
+/* No driver on any route can strictly gain by switching alone. */
+function isEquilibrium(net, n, allowed) {
+  for (let r = 0; r < n.length; r++) {
+    if (n[r] === 0) continue;
+    if (!allowed[r]) return false;
+    if (bestReply(net, n, r, allowed).to !== r) return false;
+  }
+  return true;
+}
+
+/* The planner's best: search every split (in steps of `step` drivers). */
+function optimum(net, allowed, step) {
+  const D = net.demand, R = net.routes.length, s = step || 1;
+  const n = new Array(R).fill(0);
+  let best = null, bestAvg = Infinity;
+  (function rec(r, left) {
+    if (r === R - 1) {
+      if (!allowed[r] && left > 0) return;
+      n[r] = left;
+      const a = averageTime(net, n);
+      if (a < bestAvg - 1e-12) { bestAvg = a; best = n.slice(); }
+      return;
+    }
+    const max = allowed[r] ? left : 0;
+    for (let c = 0; c <= max; c += s) { n[r] = c; rec(r + 1, left - c); }
+  })(0, D);
+  return { counts: best, avg: bestAvg };
+}
+
+/* Pigou: every driver on the narrow road is an equilibrium (it then takes 60 minutes, same as the broad road). */
+function pigouEquilibrium() { return [0, PIGOU.demand]; }
+
+function priceOfAnarchy(selfishAvg, bestAvg) { return selfishAvg / bestAvg; }
+
+/* Cohen and Horowitz's springs. Lengths in cm. Each spring has natural length L and
+   stretches `stretch` under the whole weight; s is the middle string; safety strings have length `safety`. */
+const SPRINGS = { L: 2, stretch: 10, s: 1, safety: 14 };
+function hang(p, cut) {
+  if (!cut) {
+    const len = p.L + p.stretch;
+    return { drop: 2 * len + p.s, spring: len, slackGap: p.safety - (len + p.s) };
+  }
+  const len = p.L + p.stretch / 2;
+  return { drop: len + p.safety, spring: len, slackGap: 0 };
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rs = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "panel", "ink", "muted", "rule", "grid", "sign", "sign-2", "sign-ink", "asphalt", "fixed",
+   "route-a", "route-b", "short", "short-ink", "calm", "jam", "water", "park", "block"]
+    .forEach(k => { C[k] = rs.getPropertyValue("--" + k).trim(); });
+  const ROUTE_COL = [C["route-a"], C["route-b"], C.short];
+  const DISPLAY = '800 16px "Overpass", "Arial Narrow", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fmt = n => Math.round(n).toLocaleString("en-US");
+  const fm = (t, d) => t.toFixed(d == null ? 1 : d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  function hexRgb(hex) { const n = parseInt(hex.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgba(hex, a) { const c = hexRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  function mix(h1, h2, f) {
+    const a = hexRgb(h1), b = hexRgb(h2);
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",")})`;
+  }
+
+  /* ---- "Simply put" toggles ---- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.fillStyle = C["paper-2"]; ctx.fillRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+  function text(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function pill(ctx, s, x, y, font, fg, bg, border) {
+    ctx.font = font;
+    const w = ctx.measureText(s).width + 12, h = 20;
+    ctx.fillStyle = bg; ctx.strokeStyle = border || bg; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 10); ctx.fill(); ctx.stroke();
+    text(ctx, s, x, y + 0.5, font, fg, "center", "middle");
+  }
+  function drawPaperGrid(ctx, w, h) {
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0.5; x < w; x += 28) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0.5; y < h; y += 28) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  /* ---- polylines ---- */
+  function polyLen(p) { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; }
+  function polyAt(p, f) {
+    let target = polyLen(p) * clamp(f, 0, 1);
+    for (let i = 1; i < p.length; i++) {
+      const seg = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      if (target <= seg || i === p.length - 1) {
+        const u = seg ? clamp(target / seg, 0, 1) : 0;
+        return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * u, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u];
+      }
+      target -= seg;
+    }
+    return p[p.length - 1];
+  }
+  function strokePoly(ctx, p) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.stroke(); }
+
+  /* ---- network drawings (grid units, 10 wide x 6 tall) ---- */
+  const GEO = {
+    braess: {
+      nodes: { S: [0, 3], A: [3, 0], B: [3, 6], E: [10, 3] },
+      links: {
+        SA: [[0, 3], [3, 0]], AE: [[3, 0], [7, 0], [10, 3]],
+        SB: [[0, 3], [3, 6]], BE: [[3, 6], [7, 6], [10, 3]], AB: [[3, 0], [3, 6]]
+      },
+      rule: { SA: "drivers ÷ 100", BE: "drivers ÷ 100", AE: "always 45", SB: "always 45", AB: "0 min" },
+      labelAt: { SA: 0.55, AE: 0.3, SB: 0.55, BE: 0.3, AB: 0.5 }
+    },
+    pigou: {
+      nodes: { S: [0, 3], E: [10, 3] },
+      links: { T: [[0, 3], [3, 0], [7, 0], [10, 3]], N: [[0, 3], [3, 6], [7, 6], [10, 3]] },
+      rule: { T: "broad: always 60", N: "narrow: 60 × share" },
+      labelAt: { T: 0.5, N: 0.5 }
+    }
+  };
+  function fitBox(x, y, w, h, padX, padY) {
+    const s = Math.min((w - 2 * padX) / 10, (h - 2 * padY) / 6);
+    const ox = x + (w - 10 * s) / 2, oy = y + (h - 6 * s) / 2;
+    return { s, map: p => [ox + p[0] * s, oy + p[1] * s] };
+  }
+
+  /* Tokens: 80 dots, each standing for 50 consecutive drivers. Each keeps its own phase. */
+  const TOK = 80, PER = DEMAND / TOK;
+  function makeTokens() {
+    const t = [];
+    for (let i = 0; i < TOK; i++) t.push({ phase: (i * 0.6180339887) % 1, route: 0, flash: 0 });
+    return t;
+  }
+  function syncTokens(tokens, routes) {
+    for (let i = 0; i < TOK; i++) {
+      const r = routes[i * PER + PER / 2];
+      if (tokens[i].route !== r) { tokens[i].route = r; tokens[i].flash = 1; }
+    }
+  }
+  const MIN_SHOW = 4; // display-only crossing time for very fast links
+  function displayTimes(net, lt, routeIdx) { return net.routes[routeIdx].map(l => Math.max(MIN_SHOW, lt[l])); }
+  function advanceTokens(tokens, net, n, dt) {
+    const lt = linkTimes(net, n);
+    for (const tk of tokens) {
+      const T = displayTimes(net, lt, tk.route).reduce((a, b) => a + b, 0);
+      if (!reduceMotion) tk.phase = (tk.phase + dt * 11 / T) % 1;
+      tk.flash = Math.max(0, tk.flash - dt * 1.5);
+    }
+  }
+
+  /* Draw a network with live link times and tokens.
+     opts: { geo, net, n, open (shortcut shown), shortcutState: 'open'|'closed'|'none', tokens, compact } */
+  function drawNetwork(ctx, box, o) {
+    const g = GEO[o.geo], net = o.net;
+    const lt = linkTimes(net, o.n);
+    const F = fitBox(box.x, box.y, box.w, box.h, o.compact ? 26 : 46, o.compact ? 22 : 34);
+    const P = {};
+    for (const k in g.links) P[k] = g.links[k].map(F.map);
+    const lw = clamp(F.s * 0.22, 7, 14);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+    for (const k in g.links) {
+      if (k === "AB") continue;
+      ctx.strokeStyle = C.asphalt; ctx.lineWidth = lw + 4; strokePoly(ctx, P[k]);
+      let col;
+      if (net.variable[k]) col = mix(C.calm, C.jam, clamp(lt[k] / (o.geo === "pigou" ? 60 : 40), 0, 1));
+      else col = C.fixed;
+      ctx.strokeStyle = col; ctx.lineWidth = lw; strokePoly(ctx, P[k]);
+      ctx.strokeStyle = rgba("#ffffff", 0.55); ctx.lineWidth = 1.2; ctx.setLineDash([6, 8]); strokePoly(ctx, P[k]); ctx.setLineDash([]);
+    }
+    if (P.AB && o.shortcut !== "none") {
+      if (o.shortcut === "open") {
+        ctx.strokeStyle = C.asphalt; ctx.lineWidth = lw + 4; strokePoly(ctx, P.AB);
+        ctx.strokeStyle = C.short; ctx.lineWidth = lw; strokePoly(ctx, P.AB);
+      } else {
+        ctx.strokeStyle = rgba(C.short, 0.8); ctx.lineWidth = 2.5; ctx.setLineDash([7, 7]); strokePoly(ctx, P.AB); ctx.setLineDash([]);
+        const m = polyAt(P.AB, 0.5);
+        // a road-closed barrier
+        ctx.fillStyle = C.panel; ctx.strokeStyle = C.jam; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(m[0] - 16, m[1] - 6, 32, 12); ctx.fill(); ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.rect(m[0] - 16, m[1] - 6, 32, 12); ctx.clip();
+        ctx.strokeStyle = C.jam; ctx.lineWidth = 4;
+        for (let i = -3; i < 4; i++) { ctx.beginPath(); ctx.moveTo(m[0] + i * 9 - 6, m[1] + 8); ctx.lineTo(m[0] + i * 9 + 6, m[1] - 8); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+
+    // dots
+    if (o.tokens) {
+      const r = clamp(F.s * 0.12, 3.2, 5.5);
+      for (const tk of o.tokens) {
+        const links = net.routes[tk.route];
+        if (!links) continue;
+        if (o.shortcut !== "open" && links.includes("AB")) continue;
+        const dts = displayTimes(net, lt, tk.route), T = dts.reduce((a, b) => a + b, 0);
+        let u = tk.phase * T, li = 0;
+        while (li < dts.length - 1 && u > dts[li]) { u -= dts[li]; li++; }
+        const p = polyAt(P[links[li]], u / dts[li]);
+        ctx.fillStyle = ROUTE_COL[tk.route] || C.ink;
+        if (o.geo === "pigou") ctx.fillStyle = tk.route === 1 ? C["route-b"] : C["route-a"];
+        ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p[0], p[1], r + tk.flash * 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // labels
+    const small = o.compact || F.s < 34;
+    const f1 = `500 ${small ? 11 : 13}px ${MONO}`, f2 = `400 ${small ? 10 : 12}px ${BODY}`;
+    for (const k in g.links) {
+      if (k === "AB" && o.shortcut === "none") continue;
+      const at = polyAt(P[k], g.labelAt[k]);
+      let dy = 0, dx = 0;
+      if (k === "AB") dx = small ? 34 : 44;
+      const val = (k === "AB" && o.shortcut === "closed") ? "closed" : `${fm(lt[k])} min`;
+      const isVar = net.variable[k];
+      const col = isVar ? mix(C.calm, C.jam, clamp(lt[k] / (o.geo === "pigou" ? 60 : 40), 0, 1)) : C.fixed;
+      pill(ctx, val, at[0] + dx, at[1] + dy, f1, C.ink, C.panel, k === "AB" ? C.short : col);
+      if (!o.compact) {
+        if (k === "AB") continue;
+        if (k === "SA" || k === "SB") {
+          ctx.font = f1; const pw = ctx.measureText(val).width + 12;
+          ctx.font = f2; const rw = ctx.measureText(g.rule[k]).width;
+          if (at[0] - pw / 2 - 6 - rw > 4) text(ctx, g.rule[k], at[0] - pw / 2 - 6, at[1] + 1, f2, C.muted, "right", "middle");
+          else text(ctx, g.rule[k], at[0] - pw / 2, at[1] + (k === "SA" ? -18 : 20), f2, C.muted, "left", "middle");
+        } else {
+          const above = (k === "AE" || k === "T");
+          text(ctx, g.rule[k], at[0] + dx, at[1] + (above ? -18 : 22), f2, C.muted, "center", "middle");
+        }
+      }
+    }
+    // stations
+    const nr = clamp(F.s * 0.3, 10, 15);
+    for (const k in g.nodes) {
+      const p = F.map(g.nodes[k]);
+      ctx.fillStyle = C.panel; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p[0], p[1], nr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      text(ctx, k, p[0], p[1] + 1, `800 ${Math.round(nr * 1.1)}px "Overpass", system-ui, sans-serif`, C.ink, "center", "middle");
+    }
+    return F;
+  }
+
+  /* ================= chapter 0: origins map ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    let t = 0;
+    const LINES = [
+      { col: () => C["route-a"], p: [[0, 3], [3, 3], [6, 6], [11, 6], [14, 3], [16, 3]] },
+      { col: () => C["route-b"], p: [[2, 9], [2, 7], [6, 3], [12, 3], [15, 0]] },
+      { col: () => C.sign, p: [[6, 0], [6, 9]] },
+      { col: () => C.fixed, p: [[0, 7.5], [3.5, 7.5], [5, 9]] }
+    ];
+    const NEW = [[9, 3], [9, 6]];
+    const STATIONS = [[6, 6], [6, 3], [9, 3], [9, 6], [3, 3], [11, 6], [14, 3], [12, 3], [2, 7], [3.5, 7.5]];
+    return {
+      enter() {},
+      step(dt) { t += dt; },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        const s = Math.min((w - 24) / 16, (h - 24) / 9), ox = (w - 16 * s) / 2, oy = (h - 9 * s) / 2;
+        const M = p => [ox + p[0] * s, oy + p[1] * s];
+        drawPaperGrid(ctx, w, h);
+        // blocks, park, river
+        ctx.fillStyle = C.block;
+        [[0.5, 0.5, 2, 1.6], [7, 0.6, 3.5, 1.6], [7, 4, 1.4, 1.4], [10.2, 4, 2.4, 1.4], [3.6, 4.3, 1.4, 1.6], [12.5, 7.2, 3, 1.4]]
+          .forEach(b => { const a = M([b[0], b[1]]); ctx.fillRect(a[0], a[1], b[2] * s, b[3] * s); });
+        ctx.fillStyle = C.park; { const a = M([7, 7]); ctx.fillRect(a[0], a[1], 3.6 * s, 1.6 * s); }
+        ctx.strokeStyle = C.water; ctx.lineWidth = s * 0.9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        strokePoly(ctx, [[16.5, 5], [15, 6.2], [13.5, 6.4], [12.2, 8], [11.5, 9.5]].map(M));
+        // lines
+        const lw = clamp(s * 0.28, 5, 10);
+        LINES.forEach(L => { ctx.strokeStyle = L.col(); ctx.lineWidth = lw; strokePoly(ctx, L.p.map(M)); });
+        // the new link flickers on and off
+        const cyc = reduceMotion ? 0.5 : (t % 9) / 9;
+        const on = reduceMotion ? 1 : (cyc < 0.1 ? cyc / 0.1 : cyc < 0.6 ? 1 : cyc < 0.7 ? 1 - (cyc - 0.6) / 0.1 : 0);
+        ctx.strokeStyle = rgba(C.short, 0.25 + 0.75 * on); ctx.lineWidth = lw; ctx.setLineDash([lw * 1.2, lw * 0.9]);
+        strokePoly(ctx, NEW.map(M)); ctx.setLineDash([]);
+        const nm = M([9.25, 4.5]);
+        text(ctx, "new link?", nm[0] + 6, nm[1] + 4, `500 ${s < 30 ? 10 : 12}px ${MONO}`, rgba(C["short-ink"], 0.3 + 0.7 * on), "left");
+        // cars: slower everywhere while the new link is open
+        const slow = 1 - 0.35 * on;
+        LINES.forEach((L, li) => {
+          const pts = L.p.map(M), len = polyLen(pts), k = Math.max(3, Math.round(len / (s * 1.3)));
+          for (let j = 0; j < k; j++) {
+            const ph = ((j / k) + (reduceMotion ? 0 : t * 0.035 * slow * (li % 2 ? -1 : 1)) % 1 + 1) % 1;
+            const p = polyAt(pts, ph);
+            ctx.fillStyle = C.panel; ctx.strokeStyle = L.col(); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p[0], p[1], lw * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        });
+        if (on > 0.05) {
+          const pts = NEW.map(M);
+          for (let j = 0; j < 3; j++) {
+            const p = polyAt(pts, ((j / 3) + t * 0.12) % 1);
+            ctx.globalAlpha = on; ctx.fillStyle = C.short;
+            ctx.beginPath(); ctx.arc(p[0], p[1], lw * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+          }
+        }
+        STATIONS.forEach(st => {
+          const p = M(st);
+          ctx.fillStyle = C.panel; ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p[0], p[1], lw * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        // journal card
+        const cw = Math.min(w - 24, 300), cx = 12, cy = 12;
+        ctx.fillStyle = rgba(C.panel, 0.94); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.rect(cx, cy, cw, 54); ctx.fill(); ctx.stroke();
+        text(ctx, "UNTERNEHMENSFORSCHUNG · BAND 12 · 1968", cx + 10, cy + 18, `500 ${cw < 280 ? 9 : 10}px ${MONO}`, C.muted);
+        text(ctx, "Über ein Paradoxon aus der", cx + 10, cy + 33, `700 ${cw < 280 ? 12 : 13}px ${BODY}`, C.ink);
+        text(ctx, "Verkehrsplanung", cx + 10, cy + 47, `700 ${cw < 280 ? 12 : 13}px ${BODY}`, C.ink);
+      }
+    };
+  })();
+
+  /* ================= chapter 1: two roads ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1"), slider = $("#split1");
+    const ALLOW = [1, 1, 0];
+    let dyn = createDynamics(BRAESS, [2000, 2000, 0], ALLOW);
+    const tokens = makeTokens(); syncTokens(tokens, dyn.routes);
+    let drifting = false, wait = 0, acc = 0, rate = 0;
+    function setSplit(a) {
+      dyn = createDynamics(BRAESS, [a, DEMAND - a, 0], ALLOW);
+      syncTokens(tokens, dyn.routes); drifting = false; ui();
+    }
+    function ui() {
+      const n = dyn.counts, t = routeTimes(BRAESS, n);
+      slider.value = String(Math.round(n[0] / 50) * 50);
+      $("#split1Out").textContent = fmt(n[0]);
+      $("#b1n0").textContent = fmt(n[0]); $("#b1n1").textContent = fmt(n[1]);
+      $("#b1t0").textContent = fm(t[0]); $("#b1t1").textContent = fm(t[1]);
+      const st = $("#status1");
+      if (isEquilibrium(BRAESS, n, ALLOW)) st.textContent = `Settled. Both routes take ${fm(t[0])} minutes, and nobody gains by switching.`;
+      else if (drifting) st.textContent = `Drivers leave the slower route one by one…`;
+      else {
+        const slow = t[0] > t[1] ? 0 : 1;
+        st.textContent = `Via ${slow ? "B" : "A"} is ${fm(Math.abs(t[0] - t[1]))} minutes slower. Its drivers want to switch.`;
+      }
+      $("#drift1").disabled = drifting || isEquilibrium(BRAESS, n, ALLOW);
+    }
+    slider.addEventListener("input", () => setSplit(+slider.value));
+    slider.addEventListener("change", () => { drifting = true; wait = reduceMotion ? 0 : 0.6; rate = 0; ui(); });
+    $("#drift1").addEventListener("click", () => { drifting = true; wait = 0; rate = 0; ui(); });
+    $("#reset1").addEventListener("click", () => setSplit(2000));
+    return {
+      enter() { ui(); },
+      step(dt) {
+        if (drifting) {
+          if (wait > 0) wait -= dt;
+          else {
+            rate = Math.min(1500, rate + dt * 900);
+            acc += reduceMotion ? 1e9 : rate * dt;
+            let any = false;
+            while (acc >= 1 && !settled(dyn)) { const m = nextMove(dyn); if (m) { any = true; acc -= 1; } }
+            if (settled(dyn)) { drifting = false; acc = 0; }
+            if (any || !drifting) { syncTokens(tokens, dyn.routes); ui(); }
+          }
+        }
+        advanceTokens(tokens, BRAESS, dyn.counts, dt);
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        drawPaperGrid(ctx, w, h);
+        drawNetwork(ctx, { x: 0, y: 0, w, h }, { geo: "braess", net: BRAESS, n: dyn.counts, shortcut: "none", tokens });
+        // route totals at the corners
+        const t = routeTimes(BRAESS, dyn.counts), sm = w < 500;
+        const f = `500 ${sm ? 12 : 14}px ${MONO}`;
+        text(ctx, `via A  ${fm(t[0])} min`, 14, 24, f, C["route-a"]);
+        text(ctx, `via B  ${fm(t[1])} min`, 14, h - 14, f, C["route-b"]);
+      }
+    };
+  })();
+
+  /* ================= chapter 2: the shortcut ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const STARTS = [[2000, 2000, 0], [4000, 0, 0], [500, 3500, 0], [1000, 1000, 2000], [3000, 500, 500]];
+    let open = false, si = 0;
+    let dyn = createDynamics(BRAESS, STARTS[0], [1, 1, 0]);
+    const tokens = makeTokens(); syncTokens(tokens, dyn.routes);
+    let running = false, acc = 0, rate = 0, hist = [], lastMove = null;
+    function allowed() { return open ? [1, 1, 1] : [1, 1, 0]; }
+    function record() {
+      const t = routeTimes(BRAESS, dyn.counts);
+      hist.push([t[0], t[1], t[2], averageTime(BRAESS, dyn.counts)]);
+    }
+    function restart(split) {
+      dyn = createDynamics(BRAESS, split, allowed());
+      hist = []; record(); lastMove = null; syncTokens(tokens, dyn.routes); ui();
+    }
+    function ui() {
+      const n = dyn.counts, t = routeTimes(BRAESS, n);
+      for (let r = 0; r < 3; r++) { $("#b2n" + r).textContent = fmt(n[r]); $("#b2t" + r).textContent = (r === 2 && !open) ? "closed" : fm(t[r]); }
+      $("#b2avg").textContent = fm(averageTime(BRAESS, n));
+      $("#toggle2").textContent = open ? "Close the shortcut" : "Open the shortcut";
+      const done = settled(dyn) || isEquilibrium(BRAESS, n, allowed()) && lastMove === null && !running;
+      $("#run2").textContent = running ? "Pause" : "Run";
+      $("#run2").setAttribute("aria-pressed", String(running));
+      $("#run2").disabled = $("#step2").disabled = isEquilibrium(BRAESS, n, allowed());
+      $("#log2").textContent = lastMove
+        ? `Driver ${fmt(lastMove.driver + 1)}: ${BRAESS.names[lastMove.from]} → ${BRAESS.names[lastMove.to]}, ${fm(lastMove.before === Infinity ? 0 : lastMove.before, 2)} → ${fm(lastMove.after, 2)} min`
+        : "";
+      if (lastMove && lastMove.before === Infinity) $("#log2").textContent = `Driver ${fmt(lastMove.driver + 1)}: shortcut closed, moves to ${BRAESS.names[lastMove.to]} (${fm(lastMove.after, 2)} min)`;
+      const st = $("#status2"), eq = isEquilibrium(BRAESS, n, allowed());
+      if (eq && open) st.textContent = `Everyone takes S→A→B→E and arrives in ${fm(t[2])} minutes, 15 more than before. Leaving it would take ${fm(routeTimes(BRAESS, [1, 0, 3999])[0])}. Nobody can do better alone.`;
+      else if (eq) st.textContent = `Settled at ${fm(averageTime(BRAESS, n))} minutes for everyone. Now open the shortcut.`;
+      else if (running) st.textContent = open ? "Each switcher saves time at that moment, and slows everyone behind." : "Drivers spread back out…";
+      else st.textContent = open ? "Not settled: some drivers can still save time. Press Run." : "Not settled yet. Press Run.";
+      void done;
+    }
+    $("#toggle2").addEventListener("click", () => {
+      open = !open; setAllowed(dyn, allowed()); lastMove = null;
+      running = true; rate = 0; acc = 0; ui();
+    });
+    $("#run2").addEventListener("click", () => { running = !running; rate = 0; ui(); });
+    $("#step2").addEventListener("click", () => {
+      running = false; const m = nextMove(dyn);
+      if (m) { lastMove = m; record(); syncTokens(tokens, dyn.routes); }
+      ui();
+    });
+    $("#scatter2").addEventListener("click", () => {
+      si = (si + 1) % STARTS.length;
+      let s = STARTS[si].slice();
+      if (!open && s[2] > 0) { s = [s[0] + Math.ceil(s[2] / 2), s[1] + Math.floor(s[2] / 2), 0]; }
+      running = false; restart(s);
+    });
+    record();
+    return {
+      enter() { ui(); },
+      step(dt) {
+        if (running) {
+          rate = Math.min(2400, rate + dt * 700);
+          acc += reduceMotion ? 1e9 : Math.max(30, rate) * dt;
+          let any = false;
+          while (acc >= 1 && !settled(dyn)) { const m = nextMove(dyn); if (m) { lastMove = m; record(); any = true; acc -= 1; } }
+          if (settled(dyn)) { running = false; acc = 0; }
+          if (any || !running) { syncTokens(tokens, dyn.routes); ui(); }
+        }
+        advanceTokens(tokens, BRAESS, dyn.counts, dt);
+      },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        drawPaperGrid(ctx, w, h);
+        const chartH = Math.round(clamp(h * 0.34, 140, 220));
+        drawNetwork(ctx, { x: 0, y: 0, w, h: h - chartH }, { geo: "braess", net: BRAESS, n: dyn.counts, shortcut: open ? "open" : "closed", tokens });
+        // chart of route times as drivers switch
+        const x0 = 46, x1 = w - 16, y0 = h - chartH + 26, y1 = h - 28;
+        ctx.fillStyle = rgba(C.panel, 0.92); ctx.fillRect(0, h - chartH, w, chartH);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h - chartH + 0.5); ctx.lineTo(w, h - chartH + 0.5); ctx.stroke();
+        text(ctx, "MINUTES PER ROUTE, AS DRIVERS SWITCH", 14, h - chartH + 16, `500 10px ${MONO}`, C.muted);
+        const ymax = 95, Y = v => y1 - (clamp(v, 0, ymax) / ymax) * (y1 - y0);
+        ctx.font = `500 10px ${MONO}`;
+        [0, 40, 65, 80].forEach(v => {
+          ctx.strokeStyle = v === 65 || v === 80 ? C.rule : C.grid; ctx.setLineDash(v === 65 || v === 80 ? [4, 4] : []);
+          ctx.beginPath(); ctx.moveTo(x0, Y(v) + 0.5); ctx.lineTo(x1, Y(v) + 0.5); ctx.stroke(); ctx.setLineDash([]);
+          text(ctx, String(v), x0 - 6, Y(v) + 3, `500 10px ${MONO}`, C.muted, "right");
+        });
+        const N = hist.length, span = Math.max(N - 1, 400);
+        const X = i => x0 + (i / span) * (x1 - x0);
+        const series = [[0, C["route-a"], 2], [1, C["route-b"], 2], [2, C.short, 2], [3, C.ink, 3]];
+        const stepI = Math.max(1, Math.floor(N / 600));
+        series.forEach(([k, col, lw]) => {
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+          for (let i = 0; i < N; i += stepI) { const p = [X(i), Y(hist[i][k])]; i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+          if (N) ctx.lineTo(X(N - 1), Y(hist[N - 1][k]));
+          ctx.stroke();
+        });
+        text(ctx, `${fmt(N - 1)} switches`, x1, y1 + 18, `500 10px ${MONO}`, C.muted, "right");
+        text(ctx, "black: average trip", x0, y1 + 18, `400 11px ${BODY}`, C.ink);
+      }
+    };
+  })();
+
+  /* ================= chapter 3: planner ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3");
+    let net = "braess";
+    const BEST_B = optimum(BRAESS, [1, 1, 1], 50);
+    const SELF_B = runDynamics(BRAESS, [2000, 2000, 0], [1, 1, 1]).counts;
+    const BEST_P = optimum(PIGOU, [1, 1], 50);
+    const SELF_P = pigouEquilibrium();
+    let plan = [2000, 2000, 0], planP = [0, 4000];
+    const tokens = makeTokens(), tokensP = makeTokens();
+    function planB() {
+      const tt = +$("#t3").value, rest = DEMAND - tt, a = Math.round(rest * (+$("#a3").value) / 100);
+      plan = [a, rest - a, tt];
+      syncTokens(tokens, assignDrivers(BRAESS, plan));
+    }
+    function planPig() {
+      const k = +$("#p3").value; planP = [DEMAND - k, k];
+      syncTokens(tokensP, assignDrivers(PIGOU, planP));
+    }
+    function ui() {
+      $$("[data-net]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.net === net)));
+      $("#plan3b").hidden = net !== "braess"; $("#plan3p").hidden = net !== "pigou";
+      $("#t3Out").textContent = fmt(+$("#t3").value);
+      $("#a3Out").textContent = `${$("#a3").value}%`;
+      $("#p3Out").textContent = fmt(+$("#p3").value);
+      const N = net === "braess" ? BRAESS : PIGOU;
+      const you = averageTime(N, net === "braess" ? plan : planP);
+      const self = averageTime(N, net === "braess" ? SELF_B : SELF_P);
+      const best = (net === "braess" ? BEST_B : BEST_P).avg;
+      $("#c3you").textContent = `${fm(you, 2)} min`;
+      $("#c3self").textContent = `${fm(self, 2)} min`;
+      $("#c3best").textContent = `${fm(best, 2)} min`;
+      $("#poa3").textContent = `Price of anarchy: ${fm(self, 2)} ÷ ${fm(best, 2)} = ${fm(priceOfAnarchy(self, best), 3)}`;
+      $("#text3").textContent = net === "braess"
+        ? "The best plan sends 500 drivers through the shortcut, where they take 45 minutes, and 1,750 down each outer route at 67.5. The average is 64.69, a little under 65. Selfish drivers pile all 4,000 onto the shortcut route and get 80."
+        : "Selfish drivers all take the narrow road, because it is never slower than the broad one: 60 minutes each. Send half of them the broad way and the narrow road drops to 30 minutes. The average falls to 45. That ratio, 60 ÷ 45, is 4/3.";
+    }
+    $$("[data-net]").forEach(b => b.addEventListener("click", () => { net = b.dataset.net; ui(); }));
+    ["#t3", "#a3"].forEach(s => $(s).addEventListener("input", () => { planB(); ui(); }));
+    $("#p3").addEventListener("input", () => { planPig(); ui(); });
+    function setB(n) {
+      $("#t3").value = String(n[2]);
+      const rest = DEMAND - n[2]; $("#a3").value = String(rest ? Math.round(100 * n[0] / rest) : 50);
+      planB();
+    }
+    $("#best3").addEventListener("click", () => { if (net === "braess") setB(BEST_B.counts); else { $("#p3").value = String(BEST_P.counts[1]); planPig(); } ui(); });
+    $("#self3").addEventListener("click", () => { if (net === "braess") setB(SELF_B); else { $("#p3").value = String(SELF_P[1]); planPig(); } ui(); });
+    planB(); planPig();
+    return {
+      enter() { ui(); },
+      step(dt) { advanceTokens(tokens, BRAESS, plan, dt); advanceTokens(tokensP, PIGOU, planP, dt); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        drawPaperGrid(ctx, w, h);
+        const barH = w < 500 ? 150 : 140;
+        const isB = net === "braess", N = isB ? BRAESS : PIGOU;
+        drawNetwork(ctx, { x: 0, y: 0, w, h: h - barH }, { geo: net, net: N, n: isB ? plan : planP, shortcut: isB ? "open" : "none", tokens: isB ? tokens : tokensP });
+        const you = averageTime(N, isB ? plan : planP), self = averageTime(N, isB ? SELF_B : SELF_P), best = (isB ? BEST_B : BEST_P).avg;
+        ctx.fillStyle = rgba(C.panel, 0.92); ctx.fillRect(0, h - barH, w, barH);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h - barH + 0.5); ctx.lineTo(w, h - barH + 0.5); ctx.stroke();
+        text(ctx, "AVERAGE TRIP, MINUTES", 14, h - barH + 18, `500 10px ${MONO}`, C.muted);
+        const lx = w < 500 ? 96 : 130, x1 = w - 70, vmax = 90;
+        const rows = [["Your plan", you, C.sign], ["Selfish", self, C.jam], ["Best plan", best, C.ink]];
+        rows.forEach(([lab, v, col], i) => {
+          const y = h - barH + 34 + i * 34;
+          text(ctx, lab, 14, y + 13, `700 ${w < 500 ? 13 : 14}px ${BODY}`, C.ink);
+          ctx.fillStyle = C.grid; ctx.fillRect(lx, y, x1 - lx, 18);
+          ctx.fillStyle = col; ctx.fillRect(lx, y, (x1 - lx) * clamp(v / vmax, 0, 1), 18);
+          text(ctx, fm(v, 2), x1 + 8, y + 13, `500 13px ${MONO}`, C.ink);
+        });
+      }
+    };
+  })();
+
+  /* ================= chapter 4: springs ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4");
+    let cut = false, k = 0; // k: 0 = chain, 1 = cut
+    const H0 = hang(SPRINGS, false), H1 = hang(SPRINGS, true);
+    function ui() {
+      $("#cut4").textContent = cut ? "Tie it back" : "Cut the middle string";
+      $("#cut4").setAttribute("aria-pressed", String(cut));
+      $("#status4").textContent = cut
+        ? `The weight now hangs ${fm(H1.drop, 0)} cm below the beam. It rose ${fm(H0.drop - H1.drop, 0)} cm when a link was removed.`
+        : `The weight hangs ${fm(H0.drop, 0)} cm below the beam. The safety strings are slack.`;
+    }
+    $("#cut4").addEventListener("click", () => { cut = !cut; ui(); });
+    function spring(ctx, x, ya, yb, wdt, col) {
+      const coils = 9, lead = Math.min(8, (yb - ya) * 0.12);
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, ya); ctx.lineTo(x, ya + lead);
+      const span = yb - ya - 2 * lead;
+      for (let i = 0; i <= coils * 2; i++) ctx.lineTo(x + (i === 0 || i === coils * 2 ? 0 : (i % 2 ? -wdt : wdt)), ya + lead + span * i / (coils * 2));
+      ctx.lineTo(x, yb); ctx.stroke();
+    }
+    function string(ctx, a, b, len, col, bulge) {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const sag = len > d ? Math.sqrt(Math.max(0, len * len - d * d)) * 0.5 : 0;
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+      ctx.quadraticCurveTo((a[0] + b[0]) / 2 + bulge * sag, (a[1] + b[1]) / 2, b[0], b[1]); ctx.stroke();
+    }
+    return {
+      enter() { ui(); },
+      step(dt) { const target = cut ? 1 : 0; k = reduceMotion ? target : (k < target ? Math.min(target, k + dt * 0.9) : Math.max(target, k - dt * 0.9)); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        drawPaperGrid(ctx, w, h);
+        const e = ease(k);
+        const top = 46, unit = Math.min((h - top - (w < 600 ? 140 : 90)) / H0.drop, 22);
+        const cx = w * (w < 600 ? 0.42 : 0.4), off = Math.min(26, w * 0.06);
+        const p = SPRINGS;
+        // geometry in cm, interpolated between chain and cut states
+        const sLen = (p.L + p.stretch) * (1 - e) + (p.L + p.stretch / 2) * e;
+        const drop = H0.drop * (1 - e) + H1.drop * e;
+        const s1b = sLen;                                  // bottom of spring 1
+        const s2t = (sLen + p.s) * (1 - e) + p.safety * e; // top of spring 2
+        const Ycm = v => top + v * unit;
+        // beam
+        ctx.fillStyle = C.asphalt; ctx.fillRect(cx - 110, top - 14, 220, 14);
+        ctx.strokeStyle = C.asphalt; ctx.lineWidth = 1;
+        for (let x = cx - 104; x < cx + 110; x += 12) { ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x + 8, top - 24); ctx.stroke(); }
+        const xl = cx - off, xr = cx + off;
+        // safety strings (fixed roads): beam to spring 2 top, spring 1 bottom to weight
+        string(ctx, [xr, top], [xr, Ycm(s2t)], p.safety * unit, C.fixed, 1);
+        string(ctx, [xl, Ycm(s1b)], [xl, Ycm(drop)], p.safety * unit, C.fixed, -1);
+        // springs (clogging roads)
+        const sc = mix(C.calm, C.jam, sLen / (p.L + p.stretch));
+        spring(ctx, xl, top, Ycm(s1b), 9, sc);
+        spring(ctx, xr, Ycm(s2t), Ycm(drop), 9, sc);
+        // middle string (the shortcut), cut ends drift apart
+        if (e < 0.999) {
+          ctx.globalAlpha = 1 - e;
+          ctx.strokeStyle = C.short; ctx.lineWidth = 3;
+          const a = [xl, Ycm(s1b)], b = [xr, Ycm(s2t)];
+          if (k < 0.02 && !cut) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+          else {
+            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[0] + 6, a[1] + 12 * e + 4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - 6, b[1] - 4 - 12 * e); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+        [[xl, top], [xr, top], [xl, Ycm(s1b)], [xr, Ycm(s2t)]].forEach(q => { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, Math.PI * 2); ctx.fill(); });
+        // weight
+        const wy = Ycm(drop), ww = off * 2 + 40;
+        ctx.fillStyle = C.asphalt; ctx.fillRect(cx - ww / 2, wy, ww, 34);
+        text(ctx, "WEIGHT", cx, wy + 21, `500 11px ${MONO}`, C.panel, "center");
+        // ruler
+        const rx = Math.min(w - 40, cx + 150);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx, top); ctx.lineTo(rx, Ycm(H0.drop) + 10); ctx.stroke();
+        for (let v = 0; v <= H0.drop; v++) {
+          const y = Ycm(v) + 0.5, long = v % 5 === 0;
+          ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + (long ? 10 : 5), y); ctx.stroke();
+          if (long && v % 10 === 0) text(ctx, String(v), rx + 14, y + 4, `500 10px ${MONO}`, C.muted);
+        }
+        text(ctx, "cm", rx + 14, top - 6, `500 10px ${MONO}`, C.muted);
+        // before line
+        ctx.strokeStyle = C.jam; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(cx - ww / 2 - 10, Ycm(H0.drop) + 0.5); ctx.lineTo(rx, Ycm(H0.drop) + 0.5); ctx.stroke(); ctx.setLineDash([]);
+        if (e > 0.5) {
+          ctx.globalAlpha = (e - 0.5) * 2;
+          text(ctx, `rose ${fm(H0.drop - H1.drop, 0)} cm`, cx + ww / 2 + 8, Ycm(H0.drop) - 8, `700 13px ${BODY}`, C.jam, "left");
+          ctx.globalAlpha = 1;
+        }
+        // legend
+        const lf = `400 ${w < 500 ? 11 : 12}px ${BODY}`, ly = h - 34;
+        const items = [[C.jam, "spring: a road that clogs"], [C.fixed, "safety string: a fixed road"], [C.short, "middle string: the shortcut"]];
+        if (w < 600) items.forEach((it, i) => { ctx.fillStyle = it[0]; ctx.fillRect(14, ly - 40 + i * 18, 16, 4); text(ctx, it[1], 36, ly - 34 + i * 18, lf, C.ink); });
+        else { let x = 14; items.forEach(it => { ctx.fillStyle = it[0]; ctx.fillRect(x, ly + 10, 16, 4); text(ctx, it[1], x + 22, ly + 16, lf, C.ink); ctx.font = lf; x += ctx.measureText(it[1]).width + 50; }); }
+      }
+    };
+  })();
+
+  /* ================= chapter 5: recap ================= */
+  const ch5 = (() => {
+    const cv = $("#cv5");
+    const nA = [2000, 2000, 0], nB = [0, 0, 4000];
+    const tA = makeTokens(), tB = makeTokens();
+    syncTokens(tA, assignDrivers(BRAESS, nA)); syncTokens(tB, assignDrivers(BRAESS, nB));
+    const poaB = 80 / optimum(BRAESS, [1, 1, 1], 50).avg, poaP = 4 / 3;
+    return {
+      enter() {},
+      step(dt) { advanceTokens(tA, BRAESS, nA, dt); advanceTokens(tB, BRAESS, nB, dt); },
+      draw() {
+        const { ctx, w, h } = ctxOf(cv);
+        drawPaperGrid(ctx, w, h);
+        const narrow = w < 600, scaleH = 120;
+        const area = h - scaleH;
+        const boxes = narrow
+          ? [{ x: 0, y: 6, w, h: area / 2 - 6 }, { x: 0, y: area / 2, w, h: area / 2 }]
+          : [{ x: 0, y: 20, w: w / 2, h: area - 20 }, { x: w / 2, y: 20, w: w / 2, h: area - 20 }];
+        const titles = [["Without the shortcut", "65 min each"], ["With the shortcut", "80 min each"]];
+        [[nA, tA, "none"], [nB, tB, "open"]].forEach(([n, tk, sh], i) => {
+          const b = boxes[i];
+          drawNetwork(ctx, { x: b.x, y: b.y + 18, w: b.w, h: b.h - 18 }, { geo: "braess", net: BRAESS, n, shortcut: sh, tokens: tk, compact: true });
+          text(ctx, titles[i][0], b.x + 14, b.y + 16, `700 14px ${BODY}`, C.ink);
+          text(ctx, titles[i][1], b.x + b.w - 14, b.y + 16, `500 14px ${MONO}`, i ? C.jam : C.sign, "right");
+        });
+        if (!narrow) { ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(w / 2 + 0.5, 20); ctx.lineTo(w / 2 + 0.5, area - 10); ctx.stroke(); }
+        // price of anarchy scale
+        const y = h - scaleH + 30, x0 = 30, x1 = w - 30;
+        ctx.fillStyle = rgba(C.panel, 0.92); ctx.fillRect(0, h - scaleH, w, scaleH);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h - scaleH + 0.5); ctx.lineTo(w, h - scaleH + 0.5); ctx.stroke();
+        text(ctx, "PRICE OF ANARCHY: SELFISH ÷ BEST", 14, h - scaleH + 18, `500 10px ${MONO}`, C.muted);
+        const X = v => x0 + (v - 1) / 0.4 * (x1 - x0);
+        ctx.fillStyle = C.grid; ctx.fillRect(x0, y + 10, x1 - x0, 8);
+        ctx.fillStyle = mix(C.calm, C.jam, 0.15); ctx.fillRect(x0, y + 10, X(4 / 3) - x0, 8);
+        ctx.strokeStyle = C.jam; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(4 / 3), y); ctx.lineTo(X(4 / 3), y + 28); ctx.stroke();
+        text(ctx, "4/3 limit", X(4 / 3), y - 4, `500 11px ${MONO}`, C.jam, "center");
+        [1, 1.1, 1.2, 1.3, 1.4].forEach(v => text(ctx, v.toFixed(1), X(v), y + 34, `500 10px ${MONO}`, C.muted, "center"));
+        [[poaB, "Braess", C.short, -1], [poaP, "Pigou", C.ink, 1]].forEach(([v, lab, col, side]) => {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(v), y + 14, 7, 0, Math.PI * 2); ctx.fill();
+          text(ctx, `${lab} ${fm(v, 3)}`, X(v) + side * 0, y + 58, `700 12px ${BODY}`, C.ink, side < 0 ? "right" : "left");
+        });
+      }
+    };
+  })();
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    const sz = sizes.get($("#cv" + current));
+    if (sz && sz.w > 40 && sz.h > 40) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

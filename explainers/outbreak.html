@@ -1,0 +1,1216 @@
+<title>Outbreak</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A public-health report from a cool grey-green filing room: map-paper ground, iron-ink text,
+   and three population states that differ in hue, lightness AND shape:
+   susceptible = blue open ring, infected = vermillion filled disc, recovered = grey square.
+   (Blue / vermillion / grey stay distinct under the common colour-vision deficiencies.) */
+:root {
+  --paper: #e7ebe8;
+  --paper-2: #f3f5f3;
+  --paper-3: #dbe1dd;
+  --block: #d3dad5;
+  --ink: #18222c;
+  --muted: #4f5d68;
+  --rule: #aab5b6;
+  --grid: #d2d9d8;
+  --s: #1f68ad;
+  --s-fill: #b9d0e6;
+  --i: #c84d0c;
+  --i-fill: #e48a55;
+  --r: #7a8580;
+  --r-fill: #c3c9c5;
+  --mark: #18222c;
+  --font-display: "Old Standard TT", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--s); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 24px; padding-bottom: 6px; }
+.atlas { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+h1 { margin: 0; font: 700 clamp(40px, 6vw, 62px)/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+.tagline { margin: 0; color: var(--muted); max-width: 54ch; font-style: italic; font-family: var(--font-display); font-size: 19px; line-height: 1.35; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 2px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--ink); border-color: var(--muted); }
+nav.chapters button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-2); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.scene { display: grid; height: clamp(540px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 { height: auto; grid-template-rows: clamp(360px, 52vh, 520px) auto; }
+.s1 { grid-template-rows: minmax(0, 1fr) 180px; }
+.s1 .cv + .cv, .s3 .cv + .cv { border-top: 1px solid var(--grid); }
+.s2, .s4 { grid-template: "town plot" minmax(0, 1fr) "low low" minmax(0, 0.8fr) / minmax(0, 1.1fr) minmax(0, 1fr); }
+.s2 .town, .s4 .town { grid-area: town; } .s2 .plot, .s4 .plot { grid-area: plot; border-left: 1px solid var(--grid); }
+.s2 .low, .s4 .low { grid-area: low; border-top: 1px solid var(--grid); }
+.s3 { grid-template-rows: minmax(0, 1fr) 150px; }
+.s5 { grid-template-rows: minmax(0, 1fr); }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+.timeline li { border-top: 2px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--ink); margin-bottom: 2px; }
+.timeline li i { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .scene { height: 600px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .s2, .s4 { height: 860px; grid-template: "town" 280px "plot" minmax(0, 1fr) "low" 240px / minmax(0, 1fr); }
+  .s2 .plot, .s4 .plot { border-left: 0; border-top: 1px solid var(--grid); }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) {
+  .scene { height: 540px; }
+  .s0 { height: auto; grid-template-rows: 330px auto; }
+  .s1 { grid-template-rows: minmax(0, 1fr) 170px; }
+  .s2, .s4 { height: 820px; grid-template-rows: 240px minmax(0, 1fr) 230px; }
+  .s3 { height: 560px; grid-template-rows: minmax(0, 1fr) 170px; }
+}
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 3px 7px; border-radius: 2px;
+  background: color-mix(in srgb, var(--paper-2) 86%, transparent);
+  font: 400 12px/1.65 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--ink); font-weight: 500; }
+.k { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; margin-right: 5px; }
+.k.s { border: 2px solid var(--s); border-radius: 50%; }
+.k.i { background: var(--i); border-radius: 50%; box-shadow: 0 0 0 1px var(--ink) inset; }
+.k.r { background: var(--r); }
+.k.v { background: var(--r-fill); border: 1.5px solid var(--ink); transform: rotate(45deg) scale(0.85); }
+.tool { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); font-size: 15px;
+}
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* brief */
+.brief { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 700 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.ctl { margin: 12px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+.ctl output { font: 500 13px var(--font-mono); color: var(--ink); text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--ink); background: transparent; }
+.next { margin-top: 16px; width: 100%; }
+.eq { font: 400 14px/1.75 var(--font-mono); background: var(--paper); border-left: 3px solid var(--ink); padding: 6px 10px; }
+.big { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 4px; }
+.big span { font: 700 46px/1 var(--font-display); }
+.big small { font-size: 15px; color: var(--muted); }
+.verdict { font-weight: 700; }
+.stats { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 12px; margin: 10px 0 12px; font: 400 13px/1.7 var(--font-mono); font-variant-numeric: tabular-nums; }
+.stats .h { color: var(--muted); }
+.stats span:not(.h) { text-align: right; }
+.stats .you { color: var(--i); font-weight: 500; }
+sup, sub { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--s); border-color: var(--s); }
+.eli5 { border-left: 3px solid var(--s); background: var(--paper); border-radius: 2px; padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--s); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 2px; background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--ink); }
+.more-toggle::before { content: "+ "; color: var(--s); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule); padding-top: 12px; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Outbreak</h1>
+      <p class="tagline">How an epidemic grows, peaks and fades, and the one number that decides whether it starts at all.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>A town of dots</button>
+      <button type="button" data-go="2"><span class="n">2</span>R₀</button>
+      <button type="button" data-go="3"><span class="n">3</span>Flatten the curve</button>
+      <button type="button" data-go="4"><span class="n">4</span>Herd immunity</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Simulation">
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="An abstract street map of Soho in 1854, after John Snow. Small bars stack up along the streets, thickest around one water pump on Broad Street. Then the pump handle is taken away. The marks are illustrative, not Snow's records."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1760</b><span>Daniel Bernoulli reads his smallpox inoculation model to the Paris Academy of Sciences.</span></li>
+        <li><b>1766</b><span>Bernoulli's paper is published in the Academy's <i>Mémoires</i>.</span></li>
+        <li><b>1854</b><span>John Snow maps cholera deaths around the Broad Street pump in Soho, London.</span></li>
+        <li><b>1902</b><span>Ronald Ross wins the Nobel Prize for his work on how malaria is transmitted.</span></li>
+        <li><b>1927</b><span>Kermack and McKendrick publish <i>A contribution to the mathematical theory of epidemics</i>.</span></li>
+        <li><b>1991</b><span>Anderson and May publish <i>Infectious Diseases of Humans</i>.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="town1" role="img" aria-label="Three hundred dots wandering a field. Susceptible dots are blue open rings, infected dots are filled vermillion discs, recovered dots are grey squares."></canvas>
+        <div class="readout" id="read1"></div></div>
+      <div class="cv"><canvas id="stack1" role="img" aria-label="Stacked chart over time: infected at the bottom, recovered in the middle, susceptible on top."></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv town"><canvas id="town2" role="img" aria-label="The town of dots with your choice of contact rate and infectious period."></canvas>
+        <div class="readout" id="read2"></div></div>
+      <div class="cv plot"><canvas id="ode2" role="img" aria-label="Infected over time: the smooth SIR equations against the dots."></canvas></div>
+      <div class="cv low"><canvas id="fs2" role="img" aria-label="Share of the town ever infected against R nought. It is zero up to R nought equals 1, then rises steeply."></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="flat3" role="img" aria-label="Share infected at once over time, with and without a cut in contacts, against a dashed hospital capacity line."></canvas></div>
+      <div class="cv"><canvas id="bars3" role="img" aria-label="Bars comparing peak, total infected and peak day with and without the cut."></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv town"><canvas id="town4" role="img" aria-label="The town of dots, with a share vaccinated before the start shown as grey diamonds."></canvas>
+        <div class="readout" id="read4"></div></div>
+      <div class="cv plot"><canvas id="ode4" role="img" aria-label="Susceptible and infected share over time, with the line where growth stops."></canvas></div>
+      <div class="cv low"><canvas id="fv4" role="img" aria-label="Share infected against share vaccinated, falling to zero at the herd immunity threshold."></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="phase5" role="img" aria-label="Epidemic paths drawn as susceptible share against infected share for several values of R nought. Each path peaks where the susceptible share equals one over R nought."></canvas></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, people faced diseases like smallpox and cholera without knowing how they spread. One doctor marked deaths on a street map and traced them to a single water pump. Later, scientists showed that an outbreak grows only while enough people can still catch it, so it stops before everyone gets sick.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1760 Daniel Bernoulli read a paper to the Paris Academy of Sciences. Smallpox killed many children, and inoculation carried its own small risk. Was it worth it? Bernoulli wrote equations for how many people of each age had escaped the disease, and estimated that inoculation would add about three years to life expectancy at birth. It was published in 1766.</p>
+        <p>In 1854, during a cholera outbreak in Soho, London, John Snow marked deaths on a street map. They clustered around one water pump on Broad Street. Many people then blamed bad air. Snow argued the water carried the disease, and the pump's handle was removed.</p>
+        <p>Ronald Ross, who won the 1902 Nobel Prize for work on malaria, went on to argue with equations that mosquitoes need not be wiped out, only reduced below a critical level.</p>
+        <p>In 1927 William Ogilvy Kermack and Anderson McKendrick made that idea general. An epidemic grows only if enough people can still catch it. It ends before everyone has been infected.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>A town of dots</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture 300 people wandering a field, and one of them is sick. A sick dot that passes close to a healthy one may pass the sickness on, and after a few days it gets better and cannot catch it again. Cases grow slowly, then fast, then slow down as the sick dots keep meeting dots that are already immune.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Three hundred people wander a field. One starts infected. When an infected dot passes close to a healthy one, there is a small chance it passes the infection on. After 5 days an infected dot recovers and cannot catch it again.</p>
+        <p>Every dot is in one of three states: <span class="k s"></span><b>S</b>usceptible, <span class="k i"></span><b>I</b>nfected, <span class="k r"></span><b>R</b>ecovered. That is the SIR model.</p>
+        <p>Watch the stacked chart below the field. Cases grow slowly, then fast, then slow down. They slow down because the infected dots keep bumping into dots that are already immune.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="again1">Run again</button>
+        <button type="button" class="btn" id="new1">New town</button>
+      </div>
+      <p class="note" style="margin-top:12px" id="note1"></p>
+      <p class="note">Try a few new towns. Sometimes the first case recovers before it passes anything on and the outbreak never starts. Chance matters most when cases are few.</p>
+      <button type="button" class="btn primary next" data-go="2">Next: R₀</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>One number: R₀</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One number tells you whether an outbreak will grow: how many people one sick person passes it to, on average, when everyone around can still catch it. If that number is more than 1 it spreads; if it is less than 1 it fizzles out. It depends on how often sick people pass it on and how long they stay sick.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Say each infected person passes the infection on <i>β</i> times a day while everyone around them can still catch it, and stays infectious for <i>D</i> days. Then one case in a fresh town causes, on average,</p>
+        <p class="eq">R₀ = β × D = β / γ   (γ = 1/D, the recovery rate)</p>
+        <p class="note">The smooth curve solves the SIR equations step by step (fourth-order Runge–Kutta, 0.1-day steps). The dots only meet neighbours, roll real dice and stay sick for exactly D days, so their curve is lumpier and its size and timing differ a little.</p>
+      </div>
+      <div class="ctl">
+        <label for="beta2">Infecting contacts per day, β <output id="beta2Out" for="beta2"></output></label>
+        <input type="range" id="beta2" min="0.05" max="1" step="0.01" value="0.4">
+      </div>
+      <div class="ctl">
+        <label for="dur2">Days infectious, D <output id="dur2Out" for="dur2"></output></label>
+        <input type="range" id="dur2" min="1" max="12" step="0.5" value="5">
+      </div>
+      <div class="big"><span id="r0Big">2.0</span><small>R₀</small></div>
+      <p class="verdict" id="verdict2"></p>
+      <p id="fsText2"></p>
+      <div class="row"><button type="button" class="btn" id="again2">Run the dots again</button></div>
+      <button type="button" class="btn primary next" data-go="3">Next: flatten the curve</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Flatten the curve</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If people meet each other less, the sickness spreads more slowly. Fewer people are sick at the same time, so hospitals are less likely to run out of room. When you start and how much you cut both change the shape of the hill.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Start with R₀ = 2.5 in a town of 10,000, with one case. Now people cut their contacts from some day on. The dashed line is a made-up hospital capacity: the share who can be sick at once before care runs short.</p>
+        <p class="note">Here the cut lasts until the end. If it were lifted while most people are still susceptible, growth would start again.</p>
+      </div>
+      <div class="ctl">
+        <label for="cut3">Contacts cut by <output id="cut3Out" for="cut3"></output></label>
+        <input type="range" id="cut3" min="0" max="70" step="5" value="35">
+      </div>
+      <div class="ctl">
+        <label for="day3">Starting on day <output id="day3Out" for="day3"></output></label>
+        <input type="range" id="day3" min="0" max="80" step="1" value="15">
+      </div>
+      <div class="stats" id="stats3" aria-live="polite"></div>
+      <p id="text3"></p>
+      <button type="button" class="btn primary next" data-go="4">Next: herd immunity</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>Herd immunity</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If enough people are vaccinated before a sickness arrives, each sick person meets too few people who can catch it, and the outbreak dies out. The more catching the sickness, the more people need protecting. This is called herd immunity.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Vaccinate a share <i>v</i> of the town before the first case arrives. Each case now meets fewer people who can catch it, so it causes R₀ × (1 − v) new cases on average. Once that is below 1, an outbreak shrinks from the start.</p>
+        <p class="eq">threshold: v = 1 − 1/R₀</p>
+      </div>
+      <div class="ctl">
+        <label for="r04">R₀ <output id="r04Out" for="r04"></output></label>
+        <input type="range" id="r04" min="1.2" max="6" step="0.1" value="2.5">
+      </div>
+      <div class="ctl">
+        <label for="v4">Vaccinated before the start <output id="v4Out" for="v4"></output></label>
+        <input type="range" id="v4" min="0" max="95" step="1" value="30">
+      </div>
+      <p class="verdict" id="verdict4"></p>
+      <p id="text4"></p>
+      <p id="over4"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An outbreak grows only while each sick person passes it to more than one other. It always stops before everyone is sick, but left alone it runs on past the point where it starts to shrink. Meeting fewer people makes the peak lower and later.</p></div>
+      <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The stage plots each epidemic as a path: the share still susceptible against the share infected now. Every path peaks at the same place, where the susceptible share falls to 1/R₀. After that, each case causes less than one new case.</p>
+        <ul>
+          <li>An outbreak grows only while each case causes more than one more. That is the threshold Kermack and McKendrick found in 1927.</li>
+          <li>An epidemic stops before everyone is infected. Left alone, it runs past the herd immunity level. That extra is overshoot.</li>
+          <li>Fewer contacts lower the peak and push it later. Kept up, they can also shrink the total.</li>
+        </ul>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>SIR treats everyone alike. Real people differ by age, health and how many people they meet, and contacts run through households, schools and workplaces, not a well-mixed crowd.</li>
+          <li>Immunity here lasts forever. For many infections it wanes, and people can be infected again.</li>
+          <li>The equations follow averages. Real outbreaks, like the dots, are shaped by chance, most of all when cases are few.</li>
+          <li>People change what they do as an epidemic unfolds. In this model, β only changes when you change it.</li>
+          <li>The numbers on this page are illustrations. None of them describes a particular real disease.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>W. O. Kermack and A. G. McKendrick, <i>A contribution to the mathematical theory of epidemics</i>, Proceedings of the Royal Society A 115 (1927).</li>
+          <li>D. Bernoulli, <i>Essai d'une nouvelle analyse de la mortalité causée par la petite vérole et des avantages de l'inoculation pour la prévenir</i>, Mémoires de l'Académie Royale des Sciences, Paris (read 1760, published 1766).</li>
+          <li>R. M. Anderson and R. M. May, <i>Infectious Diseases of Humans: Dynamics and Control</i>, Oxford University Press (1991).</li>
+          <li>J. Snow, <i>On the Mode of Communication of Cholera</i>, 2nd edition, London (1855).</li>
+        </ol>
+      </div>
+      <div class="row"><button type="button" class="btn" data-go="0">Back to the start</button></div>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic for Outbreak. No DOM. Every random choice comes from a seeded generator,
+   so the same seed always gives the same town and the same history. */
+
+/* ---- seeded generator (mulberry32) ---- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---- SIR equations, fractions of the population, fixed-step RK4 ----
+   S' = -b S I,  I' = b S I - g I,  R' = g I.  b may change with time (contact cuts). */
+function sirDeriv(b, g, s, i) {
+  const inf = b * s * i, rec = g * i;
+  return [-inf, inf - rec, rec];
+}
+function rk4SIR(st, b, g, h) {
+  const k1 = sirDeriv(b, g, st[0], st[1]);
+  const k2 = sirDeriv(b, g, st[0] + 0.5 * h * k1[0], st[1] + 0.5 * h * k1[1]);
+  const k3 = sirDeriv(b, g, st[0] + 0.5 * h * k2[0], st[1] + 0.5 * h * k2[1]);
+  const k4 = sirDeriv(b, g, st[0] + h * k3[0], st[1] + h * k3[1]);
+  for (let j = 0; j < 3; j++) st[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+  return st;
+}
+/* opts: beta, gamma, I0, v (fraction immune at the start), days, h,
+   cut (fraction of contacts removed), cutDay (day the cut starts). */
+function runSIR(opts) {
+  const beta = opts.beta, gamma = opts.gamma, h = opts.h || 0.1, days = opts.days || 300;
+  const I0 = opts.I0 == null ? 1e-4 : opts.I0, v = opts.v || 0;
+  const cut = opts.cut || 0, cutDay = opts.cutDay == null ? Infinity : opts.cutDay;
+  const n = Math.round(days / h);
+  const S = new Float64Array(n + 1), I = new Float64Array(n + 1), R = new Float64Array(n + 1), T = new Float64Array(n + 1);
+  const st = [1 - v - I0, I0, v];
+  S[0] = st[0]; I[0] = st[1]; R[0] = st[2];
+  let peakI = I0, peakDay = 0;
+  for (let k = 1; k <= n; k++) {
+    const t = (k - 1) * h;
+    const b = t >= cutDay - 1e-9 ? beta * (1 - cut) : beta;
+    rk4SIR(st, b, gamma, h);
+    S[k] = st[0]; I[k] = st[1]; R[k] = st[2]; T[k] = k * h;
+    if (st[1] > peakI) { peakI = st[1]; peakDay = k * h; }
+  }
+  return { S, I, R, T, h, n, peakI, peakDay, I0, v, infected: R[n] + I[n] - v - 0 };
+}
+/* Days with more than cap of the population infected at once. */
+function daysAbove(res, cap) {
+  let c = 0;
+  for (let k = 1; k <= res.n; k++) if (res.I[k] > cap) c += res.h;
+  return c;
+}
+/* Final size: the fraction a of the population ever infected, starting from S0 susceptible and
+   (almost) no cases: a = S0 (1 - exp(-R0 a)). With S0 = 1 this is z = 1 - exp(-R0 z). */
+function finalSize(R0, S0) {
+  S0 = S0 == null ? 1 : S0;
+  if (R0 * S0 <= 1) return 0;
+  let a = S0;
+  for (let k = 0; k < 2000; k++) {
+    const next = S0 * (1 - Math.exp(-R0 * a));
+    if (Math.abs(next - a) < 1e-14) return next;
+    a = next;
+  }
+  return a;
+}
+const herdThreshold = R0 => (R0 <= 1 ? 0 : 1 - 1 / R0);
+/* Approximate peak of I for a fully susceptible start (I0 -> 0): 1 - (1 + ln R0) / R0. */
+const peakApprox = R0 => (R0 <= 1 ? 0 : 1 - (1 + Math.log(R0)) / R0);
+
+/* ---- A town of dots: agents on a wrap-around field ----
+   Each tick, every dot takes a small wandering step. An infected dot passes the infection to
+   each susceptible dot within `radius` with chance q per tick. q is set so that, in a fully
+   susceptible and well-mixed town, one case makes beta infections per day. An infected dot
+   recovers after exactly D days. Vaccinated dots start immune (counted with R). */
+const TOWN = { W: 1.5, H: 1, tpd: 8, radius: 0.04, speed: 0.012, turn: 0.9 };
+function createTown(opts) {
+  const n = opts.n || 300, seed = opts.seed >>> 0, beta = opts.beta, D = opts.D, v = opts.v || 0;
+  const W = TOWN.W, H = TOWN.H, tpd = TOWN.tpd, r = TOWN.radius, r2 = r * r;
+  const rng = mulberry32(seed * 2654435761 + 12345);
+  const x = new Float64Array(n), y = new Float64Array(n), th = new Float64Array(n);
+  const state = new Uint8Array(n), left = new Int32Array(n), vac = new Uint8Array(n), by = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) { x[i] = rng() * W; y[i] = rng() * H; th[i] = rng() * Math.PI * 2; }
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  const nv = Math.min(n - 1, Math.round(v * n));
+  for (let k = 0; k < nv; k++) { state[order[k]] = 2; vac[order[k]] = 1; }
+  const durTicks = Math.max(1, Math.round(D * tpd));
+  const first = order[nv];
+  state[first] = 1; left[first] = durTicks;
+  const neigh = (n - 1) * Math.PI * r2 / (W * H);
+  const q = Math.min(1, beta / (tpd * neigh));
+  const town = {
+    n, seed, beta, D, v, x, y, state, vac, left, by, tick: 0, q, durTicks, first,
+    counts: [n - nv - 1, 1, nv], hist: [[n - nv - 1, 1, nv]], everInfected: 1, caused: new Int32Array(n),
+    get day() { return this.tick / tpd; },
+    get done() { return this.counts[1] === 0; },
+    step() {
+      if (this.counts[1] === 0) return false;
+      // move
+      for (let i = 0; i < n; i++) {
+        th[i] += (rng() - 0.5) * TOWN.turn;
+        x[i] += Math.cos(th[i]) * TOWN.speed; y[i] += Math.sin(th[i]) * TOWN.speed;
+        if (x[i] < 0) x[i] += W; else if (x[i] >= W) x[i] -= W;
+        if (y[i] < 0) y[i] += H; else if (y[i] >= H) y[i] -= H;
+      }
+      // transmit (index order, so the result never depends on anything but the seed)
+      const fresh = [];
+      for (let i = 0; i < n; i++) {
+        if (state[i] !== 1) continue;
+        for (let j = 0; j < n; j++) {
+          if (state[j] !== 0 || by[j] >= 0) continue;
+          let dx = Math.abs(x[i] - x[j]), dy = Math.abs(y[i] - y[j]);
+          if (dx > W / 2) dx = W - dx; if (dy > H / 2) dy = H - dy;
+          if (dx * dx + dy * dy < r2 && rng() < q) { by[j] = i; fresh.push(j); }
+        }
+      }
+      // recover
+      for (let i = 0; i < n; i++) {
+        if (state[i] === 1 && --left[i] <= 0) { state[i] = 2; this.counts[1]--; this.counts[2]++; }
+      }
+      for (const j of fresh) {
+        state[j] = 1; left[j] = durTicks; this.counts[0]--; this.counts[1]++; this.everInfected++; this.caused[by[j]]++;
+      }
+      this.tick++;
+      this.hist.push([this.counts[0], this.counts[1], this.counts[2]]);
+      return true;
+    },
+    runToEnd(maxTicks) { let k = 0; while (this.counts[1] > 0 && k < (maxTicks || 1e6)) { this.step(); k++; } return this; }
+  };
+  return town;
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rootStyle = getComputedStyle(document.documentElement);
+  const tok = n => rootStyle.getPropertyValue(n).trim();
+  const COL = {
+    ink: tok("--ink"), muted: tok("--muted"), grid: tok("--grid"), rule: tok("--rule"), bg: tok("--paper-2"),
+    paper: tok("--paper"), block: tok("--block"), paper3: tok("--paper-3"),
+    s: tok("--s"), sFill: tok("--s-fill"), i: tok("--i"), iFill: tok("--i-fill"), r: tok("--r"), rFill: tok("--r-fill")
+  };
+  const MONO = '400 11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const MONO_B = '500 12px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let playing = !reduceMotion;
+  const pct = (v, d) => (v * 100).toFixed(d == null ? 0 : d) + "%";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function hexA(hex, a) {
+    const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  function setHTML(el, html) { if (el._t !== html) { el.innerHTML = html; el._t = html; } }
+
+  /* ---- canvas sizing ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+      dirty = true;
+    }
+  });
+  let dirty = true;
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h };
+  }
+
+  /* ---- plotting helpers ---- */
+  function frame(rect, x0, x1, y0, y1) {
+    return { rect, X: v => rect.x + (v - x0) / (x1 - x0) * rect.w, Y: v => rect.y + rect.h - (v - y0) / (y1 - y0) * rect.h };
+  }
+  function axes(ctx, f, xt, yt, xLabel, yLabel) {
+    const r = f.rect;
+    ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = COL.grid; ctx.fillStyle = COL.muted; ctx.font = MONO;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) {
+      const x = Math.round(f.X(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, r.y); ctx.lineTo(x, r.y + r.h); ctx.stroke();
+      ctx.fillText(lab, x, r.y + r.h + 4);
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const [v, lab] of yt) {
+      const y = Math.round(f.Y(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + r.w, y); ctx.stroke();
+      ctx.fillText(lab, r.x - 5, y);
+    }
+    ctx.strokeStyle = COL.rule; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h);
+    if (xLabel) { ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(xLabel, r.x + r.w - 4, r.y + r.h - 3); }
+    if (yLabel) { ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(yLabel, r.x, r.y - 5); }
+    ctx.restore();
+  }
+  function tag(ctx, text, x, y, color, align, font) {
+    ctx.save(); ctx.font = font || MONO; ctx.textBaseline = "top"; ctx.textAlign = align || "left";
+    const w = ctx.measureText(text).width, x0 = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+    ctx.fillStyle = hexA(COL.bg, 0.88); ctx.fillRect(x0 - 3, y - 2, w + 6, 16);
+    ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function ticks(lo, hi, step, fmt) {
+    const t = [];
+    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) t.push([v, fmt ? fmt(v) : String(+v.toFixed(3))]);
+    return t;
+  }
+  const niceStep = (span, target) => {
+    const raw = span / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+  };
+  function series(ctx, res, arr, X, Y, tMax, every) {
+    ctx.beginPath();
+    const kMax = Math.min(res.n, Math.round(tMax / res.h));
+    for (let k = 0; k <= kMax; k += every || 1) {
+      const x = X(k * res.h), y = Y(arr[k]);
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+  }
+  function plotRect(w, h, l, t, rr, b) { return { x: l, y: t, w: Math.max(10, w - l - rr), h: Math.max(10, h - t - b) }; }
+
+  /* ---- dots ---- */
+  function drawDot(ctx, st, vac, x, y, s) {
+    if (st === 0) {
+      ctx.strokeStyle = COL.s; ctx.lineWidth = Math.max(1.4, s * 0.38);
+      ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.stroke();
+    } else if (st === 1) {
+      ctx.fillStyle = COL.i; ctx.beginPath(); ctx.arc(x, y, s * 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.stroke();
+    } else if (vac) {
+      const d = s * 1.25;
+      ctx.fillStyle = COL.rFill; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      const d = s * 0.95; ctx.fillStyle = COL.r; ctx.fillRect(x - d, y - d, 2 * d, 2 * d);
+    }
+  }
+  function drawTown(cv, town) {
+    const { ctx, w, h } = ctxOf(cv);
+    if (w < 40 || h < 40) return;
+    const pad = 10, sc = Math.min((w - 2 * pad) / TOWN.W, (h - 2 * pad) / TOWN.H);
+    const ox = (w - sc * TOWN.W) / 2, oy = (h - sc * TOWN.H) / 2;
+    ctx.fillStyle = COL.paper; ctx.fillRect(ox, oy, sc * TOWN.W, sc * TOWN.H);
+    ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(ox + 0.5, oy + 0.5, sc * TOWN.W - 1, sc * TOWN.H - 1);
+    const s = clamp(sc * 0.0085, 2.2, 5);
+    ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, sc * TOWN.W, sc * TOWN.H); ctx.clip();
+    ctx.fillStyle = hexA(COL.i, 0.10);
+    for (let k = 0; k < town.n; k++) if (town.state[k] === 1) {
+      ctx.beginPath(); ctx.arc(ox + town.x[k] * sc, oy + town.y[k] * sc, TOWN.radius * sc, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const want of [2, 0, 1]) for (let k = 0; k < town.n; k++) {
+      if (town.state[k] !== want) continue;
+      drawDot(ctx, want, town.vac[k], ox + town.x[k] * sc, oy + town.y[k] * sc, s);
+    }
+    ctx.restore();
+  }
+  function townRead(town, extra) {
+    const c = town.counts;
+    return `day <b>${town.day.toFixed(1).padStart(5, " ")}</b><br><span class="k s"></span>S <b>${c[0]}</b>  <span class="k i"></span>I <b>${c[1]}</b>  <span class="k r"></span>R <b>${c[2]}</b>${extra || ""}`;
+  }
+  function makeRunner(make, dps) {
+    return {
+      town: null, acc: 0, dps,
+      reset() { this.town = make(); this.acc = 0; if (reduceMotion) this.town.runToEnd(4000); },
+      step(dt) {
+        if (!this.town || this.town.done) return;
+        this.acc += dt * this.dps * TOWN.tpd;
+        let k = 0;
+        while (this.acc >= 1 && !this.town.done && k < 60) { this.town.step(); this.acc -= 1; k++; }
+        if (this.town.done) this.acc = 0;
+      }
+    };
+  }
+
+  /* ================= Chapter 0: Snow-style street map ================= */
+  const STREETS = [
+    { p: [[0, 0.09], [0.5, 0.075], [1, 0.09]], w: 1.5 },
+    { p: [[0, 0.29], [0.45, 0.27], [1, 0.3]] },
+    { p: [[0.05, 0.5], [0.45, 0.48], [0.97, 0.505]], name: "BROAD ST." },
+    { p: [[0, 0.71], [0.55, 0.73], [1, 0.69]] },
+    { p: [[0, 0.91], [1, 0.925]] },
+    { p: [[0.13, 0], [0.15, 1]] },
+    { p: [[0.3, 0], [0.285, 0.5], [0.31, 1]] },
+    { p: [[0.475, 0.09], [0.49, 0.91]] },
+    { p: [[0.66, 0], [0.645, 1]] },
+    { p: [[0.85, 0.09], [0.865, 0.92]] },
+    { p: [[0.49, 0.73], [0.645, 0.9]] }
+  ];
+  const PUMPS = [[0.47, 0.485, true], [0.145, 0.285], [0.86, 0.695], [0.3, 0.915], [0.655, 0.08]];
+  const ch0 = {
+    t: 0, T: 11, hold: 6,
+    build() {
+      const rng = mulberry32(1854), bars = [], P = PUMPS[0];
+      for (const st of STREETS) {
+        for (let si = 0; si < st.p.length - 1; si++) {
+          const a = st.p[si], b = st.p[si + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          const m = Math.max(1, Math.round(len / 0.016));
+          for (let k = 0; k < m; k++) {
+            const u = (k + 0.5) / m, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
+            const d = Math.hypot((x - P[0]) * 1.4, y - P[1]);
+            for (const side of [-1, 1]) {
+              const lam = 3.4 * Math.exp(-d / 0.12) + 0.05;
+              let c = 0; while (rng() < lam / (lam + 1) && c < 9) c++;
+              for (let j = 0; j < c; j++) {
+                const tt = (rng() + rng() + rng()) / 3;
+                bars.push({ x, y, a, b, side, j, time: clamp(0.05 + (tt - 0.18) * 1.4, 0, 1) });
+              }
+            }
+          }
+        }
+      }
+      this.bars = bars;
+    },
+    enter() { if (!this.bars) this.build(); if (reduceMotion) this.t = this.T + 1; },
+    step(dt) { this.t += dt; if (this.t > this.T + this.hold) this.t = 0; },
+    draw() {
+      if (!this.bars) return;
+      const { ctx, w, h } = ctxOf($("#originCanvas"));
+      const px = 18, py = 18, bw = w - 2 * px, bh = h - 2 * py - 30;
+      const M = (u, v) => [px + u * bw, py + v * bh];
+      ctx.fillStyle = COL.block; ctx.fillRect(px, py, bw, bh);
+      ctx.save(); ctx.beginPath(); ctx.rect(px, py, bw, bh); ctx.clip();
+      const sw = clamp(Math.min(bw, bh) * 0.04, 10, 22);
+      ctx.lineCap = "square"; ctx.lineJoin = "round";
+      for (const pass of [0, 1]) for (const st of STREETS) {
+        ctx.strokeStyle = pass ? COL.paper : COL.rule; ctx.lineWidth = sw * (st.w || 1) + (pass ? 0 : 2);
+        ctx.beginPath(); st.p.forEach((q, i) => { const m = M(q[0], q[1]); i ? ctx.lineTo(m[0], m[1]) : ctx.moveTo(m[0], m[1]); }); ctx.stroke();
+      }
+      // death marks: short bars stacked outward from the street edge, as on Snow's map
+      const prog = clamp(this.t / this.T, 0, 1);
+      let shown = 0;
+      ctx.fillStyle = COL.ink;
+      for (const br of this.bars) {
+        if (br.time > prog) continue;
+        shown++;
+        const A = M(br.a[0], br.a[1]), B = M(br.b[0], br.b[1]);
+        let tx = B[0] - A[0], ty = B[1] - A[1]; const L = Math.hypot(tx, ty); tx /= L; ty /= L;
+        const nx = -ty * br.side, ny = tx * br.side, c = M(br.x, br.y);
+        const off = sw * (1 / 2) + 1.5 + br.j * 3.2;
+        const cx = c[0] + nx * off, cy = c[1] + ny * off, hl = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - tx * hl, cy - ty * hl); ctx.lineTo(cx + tx * hl, cy + ty * hl);
+        ctx.lineTo(cx + tx * hl + nx * 2, cy + ty * hl + ny * 2); ctx.lineTo(cx - tx * hl + nx * 2, cy - ty * hl + ny * 2);
+        ctx.fill();
+      }
+      // pumps
+      const removed = this.t > this.T;
+      for (const p of PUMPS) {
+        const m = M(p[0], p[1]);
+        if (p[2]) {
+          const pulse = reduceMotion ? 0.5 : (this.t * 0.7) % 1;
+          if (!removed) {
+            ctx.strokeStyle = hexA(COL.s, 0.5 * (1 - pulse)); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(m[0], m[1], 8 + pulse * 26, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = COL.s; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(m[0], m[1], 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.save(); ctx.lineWidth = 2.5; ctx.lineCap = "round";
+          if (removed) { ctx.setLineDash([2, 3]); ctx.strokeStyle = hexA(COL.ink, 0.45); }
+          ctx.beginPath(); ctx.moveTo(m[0] + 5, m[1] - 3); ctx.lineTo(m[0] + 15, m[1] - 11); ctx.stroke(); ctx.restore();
+        } else {
+          ctx.fillStyle = COL.paper; ctx.strokeStyle = COL.s; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(m[0], m[1], 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.restore();
+      const bm = M(0.05, 0.5);
+      ctx.save(); ctx.font = '700 12px "Old Standard TT", Georgia, serif'; ctx.fillStyle = COL.muted;
+      ctx.translate(bm[0] + 6, bm[1] - 1); ctx.rotate(Math.atan2(-0.02 * bh, 0.4 * bw)); ctx.textBaseline = "middle"; ctx.fillText("BROAD  STREET", 0, 0); ctx.restore();
+      const pm = M(PUMPS[0][0], PUMPS[0][1]);
+      tag(ctx, removed ? "handle removed" : "pump", pm[0] + 18, pm[1] - 26, COL.ink, "left", MONO_B);
+      // caption + legend
+      ctx.font = MONO; ctx.fillStyle = COL.muted; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      const y = h - 24, nShown = String(shown).padStart(3, "\u2007");
+      if (w > 640) ctx.fillText(`Soho, London, 1854. After John Snow's map; marks illustrative.  ${nShown} marked`, px, y);
+      else { ctx.fillText("Soho, 1854, after John Snow's map.", px, y - 7); ctx.fillText(`Marks illustrative. ${nShown} marked`, px, y + 8); }
+      const lx = w - px - 150;
+      if (lx > px + 420) {
+        ctx.fillStyle = COL.ink; ctx.fillRect(lx, y - 1, 8, 3); ctx.fillStyle = COL.muted; ctx.fillText("a death", lx + 14, y);
+        ctx.fillStyle = COL.paper; ctx.strokeStyle = COL.s; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx + 82, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = COL.muted; ctx.fillText("pump", lx + 92, y);
+      }
+    }
+  };
+
+  /* ================= Chapter 1: a town of dots ================= */
+  const SEEDS1 = [3, 5, 1, 7, 4, 6, 8, 9, 11, 12, 10, 13, 2];
+  let seedIdx1 = 0;
+  const run1 = makeRunner(() => createTown({ n: 300, seed: SEEDS1[seedIdx1 % SEEDS1.length] + 100 * Math.floor(seedIdx1 / SEEDS1.length), beta: 0.5, D: 5 }), 3);
+  function drawStack(cv, town) {
+    const { ctx, w, h } = ctxOf(cv);
+    const f0 = plotRect(w, h, 44, 22, 34, 22);
+    const tpd = TOWN.tpd, days = town.hist.length / tpd, xMax = Math.max(60, Math.ceil((days + 2) / 20) * 20);
+    const f = frame(f0, 0, xMax, 0, town.n);
+    axes(ctx, f, ticks(0, xMax, xMax > 100 ? 20 : 10), [[0, "0"], [town.n / 2, "50%"], [town.n, "100%"]], "day", "share of town");
+    const H = town.hist, N = H.length;
+    const band = (lo, hi, color) => {
+      ctx.beginPath();
+      for (let k = 0; k < N; k++) { const x = f.X(k / tpd), y = f.Y(hi(H[k])); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (let k = N - 1; k >= 0; k--) ctx.lineTo(f.X(k / tpd), f.Y(lo(H[k])));
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    };
+    band(c => 0, c => c[1], COL.i);
+    band(c => c[1], c => c[1] + c[2], COL.rFill);
+    band(c => c[1] + c[2], c => town.n, COL.sFill);
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let k = 0; k < N; k++) { const x = f.X(k / tpd), y = f.Y(H[k][1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    const last = H[N - 1], xl = f.X((N - 1) / tpd) + 4;
+    ctx.font = MONO_B; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const lab = (txt, v0, v1, col) => { if (v1 - v0 > town.n * 0.08) { ctx.fillStyle = col; ctx.fillText(txt, Math.min(xl, f0.x + f0.w - 12), f.Y((v0 + v1) / 2)); } };
+    if (xl < f0.x + f0.w - 14) { lab("S", last[1] + last[2], town.n, COL.s); lab("R", last[1], last[1] + last[2], COL.muted); lab("I", 0, last[1], COL.i); }
+  }
+  const ch1 = {
+    enter() { if (!run1.town) run1.reset(); },
+    step(dt) { run1.step(dt); },
+    draw() {
+      const t = run1.town; if (!t) return;
+      drawTown($("#town1"), t); drawStack($("#stack1"), t);
+      setHTML($("#read1"), townRead(t));
+      const seed = t.seed;
+      setHTML($("#note1"), t.done
+        ? `Town #${seed}: over on day ${Math.round(t.day)}. <b>${t.everInfected}</b> of 300 were infected, and <b>${t.counts[0]}</b> never caught it. Run again and you get exactly the same outbreak: the town is seeded.`
+        : `Town #${seed}. So far ${t.everInfected} of 300 have been infected.`);
+    }
+  };
+  $("#again1").addEventListener("click", () => { run1.reset(); });
+  $("#new1").addEventListener("click", () => { seedIdx1++; run1.reset(); });
+
+  /* ================= Chapter 2: R0 ================= */
+  const p2 = { beta: 0.4, D: 5 };
+  const run2 = makeRunner(() => createTown({ n: 300, seed: 21, beta: p2.beta, D: p2.D }), 4);
+  let ode2 = null;
+  function update2() {
+    p2.beta = +$("#beta2").value; p2.D = +$("#dur2").value;
+    const R0 = p2.beta * p2.D;
+    $("#beta2Out").textContent = p2.beta.toFixed(2);
+    $("#dur2Out").textContent = p2.D.toFixed(1) + " days";
+    $("#r0Big").textContent = R0.toFixed(2);
+    ode2 = runSIR({ beta: p2.beta, gamma: 1 / p2.D, I0: 1 / 300, days: 300, h: 0.1 });
+    const z = finalSize(R0);
+    const v = $("#verdict2");
+    if (R0 < 0.97) v.textContent = "Below 1: each case is replaced by fewer than one. It fizzles.";
+    else if (R0 <= 1.03) v.textContent = "Right at the edge: each case is replaced by about one. It neither takes off nor quite dies.";
+    else v.textContent = "Above 1: each case makes more than one. It spreads.";
+    $("#fsText2").innerHTML = R0 > 1.03
+      ? `If it takes off, the share ever infected settles at <b>z = ${pct(z)}</b>, the solution of z = 1 − e<sup>−R₀z</sup>. The other ${pct(1 - z)} never catch it, because the infection runs out of new people to reach.`
+      : `Final size: close to <b>0%</b>. The equation z = 1 − e<sup>−R₀z</sup> has only the solution z = 0 when R₀ ≤ 1.`;
+    run2.reset();
+    dirty = true;
+  }
+  let t2 = null;
+  ["#beta2", "#dur2"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(t2); t2 = setTimeout(update2, 60); }));
+  $("#again2").addEventListener("click", () => run2.reset());
+  function drawODE2() {
+    const { ctx, w, h } = ctxOf($("#ode2"));
+    const town = run2.town, R0 = p2.beta * p2.D;
+    let end = 40;
+    for (let k = ode2.n; k > 0; k--) if (ode2.I[k] > 0.004) { end = k * ode2.h; break; }
+    const xMax = Math.ceil(Math.max(40, end * 1.1, town.day + 2) / 20) * 20;
+    let yMax = Math.max(ode2.peakI, 0.02);
+    for (const c of town.hist) yMax = Math.max(yMax, c[1] / town.n);
+    yMax = Math.min(1, yMax * 1.15);
+    const f = frame(plotRect(w, h, 44, 30, 14, 24), 0, xMax, 0, yMax);
+    const ys = niceStep(yMax, 4);
+    axes(ctx, f, ticks(0, xMax, niceStep(xMax, 5)), ticks(0, yMax, ys, v => pct(v, ys < 0.01 ? 1 : 0)), "day", "infected now");
+    ctx.save(); ctx.beginPath(); ctx.rect(f.rect.x, f.rect.y, f.rect.w, f.rect.h); ctx.clip();
+    // dots
+    const H = town.hist, tpd = TOWN.tpd;
+    ctx.beginPath(); ctx.moveTo(f.X(0), f.Y(0));
+    for (let k = 0; k < H.length; k++) ctx.lineTo(f.X(k / tpd), f.Y(H[k][1] / town.n));
+    ctx.lineTo(f.X((H.length - 1) / tpd), f.Y(0)); ctx.closePath();
+    ctx.fillStyle = hexA(COL.i, 0.22); ctx.fill();
+    ctx.strokeStyle = COL.i; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let k = 0; k < H.length; k++) { const x = f.X(k / tpd), y = f.Y(H[k][1] / town.n); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    // equations
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; series(ctx, ode2, ode2.I, f.X, f.Y, xMax, 2); ctx.stroke();
+    ctx.restore();
+    tag(ctx, "— equations", f.rect.x + 6, f.rect.y + 6, COL.ink);
+    tag(ctx, "▬ the dots", f.rect.x + 6, f.rect.y + 24, COL.i);
+    if (ode2.peakI > ode2.I0 * 1.01) {
+      const x = f.X(ode2.peakDay), y = f.Y(ode2.peakI);
+      ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+      const right = x + 140 < f.rect.x + f.rect.w;
+      tag(ctx, `peak ${pct(ode2.peakI)}, day ${Math.round(ode2.peakDay)}`, right ? x + 6 : x - 6, Math.max(f.rect.y + 44, y - 8), COL.ink, right ? "left" : "right");
+    }
+  }
+  function drawFS2() {
+    const { ctx, w, h } = ctxOf($("#fs2"));
+    const R0 = p2.beta * p2.D, xMax = 8;
+    const f = frame(plotRect(w, h, 44, 30, 18, 24), 0, xMax, 0, 1);
+    axes(ctx, f, ticks(0, xMax, 1), ticks(0, 1, 0.25, v => pct(v)), "R₀", "share ever infected (final size)");
+    ctx.save(); ctx.fillStyle = hexA(COL.s, 0.07); ctx.fillRect(f.X(0), f.rect.y, f.X(1) - f.X(0), f.rect.h); ctx.restore();
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(f.X(1), f.rect.y); ctx.lineTo(f.X(1), f.rect.y + f.rect.h); ctx.stroke(); ctx.restore();
+    tag(ctx, "fizzles", f.X(0.5), f.rect.y + 6, COL.muted, "center");
+    tag(ctx, "spreads →", f.X(1) + 6, f.rect.y + 6, COL.muted);
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k <= 400; k++) { const r = k / 400 * xMax, x = f.X(r), y = f.Y(finalSize(r)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    const rc = Math.min(R0, xMax), z = finalSize(R0), x = f.X(rc), y = f.Y(z);
+    ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(x, f.rect.y + f.rect.h); ctx.lineTo(x, y); ctx.lineTo(f.rect.x, y); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+    const town = run2.town;
+    if (town.done) {
+      const ty = f.Y(town.everInfected / town.n);
+      ctx.fillStyle = COL.i; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, ty, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const right = x + 170 < f.rect.x + f.rect.w;
+    tag(ctx, `R₀ ${R0.toFixed(2)} → z ${pct(z)}`, right ? x + 9 : x - 9, Math.min(y + 8, f.rect.y + f.rect.h - 40), COL.ink, right ? "left" : "right");
+    if (town.done) tag(ctx, `dots: ${pct(town.everInfected / town.n)}`, right ? x + 9 : x - 9, Math.min(y + 26, f.rect.y + f.rect.h - 22), COL.i, right ? "left" : "right");
+  }
+  const ch2 = {
+    enter() { if (!ode2) update2(); },
+    step(dt) { run2.step(dt); },
+    draw() {
+      if (!ode2) return;
+      drawTown($("#town2"), run2.town); drawODE2(); drawFS2();
+      setHTML($("#read2"), townRead(run2.town, run2.town.done ? `<br>infected in all <b>${run2.town.everInfected}</b>` : ""));
+    }
+  };
+
+  /* ================= Chapter 3: flatten the curve ================= */
+  const C3 = { beta: 0.5, gamma: 0.2, I0: 1e-4, cap: 0.08, days: 400 };
+  const base3 = runSIR({ beta: C3.beta, gamma: C3.gamma, I0: C3.I0, days: C3.days });
+  let plan3 = null, p3 = { cut: 0.35, day: 15 }, reveal3 = 0;
+  function update3() {
+    p3.cut = +$("#cut3").value / 100; p3.day = +$("#day3").value;
+    $("#cut3Out").textContent = Math.round(p3.cut * 100) + "%";
+    $("#day3Out").textContent = String(p3.day);
+    plan3 = runSIR({ beta: C3.beta, gamma: C3.gamma, I0: C3.I0, days: C3.days, cut: p3.cut, cutDay: p3.day });
+    const b = base3, p = plan3, tb = b.R[b.n] + b.I[b.n], tp = p.R[p.n] + p.I[p.n];
+    const ob = daysAbove(b, C3.cap), op = daysAbove(p, C3.cap);
+    const row = (name, a, c) => `<span class="h">${name}</span><span>${a}</span><span class="you">${c}</span>`;
+    $("#stats3").innerHTML = row("", "no cut", "your cut") +
+      row("Peak sick at once", pct(b.peakI, 1), pct(p.peakI, 1)) +
+      row("Peak on day", Math.round(b.peakDay), Math.round(p.peakDay)) +
+      row("Ever infected", pct(tb), pct(tp)) +
+      row("Days over capacity", Math.round(ob), Math.round(op));
+    const Reff = 2.5 * (1 - p3.cut);
+    let txt;
+    if (p.peakI <= C3.cap) txt = `The peak stays under the line. `;
+    else txt = `The peak still goes over the line, for about ${Math.round(op)} days. `;
+    if (p3.day >= b.peakDay - 3 && p3.cut > 0) txt += `Starting this late, most of the outbreak has already happened. `;
+    txt += Reff < 1 ? `After day ${p3.day} each case causes ${Reff.toFixed(2)} new cases, below 1, so cases fall.`
+      : `After day ${p3.day} each case causes ${Reff.toFixed(2)} new cases on average, before immunity is counted.`;
+    $("#text3").textContent = txt;
+    reveal3 = reduceMotion ? 1 : 0;
+    dirty = true;
+  }
+  ["#cut3", "#day3"].forEach(id => $(id).addEventListener("input", update3));
+  function drawFlat3() {
+    const { ctx, w, h } = ctxOf($("#flat3"));
+    let end = 60;
+    for (const r of [base3, plan3]) for (let k = r.n; k > 0; k--) if (r.I[k] > 0.002) { end = Math.max(end, k * r.h); break; }
+    const xMax = Math.min(C3.days, Math.ceil(end * 1.08 / 25) * 25), yMax = Math.max(0.12, base3.peakI * 1.12);
+    const f = frame(plotRect(w, h, 46, 34, 14, 24), 0, xMax, 0, yMax);
+    axes(ctx, f, ticks(0, xMax, niceStep(xMax, 6)), ticks(0, yMax, 0.05, v => pct(v)), "day", "share of town infected at once");
+    const r = f.rect;
+    // measures band
+    if (p3.cut > 0 && p3.day < xMax) {
+      ctx.fillStyle = hexA(COL.s, 0.07); ctx.fillRect(f.X(p3.day), r.y, r.x + r.w - f.X(p3.day), r.h);
+      ctx.save(); ctx.strokeStyle = COL.s; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(f.X(p3.day) + 0.5, r.y); ctx.lineTo(f.X(p3.day) + 0.5, r.y + r.h); ctx.stroke(); ctx.restore();
+      const right = f.X(p3.day) + 160 < r.x + r.w;
+      tag(ctx, `contacts −${Math.round(p3.cut * 100)}% from day ${p3.day}`, right ? f.X(p3.day) + 6 : f.X(p3.day) - 6, r.y + 6, COL.s, right ? "left" : "right");
+    }
+    const tMax = xMax * reveal3;
+    // no-cut curve
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5; series(ctx, base3, base3.I, f.X, f.Y, xMax, 2); ctx.stroke();
+    // plan
+    series(ctx, plan3, plan3.I, f.X, f.Y, tMax, 2);
+    const kM = Math.min(plan3.n, Math.round(tMax / plan3.h));
+    ctx.lineTo(f.X(kM * plan3.h), f.Y(0)); ctx.lineTo(f.X(0), f.Y(0)); ctx.closePath();
+    ctx.fillStyle = hexA(COL.i, 0.25); ctx.fill();
+    ctx.strokeStyle = COL.i; ctx.lineWidth = 2.2; series(ctx, plan3, plan3.I, f.X, f.Y, tMax, 2); ctx.stroke();
+    ctx.restore();
+    // capacity
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(r.x, f.Y(C3.cap)); ctx.lineTo(r.x + r.w, f.Y(C3.cap)); ctx.stroke(); ctx.restore();
+    tag(ctx, "hospital capacity (illustrative)", r.x + r.w - 6, f.Y(C3.cap) - 18, COL.ink, "right");
+    // peak labels
+    const bx = f.X(base3.peakDay), by = f.Y(base3.peakI);
+    ctx.fillStyle = COL.muted; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+    tag(ctx, "no cut", bx + 7, by - 6, COL.muted);
+    if (reveal3 >= 1 && plan3.peakI > C3.I0 * 1.5) {
+      const px = f.X(plan3.peakDay), py = f.Y(plan3.peakI);
+      ctx.fillStyle = COL.i; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      const right = px + 90 < r.x + r.w;
+      tag(ctx, "your cut", right ? px + 8 : px - 8, Math.min(py - 6, r.y + r.h - 40), COL.i, right ? "left" : "right");
+    }
+  }
+  function drawBars3() {
+    const { ctx, w, h } = ctxOf($("#bars3"));
+    const b = base3, p = plan3;
+    const groups = [
+      ["peak at once", b.peakI, p.peakI, v => pct(v, 1), Math.max(b.peakI, p.peakI)],
+      ["ever infected", b.R[b.n] + b.I[b.n], p.R[p.n] + p.I[p.n], v => pct(v), 1],
+      ["peak day", b.peakDay, p.peakDay, v => "day " + Math.round(v), Math.max(b.peakDay, p.peakDay, 1)]
+    ];
+    const narrow = w < 560;
+    const lw = narrow ? 92 : 110, top = 12, gh = (h - top - 8) / 3, x0 = 16 + lw, bwMax = w - x0 - 80;
+    ctx.font = MONO; ctx.textBaseline = "middle";
+    groups.forEach((g, i) => {
+      const y = top + i * gh;
+      ctx.fillStyle = COL.muted; ctx.textAlign = "left"; ctx.fillText(g[0], 16, y + gh / 2 - 1);
+      const bh = Math.min(13, gh / 2 - 5);
+      [[g[1], COL.rFill, "no cut"], [g[2], COL.i, "your cut"]].forEach(([v, c], j) => {
+        const yy = y + gh / 2 - bh - 1 + j * (bh + 3), ww = Math.max(1, v / g[4] * bwMax);
+        ctx.fillStyle = c; ctx.fillRect(x0, yy, ww, bh);
+        ctx.fillStyle = j ? COL.i : COL.muted; ctx.textAlign = "left"; ctx.fillText(g[3](v), x0 + ww + 6, yy + bh / 2);
+      });
+    });
+  }
+  const ch3 = {
+    enter() { if (!plan3) update3(); },
+    step(dt) { if (reveal3 < 1) { reveal3 = Math.min(1, reveal3 + dt * 0.8); dirty = true; } },
+    draw() { if (!plan3) return; drawFlat3(); drawBars3(); }
+  };
+
+  /* ================= Chapter 4: herd immunity ================= */
+  const p4 = { R0: 2.5, v: 0.3 }, D4 = 5;
+  const run4 = makeRunner(() => createTown({ n: 300, seed: 44, beta: p4.R0 / D4, D: D4, v: p4.v }), 4);
+  let ode4 = null;
+  function update4() {
+    p4.R0 = +$("#r04").value; p4.v = +$("#v4").value / 100;
+    const th = herdThreshold(p4.R0), z0 = finalSize(p4.R0);
+    $("#r04Out").textContent = p4.R0.toFixed(1);
+    $("#v4Out").textContent = Math.round(p4.v * 100) + "%";
+    ode4 = runSIR({ beta: p4.R0 / D4, gamma: 1 / D4, I0: 1 / 300, v: p4.v, days: 400, h: 0.1 });
+    const Re = p4.R0 * (1 - p4.v);
+    $("#verdict4").textContent = p4.v >= th
+      ? `At or above the threshold (${pct(th)}): each case now causes ${Re.toFixed(2)} new cases. Outbreaks shrink from the start.`
+      : `Below the threshold (${pct(th)}): each case still causes ${Re.toFixed(2)} new cases, so it can grow.`;
+    const a = finalSize(p4.R0, 1 - p4.v);
+    $("#text4").innerHTML = p4.v >= th
+      ? `The equations give almost no further infections. The ${pct(1 - p4.v)} who were not vaccinated are protected too, because the infection cannot find enough people to keep going.`
+      : `If it takes off, about <b>${pct(a)}</b> of the town is infected. Vaccinating more lowers that sharply, long before everyone is vaccinated.`;
+    $("#over4").innerHTML = `<b>Overshoot.</b> With nobody vaccinated, growth stops once ${pct(th)} are immune, at the peak. But the people infected at the peak still pass it on, so the epidemic runs on to ${pct(z0)}. The extra ${pct(z0 - th)} is overshoot.`;
+    run4.reset(); dirty = true;
+  }
+  let t4 = null;
+  ["#r04", "#v4"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(t4); t4 = setTimeout(update4, 60); }));
+  function drawODE4() {
+    const { ctx, w, h } = ctxOf($("#ode4"));
+    let end = 40;
+    for (let k = ode4.n; k > 0; k--) if (ode4.I[k] > 0.004) { end = k * ode4.h; break; }
+    const xMax = Math.ceil(Math.max(40, end * 1.1) / 20) * 20;
+    const f = frame(plotRect(w, h, 44, 30, 14, 24), 0, xMax, 0, 1);
+    axes(ctx, f, ticks(0, xMax, niceStep(xMax, 5)), ticks(0, 1, 0.25, v => pct(v)), "day", "share of town (equations)");
+    const r = f.rect, yT = f.Y(1 / p4.R0);
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(r.x, yT); ctx.lineTo(r.x + r.w, yT); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    if (p4.v > 0) { ctx.fillStyle = hexA(COL.r, 0.18); ctx.fillRect(r.x, f.Y(1), r.w, f.Y(1 - p4.v) - f.Y(1)); }
+    series(ctx, ode4, ode4.I, f.X, f.Y, xMax, 2); ctx.lineTo(f.X(xMax), f.Y(0)); ctx.lineTo(f.X(0), f.Y(0)); ctx.closePath();
+    ctx.fillStyle = hexA(COL.i, 0.25); ctx.fill();
+    ctx.strokeStyle = COL.i; ctx.lineWidth = 2.2; series(ctx, ode4, ode4.I, f.X, f.Y, xMax, 2); ctx.stroke();
+    ctx.strokeStyle = COL.s; ctx.lineWidth = 2.2; series(ctx, ode4, ode4.S, f.X, f.Y, xMax, 2); ctx.stroke();
+    ctx.restore();
+    tag(ctx, `S = 1/R₀: growth stops below this line`, r.x + r.w - 6, yT + 4, COL.ink, "right");
+    tag(ctx, "susceptible", r.x + 6, f.Y(ode4.S[0]) + 4, COL.s);
+    if (ode4.peakI > ode4.I0 * 1.01) {
+      const x = f.X(ode4.peakDay), y = f.Y(ode4.peakI);
+      ctx.fillStyle = COL.i; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, yT); ctx.stroke(); ctx.restore();
+      const right = x + 120 < r.x + r.w;
+      tag(ctx, "infected: peak", right ? x + 7 : x - 7, y - 18, COL.i, right ? "left" : "right");
+    } else tag(ctx, "infected: falls from the start", r.x + 6, f.Y(0) - 20, COL.i);
+    if (p4.v > 0) tag(ctx, `vaccinated ${pct(p4.v)}`, r.x + 6, r.y + 4, COL.muted);
+  }
+  function drawFV4() {
+    const { ctx, w, h } = ctxOf($("#fv4"));
+    const R0 = p4.R0, th = herdThreshold(R0), z0 = finalSize(R0);
+    const f = frame(plotRect(w, h, 44, 30, 18, 24), 0, 1, 0, 1);
+    axes(ctx, f, ticks(0, 1, 0.25, v => pct(v)), ticks(0, 1, 0.25, v => pct(v)), "vaccinated before the start", "share infected");
+    const r = f.rect;
+    ctx.fillStyle = hexA(COL.s, 0.07); ctx.fillRect(f.X(th), r.y, r.x + r.w - f.X(th), r.h);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(f.X(th), r.y); ctx.lineTo(f.X(th), r.y + r.h); ctx.stroke();
+    ctx.strokeStyle = COL.muted; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(r.x, f.Y(th)); ctx.lineTo(f.X(th), f.Y(th)); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k <= 300; k++) { const v = k / 300, x = f.X(v), y = f.Y(finalSize(R0, 1 - v)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    // overshoot bracket at v = 0
+    const bx = f.X(0) + 8;
+    ctx.strokeStyle = COL.i; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx, f.Y(th)); ctx.lineTo(bx, f.Y(z0)); ctx.stroke();
+    tag(ctx, `overshoot ${pct(z0 - th)}`, bx + 8, (f.Y(th) + f.Y(z0)) / 2 - 7, COL.i);
+    tag(ctx, `immunity needed ${pct(th)}`, bx + 8, f.Y(th) + 4, COL.muted);
+    const right = f.X(th) + 110 < r.x + r.w;
+    tag(ctx, `threshold ${pct(th)}`, right ? f.X(th) + 6 : f.X(th) - 6, r.y + 6, COL.ink, right ? "left" : "right");
+    const a = finalSize(R0, 1 - p4.v), x = f.X(p4.v), y = f.Y(a);
+    ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+    const town = run4.town;
+    if (town.done) {
+      const ty = f.Y((town.everInfected) / town.n);
+      ctx.fillStyle = COL.i; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, ty, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  const ch4 = {
+    enter() { if (!ode4) update4(); },
+    step(dt) { run4.step(dt); },
+    draw() {
+      if (!ode4) return;
+      drawTown($("#town4"), run4.town); drawODE4(); drawFV4();
+      setHTML($("#read4"), townRead(run4.town, `<br><span class="k v"></span>vaccinated <b>${Math.round(p4.v * 300)}</b>` + (run4.town.done ? `<br>infected in all <b>${run4.town.everInfected}</b>` : "")));
+    }
+  };
+
+  /* ================= Chapter 5: the phase picture ================= */
+  const R5 = [1.3, 1.8, 2.5, 3.5, 5];
+  const ch5 = {
+    t: 0, paths: null,
+    enter() {
+      if (!this.paths) this.paths = R5.map(R0 => runSIR({ beta: R0 / 5, gamma: 0.2, I0: 1e-4, days: 600, h: 0.1 }));
+      if (reduceMotion) this.t = 99;
+    },
+    step(dt) { this.t += dt; if (this.t > 12) this.t = 0; },
+    draw() {
+      if (!this.paths) return;
+      const { ctx, w, h } = ctxOf($("#phase5"));
+      const f = frame(plotRect(w, h, 52, 40, 22, 30), 0, 1, 0, 0.56);
+      axes(ctx, f, ticks(0, 1, w < 560 ? 0.2 : 0.1, v => pct(v)), ticks(0, 0.5, 0.1, v => pct(v)), "", "infected share");
+      tag(ctx, "← susceptible share (time runs right to left)", f.rect.x + f.rect.w - 6, f.rect.y + 26, COL.muted, "right");
+      const prog = clamp(this.t / 7, 0, 1);
+      this.paths.forEach((p, i) => {
+        const R0 = R5[i], x1 = f.X(1 / R0);
+        ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = COL.rule; ctx.beginPath(); ctx.moveTo(x1, f.rect.y); ctx.lineTo(x1, f.rect.y + f.rect.h); ctx.stroke(); ctx.restore();
+        // time is stretched so each path finishes in step; parametrise by cumulative infected
+        const kEnd = p.n, total = p.R[kEnd];
+        ctx.strokeStyle = i % 2 ? COL.i : COL.ink; ctx.lineWidth = 2; ctx.beginPath();
+        let lastK = 0;
+        for (let k = 0; k <= kEnd; k += 2) {
+          if ((p.R[k] + p.I[k]) / (total + 1e-12) > prog + 1e-9) break;
+          const x = f.X(p.S[k]), y = f.Y(p.I[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); lastK = k;
+        }
+        ctx.stroke();
+        const hx = f.X(p.S[lastK]), hy = f.Y(p.I[lastK]);
+        ctx.fillStyle = i % 2 ? COL.i : COL.ink; ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, Math.PI * 2); ctx.fill();
+        if (p.S[lastK] <= 1 / R0) {
+          const px = f.X(1 / R0), py = f.Y(p.peakI);
+          ctx.strokeStyle = COL.ink; ctx.fillStyle = COL.bg; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          tag(ctx, `R₀ ${R0}`, px + 8, py - 14, i % 2 ? COL.i : COL.ink);
+        }
+      });
+      tag(ctx, w < 640 ? "Each path peaks where S = 1/R₀." : "Each path peaks where S = 1/R₀ (dotted lines), and ends with some people never infected.", f.rect.x + 6, f.rect.y + 6, COL.muted);
+    }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fxStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) fxStore.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(fxStore.get("atlas-full-explanations") === "1", false);
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  const NCH = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    dirty = true;
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromBrief = !b.closest("nav");
+    show(+b.dataset.go, fromBrief);
+    if (fromBrief) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const tgt = e.target;
+    if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA" || tgt.isContentEditable)) return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : NCH - 1)) % NCH, !!(tgt && tgt.closest && tgt.closest("nav")));
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  setPlaying(playing);
+
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) sc.step(dt);
+    sc.draw(); dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

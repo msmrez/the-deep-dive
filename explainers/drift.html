@@ -1,0 +1,1439 @@
+<title>Drift</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Corben:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: a genetics lab bench. Cool slate paper, glass-tinted stages, two bead colours
+   (cobalt and amber) that differ in hue AND lightness so they survive colour blindness.
+   Graphite = theory. One deliberate light look. */
+:root {
+  color-scheme: light;
+  --bg: #dde3e7;
+  --sheet: #f5f7f8;
+  --sheet-2: #e8edf0;
+  --glass: #d4e4e8;
+  --glass-edge: #8fa9b1;
+  --bench: #3d4a52;
+  --bench-2: #55636b;
+  --ink: #141c24;
+  --ink-2: #33414c;
+  --muted: #5a6872;
+  --rule: #b3bfc6;
+  --rule-2: #d2dade;
+  --blue: #1f4fb8;
+  --blue-wash: rgba(31, 79, 184, 0.10);
+  --amber: #e39b17;
+  --amber-ink: #8a5600;
+  --theory: #141c24;
+  --focus: #1f4fb8;
+  --on-ink: #f5f7f8;
+  --v1: #1f4fb8;
+  --v2: #e39b17;
+  --v3: #1d8a64;
+  --v4: #b8304a;
+  --v5: #6a4b9c;
+  --v6: #86c3e6;
+  --font-display: "Corben", "Cooper Black", "Rockwell", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); margin: 0; }
+body { font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mono, output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header.top { background: var(--bench); color: var(--on-ink); }
+header.top .wrap { padding-top: 22px; padding-bottom: 18px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #b9c7cf; }
+h1 { margin: 0; font: 700 clamp(38px, 6vw, 62px)/1 var(--font-display); letter-spacing: 0.01em; }
+.tagline { margin: 8px 0 0; color: #d6e0e5; max-width: 58ch; }
+.strip { display: flex; gap: 3px; align-items: center; flex-wrap: nowrap; overflow: hidden; max-width: 100%; }
+.strip i { width: 13px; height: 13px; border-radius: 50%; flex: none; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.18); }
+.strip i.b { background: var(--blue); }
+.strip i.a { background: var(--amber); }
+
+nav.chapters { background: var(--sheet-2); border-bottom: 1px solid var(--rule); }
+nav.chapters ol { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+nav.chapters button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 0; border-left: 1px solid var(--rule-2); background: transparent; color: var(--muted); text-align: left;
+  border-bottom: 3px solid transparent; font-size: 14px; line-height: 1.2;
+}
+nav.chapters li:first-child button { border-left: 0; }
+nav.chapters .n { font: 500 13px var(--font-mono); }
+nav.chapters button[aria-current="step"] { color: var(--ink); border-bottom-color: var(--amber); background: var(--sheet); font-weight: 700; }
+nav.chapters button:hover { color: var(--ink); }
+
+main { padding-top: 18px; padding-bottom: 40px; }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+.stage { min-width: 0; background: linear-gradient(180deg, var(--sheet), var(--sheet) 70%, var(--sheet-2)); border: 1px solid var(--rule); padding: 14px 16px 16px; }
+.stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.stage-head h3 { margin: 0; font: 400 20px/1.15 var(--font-display); }
+.stage-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.cv { display: block; width: 100%; min-width: 0; }
+.cv canvas { display: block; touch-action: manipulation; }
+.gap { margin-top: 16px; }
+.sub-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
+.sw.blue { border-color: var(--blue); }
+.sw.amber { border-color: var(--amber); }
+.sw.ink { border-color: rgba(20, 28, 36, 0.45); }
+.sw.theory { border-color: var(--theory); border-top-style: dashed; }
+.sw.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--ink); }
+
+.panel { background: var(--sheet); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.panel h2 { margin: 0 0 10px; font: 400 29px/1.08 var(--font-display); }
+.panel h2 .n { font: 500 13px var(--font-mono); color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 0.08em; text-transform: uppercase; }
+.panel h3 { margin: 18px 0 6px; font: 400 19px/1.15 var(--font-display); }
+.panel p { margin: 0 0 10px; }
+.panel .lede { font-size: 17px; }
+.chip { display: inline-block; font: 500 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border: 1px solid var(--rule); padding: 3px 6px; margin-bottom: 10px; }
+
+.facts { margin: 12px 0; padding: 0; border-top: 1px solid var(--rule); }
+.facts div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule-2); align-items: baseline; }
+.facts dt { color: var(--ink-2); font-size: 15px; }
+.facts dd { margin: 0; font: 500 15px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.status { border-left: 3px solid var(--amber); background: rgba(227, 155, 23, 0.10); padding: 8px 10px 8px 12px; margin: 12px 0; min-height: 3.2em; }
+.status p { margin: 0; }
+
+.ctl { margin: 8px 0 2px; }
+.ctl label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--ink-2); }
+.ctl output { font-size: 14px; color: var(--ink); font-weight: 500; text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--blue); background: transparent; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { min-height: 44px; padding: 9px 16px; border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 0; font-weight: 700; font-size: 15px; }
+.btn.primary { background: var(--ink); color: var(--on-ink); }
+.btn:hover { background: var(--sheet-2); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.small { min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 400; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ink); margin: 6px 0 4px; }
+.seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border: 0; background: transparent; font-weight: 700; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+
+.meter { margin: 10px 0 4px; }
+.meter .bar { position: relative; height: 22px; background: var(--amber); border: 1px solid var(--ink); }
+.meter .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); width: 0; }
+.meter .mark { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 2px dashed var(--ink); }
+.meter .cap { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; gap: 10px; }
+
+.formula { font: 500 14px/1.5 var(--font-mono); background: var(--sheet-2); border: 1px solid var(--rule-2); padding: 8px 10px; margin: 8px 0 10px; overflow-x: auto; }
+.box { border: 1px solid var(--rule); background: var(--sheet-2); padding: 10px 12px; margin: 12px 0; font-size: 14.5px; }
+.box p:last-child { margin-bottom: 0; }
+
+.seed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule-2); font-size: 14px; color: var(--muted); }
+.seed-row output { color: var(--ink); }
+ul.print, ol.src { padding-left: 20px; margin: 6px 0 10px; font-size: 14.5px; }
+ul.print li, ol.src li { margin-bottom: 6px; }
+.note { font-size: 14px; color: var(--muted); }
+.eli5 { border-left: 3px solid var(--blue); background: var(--blue-wash); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
+.panel .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--ink); font-size: 14px; margin: 0 0 12px; }
+.more-toggle:hover { background: var(--sheet-2); }
+.more-toggle::before { content: "+ "; color: var(--blue); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule-2); padding-top: 12px; }
+.toptools { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 14px; align-self: stretch; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--bench-2); border-radius: 0; background: transparent; color: #d6e0e5; font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { border-color: #b9c7cf; color: var(--on-ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+.timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--rule-2); font-size: 15px; }
+.timeline b { color: var(--blue); font-weight: 500; }
+.next { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule-2); }
+a { color: var(--blue); }
+
+footer { color: var(--muted); font-size: 13px; padding-bottom: 28px; }
+
+@media (max-width: 1080px) { .chapter { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .toptools { align-items: flex-start; }
+  nav.chapters .t { display: none; }
+  nav.chapters button { justify-content: center; }
+  nav.chapters .n { font-size: 15px; }
+  .stage { padding: 12px 10px 14px; }
+  .panel { padding: 16px 14px 18px; }
+  header.top .wrap { padding-top: 16px; }
+  .strip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="atlas">Part of The Deep Dive</p>
+      <h1>Drift</h1>
+      <p class="tagline">Draw a new jar of beads from the old one, again and again. In a small jar, luck can beat the better bead.</p>
+    </div>
+    <div class="toptools">
+    <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    <div class="strip" aria-hidden="true"><i class="b"></i><i class="a"></i><i class="a"></i><i class="b"></i><i class="a"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="a"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="a"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i></div>
+    </div>
+  </div>
+</header>
+
+<nav class="chapters" aria-label="Chapters">
+  <ol class="wrap" id="nav">
+    <li><button type="button" data-go="0"><span class="n">0</span><span class="t">Origins</span></button></li>
+    <li><button type="button" data-go="1"><span class="n">1</span><span class="t">A jar of beads</span></button></li>
+    <li><button type="button" data-go="2"><span class="n">2</span><span class="t">Many jars</span></button></li>
+    <li><button type="button" data-go="3"><span class="n">3</span><span class="t">Drift vs selection</span></button></li>
+    <li><button type="button" data-go="4"><span class="n">4</span><span class="t">Bottlenecks</span></button></li>
+    <li><button type="button" data-go="5"><span class="n">5</span><span class="t">What it means</span></button></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- 0 -->
+<section class="chapter" data-ch="0" aria-labelledby="h0c">
+  <div class="stage">
+    <div class="stage-head"><h3>A jar, sampled again and again</h3><p>Illustration</p></div>
+    <div class="cv"><canvas id="c0-scene" aria-label="Illustration: a row of glass jars on a lab bench. Beads are drawn from each jar to fill the next, and the colours drift until one dominates. A rack of fly vials stands behind, and a notebook tracks the share of blue beads."></canvas></div>
+    <div class="stage-head gap"><h3>How the idea grew</h3></div>
+    <ol class="timeline">
+      <li><b class="mono">1922</b><span>R. A. Fisher's paper "On the dominance ratio" works out how chance alone can remove gene variants from a population.</span></li>
+      <li><b class="mono">1930</b><span>Fisher publishes <i>The Genetical Theory of Natural Selection</i>.</span></li>
+      <li><b class="mono">1931</b><span>Sewall Wright's "Evolution in Mendelian Populations" appears in <i>Genetics</i>, giving drift a central role in small populations.</span></li>
+      <li><b class="mono">1956</b><span>Peter Buri tracks 107 small fruit-fly populations for 19 generations and watches drift happen.</span></li>
+      <li><b class="mono">1962</b><span>Motoo Kimura derives the chance that a new variant spreads to the whole population.</span></li>
+      <li><b class="mono">1968</b><span>Kimura proposes the neutral theory: much change in DNA is drift, not selection.</span></li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h2 id="h0c"><span class="n">Chapter 0</span>Origins</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine a jar of blue and amber beads. You fill a new jar by picking beads from the old one without looking, again and again. Just by luck, one colour can end up filling the whole jar, and two scientists argued for years about how much this kind of luck matters in living things.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">Can a population change when nothing is pushing it?</p>
+    <p>In the 1920s population genetics was turning Darwin's selection into arithmetic. The British statistician R. A. Fisher worked out, in 1922 and in his 1930 book, how a gene variant can spread or vanish by chance as well as by advantage. In large populations, he concluded, chance mostly averages out and selection steers.</p>
+    <p>In the United States, Sewall Wright had spent years studying inbreeding in guinea pigs. He built a model on the same core idea: each generation's genes are a random sample of the last generation's. His 1931 paper showed that in a small population this sampling alone can carry a variant to 100% or to nothing.</p>
+    <p>Wright thought small, partly isolated groups were common, so drift mattered a lot. Fisher thought it rarely did. They argued for decades.</p>
+    <p>Their shared model, now called Wright–Fisher, is a jar of beads: fill a new jar by drawing from the old one, again and again. In 1968 Motoo Kimura argued that most change in DNA happens this way.</p>
+    </div>
+    <div class="btns"><button type="button" class="btn primary" data-go="1">Begin</button></div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="chapter" data-ch="1" aria-labelledby="h1c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c1-title">Generation 0</h3><p id="c1-sub">Draw with replacement</p></div>
+    <div class="cv"><canvas id="c1-jars" aria-label="Two jars. The left jar is this generation. Beads are drawn from it at random, with replacement, to fill the right jar, the next generation."></canvas></div>
+    <div class="stage-head gap"><h3>Share of blue beads</h3><p>One point per generation</p></div>
+    <div class="cv"><canvas id="c1-chart" aria-label="Line chart of the share of blue beads in the jar, generation by generation."></canvas></div>
+  </div>
+  <div class="panel">
+    <h2 id="h1c"><span class="n">Chapter 1</span>A jar of beads</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>Each bead is like one copy of a gene in a living thing, and neither colour is better. Fill a new jar by grabbing beads from the old one at random. Keep going, and in a small jar one colour soon takes over just by luck.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">A population of N individuals. Each carries two copies of one gene, and each copy is blue or amber.</p>
+    <p>So the jar holds 2N beads. To make the next generation, you draw a bead at random, note its colour, put it back, and repeat 2N times. Neither colour is better.</p>
+    </div>
+    <div class="status" aria-live="polite"><p id="c1-status">Press "Draw one generation".</p></div>
+    <div class="ctl"><label for="c1-n">Population size N <output id="c1-n-out">10</output></label><input type="range" id="c1-n" min="0" max="20" step="1" value="0"></div>
+    <div class="ctl"><label for="c1-p">Starting share of blue <output id="c1-p-out">50%</output></label><input type="range" id="c1-p" min="10" max="90" step="5" value="50"></div>
+    <div class="btns">
+      <button type="button" class="btn primary" id="c1-step">Draw one generation</button>
+      <button type="button" class="btn" id="c1-run">Run</button>
+      <button type="button" class="btn" id="c1-reset">New jar</button>
+    </div>
+    <dl class="facts">
+      <div><dt>Generation</dt><dd id="c1-gen">0</dd></div>
+      <div><dt>Beads in the jar (2N)</dt><dd id="c1-m">20</dd></div>
+      <div><dt>Blue / amber</dt><dd id="c1-ba">10 / 10</dd></div>
+    </dl>
+    <p class="note">Try N = 10 a few times, then N = 1000. Same rule, very different pace.</p>
+    <div class="seed-row">Seed <output class="seed-out">1931</output><button type="button" class="btn small seed-roll">Re-roll seed</button></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" data-ch="2" aria-labelledby="h2c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c2-title">100 jars</h3><p id="c2-sub">Generation 0</p></div>
+    <div class="cv"><canvas id="c2-chart" aria-label="Share of blue beads over time in 100 separate jars, one line each, with a histogram of where the jars are now on the right."></canvas></div>
+    <ul class="legend">
+      <li><span class="sw ink"></span>still mixed</li>
+      <li><span class="sw blue"></span>blue took over</li>
+      <li><span class="sw amber"></span>amber took over</li>
+    </ul>
+    <p class="sub-cap">The bars on the right count where the 100 jars are right now.</p>
+  </div>
+  <div class="panel">
+    <h2 id="h2c"><span class="n">Chapter 2</span>Many jars</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>Start a hundred jars exactly the same way and let luck do its work. They drift apart, and each one ends up all one colour. A colour's chance of winning matches how much of the jar it started with.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">One jar is a story. A hundred jars are a pattern.</p>
+    <p>Every jar starts the same and follows the same rule. They spread apart anyway, and each one ends with a single colour. Small jars spread and settle fast. Large jars wander slowly.</p>
+    </div>
+    <div class="status" aria-live="polite"><p id="c2-status">Press Run.</p></div>
+    <div class="ctl"><label for="c2-n">Population size N <output id="c2-n-out">20</output></label><input type="range" id="c2-n" min="0" max="20" step="1" value="3"></div>
+    <div class="ctl"><label for="c2-p">Starting share of blue <output id="c2-p-out">30%</output></label><input type="range" id="c2-p" min="10" max="90" step="5" value="30"></div>
+    <div class="btns">
+      <button type="button" class="btn primary" id="c2-run">Run</button>
+      <button type="button" class="btn" id="c2-reset">Reset</button>
+      <button type="button" class="btn" id="c2-more">Add 1,000 fast runs</button>
+    </div>
+    <h3>Who wins?</h3>
+    <div class="meter" aria-hidden="true"><div class="bar"><div class="fill" id="c2-fill"></div><div class="mark" id="c2-mark"></div></div>
+      <div class="cap"><span>blue wins</span><span>dashed line: starting share</span><span>amber wins</span></div></div>
+    <p id="c2-tally" aria-live="polite">No jar has finished yet.</p>
+    <p class="note">With no advantage, the chance that a colour takes over equals its starting share. Run more jars and watch the bar settle on the dashed line.</p>
+    <div class="seed-row">Seed <output class="seed-out">1931</output><button type="button" class="btn small seed-roll">Re-roll seed</button></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" data-ch="3" aria-labelledby="h3c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c3-title">100 jars, amber has an edge</h3><p id="c3-sub">Generation 0</p></div>
+    <div class="cv"><canvas id="c3-chart" aria-label="Share of amber beads over time in 100 jars where amber has a small reproductive advantage."></canvas></div>
+    <div class="stage-head gap"><h3>Chance that amber takes over</h3><p>Starting share 10%</p></div>
+    <div class="cv"><canvas id="c3-fix" aria-label="Chart of the chance that amber takes over against its advantage s, for N = 10 and N = 100. Dashed curves are Kimura's formula; dots are simulated runs."></canvas></div>
+    <ul class="legend">
+      <li><span class="sw theory"></span>Kimura's formula</li>
+      <li><span class="sw dot"></span>simulated (400 runs per dot, bars show 95% range)</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2 id="h3c"><span class="n">Chapter 3</span>Drift vs selection</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>Now amber beads get picked a little more often, like an animal that is slightly better at surviving. In a big jar that edge usually wins. In a small jar luck is stronger, and the better colour often disappears anyway.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">Now amber is better. Each amber bead is drawn with weight 1 + s, blue with weight 1.</p>
+    <p>Amber starts at 10% of the jar. With no edge it would win 10% of the time. How much does the edge help?</p>
+    <h3>The formula</h3>
+    <p>Kimura (1962) gave the chance that a variant with advantage s, starting at share p in a population of N, takes over:</p>
+    <p class="formula">u(p) = (1 − e<sup>−4Nsp</sup>) / (1 − e<sup>−4Ns</sup>)</p>
+    <p class="note">For one new copy, p = 1/(2N), this becomes (1 − e<sup>−2s</sup>) / (1 − e<sup>−4Ns</sup>). It is an approximation for small s. When N × s is well below 1, drift rules and the better colour usually loses. When N × s is well above 1, selection rules.</p>
+    </div>
+    <div class="status" aria-live="polite"><p id="c3-status">Press Run.</p></div>
+    <div class="ctl"><label for="c3-n">Population size N <output id="c3-n-out">10</output></label><input type="range" id="c3-n" min="0" max="20" step="1" value="0"></div>
+    <div class="ctl"><label for="c3-s">Advantage s <output id="c3-s-out">0.020</output></label><input type="range" id="c3-s" min="0" max="20" step="1" value="4"></div>
+    <dl class="facts">
+      <div><dt>N × s</dt><dd id="c3-ns">0.2</dd></div>
+      <div><dt>Amber's chance, formula</dt><dd id="c3-u">10.8%</dd></div>
+      <div><dt>Amber won, these jars</dt><dd id="c3-won">–</dd></div>
+    </dl>
+    <div class="btns">
+      <button type="button" class="btn primary" id="c3-run">Run</button>
+      <button type="button" class="btn" id="c3-reset">Reset</button>
+    </div>
+    <div class="seed-row">Seed <output class="seed-out">1931</output><button type="button" class="btn small seed-roll">Re-roll seed</button></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" data-ch="4" aria-labelledby="h4c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3 id="c4-title">Six colours, two populations</h3><p id="c4-sub">Generation 0</p></div>
+    <div class="cv"><canvas id="c4-ribbons" aria-label="Two ribbons showing the share of each of six bead colours over 120 generations, for a population that stays large and for one that passes through a few individuals."></canvas></div>
+    <div class="stage-head gap"><h3>Variety left</h3><p>Chance two random beads differ</p></div>
+    <div class="cv"><canvas id="c4-h" aria-label="Line chart of variety (heterozygosity) over time for both populations, with the expected loss as a dashed line."></canvas></div>
+    <ul class="legend">
+      <li><span class="sw ink"></span>stays large</li>
+      <li><span class="sw blue"></span>cut down to a few</li>
+      <li><span class="sw theory"></span>expected average loss</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2 id="h4c"><span class="n">Chapter 4</span>Bottlenecks and founders</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>If almost a whole group dies out, or a few leave to start a new group, only a handful of beads fill the next jars. Many colours are lost at once. Even when the group grows big again, that lost variety returns only very slowly.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">When a population shrinks to a few, the jar is refilled from a handful of beads.</p>
+    <div class="box">
+      <p><b>In real populations.</b> Northern elephant seals were hunted close to extinction in the 1800s. They have since recovered to large numbers but carry unusually little genetic variety.</p>
+      <p>Founder effects show up in people too. Some communities that grew from a small number of settlers and stayed fairly separate carry certain rare inherited conditions more often than elsewhere, and others less often. Geneticists have documented this in Finland and among the Old Order Amish, for example. It reflects which gene copies a few founders happened to carry, nothing more.</p>
+    </div>
+    </div>
+    <div class="seg" role="group" aria-label="Scenario">
+      <button type="button" id="c4-mode-b" aria-pressed="true">Bottleneck</button>
+      <button type="button" id="c4-mode-f" aria-pressed="false">Founders</button>
+    </div>
+    <p id="c4-desc">A population of 500 has six colours. At generation 20 only a few survive, for 3 generations, then it regrows to 500. Its untouched twin stays at 500 throughout.</p>
+    <div class="ctl"><label for="c4-k">Survivors <output id="c4-k-out">5</output></label><input type="range" id="c4-k" min="2" max="50" step="1" value="5"></div>
+    <div class="btns">
+      <button type="button" class="btn primary" id="c4-run">Replay</button>
+      <button type="button" class="btn" id="c4-new">New run</button>
+    </div>
+    <dl class="facts">
+      <div><dt>Colours left: large / small</dt><dd id="c4-cols">6 / 6</dd></div>
+      <div><dt>Variety: large / small</dt><dd id="c4-het">0.83 / 0.83</dd></div>
+    </dl>
+    <div class="status" aria-live="polite"><p id="c4-status">Watching.</p></div>
+    <div class="seed-row">Seed <output class="seed-out">1931</output><button type="button" class="btn small seed-roll">Re-roll seed</button></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" data-ch="5" aria-labelledby="h5c" hidden>
+  <div class="stage">
+    <div class="stage-head"><h3>Buri's setup, simulated</h3><p>107 jars of 16 individuals, 19 generations</p></div>
+    <div class="cv"><canvas id="c5-buri" aria-label="Heat map: for each of 19 generations, how many of 107 simulated jars hold each possible number of blue beads out of 32. The jars start bunched in the middle and spread to the edges."></canvas></div>
+    <p class="sub-cap" id="c5-cap">Simulated with this page's model, not Buri's data.</p>
+  </div>
+  <div class="panel">
+    <h2 id="h5c"><span class="n">Chapter 5</span>What it means</h2>
+    <div class="eli5"><span class="eli5-label">Simply put</span><p>Living things change over time partly because some are better at surviving, and partly by plain luck in which genes get passed on. Luck matters most in small groups. A gene can spread or vanish without being better or worse.</p></div>
+    <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+    <div class="more" hidden>
+    <p class="lede">Evolution is not only selection. Some change is luck in the draw.</p>
+    <p>Every generation is a sample of the last, and samples wobble. Over time the wobbles add up, one variant takes over and the rest are lost. Nothing has to be better for this to happen.</p>
+    <p>The smaller the population, the faster it happens and the more it can overrule selection. A small edge matters only when N × s is well above 1. Shrinking to a few survivors or founders strips out variety in a few generations, and it returns only slowly, through new mutations or incoming migrants.</p>
+    <p>The sibling game <a href="https://claude.ai/artifact/Krx9jbUinywMRrc56shN3t" target="_blank" rel="noopener">Survival of the Fit Enough</a> shows the other half: selection doing the steering.</p>
+    <h3>Small print</h3>
+    <ul class="print">
+      <li>This is the idealised Wright–Fisher model: random mating, a fixed population size, generations that do not overlap, and one gene with no mutation and no migration.</li>
+      <li>Two copies per individual, but sexes, mating pairs and dominance are left out. Selection acts on each bead separately.</li>
+      <li>Kimura's formula is a diffusion approximation for small s. It is close to the simulation, not identical.</li>
+      <li>Real populations have an "effective" size, usually smaller than the head count, which is what N stands for here.</li>
+      <li>The bottleneck and island sizes are invented to be simple, and regrowth is instant or doubling.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ol class="src">
+      <li>R. A. Fisher, "On the dominance ratio", <i>Proceedings of the Royal Society of Edinburgh</i> 42 (1922).</li>
+      <li>R. A. Fisher, <i>The Genetical Theory of Natural Selection</i> (1930).</li>
+      <li>S. Wright, "Evolution in Mendelian populations", <i>Genetics</i> 16 (1931).</li>
+      <li>P. Buri, "Gene frequency in small populations of mutant <i>Drosophila</i>", <i>Evolution</i> 10 (1956).</li>
+      <li>M. Kimura, "On the probability of fixation of mutant genes in a population", <i>Genetics</i> 47 (1962).</li>
+      <li>M. Kimura, "Evolutionary rate at the molecular level", <i>Nature</i> 217 (1968).</li>
+    </ol>
+    </div>
+    <div class="next btns"><button type="button" class="btn" data-go="0">Back to Origins</button><button type="button" class="btn" data-go="1">Back to the jar</button></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap"><p>Drift · Part of The Deep Dive. Every run is a seeded toy simulation; the history is real.</p></footer>
+
+<script id="logic">
+/* Pure, deterministic Wright–Fisher logic. No DOM. */
+var Drift = (function () {
+  function mulberry32(a) {
+    a >>>= 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashSeed() {
+    var s = Array.prototype.join.call(arguments, "|"), h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function rngFor() { return mulberry32(hashSeed.apply(null, arguments)); }
+
+  var LF = [0];
+  function lfact(n) { while (LF.length <= n) { var k = LF.length; LF.push(LF[k - 1] + Math.log(k)); } return LF[n]; }
+
+  /* Exact binomial draw. Small n: count Bernoulli trials. Larger n: inversion that starts at
+     the mode and walks outward, so it costs about sqrt(n p q) steps. */
+  function binomial(n, p, rng) {
+    if (n <= 0 || p <= 0) return 0;
+    if (p >= 1) return n;
+    if (n < 30) { var k = 0; for (var i = 0; i < n; i++) if (rng() < p) k++; return k; }
+    var q = 1 - p, r = p / q;
+    var m = Math.floor((n + 1) * p); if (m > n) m = n;
+    var pm = Math.exp(lfact(n) - lfact(m) - lfact(n - m) + m * Math.log(p) + (n - m) * Math.log(q));
+    var u = rng() - pm;
+    if (u <= 0) return m;
+    var lo = m, hi = m, plo = pm, phi = pm;
+    for (;;) {
+      if (lo > 0) { plo = plo * lo / ((n - lo + 1) * r); lo--; u -= plo; if (u <= 0) return lo; }
+      if (hi < n) { phi = phi * (n - hi) * r / (hi + 1); hi++; u -= phi; if (u <= 0) return hi; }
+      if (lo <= 0 && hi >= n) return m;
+    }
+  }
+
+  /* Multinomial draw by successive binomials. A colour with share 0 always gets 0. */
+  function multinomial(n, probs, rng) {
+    var K = probs.length, out = new Array(K).fill(0), last = -1;
+    for (var i = 0; i < K; i++) if (probs[i] > 0) last = i;
+    if (last < 0) return out;
+    var rem = n, mass = 1;
+    for (var j = 0; j < last && rem > 0; j++) {
+      if (probs[j] <= 0) continue;
+      var pj = mass > 0 ? Math.min(1, probs[j] / mass) : 0;
+      var k = binomial(rem, pj, rng);
+      out[j] = k; rem -= k; mass -= probs[j];
+    }
+    out[last] += rem;
+    return out;
+  }
+
+  /* One Wright–Fisher generation for a jar of M = 2N beads, `count` of the tracked colour,
+     whose beads are drawn with weight (1 + s). */
+  function selectedShare(p, s) { return s ? p * (1 + s) / (1 + p * s) : p; }
+  function wfStep(count, M, s, rng) {
+    if (count <= 0) return 0;
+    if (count >= M) return M;
+    return binomial(M, selectedShare(count / M, s), rng);
+  }
+
+  /* Run one jar until one colour is gone. Returns whether the tracked colour took over. */
+  function runOnce(N, p0, s, rng, maxGen) {
+    var M = 2 * N, c = Math.round(p0 * M), g = 0, cap = maxGen || 1e7;
+    while (c > 0 && c < M && g < cap) { c = wfStep(c, M, s, rng); g++; }
+    return { won: c === M, lost: c === 0, gens: g };
+  }
+
+  /* Bead-by-bead version for the single jar: each new bead copies a random parent bead. */
+  function newJar(M, nBlue, rng) {
+    var a = new Uint8Array(M);
+    for (var i = 0; i < nBlue; i++) a[i] = 1;
+    for (var j = M - 1; j > 0; j--) { var k = Math.floor(rng() * (j + 1)), t = a[j]; a[j] = a[k]; a[k] = t; }
+    return a;
+  }
+  function jarDraw(beads, rng) {
+    var M = beads.length, next = new Uint8Array(M), parents = new Int32Array(M);
+    for (var i = 0; i < M; i++) { var j = Math.floor(rng() * M); parents[i] = j; next[i] = beads[j]; }
+    return { next: next, parents: parents };
+  }
+  function countOnes(a) { var c = 0; for (var i = 0; i < a.length; i++) c += a[i]; return c; }
+
+  /* Many jars at once. */
+  function makeBundle(J, N, p0, s, rng) {
+    var M = 2 * N, c0 = Math.round(p0 * M), hist = [];
+    for (var j = 0; j < J; j++) hist.push([c0 / M]);
+    return { J: J, N: N, M: M, s: s, rng: rng, gen: 0, counts: new Int32Array(J).fill(c0), hist: hist };
+  }
+  function stepBundle(b) {
+    b.gen++;
+    for (var j = 0; j < b.J; j++) {
+      var c = b.counts[j];
+      if (c > 0 && c < b.M) { c = wfStep(c, b.M, b.s, b.rng); b.counts[j] = c; b.hist[j].push(c / b.M); }
+    }
+  }
+  function bundleTally(b) {
+    var won = 0, lost = 0;
+    for (var j = 0; j < b.J; j++) { if (b.counts[j] === b.M) won++; else if (b.counts[j] === 0) lost++; }
+    return { won: won, lost: lost, open: b.J - won - lost };
+  }
+
+  /* Theory. */
+  function kimuraFix(N, s, p) {
+    if (Math.abs(s) < 1e-12) return p;
+    var a = 4 * N * s;
+    return (-Math.expm1(-a * p)) / (-Math.expm1(-a));
+  }
+  function kimuraNewCopy(N, s) { return kimuraFix(N, s, 1 / (2 * N)); }
+  function meanFixTime(N, p) {
+    var q = 1 - p;
+    if (p <= 0 || q <= 0) return 0;
+    return -4 * N * (p * Math.log(p) + q * Math.log(q));
+  }
+  function heterozygosity(counts) {
+    var T = 0, i; for (i = 0; i < counts.length; i++) T += counts[i];
+    if (!T) return 0;
+    var s2 = 0; for (i = 0; i < counts.length; i++) { var x = counts[i] / T; s2 += x * x; }
+    return 1 - s2;
+  }
+  function coloursLeft(counts) { var k = 0; for (var i = 0; i < counts.length; i++) if (counts[i] > 0) k++; return k; }
+
+  /* Chapter 4: six colours, a large population and one that is cut to k individuals. */
+  var BIG = 500, EVENT = 20, GENS = 120, K = 6;
+  function smallSize(mode, k, t) {
+    if (t < EVENT) return BIG;
+    if (mode === "bottleneck") return t < EVENT + 3 ? k : BIG;
+    return Math.min(BIG, k * Math.pow(2, t - EVENT));
+  }
+  function simulateVariety(mode, k, seed) {
+    var rng = rngFor(seed, "variety", mode, k);
+    var M0 = 2 * BIG, base = Math.floor(M0 / K), c0 = [];
+    for (var i = 0; i < K; i++) c0.push(base + (i < M0 - base * K ? 1 : 0));
+    var big = [c0], small = [c0.slice()], sizes = [BIG];
+    function shares(c) { var T = 0, x; for (x = 0; x < c.length; x++) T += c[x]; return c.map(function (v) { return v / T; }); }
+    for (var t = 1; t <= GENS; t++) {
+      var nb = multinomial(2 * BIG, shares(big[t - 1]), rng);
+      var size = smallSize(mode, k, t);
+      var ns = t < EVENT ? nb.slice() : multinomial(2 * size, shares(t === EVENT ? big[t - 1] : small[t - 1]), rng);
+      big.push(nb); small.push(ns); sizes.push(size);
+    }
+    var exp = [], H = heterozygosity(small[EVENT - 1]);
+    for (var u = 0; u <= GENS; u++) {
+      if (u < EVENT) { exp.push(null); continue; }
+      H *= (1 - 1 / (2 * sizes[u]));
+      exp.push(H);
+    }
+    return { big: big, small: small, sizes: sizes, expected: exp, event: EVENT, gens: GENS, colours: K };
+  }
+
+  /* Chapter 5: Buri's setup (107 jars, 16 individuals = 32 beads, start 16 blue, 19 generations). */
+  function simulateBuri(seed) {
+    var rng = rngFor(seed, "buri"), P = 107, M = 32, G = 19, grid = [], c = new Int32Array(P).fill(16);
+    for (var g = 0; g <= G; g++) {
+      if (g > 0) for (var j = 0; j < P; j++) c[j] = wfStep(c[j], M, 0, rng);
+      var row = new Array(M + 1).fill(0);
+      for (var k = 0; k < P; k++) row[c[k]]++;
+      grid.push(row);
+    }
+    return { grid: grid, pops: P, M: M, gens: G };
+  }
+
+  var N_STEPS = [10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000];
+  var S_STEPS = []; for (var si = 0; si <= 20; si++) S_STEPS.push(si * 0.005);
+
+  return {
+    mulberry32: mulberry32, hashSeed: hashSeed, rngFor: rngFor, binomial: binomial, multinomial: multinomial,
+    selectedShare: selectedShare, wfStep: wfStep, runOnce: runOnce, newJar: newJar, jarDraw: jarDraw, countOnes: countOnes,
+    makeBundle: makeBundle, stepBundle: stepBundle, bundleTally: bundleTally,
+    kimuraFix: kimuraFix, kimuraNewCopy: kimuraNewCopy, meanFixTime: meanFixTime,
+    heterozygosity: heterozygosity, coloursLeft: coloursLeft, simulateVariety: simulateVariety, smallSize: smallSize,
+    simulateBuri: simulateBuri, N_STEPS: N_STEPS, S_STEPS: S_STEPS
+  };
+})();
+</script>
+
+<script>
+(function () {
+"use strict";
+const D = Drift;
+const $ = (s) => document.querySelector(s);
+
+/* ---------- "Simply put" toggles ---------- */
+(function () {
+  const KEY = "atlas-full-explanations";
+  const toggles = Array.from(document.querySelectorAll(".more-toggle"));
+  const allBtn = document.getElementById("fullAll");
+  function openMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  toggles.forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => openMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  function openAll(open, save) {
+    allBtn.setAttribute("aria-pressed", String(open));
+    allBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    toggles.forEach(b => openMore(b, open));
+    if (save) { try { localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* storage unavailable */ } }
+  }
+  allBtn.addEventListener("click", () => openAll(allBtn.getAttribute("aria-pressed") !== "true", true));
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* storage unavailable */ }
+  openAll(saved === "1", false);
+})();
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let C = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (n) => cs.getPropertyValue(n).trim();
+  C = {
+    sheet: g("--sheet"), sheet2: g("--sheet-2"), glass: g("--glass"), glassEdge: g("--glass-edge"),
+    bench: g("--bench"), bench2: g("--bench-2"), ink: g("--ink"), ink2: g("--ink-2"), muted: g("--muted"),
+    rule: g("--rule"), rule2: g("--rule-2"), blue: g("--blue"), amber: g("--amber"), amberInk: g("--amber-ink"), theory: g("--theory"),
+    v: [g("--v1"), g("--v2"), g("--v3"), g("--v4"), g("--v5"), g("--v6")],
+    mono: g("--font-mono"), display: g("--font-display")
+  };
+}
+readTokens();
+
+let seed = 1931;
+function showSeed() { document.querySelectorAll(".seed-out").forEach(o => { o.textContent = String(seed); }); }
+document.querySelectorAll(".seed-roll").forEach(b => b.addEventListener("click", () => {
+  seed = (D.hashSeed(seed, "roll") % 90000) + 1000;
+  showSeed();
+  ch1.reset(); ch2.reset(); ch3.reset(true); ch4.rebuild(); ch5.rebuild();
+  redraw();
+}));
+
+/* ---------- canvas helpers ---------- */
+function fit(cv, h) {
+  const w = Math.max(200, cv.parentElement.clientWidth);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const narrow = () => window.innerWidth < 600;
+function font(px, weight) { return (weight || 400) + " " + px + "px " + C.mono; }
+function niceMax(v) {
+  const steps = [1, 2, 2.5, 5, 10];
+  const e = Math.pow(10, Math.floor(Math.log10(Math.max(1, v))));
+  for (const s of steps) if (s * e >= v) return s * e;
+  return 10 * e;
+}
+function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+function pct(x, d) { return (x * 100).toFixed(d == null ? 0 : d) + "%"; }
+
+function axes(ctx, b, o) {
+  ctx.save();
+  ctx.font = font(11);
+  ctx.fillStyle = C.muted; ctx.strokeStyle = C.rule2; ctx.lineWidth = 1;
+  const yt = o.yTicks || [0, 0.5, 1];
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of yt) {
+    const y = Math.round(b.y + b.h - t * b.h) + 0.5;
+    ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(b.x + b.w, y); ctx.stroke();
+    ctx.fillText(o.yFmt ? o.yFmt(t) : pct(t), b.x - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const xt = o.xTicks || [0, o.xMax / 2, o.xMax];
+  for (const t of xt) {
+    const x = b.x + (t / o.xMax) * b.w;
+    ctx.fillText(o.xFmt ? o.xFmt(t) : fmtInt(t), x, b.y + b.h + 5);
+  }
+  if (o.xLabel) { ctx.textAlign = "right"; ctx.fillText(o.xLabel, b.x + b.w, b.y + b.h + 19); }
+  ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(b.x + 0.5, b.y); ctx.lineTo(b.x + 0.5, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); ctx.stroke();
+  ctx.restore();
+}
+
+function bead(ctx, x, y, r, col) {
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  if (r >= 3.2) {
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath(); ctx.arc(x - r * 0.33, y - r * 0.35, r * 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* Jar outline: body with rounded bottom, a short neck and a rim. Returns the inner bead box. */
+function jarPath(ctx, x, y, w, h) {
+  const neck = Math.min(18, h * 0.1), sh = Math.min(14, w * 0.12), r = Math.min(18, w * 0.16);
+  ctx.beginPath();
+  ctx.moveTo(x + sh, y);
+  ctx.lineTo(x + sh, y + neck);
+  ctx.quadraticCurveTo(x, y + neck, x, y + neck + sh);
+  ctx.lineTo(x, y + h - r);
+  ctx.quadraticCurveTo(x, y + h, x + r, y + h);
+  ctx.lineTo(x + w - r, y + h);
+  ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - r);
+  ctx.lineTo(x + w, y + neck + sh);
+  ctx.quadraticCurveTo(x + w, y + neck, x + w - sh, y + neck);
+  ctx.lineTo(x + w - sh, y);
+}
+function drawJar(ctx, x, y, w, h, back) {
+  ctx.save();
+  jarPath(ctx, x, y, w, h);
+  if (back) { ctx.fillStyle = C.glass; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; }
+  else {
+    ctx.strokeStyle = C.glassEdge; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x + 7, y + h * 0.3); ctx.lineTo(x + 7, y + h * 0.75); ctx.stroke();
+    const sh = Math.min(14, w * 0.12);
+    ctx.fillStyle = C.glassEdge; ctx.fillRect(x + sh - 3, y - 4, w - 2 * sh + 6, 6);
+  }
+  ctx.restore();
+}
+function jarInner(x, y, w, h) {
+  const neck = Math.min(18, h * 0.1), sh = Math.min(14, w * 0.12);
+  return { x: x + 5, y: y + neck + sh * 0.6, w: w - 10, h: h - neck - sh * 0.6 - 5 };
+}
+
+/* Hex-packed bead slots inside a box, filled from the bottom up. */
+const layoutCache = new Map();
+function layout(count, box) {
+  const key = count + ":" + Math.round(box.w) + ":" + Math.round(box.h);
+  if (layoutCache.has(key)) return layoutCache.get(key);
+  let d = Math.sqrt((box.w * box.h * 0.9) / (count * 0.866));
+  d = Math.min(d, box.w / 3, 26);
+  let pts = [];
+  for (let tries = 0; tries < 40; tries++) {
+    pts = [];
+    const cols = Math.max(1, Math.floor(box.w / d));
+    const rowH = d * 0.866;
+    let row = 0;
+    while (pts.length < count) {
+      const off = row % 2 ? d / 2 : 0;
+      const n = row % 2 ? cols - 1 : cols;
+      const span = (n - 1) * d + off * 0;
+      const x0 = box.x + (box.w - ((cols - 1) * d)) / 2 + off;
+      const yy = box.y + box.h - d / 2 - row * rowH;
+      for (let c = 0; c < Math.max(1, n) && pts.length < count; c++) pts.push([x0 + c * d, yy]);
+      row++;
+      if (span < 0) break;
+    }
+    if (pts.length && pts[pts.length - 1][1] >= box.y + d * 0.4) break;
+    d *= 0.96;
+  }
+  const res = { pts, r: Math.max(1, d * 0.43) };
+  if (layoutCache.size > 60) layoutCache.clear();
+  layoutCache.set(key, res);
+  return res;
+}
+
+/* ---------- chapter 0: the scene ---------- */
+const ch0 = (() => {
+  const cv = $("#c0-scene");
+  const M = 24, G = 5;
+  // Pick, deterministically, a short run that visibly drifts.
+  let jars = null;
+  for (let s = 1; s < 500 && !jars; s++) {
+    const rng = D.rngFor("origins", s);
+    const run = [D.newJar(M, 12, rng)], par = [null];
+    for (let g = 1; g <= G; g++) { const r = D.jarDraw(run[g - 1], rng); run.push(r.next); par.push(r.parents); }
+    const end = D.countOnes(run[G]);
+    if ((end <= 5 || end >= 19) && end > 0 && end < M) jars = { run, par };
+  }
+  const PER = 85, HOLD = 2600, CYCLE = G * M * PER + HOLD;
+  let t0 = performance.now(), clock = 0;
+  function draw() {
+    const H = narrow() ? 290 : 360;
+    const { ctx, w, h } = fit(cv, H);
+    const t = reduceMotion.matches ? CYCLE - 1 : clock % CYCLE;
+    const fillTo = Math.min(G * M, Math.floor(t / PER)); // beads placed so far in jars 1..G
+    // wall and bench
+    ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, w, h);
+    const benchY = h * 0.84;
+    ctx.fillStyle = C.bench; ctx.fillRect(0, benchY, w, h - benchY);
+    ctx.fillStyle = C.bench2; ctx.fillRect(0, benchY, w, 5);
+    // a rack of fly vials at the back (Buri's populations)
+    const rackX = w * 0.04, rackW = Math.min(w * 0.36, 300), vialN = 9, vw = rackW / vialN;
+    const vialTop = h * 0.1, shelfY = vialTop + h * 0.3;
+    ctx.fillStyle = C.rule; ctx.fillRect(rackX - 10, shelfY, rackW + 20, 5);
+    for (let i = 0; i < vialN; i++) {
+      const vx = rackX + i * vw + vw * 0.22, vwid = vw * 0.56;
+      ctx.fillStyle = C.glass; ctx.globalAlpha = 0.6; ctx.fillRect(vx, vialTop, vwid, h * 0.3); ctx.globalAlpha = 1;
+      ctx.strokeStyle = C.rule; ctx.strokeRect(vx + 0.5, vialTop + 0.5, vwid, h * 0.3);
+      ctx.fillStyle = "#efe9dc"; ctx.fillRect(vx - 1, vialTop - 8, vwid + 2, 10);
+      ctx.fillStyle = C.rule; ctx.fillRect(vx, vialTop + h * 0.3 - 10, vwid, 10);
+      // tiny flies as dots, drifting slowly
+      const fly = (i * 37) % 11;
+      for (let f = 0; f < 3; f++) {
+        const fy = vialTop + 12 + ((fly * 13 + f * 29 + (reduceMotion.matches ? 0 : clock / 90)) % (h * 0.3 - 26));
+        ctx.fillStyle = C.ink2; ctx.beginPath(); ctx.arc(vx + vwid * (0.3 + 0.2 * f), fy, 1.4, 0, 6.3); ctx.fill();
+      }
+    }
+    ctx.fillStyle = C.ink2; ctx.fillRect(rackX, vialTop + h * 0.16, rackW, 4);
+    // notebook on the right
+    const nbW = Math.min(w * 0.3, 230), nbH = h * 0.36, nbX = w - nbW - w * 0.04, nbY = h * 0.08;
+    ctx.fillStyle = "#fbfcfc"; ctx.fillRect(nbX, nbY, nbW, nbH);
+    ctx.strokeStyle = C.rule; ctx.strokeRect(nbX + 0.5, nbY + 0.5, nbW, nbH);
+    ctx.strokeStyle = C.rule2;
+    for (let yy = nbY + 14; yy < nbY + nbH; yy += 12) { ctx.beginPath(); ctx.moveTo(nbX + 4, yy + 0.5); ctx.lineTo(nbX + nbW - 4, yy + 0.5); ctx.stroke(); }
+    const pb = { x: nbX + 16, y: nbY + 12, w: nbW - 28, h: nbH - 26 };
+    ctx.strokeStyle = C.ink2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pb.x, pb.y + pb.h); ctx.lineTo(pb.x + pb.w, pb.y + pb.h); ctx.stroke();
+    ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(pb.x, pb.y + pb.h / 2); ctx.lineTo(pb.x + pb.w, pb.y + pb.h / 2); ctx.stroke(); ctx.setLineDash([]);
+    const doneGen = Math.floor(fillTo / M);
+    ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath();
+    for (let g = 0; g <= doneGen; g++) {
+      const fx = pb.x + (g / G) * pb.w, fy = pb.y + pb.h - (D.countOnes(jars.run[g]) / M) * pb.h;
+      if (g === 0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
+    }
+    ctx.stroke();
+    for (let g = 0; g <= doneGen; g++) {
+      const fx = pb.x + (g / G) * pb.w, fy = pb.y + pb.h - (D.countOnes(jars.run[g]) / M) * pb.h;
+      ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, 6.3); ctx.fill();
+    }
+    // the row of jars
+    const n = G + 1, margin = w * 0.04, gapX = Math.max(6, w * 0.018);
+    const jw = (w - 2 * margin - gapX * (n - 1)) / n, jh = Math.min(h * 0.4, jw * (narrow() ? 2.1 : 1.45));
+    const jy = benchY - jh;
+    const boxes = [];
+    for (let g = 0; g <= G; g++) {
+      const jx = margin + g * (jw + gapX);
+      drawJar(ctx, jx, jy, jw, jh, true);
+      const box = jarInner(jx, jy, jw, jh);
+      boxes.push({ jx, box, lay: layout(M, box) });
+    }
+    let flying = null;
+    for (let g = 0; g <= G; g++) {
+      const { lay } = boxes[g];
+      const placed = g === 0 ? M : Math.max(0, Math.min(M, fillTo - (g - 1) * M));
+      for (let i = 0; i < placed; i++) bead(ctx, lay.pts[i][0], lay.pts[i][1], lay.r, jars.run[g][i] ? C.blue : C.amber);
+      if (g > 0 && placed < M && fillTo >= (g - 1) * M && !reduceMotion.matches) {
+        const pi = jars.par[g][placed];
+        const from = boxes[g - 1].lay.pts[pi], to = lay.pts[placed];
+        const f = (t % PER) / PER;
+        flying = { from, to, f, col: jars.run[g][placed] ? C.blue : C.amber, r: lay.r, pr: boxes[g - 1].lay.r };
+      }
+    }
+    if (flying) {
+      const { from, to, f } = flying;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(from[0], from[1], flying.pr + 2, 0, 6.3); ctx.stroke();
+      const x = from[0] + (to[0] - from[0]) * f, lift = Math.min(60, jh * 0.6);
+      const y = from[1] + (to[1] - from[1]) * f - Math.sin(Math.PI * f) * lift;
+      bead(ctx, x, y, flying.r * 1.15, flying.col);
+    }
+    for (let g = 0; g <= G; g++) {
+      drawJar(ctx, boxes[g].jx, jy, jw, jh, false);
+      ctx.fillStyle = "#c9d3d8"; ctx.font = font(narrow() ? 10 : 11); ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("gen " + g, boxes[g].jx + jw / 2, benchY + 12);
+    }
+  }
+  function tick(dt) { clock += dt; draw(); }
+  return { draw, tick, enter() { t0 = performance.now(); } };
+})();
+
+/* ---------- chapter 1: one jar ---------- */
+const NS = D.N_STEPS;
+const ch1 = (() => {
+  const cvJ = $("#c1-jars"), cvC = $("#c1-chart"), sN = $("#c1-n"), sP = $("#c1-p");
+  const btnStep = $("#c1-step"), btnRun = $("#c1-run");
+  let N, p0, rng, beads, hist, gen, anim = null, running = false, done = false, acc = 0;
+  function M() { return beads.length; }
+  function reset() {
+    N = NS[+sN.value]; p0 = +sP.value / 100;
+    rng = D.rngFor(seed, "c1", N, p0);
+    beads = D.newJar(2 * N, Math.round(p0 * 2 * N), rng);
+    hist = [D.countOnes(beads) / M()]; gen = 0; anim = null; done = false; setRunning(false);
+    $("#c1-n-out").textContent = String(N); $("#c1-p-out").textContent = pct(p0);
+    status("The jar holds " + M() + " beads. Press \"Draw one generation\" and watch which beads get copied.");
+    ui(); draw();
+  }
+  function status(s) { $("#c1-status").textContent = s; }
+  function setRunning(r) { running = r; btnRun.textContent = r ? "Pause" : "Run"; acc = 0; }
+  function ui() {
+    const b = D.countOnes(beads);
+    $("#c1-gen").textContent = fmtInt(gen); $("#c1-m").textContent = fmtInt(M()); $("#c1-ba").textContent = fmtInt(b) + " / " + fmtInt(M() - b);
+    $("#c1-title").textContent = "Generation " + fmtInt(gen);
+    btnStep.disabled = done; btnRun.disabled = done;
+  }
+  function begin(per, total) {
+    const r = D.jarDraw(beads, rng);
+    anim = { next: r.next, parents: r.parents, t: 0, per, total };
+  }
+  function finish() {
+    beads = anim.next; anim = null; gen++;
+    const b = D.countOnes(beads); hist.push(b / M());
+    if (b === 0 || b === M()) {
+      done = true; setRunning(false);
+      const winner = b ? "blue" : "amber", loser = b ? "Amber" : "Blue";
+      status("Generation " + fmtInt(gen) + ": " + loser + " is gone. Every bead is " + winner + " now, and drawing from this jar can only give " + winner + ". Geneticists call this fixation.");
+    } else {
+      status("Generation " + fmtInt(gen) + ". Blue is at " + pct(b / M()) + ". Nothing favours either colour. The share moves only because each draw is random.");
+    }
+    ui();
+  }
+  function step() {
+    if (done || anim) return;
+    const m = M();
+    if (reduceMotion.matches || m > 60) { begin(0, reduceMotion.matches ? 0 : 450); if (!anim.total) finish(); draw(); return; }
+    const per = Math.min(80, 1700 / m);
+    begin(per, per * m + 300);
+  }
+  function tick(dt) {
+    if (anim) {
+      anim.t += dt;
+      if (anim.t >= anim.total) finish();
+    } else if (running && !done) {
+      const m = M();
+      if (m <= 60 && !reduceMotion.matches) { begin(260 / m, 300); }
+      else {
+        const gps = Math.max(8, Math.min(500, m / 4));
+        acc += dt * gps / 1000;
+        let k = Math.floor(acc); acc -= k;
+        while (k-- > 0 && !done) { begin(0, 0); finish(); }
+      }
+    } else return;
+    draw();
+  }
+  function draw() {
+    const nar = narrow();
+    // jars
+    {
+      const H = nar ? 260 : 320;
+      const { ctx, w, h } = fit(cvJ, H);
+      const jw = Math.min(w * 0.4, 330), jh = h - 54, jy = 26;
+      const lx = w * 0.25 - jw / 2, rx = w * 0.75 - jw / 2;
+      drawJar(ctx, lx, jy, jw, jh, true); drawJar(ctx, rx, jy, jw, jh, true);
+      const lbox = jarInner(lx, jy, jw, jh), rbox = jarInner(rx, jy, jw, jh);
+      const m = M(), L = layout(m, lbox), R = layout(m, rbox);
+      for (let i = 0; i < m; i++) bead(ctx, L.pts[i][0], L.pts[i][1], L.r, beads[i] ? C.blue : C.amber);
+      let flying = null;
+      if (anim) {
+        const shown = anim.per ? Math.min(m, Math.floor(anim.t / anim.per)) : Math.min(m, Math.floor(m * Math.min(1, anim.total ? anim.t / (anim.total * 0.8) : 1)));
+        for (let i = 0; i < shown; i++) bead(ctx, R.pts[i][0], R.pts[i][1], R.r, anim.next[i] ? C.blue : C.amber);
+        if (anim.per && shown < m) {
+          const pi = anim.parents[shown], from = L.pts[pi], to = R.pts[shown], f = (anim.t % anim.per) / anim.per;
+          flying = { from, to, f, col: anim.next[shown] ? C.blue : C.amber };
+        }
+      }
+      drawJar(ctx, lx, jy, jw, jh, false); drawJar(ctx, rx, jy, jw, jh, false);
+      if (flying) {
+        const { from, to, f } = flying;
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(from[0], from[1], L.r + 3, 0, 6.3); ctx.stroke();
+        const x = from[0] + (to[0] - from[0]) * f, y = from[1] + (to[1] - from[1]) * f - Math.sin(Math.PI * f) * 50;
+        bead(ctx, x, y, Math.max(3, R.r * 1.2), flying.col);
+      }
+      // arrow and labels
+      ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; ctx.lineWidth = 1.5;
+      const ay = jy + jh * 0.45, ax0 = lx + jw + 8, ax1 = rx - 8;
+      if (ax1 - ax0 > 20) {
+        ctx.beginPath(); ctx.moveTo(ax0, ay); ctx.lineTo(ax1, ay); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax1, ay); ctx.lineTo(ax1 - 7, ay - 5); ctx.lineTo(ax1 - 7, ay + 5); ctx.closePath(); ctx.fill();
+      }
+      ctx.font = font(nar ? 11 : 12, 500); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = C.ink2;
+      ctx.fillText("generation " + fmtInt(gen), lx + jw / 2, 16);
+      ctx.fillText(done ? "nothing left to change" : "generation " + fmtInt(gen + 1), rx + jw / 2, 16);
+      const b = D.countOnes(beads);
+      ctx.font = font(11); ctx.fillStyle = C.muted; ctx.textBaseline = "top";
+      ctx.fillText(fmtInt(b) + " blue · " + fmtInt(m - b) + " amber", lx + jw / 2, jy + jh + 8);
+      if (anim) { const nb = D.countOnes(anim.next); ctx.fillText(fmtInt(nb) + " blue · " + fmtInt(m - nb) + " amber", rx + jw / 2, jy + jh + 8); }
+      else ctx.fillText(done ? "" : "empty", rx + jw / 2, jy + jh + 8);
+    }
+    // chart
+    {
+      const H = nar ? 190 : 220;
+      const { ctx, w, h } = fit(cvC, H);
+      const b = { x: 44, y: 10, w: w - 56, h: h - 42 };
+      const xMax = niceMax(Math.max(20, (hist.length - 1) * 1.15));
+      axes(ctx, b, { xMax, xLabel: "generation" });
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = C.muted; const y0 = b.y + b.h - p0 * b.h;
+      ctx.beginPath(); ctx.moveTo(b.x, y0); ctx.lineTo(b.x + b.w, y0); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath();
+      const stride = Math.max(1, Math.floor(hist.length / (b.w * 1.5)));
+      for (let i = 0; i < hist.length; i += stride) {
+        const x = b.x + (i / xMax) * b.w, y = b.y + b.h - hist[i] * b.h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      const li = hist.length - 1, lx = b.x + (li / xMax) * b.w, ly = b.y + b.h - hist[li] * b.h;
+      ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, 6.3); ctx.fill();
+      ctx.font = font(11); ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+      ctx.fillText("start", b.x + 4, y0 - 2);
+    }
+  }
+  sN.addEventListener("input", reset); sP.addEventListener("input", reset);
+  btnStep.addEventListener("click", () => { setRunning(false); step(); });
+  btnRun.addEventListener("click", () => { if (!done) setRunning(!running); });
+  $("#c1-reset").addEventListener("click", () => { seed = (D.hashSeed(seed, "jar") % 90000) + 1000; showSeed(); reset(); });
+  reset();
+  return { draw, tick, reset, pause() { setRunning(false); } };
+})();
+
+/* ---------- shared: drawing a bundle of jars ---------- */
+function drawBundle(cv, bundle, opt) {
+  const nar = narrow();
+  const H = opt.height || (nar ? 260 : 340);
+  const { ctx, w, h } = fit(cv, H);
+  const histW = nar ? 46 : 70;
+  const b = { x: 44, y: 10, w: w - 56 - histW - 8, h: h - 42 };
+  const xMax = niceMax(Math.max(opt.minX || 20, bundle.gen * 1.12));
+  axes(ctx, b, { xMax, xLabel: "generation" });
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = C.muted;
+  const y0 = b.y + b.h - opt.p0 * b.h; ctx.beginPath(); ctx.moveTo(b.x, y0); ctx.lineTo(b.x + b.w, y0); ctx.stroke(); ctx.restore();
+  const trackCol = opt.track === "amber" ? C.amber : C.blue, otherCol = opt.track === "amber" ? C.blue : C.amber;
+  ctx.lineWidth = 1.3; ctx.lineJoin = "round";
+  const pxPer = b.w / xMax;
+  const stride = Math.max(1, Math.floor(1 / Math.max(pxPer, 1e-6) / 1.5));
+  for (let pass = 0; pass < 3; pass++) {
+    for (let j = 0; j < bundle.J; j++) {
+      const c = bundle.counts[j], fin = c === 0 || c === bundle.M;
+      const kind = !fin ? 0 : (c === bundle.M ? 2 : 1);
+      if (kind !== pass) continue;
+      ctx.strokeStyle = kind === 0 ? "rgba(20,28,36,0.32)" : (kind === 2 ? trackCol : otherCol);
+      ctx.globalAlpha = kind === 0 ? 1 : 0.55;
+      const hs = bundle.hist[j];
+      ctx.beginPath();
+      for (let i = 0; i < hs.length; i += stride) {
+        const x = b.x + i * pxPer, y = b.y + b.h - hs[i] * b.h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      const li = hs.length - 1; ctx.lineTo(b.x + li * pxPer, b.y + b.h - hs[li] * b.h);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // histogram of where jars are now
+  const hx = b.x + b.w + 8, bins = 20, counts = new Array(bins + 2).fill(0);
+  for (let j = 0; j < bundle.J; j++) {
+    const c = bundle.counts[j];
+    if (c === 0) counts[0]++; else if (c === bundle.M) counts[bins + 1]++;
+    else counts[1 + Math.min(bins - 1, Math.floor((c / bundle.M) * bins))]++;
+  }
+  const maxC = Math.max(4, ...counts.slice(1, bins + 1));
+  ctx.fillStyle = C.sheet2; ctx.fillRect(hx, b.y, histW, b.h);
+  for (let k = 1; k <= bins; k++) {
+    const y1 = b.y + b.h - ((k) / bins) * b.h, bh = b.h / bins;
+    ctx.fillStyle = "rgba(20,28,36,0.45)"; ctx.fillRect(hx, y1 + 1, (counts[k] / maxC) * histW, bh - 2);
+  }
+  ctx.fillStyle = trackCol; ctx.fillRect(hx, b.y - 4, (counts[bins + 1] / bundle.J) * histW, 7);
+  ctx.fillStyle = otherCol; ctx.fillRect(hx, b.y + b.h - 3, (counts[0] / bundle.J) * histW, 7);
+  ctx.font = font(10); ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.textBaseline = "top";
+  ctx.fillText("now", hx + histW, b.y + b.h + 18);
+}
+
+function makeBundleChapter(cfg) {
+  let bundle, running = false, acc = 0, done = false;
+  const cv = $(cfg.canvas), btnRun = $(cfg.run);
+  function setRunning(r) { running = r; btnRun.textContent = r ? "Pause" : (done ? "Finished" : "Run"); btnRun.disabled = done; acc = 0; }
+  function reset() {
+    const p = cfg.params();
+    bundle = D.makeBundle(100, p.N, p.p0, p.s, D.rngFor(seed, cfg.key, p.N, p.p0, p.s));
+    done = false; setRunning(false);
+    cfg.onUpdate(bundle, false);
+  }
+  function tick(dt) {
+    if (!running || done) return;
+    const gps = Math.max(6, Math.min(400, bundle.M / 3));
+    acc += dt * gps / 1000;
+    let k = Math.floor(acc); acc -= k;
+    while (k-- > 0) {
+      D.stepBundle(bundle);
+      const t = D.bundleTally(bundle);
+      if (t.open === 0 || bundle.gen >= cfg.maxGen) { done = true; setRunning(false); break; }
+    }
+    cfg.onUpdate(bundle, done);
+    draw();
+  }
+  function draw() { drawBundle(cv, bundle, { p0: cfg.params().p0, track: cfg.track, height: cfg.height }); }
+  btnRun.addEventListener("click", () => { if (!done) setRunning(!running); });
+  return { reset, tick, draw, pause() { setRunning(false); }, get bundle() { return bundle; }, get done() { return done; } };
+}
+
+/* ---------- chapter 2: many jars ---------- */
+const ch2 = (() => {
+  const sN = $("#c2-n"), sP = $("#c2-p"), btnMore = $("#c2-more");
+  let extra = { won: 0, total: 0 }, silent = null;
+  const params = () => ({ N: NS[+sN.value], p0: +sP.value / 100, s: 0 });
+  const core = makeBundleChapter({
+    canvas: "#c2-chart", run: "#c2-run", key: "c2", track: "blue", maxGen: 3000, params,
+    onUpdate(b, done) {
+      const t = D.bundleTally(b);
+      $("#c2-sub").textContent = "Generation " + fmtInt(b.gen);
+      $("#c2-title").textContent = "100 jars of N = " + fmtInt(b.N);
+      if (b.gen === 0) $("#c2-status").textContent = "100 jars, each with " + fmtInt(b.M) + " beads, " + pct(params().p0) + " blue. Press Run.";
+      else if (done && t.open) $("#c2-status").textContent = "After " + fmtInt(b.gen) + " generations, " + t.open + " large jars are still mixed. Big populations drift slowly: the typical time to settle grows in proportion to N.";
+      else if (done) $("#c2-status").textContent = "All 100 jars settled by generation " + fmtInt(b.gen) + ". Blue took over in " + t.won + ", amber in " + t.lost + ".";
+      else $("#c2-status").textContent = "Generation " + fmtInt(b.gen) + ": blue has taken over " + t.won + " jars, amber " + t.lost + ", and " + t.open + " are still mixed.";
+      tally();
+    }
+  });
+  function tally() {
+    const b = core.bundle, t = D.bundleTally(b), p0 = params().p0;
+    const won = t.won + extra.won, total = t.won + t.lost + extra.total;
+    $("#c2-mark").style.left = (p0 * 100) + "%";
+    $("#c2-fill").style.width = total ? (won / total * 100) + "%" : "0";
+    const prog = silent ? " Running fast jars: " + fmtInt(silent.done) + " of 1,000." : "";
+    $("#c2-tally").textContent = total
+      ? "Blue won " + fmtInt(won) + " of " + fmtInt(total) + " finished jars: " + pct(won / total, 1) + ". It started at " + pct(p0) + "." + prog
+      : "No jar has finished yet." + prog;
+  }
+  function reset() { extra = { won: 0, total: 0 }; silent = null; btnMore.disabled = false; $("#c2-n-out").textContent = String(params().N); $("#c2-p-out").textContent = pct(params().p0); core.reset(); core.draw(); }
+  function tick(dt) {
+    core.tick(dt);
+    if (silent) {
+      const t0 = performance.now(), p = params();
+      while (silent.done < 1000 && performance.now() - t0 < 10) {
+        const r = D.runOnce(p.N, p.p0, 0, silent.rng);
+        if (r.won) extra.won++;
+        extra.total++; silent.done++;
+      }
+      if (silent.done >= 1000) { silent = null; btnMore.disabled = false; }
+      tally();
+    }
+  }
+  btnMore.addEventListener("click", () => {
+    if (silent) return;
+    const p = params();
+    silent = { done: 0, rng: D.rngFor(seed, "c2-more", p.N, p.p0, extra.total) };
+    btnMore.disabled = true; tally();
+  });
+  sN.addEventListener("input", reset); sP.addEventListener("input", reset);
+  $("#c2-reset").addEventListener("click", reset);
+  reset();
+  return { draw: core.draw, tick, reset, pause: core.pause };
+})();
+
+/* ---------- chapter 3: drift vs selection ---------- */
+const ch3 = (() => {
+  const sN = $("#c3-n"), sS = $("#c3-s"), cvF = $("#c3-fix");
+  const P0 = 0.1, FIX_N = [10, 100], SIM_S = [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1], RUNS = 400;
+  let sim = null;
+  const params = () => ({ N: NS[+sN.value], p0: P0, s: D.S_STEPS[+sS.value] });
+  const core = makeBundleChapter({
+    canvas: "#c3-chart", run: "#c3-run", key: "c3", track: "amber", maxGen: 3000, params, height: undefined,
+    onUpdate(b, done) {
+      const t = D.bundleTally(b), p = params();
+      $("#c3-sub").textContent = "Generation " + fmtInt(b.gen);
+      $("#c3-title").textContent = "100 jars of N = " + fmtInt(p.N) + ", s = " + p.s.toFixed(3);
+      $("#c3-won").textContent = (t.won + t.lost) ? t.won + " of " + (t.won + t.lost) : "–";
+      const u = D.kimuraFix(p.N, p.s, P0), ns = p.N * p.s;
+      let verdict;
+      if (p.s === 0) verdict = "No edge at all: pure drift. Amber should win about 10% of jars.";
+      else if (ns < 0.5) verdict = "N × s = " + ns.toFixed(2) + ", well below 1. Drift is in charge: amber's edge barely shifts its odds, and the better colour loses in most jars.";
+      else if (ns < 5) verdict = "N × s = " + ns.toFixed(1) + ". Drift and selection are both strong here. The edge helps, but luck still decides many jars.";
+      else verdict = "N × s = " + fmtInt(ns) + ", well above 1. Selection is in charge: amber's edge outweighs the luck of the draw almost every time.";
+      if (done) verdict += " Final count: amber took over " + t.won + " jars, blue " + t.lost + (t.open ? ", " + t.open + " still mixed" : "") + ".";
+      $("#c3-status").textContent = verdict;
+      $("#c3-ns").textContent = ns < 10 ? ns.toFixed(2) : fmtInt(ns);
+      $("#c3-u").textContent = pct(u, 1);
+    }
+  });
+  function startSim() {
+    sim = { results: FIX_N.map(() => SIM_S.map(() => ({ won: 0, n: 0 }))), i: 0, rng: D.rngFor(seed, "c3-fix") };
+  }
+  function simTick() {
+    if (!sim || sim.i >= FIX_N.length * SIM_S.length) return false;
+    const t0 = performance.now();
+    while (sim.i < FIX_N.length * SIM_S.length && performance.now() - t0 < 8) {
+      const a = Math.floor(sim.i / SIM_S.length), k = sim.i % SIM_S.length, cell = sim.results[a][k];
+      const r = D.runOnce(FIX_N[a], P0, SIM_S[k], sim.rng);
+      cell.n++; if (r.won) cell.won++;
+      if (cell.n >= RUNS) sim.i++;
+    }
+    return true;
+  }
+  function drawFix() {
+    const nar = narrow();
+    const { ctx, w, h } = fit(cvF, nar ? 230 : 260);
+    const b = { x: 44, y: 12, w: w - 60 - (nar ? 40 : 60), h: h - 46 };
+    const sMax = 0.1;
+    axes(ctx, b, { xMax: sMax, xTicks: [0, 0.025, 0.05, 0.075, 0.1], xFmt: (v) => v.toFixed(v ? 3 : 0).replace(/0+$/, "").replace(/\.$/, ""), yTicks: [0, 0.25, 0.5, 0.75, 1], xLabel: "advantage s" });
+    const X = (s) => b.x + (s / sMax) * b.w, Y = (u) => b.y + b.h - u * b.h;
+    // neutral line
+    ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(b.x, Y(P0)); ctx.lineTo(b.x + b.w, Y(P0)); ctx.stroke(); ctx.restore();
+    ctx.font = font(10); ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("no edge: 10%", b.x + 4, Y(P0) + 3);
+    const p = params();
+    const curves = FIX_N.slice(); if (!curves.includes(p.N)) curves.push(p.N);
+    for (const N of curves) {
+      const mine = N === p.N && !FIX_N.includes(N);
+      ctx.save(); ctx.strokeStyle = mine ? C.amberInk : C.theory; ctx.lineWidth = mine ? 1.5 : 1.6; ctx.setLineDash(mine ? [] : [6, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const s = (i / 200) * sMax, x = X(s), y = Y(D.kimuraFix(N, s, P0)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke(); ctx.restore();
+      const ue = D.kimuraFix(N, sMax, P0);
+      ctx.font = font(11, 500); ctx.fillStyle = mine ? C.amberInk : C.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const ly = Math.max(b.y + 6, Math.min(b.y + b.h - 6, Y(ue) + (N === 100 ? 0 : (mine ? 12 : 0))));
+      ctx.fillText("N=" + N, b.x + b.w + 6, ly);
+    }
+    if (sim) {
+      for (let a = 0; a < FIX_N.length; a++) for (let k = 0; k < SIM_S.length; k++) {
+        const c = sim.results[a][k]; if (!c.n) continue;
+        const f = c.won / c.n, se = Math.sqrt(Math.max(f * (1 - f), 1e-4) / c.n) * 1.96;
+        const x = X(SIM_S[k]) + (a ? 3 : -3);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, Y(Math.min(1, f + se))); ctx.lineTo(x, Y(Math.max(0, f - se))); ctx.stroke();
+        ctx.fillStyle = c.n >= RUNS ? C.ink : C.muted;
+        ctx.beginPath(); ctx.arc(x, Y(f), 3, 0, 6.3); ctx.fill();
+      }
+    }
+    // your setting
+    const u = D.kimuraFix(p.N, p.s, P0);
+    ctx.strokeStyle = C.amberInk; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(p.s), Y(u), 7, 0, 6.3); ctx.stroke();
+  }
+  function draw() { core.draw(); drawFix(); }
+  function reset(full) {
+    const p = params();
+    $("#c3-n-out").textContent = String(p.N); $("#c3-s-out").textContent = p.s.toFixed(3);
+    if (full || !sim) startSim();
+    core.reset(); draw();
+  }
+  function tick(dt) {
+    core.tick(dt);
+    if (simTick()) drawFix();
+  }
+  sN.addEventListener("input", () => reset(false)); sS.addEventListener("input", () => reset(false));
+  $("#c3-reset").addEventListener("click", () => reset(false));
+  reset(true);
+  return { draw, tick, reset, pause: core.pause };
+})();
+
+/* ---------- chapter 4: bottlenecks and founders ---------- */
+const ch4 = (() => {
+  const cvR = $("#c4-ribbons"), cvH = $("#c4-h"), sK = $("#c4-k"), bB = $("#c4-mode-b"), bF = $("#c4-mode-f");
+  let mode = "bottleneck", k = 5, data = null, shown = 0, acc = 0, runSalt = 0;
+  function rebuild() {
+    k = +sK.value; $("#c4-k-out").textContent = String(k);
+    data = D.simulateVariety(mode, k, seed + ":" + runSalt);
+    shown = reduceMotion.matches ? data.gens : 0; acc = 0;
+    bB.setAttribute("aria-pressed", String(mode === "bottleneck")); bF.setAttribute("aria-pressed", String(mode === "founders"));
+    $("label[for=c4-k]").firstChild.textContent = mode === "bottleneck" ? "Survivors " : "Founders ";
+    $("#c4-desc").textContent = mode === "bottleneck"
+      ? "A population of 500 has six colours, equally common. At generation 20 only " + k + " individuals survive, for 3 generations, then it regrows to 500. Its untouched twin stays at 500."
+      : "A mainland population of 500 has six colours, equally common. At generation 20, " + k + " founders settle an island. Their descendants double each generation up to 500. The mainland carries on.";
+    ui(); draw();
+  }
+  function ui() {
+    const g = Math.min(shown, data.gens), big = data.big[g], small = data.small[g];
+    $("#c4-sub").textContent = "Generation " + g + " of " + data.gens;
+    $("#c4-cols").textContent = D.coloursLeft(big) + " / " + (mode === "founders" && g < data.event ? "–" : D.coloursLeft(small));
+    $("#c4-het").textContent = D.heterozygosity(big).toFixed(2) + " / " + (mode === "founders" && g < data.event ? "–" : D.heterozygosity(small).toFixed(2));
+    let st;
+    if (g < data.event) st = "Both populations are large. Variety drains away only very slowly.";
+    else if (g < data.event + 4) st = mode === "bottleneck" ? "Bottleneck: " + k + " individuals carry just " + (2 * k) + " gene copies between them." : "The island's founders carry just " + (2 * k) + " gene copies between them.";
+    else {
+      const lost = D.coloursLeft(big) - D.coloursLeft(small);
+      st = (lost > 0 ? "The small line has lost " + lost + " colour" + (lost > 1 ? "s" : "") + " that the large one still has. " : "This time every colour squeezed through, but the shares were scrambled. ")
+        + "Regrowing to 500 does not bring lost colours back. In this model only new mutations or migrants could.";
+    }
+    $("#c4-status").textContent = st;
+  }
+  function ribbon(ctx, b, rows, from, upto, label) {
+    ctx.fillStyle = C.sheet2; ctx.fillRect(b.x, b.y, b.w, b.h);
+    const cw = b.w / (data.gens + 1);
+    for (let g = from; g <= upto; g++) {
+      const c = rows[g], T = c.reduce((a, v) => a + v, 0);
+      let y = b.y;
+      for (let i = 0; i < c.length; i++) {
+        const hh = (c[i] / T) * b.h;
+        if (hh > 0) { ctx.fillStyle = C.v[i]; ctx.fillRect(b.x + g * cw, y, cw + 0.6, hh + 0.3); }
+        y += hh;
+      }
+    }
+    ctx.strokeStyle = C.rule; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+    ctx.font = font(11, 500); ctx.fillStyle = C.ink2; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText(label, b.x, b.y - 4);
+  }
+  function draw() {
+    const nar = narrow();
+    {
+      const { ctx, w, h } = fit(cvR, nar ? 270 : 300);
+      const rh = (h - 70) / 2;
+      const b1 = { x: 8, y: 22, w: w - 16, h: rh }, b2 = { x: 8, y: 22 + rh + 30, w: w - 16, h: rh };
+      ribbon(ctx, b1, data.big, 0, shown, mode === "bottleneck" ? "untouched twin, always 500" : "mainland, always 500");
+      ribbon(ctx, b2, data.small, mode === "founders" ? data.event : 0, shown,
+        mode === "bottleneck" ? "cut to " + k + " at generation 20" : "island, " + k + " founders at generation 20");
+      const cw = b2.w / (data.gens + 1), ex = b2.x + data.event * cw;
+      ctx.save(); ctx.strokeStyle = C.ink; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(ex, b1.y); ctx.lineTo(ex, b2.y + b2.h); ctx.stroke(); ctx.restore();
+      ctx.font = font(10); ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.textBaseline = "top";
+      ctx.fillText("generation " + data.gens, b2.x + b2.w, b2.y + b2.h + 4);
+      ctx.textAlign = "left"; ctx.fillText("0", b2.x, b2.y + b2.h + 4);
+      if (mode === "founders" && shown < data.event) {
+        ctx.fillStyle = C.muted; ctx.font = font(11); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("island not yet settled", b2.x + (ex - b2.x) / 2, b2.y + b2.h / 2);
+      }
+    }
+    {
+      const { ctx, w, h } = fit(cvH, nar ? 180 : 200);
+      const b = { x: 44, y: 10, w: w - 56, h: h - 42 };
+      const xMax = data.gens;
+      axes(ctx, b, { xMax, xTicks: [0, 20, 60, 120], yTicks: [0, 0.5, 1], yFmt: (v) => v.toFixed(1), xLabel: "generation" });
+      const X = (g) => b.x + (g / xMax) * b.w, Y = (v) => b.y + b.h - v * b.h;
+      const line = (rows, from, col, dash) => {
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; if (dash) ctx.setLineDash(dash); ctx.beginPath();
+        for (let g = from; g <= shown; g++) { const v = rows(g); if (v == null) continue; if (g === from) ctx.moveTo(X(g), Y(v)); else ctx.lineTo(X(g), Y(v)); }
+        ctx.stroke(); ctx.restore();
+      };
+      if (shown >= data.event) line((g) => data.expected[g], data.event, C.theory, [5, 4]);
+      line((g) => D.heterozygosity(data.small[g]), mode === "founders" ? data.event : 0, C.blue);
+      line((g) => D.heterozygosity(data.big[g]), 0, "rgba(20,28,36,0.6)");
+    }
+  }
+  function tick(dt) {
+    if (shown >= data.gens) return;
+    acc += dt * 14 / 1000;
+    const k2 = Math.floor(acc); if (!k2) return;
+    acc -= k2; shown = Math.min(data.gens, shown + k2);
+    ui(); draw();
+  }
+  sK.addEventListener("input", rebuild);
+  bB.addEventListener("click", () => { mode = "bottleneck"; rebuild(); });
+  bF.addEventListener("click", () => { mode = "founders"; rebuild(); });
+  $("#c4-run").addEventListener("click", () => { shown = reduceMotion.matches ? data.gens : 0; acc = 0; ui(); draw(); });
+  $("#c4-new").addEventListener("click", () => { runSalt++; rebuild(); });
+  rebuild();
+  return { draw, tick, rebuild, enter() { if (shown >= data.gens && !reduceMotion.matches) { shown = 0; ui(); } } };
+})();
+
+/* ---------- chapter 5: Buri-style heat map ---------- */
+const ch5 = (() => {
+  const cv = $("#c5-buri");
+  let data = null;
+  function rebuild() {
+    data = D.simulateBuri(seed);
+    const last = data.grid[data.gens], fixed = last[0] + last[data.M];
+    $("#c5-cap").textContent = "Simulated with this page's model, not Buri's data. In this run, " + fixed + " of 107 jars had lost one colour by generation 19 (" + last[data.M] + " all blue, " + last[0] + " all amber). Buri's real flies drifted faster than this, as if each population were smaller than 16.";
+  }
+  function draw() {
+    const nar = narrow();
+    const { ctx, w, h } = fit(cv, nar ? 340 : 420);
+    const b = { x: 40, y: 12, w: w - 52, h: h - 52 };
+    const cols = data.gens + 1, rows = data.M + 1, cw = b.w / cols, rh = b.h / rows;
+    let maxV = 1; for (let g = 1; g < cols; g++) for (let c = 1; c < data.M; c++) maxV = Math.max(maxV, data.grid[g][c]);
+    for (let g = 0; g < cols; g++) for (let c = 0; c < rows; c++) {
+      const v = data.grid[g][c]; if (!v) continue;
+      const a = Math.min(1, 0.1 + 0.9 * (v / maxV));
+      ctx.fillStyle = c === 0 ? C.amber : c === data.M ? C.blue : C.ink;
+      ctx.globalAlpha = c === 0 || c === data.M ? Math.max(0.35, a) : a;
+      ctx.fillRect(b.x + g * cw + 0.5, b.y + (data.M - c) * rh + 0.5, cw - 1, rh - 1);
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.rule; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w, b.h);
+    ctx.font = font(11); ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const c of [0, 16, 32]) ctx.fillText(String(c), b.x - 6, b.y + (data.M - c + 0.5) * rh);
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const g of [0, 5, 10, 15, 19]) ctx.fillText(String(g), b.x + (g + 0.5) * cw, b.y + b.h + 5);
+    ctx.textAlign = "right"; ctx.fillText("generation", b.x + b.w, b.y + b.h + 20);
+    ctx.save(); ctx.translate(12, b.y + b.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("blue beads out of 32", 0, 0); ctx.restore();
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = C.muted;
+    ctx.fillText("darker = more jars", b.x + 4, b.y + b.h + 20);
+  }
+  rebuild();
+  return { draw, rebuild };
+})();
+
+/* ---------- navigation and loop ---------- */
+const CH = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+let current = 0;
+function redraw() { CH[current].draw(); }
+function go(n, push) {
+  n = ((n | 0) % 6 + 6) % 6;
+  if (current !== n && CH[current].pause) CH[current].pause();
+  current = n;
+  document.querySelectorAll(".chapter").forEach(s => { s.hidden = +s.dataset.ch !== n; });
+  document.querySelectorAll("#nav button").forEach(b => { if (+b.dataset.go === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  if (push) { try { history.replaceState(null, "", "#" + n); } catch (e) { /* sandboxed */ } }
+  if (CH[n].enter) CH[n].enter();
+  redraw();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  go(+b.dataset.go, true);
+  if (!b.closest("nav")) window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+}));
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const tg = e.target;
+  if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+  if (e.key === "ArrowRight") { go(current + 1, true); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { go(current - 1, true); e.preventDefault(); }
+});
+function fromHash() {
+  const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || "");
+  return m ? +m[1] : 0;
+}
+window.addEventListener("hashchange", () => go(fromHash(), false));
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now;
+  const c = CH[current];
+  if (c.tick) { try { c.tick(dt); } catch (err) { console.error(err); } }
+  requestAnimationFrame(loop);
+}
+let rq = 0;
+new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(redraw); }).observe(document.querySelector("main"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTokens(); redraw(); });
+showSeed();
+go(fromHash(), false);
+requestAnimationFrame(loop);
+})();
+</script>

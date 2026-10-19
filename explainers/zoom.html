@@ -1,0 +1,1087 @@
+<title>The Zoom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,600;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A draughtsman's table: green engineering paper, graphite, red pencil for the curve,
+   blue pencil for the straight line you read the slope from, and a brass magnifier. */
+:root {
+  --paper: #e6ede3;
+  --paper-2: #f1f5ef;
+  --paper-3: #d9e3d5;
+  --grid: #c5d5c1;
+  --grid-2: #a7bea3;
+  --rule: #8aa286;
+  --ink: #1b2624;
+  --muted: #4a5a55;
+  --red: #b1262a;
+  --red-soft: rgba(177, 38, 42, 0.16);
+  --blue: #1d4c8c;
+  --blue-soft: rgba(29, 76, 140, 0.14);
+  --green: #2a6a3a;
+  --brass: #8a5e0c;
+  --brass-2: #c99a3c;
+  --brass-3: #f0d79a;
+  --wood: #6a4a30;
+  --wood-2: #4b321f;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Libre Bodoni", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.atlas a { color: inherit; text-decoration: none; }
+.atlas a:hover { text-decoration: underline; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--blue); border-color: var(--blue); background: var(--paper-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 600 clamp(42px, 6.6vw, 74px)/1 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+h1 em { font-style: italic; font-weight: 400; color: var(--red); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font: italic 400 19px/1.35 var(--font-display); }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--red); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--paper-2); background: var(--paper-2); color: var(--ink); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv, .s2 .cv, .s3 .cv { height: clamp(400px, 58vh, 560px); }
+.s4 .cv { height: clamp(460px, 64vh, 620px); }
+.s4 canvas { touch-action: pan-y; cursor: ew-resize; }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv, .s2 .cv, .s3 .cv { height: 380px; }
+  .s4 .cv { height: 470px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid-2); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--blue); color: #fff; background: var(--blue); }
+.btn.primary:hover { background: #163c70; }
+.btn[aria-pressed="true"] { border-color: var(--red); background: var(--paper-2); color: var(--red); box-shadow: inset 0 -3px 0 var(--red); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--red); background: transparent; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid-2);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--red); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 600 21px/1 var(--font-display); color: var(--ink); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+  .timeline li b { font-size: 18px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--red); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 600 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 600 21px/1.15 var(--font-display); margin: 16px 0 6px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--red); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--red); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid-2); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--ink); background: var(--paper); border: 1px solid var(--grid-2); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 600 26px/1.1 var(--font-display); color: var(--blue); }
+.readout .ok { color: var(--green); }
+.readout .bad { color: var(--red); }
+.meter { height: 10px; background: var(--paper-3); border: 1px solid var(--grid-2); margin: 6px 0 2px; position: relative; overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.meter.done i { background: var(--green); }
+.tasks { list-style: none; padding: 0 !important; margin: 0 0 12px; }
+.tasks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; align-items: start; font-size: 15px; padding: 6px 0; border-bottom: 1px solid var(--grid); margin: 0 !important; }
+.tasks li::before { content: "\25A1"; font: 500 18px/1.1 var(--font-mono); color: var(--muted); }
+.tasks li.done::before { content: "\25A0"; color: var(--green); }
+.tasks li.done { color: var(--muted); }
+
+table.tbl { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); }
+table.tbl th, table.tbl td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+table.tbl th:first-child, table.tbl td:first-child { text-align: left; }
+table.tbl th { color: var(--muted); font-weight: 500; }
+table.tbl tr.cur td { background: var(--blue-soft); color: var(--blue); }
+table.tbl tr.now td { color: var(--red); }
+.tblwrap { padding: 4px 14px 14px; overflow-x: auto; }
+.tblcap { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 10px 0 4px; }
+
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; min-height: clamp(420px, 60vh, 600px); }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .fig { font: 600 34px/1.1 var(--font-display); color: var(--blue); margin: 6px 0 4px; }
+.ledger .fig.red { color: var(--red); }
+.ledger p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas"><a href="https://claude.ai/artifact/JPVsaq2GWQU6VCoYsrNwqd" target="_blank" rel="noopener">Part of The Deep Dive</a></p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The <em>Zoom</em></h1>
+      <p class="tagline">Zoom in on a curve until it turns straight. The steepness of that line is the derivative.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Zoom until straight</button>
+      <button data-go="2"><span class="n">2</span>Secant to tangent</button>
+      <button data-go="3"><span class="n">3</span>Curves that never straighten</button>
+      <button data-go="4"><span class="n">4</span>The slope curve</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A sheet of graph paper on a wooden desk with a curve drawn in red pencil. A brass magnifying glass slides along the curve; inside the lens the curve looks like a straight blue line. An inkwell and a printed journal page lie nearby."></canvas></div>
+      <ol class="timeline">
+        <li><b>1630s</b><span>Fermat's method for maxima and tangents circulates in letters.</span></li>
+        <li><b>1665–66</b><span>Newton works out his method of fluxions.</span></li>
+        <li><b>1684</b><span>Leibniz publishes "Nova Methodus" in <i>Acta Eruditorum</i>.</span></li>
+        <li><b>1734</b><span>Berkeley's <i>The Analyst</i> attacks vanishing quantities.</span></li>
+        <li><b>1821</b><span>Cauchy's <i>Cours d'analyse</i> builds on limits.</span></li>
+        <li><b>1872</b><span>Weierstrass presents a curve with no tangent anywhere.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A close-up of the chosen curve around one point, drawn with equal scales on both axes. An inset shows the whole curve and where the view sits. As you zoom in the curve straightens."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Curve">
+          <span class="lbl">Curve</span>
+          <button class="btn small" data-c1="sq" aria-pressed="true">x²</button>
+          <button class="btn small" data-c1="sin" aria-pressed="false">sin x</button>
+          <button class="btn small" data-c1="exp" aria-pressed="false">eˣ</button>
+        </div>
+        <div class="slider"><label for="x1">Point x <b id="x1o">1.00</b></label><input type="range" id="x1" min="-2" max="2" step="0.01" value="1"></div>
+        <div class="slider"><label for="z1">Zoom <b id="z1o">×1</b></label><input type="range" id="z1" min="0" max="6" step="0.01" value="0"></div>
+        <div class="grp">
+          <button class="btn small" id="z1out" aria-label="Zoom out ten times">÷10</button>
+          <button class="btn primary" id="z1in">Zoom in ×10</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A curve with a fixed point P and a second point Q a distance h to its right. The chord through P and Q is drawn in red and the tangent at P in dashed blue."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Curve">
+          <span class="lbl">Curve</span>
+          <button class="btn small" data-c2="sq" aria-pressed="true">x²</button>
+          <button class="btn small" data-c2="sin" aria-pressed="false">sin x</button>
+          <button class="btn small" data-c2="exp" aria-pressed="false">eˣ</button>
+        </div>
+        <div class="slider"><label for="a2">Point a <b id="a2o">1.00</b></label><input type="range" id="a2" min="-1.5" max="1.5" step="0.01" value="1"></div>
+        <div class="slider"><label for="h2">Gap h <b id="h2o">1</b></label><input type="range" id="h2" min="0" max="6" step="0.01" value="0"></div>
+        <div class="grp">
+          <button class="btn primary" id="h2shrink">Shrink h ÷10</button>
+          <button class="btn small" id="h2reset">Reset</button>
+          <button class="btn small" id="h2follow" aria-pressed="false">Zoom with h</button>
+        </div>
+      </div>
+      <div class="tblwrap">
+        <p class="tblcap">Slope of the chord as h shrinks</p>
+        <table class="tbl" id="tbl2"><thead><tr><th>h</th><th>chord slope</th><th>gap to tangent</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A close-up of a curve that does not straighten: either the corner of the absolute value graph or the endlessly wiggling Weierstrass curve."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Curve">
+          <span class="lbl">Curve</span>
+          <button class="btn small" data-c3="abs" aria-pressed="true">|x|</button>
+          <button class="btn small" data-c3="wei" aria-pressed="false">Weierstrass</button>
+        </div>
+        <div class="slider"><label for="x3">Point x <b id="x3o">0.00</b></label><input type="range" id="x3" min="-1" max="1" step="0.01" value="0"></div>
+        <div class="slider"><label for="z3">Zoom <b id="z3o">×1</b></label><input type="range" id="z3" min="0" max="8" step="0.01" value="0"></div>
+        <div class="grp">
+          <button class="btn small" id="z3out" aria-label="Zoom out ten times">÷10</button>
+          <button class="btn primary" id="z3in">Zoom in ×10</button>
+        </div>
+      </div>
+      <div class="tblwrap">
+        <p class="tblcap" id="tbl3cap">Slopes at every zoom</p>
+        <table class="tbl" id="tbl3"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Top: a curve with a movable point and its tangent line. Bottom: the slope at each visited point, traced as you drag, which builds the slope curve."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Curve">
+          <span class="lbl">Curve</span>
+          <button class="btn small" data-c4="sq" aria-pressed="true">x²</button>
+          <button class="btn small" data-c4="sin" aria-pressed="false">sin x</button>
+          <button class="btn small" data-c4="exp" aria-pressed="false">eˣ</button>
+          <button class="btn small" data-c4="fall" aria-pressed="false">Falling ball</button>
+        </div>
+        <div class="slider"><label for="x4" id="x4l">Point x <b id="x4o">−2.00</b></label><input type="range" id="x4" min="0" max="1000" step="1" value="0"></div>
+        <div class="grp">
+          <button class="btn primary" id="sweep4">Sweep</button>
+          <button class="btn small" id="true4" aria-pressed="false">Show true slope curve</button>
+          <button class="btn small" id="clear4">Clear trace</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · Zoom</span><div class="fig">straight</div><p>Smooth curves turn into lines when you zoom in far enough. The line's steepness is the derivative.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · Limit</span><div class="fig">h → 0</div><p>The chord's slope settles on one number as the gap shrinks. That number is the limit.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Failure</span><div class="fig red">−1 ≠ +1</div><p>At a corner the two sides disagree. Weierstrass's curve has wiggles at every scale and no slope anywhere.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Rate</span><div class="fig">9.8 t</div><p>The slope of position against time is speed. A falling ball gains about 9.8 m/s each second.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Before</span><div class="fig">limits</div><p>The idea of a limit, and the race that never ends, is the subject of <a href="https://claude.ai/artifact/GDezsriuczMB2FtAqARmY4" target="_blank" rel="noopener">Zeno's Race</a>.</p></div>
+        <div class="entry"><span class="no">After</span><div class="fig">area</div><p>The other half of calculus adds up thin slices to find area. See <a href="https://claude.ai/artifact/JzX4ZNKdtgaKwK6U1trnaS" target="_blank" rel="noopener">Slices of Area</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>The tangent problem</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Almost 400 years ago, people wanted to know how steep a curve is at one single spot, like the slope of a hill right under your feet. They imagined taking a tiny step along it and then letting the step shrink to nothing. That idea became calculus, and it took about two hundred years to explain properly why it works.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In the 1630s Pierre de Fermat, a lawyer in Toulouse, wanted the highest point of a curve and the line that just touches it. His trick, now called adequality, compared the curve at <i>x</i> and at <i>x</i> plus a small amount <i>E</i>, divided by <i>E</i>, and then dropped the terms that still held <i>E</i>. Before this, tangents were found one curve at a time with Greek geometry. Isaac Barrow at Cambridge found tangents with a similar small triangle, printed in his <i>Lectiones Geometricae</i> (1670).</p>
+        <p>In 1665–66 Isaac Newton worked out his method of fluxions, the rates at which quantities flow. His full account appeared only in 1736, after his death. Gottfried Wilhelm Leibniz published his own version, with the <i>dx</i> notation still used, in 1684. A bitter fight over who came first followed; historians now credit both as independent.</p>
+        <p>In 1734 the philosopher George Berkeley mocked the vanishing amounts as "ghosts of departed quantities". The repair came in the nineteenth century: Augustin-Louis Cauchy (1821) built calculus on limits, and Karl Weierstrass gave limits the epsilon-delta form used today. In 1872 Weierstrass showed a continuous curve with no tangent anywhere.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The zoom</p>
+      <h2>Zoom until it's straight</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Look at a bendy line through a magnifying glass and keep zooming. The bend gets smaller and smaller until you see a plain straight line. How steep that line is tells you how fast the curve is climbing at that spot.</p></div>
+      <div class="readout" id="r1"></div>
+      <ul class="tasks" id="tasks1">
+        <li data-task="a">Make x² look straight at x = 1 and read its slope.</li>
+        <li data-task="b">Find a point on x² where the straight line is flat.</li>
+        <li data-task="c">Find a point on sin x where the slope is −1.</li>
+        <li data-task="d">Make eˣ look straight anywhere. Compare its slope with its height.</li>
+      </ul>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Pick a curve and a point, then zoom. Both axes are always drawn to the same scale, so a slope of 1 really looks like 45°. The red bar measures the biggest gap, in screen pixels, between the curve and the straight chord across the window. When it falls under half a pixel, the curve is straight as far as your screen can show.</p>
+        <p>Each time you zoom in ten times, the gap shrinks about ten times more than the window does. For a smooth curve the gap is close to <span class="math">|f″(x)|·w²/8</span> for a window of width <i>w</i>, so measured against the window it goes like <span class="math">w</span> and vanishes.</p>
+        <p>The slope you read off is rise over run across the window. The formulas are <span class="math">(x²)′ = 2x</span>, <span class="math">(sin x)′ = cos x</span> and <span class="math">(eˣ)′ = eˣ</span>, which is why eˣ's slope always equals its height.</p>
+        <p class="note">A smooth curve never becomes an exact line. Zooming makes the gap smaller than anything you choose, which is what "in the limit" means.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The limit</p>
+      <h2>Secant to tangent</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pick two points on the curve and join them with a ruler. Slide the second point closer and closer to the first. The ruler's tilt settles on one number, which is the steepness right at the first point.</p></div>
+      <div class="readout" id="r2"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The red line is a secant, or chord, through <i>P</i> = (a, f(a)) and <i>Q</i> = (a + h, f(a + h)). Its slope is</p>
+        <p><span class="math">(f(a + h) − f(a)) / h</span></p>
+        <p>You cannot set h to zero, because the division would be 0/0. Instead shrink h and watch the table: each row agrees with the dashed tangent to more digits. The number the rows close in on is the derivative <span class="math">f′(a)</span>. For x² the gap is exactly h, since <span class="math">((a + h)² − a²)/h = 2a + h</span>.</p>
+        <p>That is Fermat's adequality written as a limit. "Zoom with h" moves the camera in as h shrinks, so the chord and the curve both straighten, which links this chapter to the last.</p>
+        <p class="note">Computers round numbers. Push h much below a millionth and rounding errors start to swamp the answer, so the table stops at 0.000001.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Where it fails</p>
+      <h2>Curves that never straighten</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Some curves never turn straight. A V shape keeps its sharp corner however close you look. Weierstrass's curve is stranger still: every time you zoom in, new wiggles appear, so there is no steepness to read at any point.</p></div>
+      <div class="readout" id="r3"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>The corner.</b> The graph of <span class="math">|x|</span> at 0 looks the same at every zoom: a V. Coming from the left the slope is −1, from the right +1. The two one-sided limits disagree, so there is no derivative at 0. Move the point away from 0 and the curve is straight at once.</p>
+        <p><b>The monster.</b> In 1872 Karl Weierstrass presented to the Berlin Academy a function that is continuous everywhere and has a derivative nowhere:</p>
+        <p><span class="math">W(x) = Σ aⁿ cos(bⁿ π x)</span></p>
+        <p>Here a = 1/2 and b = 13, which meets his condition that b is odd and ab &gt; 1 + 3π/2. Each term adds wiggles 13 times narrower and half as tall. Zoom in and fresh wiggles keep appearing, so the chord slopes in the table jump about and grow instead of settling.</p>
+        <p>Before this, many mathematicians assumed a continuous curve must be smooth at most points. Some called such functions monsters. Today rough curves like this are used to model coastlines and noisy signals.</p>
+        <p class="note">The page adds the first 12 terms only. That finite sum is smooth if you zoom far enough, but its next missing wiggle is thinner than one pixel at the deepest zoom offered here (×10⁸), so what you see matches the true curve at screen resolution. The vertical scale is stretched to fit; the readout says by how much.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Rates</p>
+      <h2>The slope curve</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Slide along a hill and write down how steep it is at every step. Those numbers draw a second curve, the slope curve. For a falling ball, the distance curve gets steeper and steeper, and its slope curve is the ball's speed.</p></div>
+      <div class="readout" id="r4"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Drag across the picture, use the slider, or press <b>Sweep</b>. At each point the page zooms in invisibly, measures the slope of the straight line it finds, and plots that number below. Trace the whole width, then switch on the true slope curve to check.</p>
+        <p>For x² the trace is the straight line 2x. For sin x it is cos x, the same wave shifted a quarter turn. For eˣ the slope curve is the curve itself.</p>
+        <p><b>Falling ball.</b> Dropped from rest, a ball falls about <span class="math">4.9 t²</span> metres in t seconds. The slope of that curve is its speed, <span class="math">9.8 t</span> m/s: a straight line, because gravity adds the same speed every second. Newton called a quantity's rate of change its fluxion; Leibniz wrote it <span class="math">ds/dt</span>.</p>
+        <p class="note">The ball ignores air resistance and uses g = 9.8 m/s². Slopes are measured numerically with a tiny symmetric gap, which matches the exact formula to many digits for these curves.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A derivative is the steepness you see when you zoom into a curve until it looks straight. It turns "how fast is this changing right now?" into a number. It works for smooth curves and breaks at sharp corners and at curves that wiggle at every size.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>A smooth curve looks more and more like a straight line as you zoom in. The slope of that line is the derivative.</li>
+          <li>In symbols it is the limit of chord slopes, <span class="math">(f(a + h) − f(a))/h</span> as h → 0. The limit idea answered Berkeley's complaint: nothing has to be "infinitely small", only as small as you like.</li>
+          <li>Continuity does not guarantee a derivative. Corners break it at a point; Weierstrass's function breaks it everywhere.</li>
+          <li>The derivative of position is speed and the derivative of speed is acceleration, which is how Newton wrote his laws of motion.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">"Looks straight" here means the gap from a chord is under half a pixel; the maths needs the gap to shrink faster than the window, without end. Slopes are computed with floating-point numbers. The Weierstrass curve is a sum of 12 terms and the zoom is capped at ×10⁸ so the missing terms stay below one pixel. The falling ball has no air resistance. The history is compressed: many others, including Descartes, Wallis and Huygens, worked on tangents in the same decades.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>P. de Fermat, method of maxima and minima (circulated in the 1630s), in <i>Œuvres de Fermat</i>, ed. P. Tannery and C. Henry.</li>
+          <li>I. Barrow, <i>Lectiones Geometricae</i>, 1670.</li>
+          <li>G. W. Leibniz, "Nova methodus pro maximis et minimis…", <i>Acta Eruditorum</i>, 1684.</li>
+          <li>I. Newton, <i>The Method of Fluxions and Infinite Series</i>, 1736 (written about 1671).</li>
+          <li>G. Berkeley, <i>The Analyst</i>, 1734.</li>
+          <li>A.-L. Cauchy, <i>Cours d'analyse</i>, 1821.</li>
+          <li>K. Weierstrass, address to the Royal Prussian Academy of Sciences, 18 July 1872; first printed by P. du Bois-Reymond, 1875.</li>
+          <li>C. B. Boyer, <i>The History of the Calculus and Its Conceptual Development</i>, Dover, 1959.</li>
+          <li>J. V. Grabiner, <i>The Origins of Cauchy's Rigorous Calculus</i>, MIT Press, 1981.</li>
+        </ul>
+        <p class="note">Related: <a href="https://claude.ai/artifact/GDezsriuczMB2FtAqARmY4" target="_blank" rel="noopener">Zeno's Race</a> (limits) and <a href="https://claude.ai/artifact/JzX4ZNKdtgaKwK6U1trnaS" target="_blank" rel="noopener">Slices of Area</a> (integrals).</p>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM, no randomness. Same inputs always give the same outputs. */
+const CURVES = {
+  sq:  { name: "x²",    f: x => x * x,   df: x => 2 * x,   lo: -2,   hi: 2,   x0: 1 },
+  sin: { name: "sin x", f: x => Math.sin(x), df: x => Math.cos(x), lo: -3.2, hi: 3.2, x0: 1 },
+  exp: { name: "eˣ",    f: x => Math.exp(x), df: x => Math.exp(x), lo: -2,   hi: 1.6, x0: 0 },
+  fall:{ name: "falling ball", f: t => 4.9 * t * t, df: t => 9.8 * t, lo: 0, hi: 3, x0: 0 },
+  abs: { name: "|x|",   f: x => Math.abs(x), df: x => (x > 0 ? 1 : x < 0 ? -1 : NaN), lo: -1, hi: 1, x0: 0 }
+};
+
+/* Symmetric difference: slope of the chord from x-h to x+h. */
+function centralSlope(f, x, h) { return (f(x + h) - f(x - h)) / (2 * h); }
+/* Forward chord slope from a to a+h (the secant). */
+function secantSlope(f, a, h) { return (f(a + h) - f(a)) / h; }
+function secantTable(f, a, maxK) {
+  const rows = [];
+  for (let k = 0; k <= maxK; k++) { const h = Math.pow(10, -k); rows.push({ k, h, slope: secantSlope(f, a, h) }); }
+  return rows;
+}
+/* One-sided chord slopes at x0. */
+function oneSided(f, x0, h) { return { left: (f(x0) - f(x0 - h)) / h, right: (f(x0 + h) - f(x0)) / h }; }
+/* Slope of the chord across a window of width w centred on x0. */
+function viewSlope(f, x0, w) { return (f(x0 + w / 2) - f(x0 - w / 2)) / w; }
+/* Largest vertical gap between f and the chord across the window, in data units. */
+function chordGap(f, x0, w, n) {
+  n = n || 96;
+  const xl = x0 - w / 2, yl = f(xl), yr = f(x0 + w / 2), y0 = f(x0);
+  let g = 0;
+  for (let i = 0; i <= n; i++) {
+    const d = (i / n - 0.5) * w;
+    const chord = (yl - y0) + (yr - yl) * (i / n);
+    const v = Math.abs((f(x0 + d) - y0) - chord);
+    if (v > g) g = v;
+  }
+  return g;
+}
+/* Gap measured against the window width: with equal scales, the fraction of the view that is "bend". */
+function bend(f, x0, w, n) { return chordGap(f, x0, w, n) / w; }
+/* Gap measured against the curve's own height in the window (the stretched view). */
+function roughness(f, x0, w, n) {
+  n = n || 96;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= n; i++) { const y = f(x0 + (i / n - 0.5) * w); if (y < lo) lo = y; if (y > hi) hi = y; }
+  const span = hi - lo;
+  return span > 0 ? chordGap(f, x0, w, n) / span : 0;
+}
+
+/* Weierstrass's function, truncated to N terms: sum of a^n cos(b^n pi x). */
+const WEI = { a: 0.5, b: 13, N: 12 };
+function weierstrass(x, a, b, N) {
+  a = a ?? WEI.a; b = b ?? WEI.b; N = N ?? WEI.N;
+  let s = 0, an = 1, bn = 1;
+  for (let n = 0; n < N; n++) { s += an * Math.cos(bn * Math.PI * x); an *= a; bn *= b; }
+  return s;
+}
+/* Chord slopes across shrinking windows w = w0 / 10^k. */
+function chordSlopesAcrossZooms(f, x0, w0, maxK) {
+  const out = [];
+  for (let k = 0; k <= maxK; k++) { const w = w0 / Math.pow(10, k); out.push({ k, w, slope: viewSlope(f, x0, w) }); }
+  return out;
+}
+function fallDistance(t, g) { g = g ?? 9.8; return 0.5 * g * t * t; }
+function fallSpeed(t, g) { g = g ?? 9.8; return g * t; }
+function sampleCurve(f, lo, hi, n) {
+  const xs = new Float64Array(n + 1), ys = new Float64Array(n + 1);
+  for (let i = 0; i <= n; i++) { xs[i] = lo + (hi - lo) * i / n; ys[i] = f(xs[i]); }
+  return { xs, ys };
+}
+/* A tidy grid step for a range shown with about `target` lines. */
+function niceStep(range, target) {
+  const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "paper-3", "grid", "grid-2", "rule", "ink", "muted", "red", "red-soft", "blue", "blue-soft", "green", "brass", "brass-2", "brass-3", "wood", "wood-2"].forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Bodoni Moda", Didot, Georgia, serif';
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  let dirty = true;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function label(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    const m = ctx.measureText(s), pad = 4;
+    let bx = x - (align === "right" ? m.width : align === "center" ? m.width / 2 : 0);
+    const fs = parseFloat(/(\d+)px/.exec(font)[1]);
+    let by = base === "middle" ? y - fs / 2 : base === "top" ? y : y - fs;
+    ctx.fillStyle = "rgba(241,245,239,0.88)"; ctx.fillRect(bx - pad, by - 3, m.width + pad * 2, fs + 6);
+    ctx.fillStyle = col; ctx.fillText(s, x, y);
+  }
+  const sig = (v, d) => {
+    if (!isFinite(v)) return "—";
+    if (v === 0) return "0";
+    const a = Math.abs(v);
+    if (a >= 1e6 || a < 1e-4) return sup(v.toExponential(Math.max(1, d - 1)).replace("e+", "e").replace("e", "×10^").replace(/-/g, "−"));
+    return Number(v.toPrecision(d)).toString().replace("-", "−");
+  };
+  const fixed = (v, n) => v.toFixed(n).replace("-", "−");
+  const decs = step => Math.max(0, Math.min(12, Math.ceil(-Math.log10(step) - 1e-9)));
+  const zoomText = z => { const v = Math.pow(10, z); return "×" + (v < 1000 ? Math.round(v).toString() : v < 1e6 ? Math.round(v).toLocaleString("en-US") : "10^" + z.toFixed(1)); };
+  const sup = s => s.replace(/\^(−?[\d.]+)/g, (m, e) => e.split("").map(c => ({ "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "−": "⁻", ".": "·" })[c] || c).join(""));
+
+  /* Graph paper grid in data coordinates. X(x) and Y(y) map data to pixels. */
+  function gridPaper(ctx, w, h, xlo, xhi, ylo, yhi, X, Y, labels) {
+    const sx = niceStep(xhi - xlo, Math.max(4, w / 110)), sy = niceStep(yhi - ylo, Math.max(3, h / 90));
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = C.grid;
+    ctx.beginPath();
+    for (let gx = Math.ceil(xlo / (sx / 5)) * (sx / 5); gx <= xhi; gx += sx / 5) { const px = Math.round(X(gx)) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, h); }
+    for (let gy = Math.ceil(ylo / (sy / 5)) * (sy / 5); gy <= yhi; gy += sy / 5) { const py = Math.round(Y(gy)) + 0.5; ctx.moveTo(0, py); ctx.lineTo(w, py); }
+    ctx.stroke();
+    ctx.strokeStyle = C.grid2;
+    ctx.beginPath();
+    const xs = [], ys = [];
+    for (let gx = Math.ceil(xlo / sx) * sx; gx <= xhi; gx += sx) { const px = Math.round(X(gx)) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, h); xs.push(gx); }
+    for (let gy = Math.ceil(ylo / sy) * sy; gy <= yhi; gy += sy) { const py = Math.round(Y(gy)) + 0.5; ctx.moveTo(0, py); ctx.lineTo(w, py); ys.push(gy); }
+    ctx.stroke();
+    if (labels) {
+      const f = `500 11px ${MONO}`;
+      const dx = decs(sx), dy = decs(sy);
+      const every = Math.max(1, Math.ceil(xs.length * (dx + 3) * 7.2 / (w * 0.9)));
+      xs.forEach((gx, i) => { if (i % every === 0) txt(ctx, fixed(gx, dx), X(gx) + 3, h - 6, f, C.muted, "left"); });
+      ys.forEach(gy => { const py = Y(gy); if (py > 14 && py < h - 22) txt(ctx, fixed(gy, dy), 6, py - 3, f, C.muted, "left"); });
+    }
+    return { sx, sy };
+  }
+  function strokeCurve(ctx, f, xlo, xhi, X, Y, n, col, lw) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const x = xlo + (xhi - xlo) * i / n, py = Y(f(x));
+      const cy = Math.max(-1e4, Math.min(1e4, py));
+      if (i === 0) ctx.moveTo(X(x), cy); else ctx.lineTo(X(x), cy);
+    }
+    ctx.stroke();
+  }
+  function dot(ctx, x, y, r, fill, ring) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+    if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = ring; ctx.stroke(); }
+  }
+
+  /* ================= Chapter 0: the drafting table ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const curveY = (u) => 0.55 - 0.32 * Math.sin(u * 3.1 + 0.4) * Math.exp(-0.15 * u) - 0.08 * u; // u in [0,1] -> fraction of sheet height
+    function sheet(ctx, sx, sy, sw, sh) {
+      ctx.fillStyle = C.paper2; ctx.fillRect(sx, sy, sw, sh);
+      const cell = Math.max(10, sw / 36);
+      ctx.lineWidth = 1;
+      for (let gx = 0, i = 0; gx <= sw + 0.1; gx += cell, i++) { ctx.strokeStyle = i % 5 === 0 ? C.grid2 : C.grid; ctx.beginPath(); ctx.moveTo(sx + gx, sy); ctx.lineTo(sx + gx, sy + sh); ctx.stroke(); }
+      for (let gy = 0, i = 0; gy <= sh + 0.1; gy += cell, i++) { ctx.strokeStyle = i % 5 === 0 ? C.grid2 : C.grid; ctx.beginPath(); ctx.moveTo(sx, sy + gy); ctx.lineTo(sx + sw, sy + gy); ctx.stroke(); }
+    }
+    function curve(ctx, sx, sy, sw, sh, lw) {
+      ctx.strokeStyle = C.red; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const u = 0.06 + 0.88 * i / 200; const px = sx + u * sw, py = sy + curveY((px - sx) / sw) * sh; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.stroke();
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      // desk
+      const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, C.wood); g.addColorStop(1, C.wood2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { const y = (i + 0.5) * h / 14; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= w; x += 20) ctx.lineTo(x, y + Math.sin(x * 0.01 + i * 1.7) * 4); ctx.stroke(); }
+      // sheet of graph paper
+      const sw = Math.min(w * 0.74, 760), sh = Math.min(h * 0.78, sw * 0.62);
+      const sx = w * 0.06, sy = (h - sh) / 2;
+      ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(sx + 6, sy + 8, sw, sh);
+      sheet(ctx, sx, sy, sw, sh);
+      curve(ctx, sx, sy, sw, sh, 2.4);
+      txt(ctx, "y = f(x)", sx + sw * 0.08, sy + sh * 0.14, `italic 400 ${Math.max(14, sw / 34)}px ${DISP}`, C.red);
+      // printed journal page, right side
+      const pw = Math.min(w * 0.2, 180), ph = pw * 1.35, px = Math.min(w - pw - 14, sx + sw + 18), py = h * 0.08;
+      if (pw >= 110 && px + pw <= w - 6) {
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(0.06);
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(-pw / 2 + 5, -ph / 2 + 6, pw, ph);
+        ctx.fillStyle = "#efe9d8"; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        const fs = Math.max(9, pw / 13);
+        txt(ctx, "ACTA ERUDITORUM", 0, -ph / 2 + fs * 1.8, `600 ${fs}px ${DISP}`, "#2a241c", "center");
+        txt(ctx, "Lipsiae · 1684", 0, -ph / 2 + fs * 3.1, `italic 400 ${fs * 0.85}px ${DISP}`, "#2a241c", "center");
+        txt(ctx, "NOVA METHODUS", 0, -ph / 2 + fs * 5, `600 ${fs * 0.9}px ${DISP}`, "#2a241c", "center");
+        ctx.strokeStyle = "rgba(42,36,28,0.45)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 9; i++) { const yy = -ph / 2 + fs * 6.4 + i * fs * 0.95; if (yy > ph / 2 - 8) break; ctx.beginPath(); ctx.moveTo(-pw / 2 + 10, yy); ctx.lineTo(pw / 2 - 10 - (i % 3) * 8, yy); ctx.stroke(); }
+        ctx.restore();
+        // inkwell
+        const ix = px + pw * 0.5, iy = Math.min(h - 40, py + ph + 50), ir = Math.max(16, pw * 0.18);
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(ix + 4, iy + 6, ir * 1.1, ir * 0.7, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#1f2b33"; ctx.beginPath(); ctx.ellipse(ix, iy, ir, ir * 0.65, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#0b1014"; ctx.beginPath(); ctx.ellipse(ix, iy - 2, ir * 0.45, ir * 0.28, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#d9cfb6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix, iy - 4); ctx.lineTo(ix - ir * 2.2, iy - ir * 3.2); ctx.stroke();
+      }
+      // magnifier
+      const phase = reduceMotion ? 0.35 : 0.5 + 0.38 * Math.sin(t * 0.35);
+      const u = 0.1 + 0.8 * phase;
+      const cx = sx + u * sw, cy = sy + curveY(u) * sh;
+      const R = Math.min(sw, sh) * 0.2, M = 6;
+      // handle
+      const ang = 0.75;
+      ctx.strokeStyle = C.wood2; ctx.lineWidth = R * 0.22; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * R * 1.05, cy + Math.sin(ang) * R * 1.05); ctx.lineTo(cx + Math.cos(ang) * R * 2.1, cy + Math.sin(ang) * R * 2.1); ctx.stroke();
+      // lens content
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+      ctx.translate(cx, cy); ctx.scale(M, M); ctx.translate(-cx, -cy);
+      sheet(ctx, sx, sy, sw, sh);
+      curve(ctx, sx, sy, sw, sh, 2.6 / M * 1.6);
+      // tangent in blue
+      const du = 0.002, sl = (curveY(u + du) - curveY(u - du)) / (2 * du) * sh / sw;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); const dpr = Math.min(2, window.devicePixelRatio || 1); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+      const L = R * 1.2, nx = 1 / Math.hypot(1, sl);
+      ctx.beginPath(); ctx.moveTo(cx - L * nx, cy - L * nx * sl); ctx.lineTo(cx + L * nx, cy + L * nx * sl); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.beginPath(); ctx.arc(cx - R * 0.35, cy - R * 0.35, R * 0.45, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.lineWidth = R * 0.12; ctx.strokeStyle = C.brass2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = C.brass; ctx.beginPath(); ctx.arc(cx, cy, R + R * 0.06, 0, 7); ctx.stroke();
+      ctx.strokeStyle = C.brass3; ctx.beginPath(); ctx.arc(cx, cy, R - R * 0.06, 3.6, 4.6); ctx.stroke();
+      // label
+      { ctx.font = `500 12px ${MONO}`; const s0 = "in the lens ×" + M + ": nearly straight", tw = ctx.measureText(s0).width; label(ctx, s0, Math.max(10, Math.min(cx - tw / 2, w - tw - 10)), Math.min(h - 12, cy + R * 1.9 + 24), `500 12px ${MONO}`, C.ink, "left"); }
+    }
+    return { step(dt) { if (!reduceMotion) { t += dt; dirty = true; } }, draw };
+  })();
+
+  /* ================= Chapter 1: zoom until straight ================= */
+  const ch1 = (() => {
+    const S = { key: "sq", x0: 1, z: 0, zt: 0, done: {} };
+    const W0 = 4;
+    const xs = $("#x1"), zs = $("#z1");
+    function setCurve(k) {
+      S.key = k; const c = CURVES[k];
+      xs.min = k === "sin" ? -3.2 : c.lo; xs.max = c.hi; S.x0 = c.x0; xs.value = S.x0;
+      S.z = S.zt = 0; zs.value = 0;
+      $$("[data-c1]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c1 === k)));
+      dirty = true;
+    }
+    $$("[data-c1]").forEach(b => b.addEventListener("click", () => setCurve(b.dataset.c1)));
+    xs.addEventListener("input", () => { S.x0 = +xs.value; dirty = true; });
+    zs.addEventListener("input", () => { S.z = S.zt = +zs.value; dirty = true; });
+    const zoomBy = d => { S.zt = Math.max(0, Math.min(6, Math.round((S.zt + d) * 100) / 100)); if (reduceMotion) S.z = S.zt; dirty = true; };
+    $("#z1in").addEventListener("click", () => zoomBy(1));
+    $("#z1out").addEventListener("click", () => zoomBy(-1));
+    $("#cv1").addEventListener("wheel", e => { e.preventDefault(); S.zt = Math.max(0, Math.min(6, S.zt - e.deltaY * 0.002)); dirty = true; }, { passive: false });
+    let lastState = null;
+    function draw() {
+      const { ctx, w, h } = fit($("#cv1"));
+      const c = CURVES[S.key], f = c.f, x0 = S.x0, y0 = f(x0);
+      const ww = W0 / Math.pow(10, S.z), s = w / ww, hh = h / s;
+      const X = x => w / 2 + (x - x0) * s, Y = y => h / 2 - (y - y0) * s;
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      gridPaper(ctx, w, h, x0 - ww / 2, x0 + ww / 2, y0 - hh / 2, y0 + hh / 2, X, Y, true);
+      // curve: plot offsets from (x0, y0) to keep precision
+      ctx.strokeStyle = C.red; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.beginPath();
+      const n = Math.ceil(w / 2);
+      for (let i = 0; i <= n; i++) { const d = (i / n - 0.5) * ww; const py = h / 2 - (f(x0 + d) - y0) * s; const cy = Math.max(-1e4, Math.min(1e4, py)); if (i) ctx.lineTo(i / n * w, cy); else ctx.moveTo(0, cy); }
+      ctx.stroke();
+      const gapPx = chordGap(f, x0, ww) * s;
+      const straight = gapPx < 0.5;
+      const slope = viewSlope(f, x0, ww);
+      if (straight) {
+        // rise over run triangle
+        const r = Math.min(ww / 4, (hh * 0.3) / Math.max(Math.abs(slope), 1e-9)), x1 = x0 - r, x2 = x0 + r;
+        const p1 = [X(x1), h / 2 - (f(x1) - y0) * s], p2 = [X(x2), h / 2 - (f(x2) - y0) * s];
+        ctx.strokeStyle = C.blue; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); ctx.setLineDash([]);
+        label(ctx, "run", (p1[0] + p2[0]) / 2, p1[1] + (p2[1] < p1[1] ? 18 : -8), `500 12px ${MONO}`, C.blue, "center");
+        label(ctx, "rise", p2[0] + 6, (p1[1] + p2[1]) / 2, `500 12px ${MONO}`, C.blue, "left", "middle");
+      }
+      dot(ctx, w / 2, h / 2, 5, C.ink, C.paper2);
+      // inset overview
+      const iw = Math.min(200, w * 0.36), ih = iw * 0.7, ix = w - iw - 10, iy = 10;
+      ctx.fillStyle = "rgba(241,245,239,0.94)"; ctx.fillRect(ix, iy, iw, ih); ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(ix + 0.5, iy + 0.5, iw, ih);
+      let ylo = Infinity, yhi = -Infinity; for (let i = 0; i <= 80; i++) { const y = f(c.lo + (c.hi - c.lo) * i / 80); ylo = Math.min(ylo, y); yhi = Math.max(yhi, y); }
+      const pad = (yhi - ylo) * 0.12 || 1; ylo -= pad; yhi += pad;
+      const IX = x => ix + 6 + (x - c.lo) / (c.hi - c.lo) * (iw - 12), IY = y => iy + ih - 6 - (y - ylo) / (yhi - ylo) * (ih - 12);
+      ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+      strokeCurve(ctx, f, c.lo, c.hi, IX, IY, 120, C.red, 1.6);
+      const bx0 = IX(x0 - ww / 2), bx1 = IX(x0 + ww / 2), by0 = IY(y0 + hh / 2), by1 = IY(y0 - hh / 2);
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 1.4;
+      if (bx1 - bx0 > 5) ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
+      else { ctx.beginPath(); ctx.arc(IX(x0), IY(y0), 6, 0, 7); ctx.stroke(); }
+      ctx.restore();
+      txt(ctx, "whole curve", ix + 6, iy + 14, `500 10px ${MONO}`, C.muted);
+      label(ctx, zoomText(S.z) + "   window " + sig(ww, 3) + " wide", 12, 22, `500 12px ${MONO}`, C.ink);
+      label(ctx, "y = " + c.name, 12, 42, `italic 600 17px ${DISP}`, C.red);
+      // readout
+      const st = [S.key, x0, S.z.toFixed(2), straight].join("|");
+      if (st !== lastState) {
+        lastState = st;
+        const frac = Math.max(0, Math.min(1, Math.log10(Math.max(gapPx, 0.5) / 0.5) / 3));
+        let html = `<div>Gap from a straight line: <b class="${straight ? "ok" : "bad"}">${gapPx >= 100 ? Math.round(gapPx) : gapPx.toFixed(2)} px</b></div><div class="meter${straight ? " done" : ""}"><i style="width:${(straight ? 100 : 100 * frac).toFixed(1)}%"></i></div>`;
+        if (straight) html += `<div class="ok">Straight to your eye. Slope = rise ÷ run</div><div class="big">${sig(slope, 6)}</div><div>Formula ${c.name === "x²" ? "2x" : c.name === "sin x" ? "cos x" : "eˣ"} at x = ${fixed(x0, 2)}: ${sig(c.df(x0), 6)}${S.key === "exp" ? `<br>Height eˣ here: ${sig(y0, 6)}` : ""}</div>`;
+        else html += `<div>Keep zooming. The curve still bends across this window.</div>`;
+        $("#r1").innerHTML = html;
+        if (straight) {
+          const near = (v, t) => Math.abs(v - t) < 0.02;
+          if (S.key === "sq" && Math.abs(x0 - 1) < 0.005) S.done.a = true;
+          if (S.key === "sq" && near(slope, 0)) S.done.b = true;
+          if (S.key === "sin" && near(slope, -1)) S.done.c = true;
+          if (S.key === "exp") S.done.d = true;
+          $$("#tasks1 li").forEach(li => li.classList.toggle("done", !!S.done[li.dataset.task]));
+        }
+      }
+      $("#x1o").textContent = fixed(x0, 2); $("#z1o").textContent = zoomText(S.z);
+      if (document.activeElement !== zs) zs.value = S.z;
+    }
+    return {
+      step(dt) { if (Math.abs(S.zt - S.z) > 0.001) { S.z += (S.zt - S.z) * Math.min(1, dt * 7); if (Math.abs(S.zt - S.z) < 0.003) S.z = S.zt; dirty = true; } },
+      draw, setCurve
+    };
+  })();
+
+  /* ================= Chapter 2: secant to tangent ================= */
+  const ch2 = (() => {
+    const S = { key: "sq", a: 1, k: 0, kt: 0, follow: false };
+    const as = $("#a2"), hs = $("#h2");
+    $$("[data-c2]").forEach(b => b.addEventListener("click", () => {
+      S.key = b.dataset.c2; $$("[data-c2]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); dirty = true; table();
+    }));
+    as.addEventListener("input", () => { S.a = +as.value; dirty = true; table(); });
+    hs.addEventListener("input", () => { S.k = S.kt = +hs.value; dirty = true; table(); });
+    $("#h2shrink").addEventListener("click", () => { S.kt = Math.min(6, Math.floor(S.kt + 1e-6) + 1); if (reduceMotion) S.k = S.kt; dirty = true; });
+    $("#h2reset").addEventListener("click", () => { S.kt = 0; if (reduceMotion) S.k = 0; dirty = true; });
+    $("#h2follow").addEventListener("click", e => { S.follow = !S.follow; e.currentTarget.setAttribute("aria-pressed", String(S.follow)); dirty = true; });
+    function table() {
+      const c = CURVES[S.key], h = Math.pow(10, -S.k), ex = c.df(S.a);
+      const rows = secantTable(c.f, S.a, 6);
+      const near = Math.round(S.k);
+      let html = `<tr class="now"><td>now ${sig(h, 3)}</td><td>${sig(secantSlope(c.f, S.a, h), 8)}</td><td>${sig(Math.abs(secantSlope(c.f, S.a, h) - ex), 2)}</td></tr>`;
+      for (const r of rows) html += `<tr${r.k === near ? ' class="cur"' : ""}><td>${r.h.toFixed(r.k)}</td><td>${sig(r.slope, 8)}</td><td>${sig(Math.abs(r.slope - ex), 2)}</td></tr>`;
+      html += `<tr><td>tangent</td><td>${sig(ex, 8)}</td><td>0</td></tr>`;
+      $("#tbl2 tbody").innerHTML = html;
+      $("#r2").innerHTML = `<div>h = ${sig(h, 3)}</div><div>Chord slope</div><div class="big">${sig(secantSlope(c.f, S.a, h), 7)}</div><div>Tangent slope f′(${fixed(S.a, 2)}) = ${sig(ex, 7)}</div>`;
+    }
+    function draw() {
+      const { ctx, w, h: H } = fit($("#cv2"));
+      const c = CURVES[S.key], f = c.f, a = S.a, h = Math.pow(10, -S.k);
+      let xlo, xhi, ylo, yhi;
+      if (S.follow) {
+        const span = 3.2 * h; xlo = a - span * 0.38; xhi = xlo + span;
+        const s = w / span, ym = (f(a) + f(a + h)) / 2; ylo = ym - H / s / 2; yhi = ym + H / s / 2;
+      } else {
+        xlo = a - 1.3; xhi = a + 1.7; ylo = Infinity; yhi = -Infinity;
+        for (let i = 0; i <= 100; i++) { const y = f(xlo + (xhi - xlo) * i / 100); ylo = Math.min(ylo, y); yhi = Math.max(yhi, y); }
+        const p = (yhi - ylo) * 0.15 || 1; ylo -= p; yhi += p;
+      }
+      // offsets from a, f(a) for precision
+      const fa = f(a);
+      const X = x => (x - xlo) / (xhi - xlo) * w, Y = y => H - (y - ylo) / (yhi - ylo) * H;
+      const Xd = d => (a + d - xlo) / (xhi - xlo) * w, Yd = dy => H - (fa + dy - ylo) / (yhi - ylo) * H;
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, H);
+      gridPaper(ctx, w, H, xlo, xhi, ylo, yhi, X, Y, true);
+      ctx.strokeStyle = C.red; ctx.lineWidth = 2.4; ctx.beginPath();
+      const n = Math.ceil(w / 2);
+      for (let i = 0; i <= n; i++) { const d = (xlo - a) + (xhi - xlo) * i / n; const py = Yd(f(a + d) - fa); if (i) ctx.lineTo(Xd(d), py); else ctx.moveTo(Xd(d), py); }
+      ctx.stroke();
+      const sl = secantSlope(f, a, h), tl = c.df(a);
+      const lineThrough = (m, col, dash, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.beginPath();
+        const d0 = xlo - a, d1 = xhi - a; ctx.moveTo(Xd(d0), Yd(m * d0)); ctx.lineTo(Xd(d1), Yd(m * d1)); ctx.stroke(); ctx.setLineDash([]);
+      };
+      lineThrough(tl, C.blue, [8, 6], 1.8);
+      lineThrough(sl, "rgba(177,38,42,0.85)", [], 1.6);
+      const P = [Xd(0), Yd(0)], Q = [Xd(h), Yd(f(a + h) - fa)];
+      // h bracket
+      const by = H - 26;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(P[0], by - 5); ctx.lineTo(P[0], by + 5); ctx.moveTo(P[0], by); ctx.lineTo(Q[0], by); ctx.moveTo(Q[0], by - 5); ctx.lineTo(Q[0], by + 5); ctx.stroke();
+      if (Q[0] - P[0] > 22) label(ctx, "h", (P[0] + Q[0]) / 2, by - 8, `italic 400 15px ${DISP}`, C.ink, "center");
+      dot(ctx, Q[0], Q[1], 6, C.red, C.paper2);
+      dot(ctx, P[0], P[1], 6, C.ink, C.paper2);
+      label(ctx, "P", P[0] - 10, P[1] - 10, `600 15px ${DISP}`, C.ink, "right");
+      if (Math.hypot(Q[0] - P[0], Q[1] - P[1]) > 18) label(ctx, "Q", Q[0] + 10, Q[1] - 10, `600 15px ${DISP}`, C.red, "left");
+      label(ctx, "chord slope " + sig(sl, 6), 12, 22, `500 12px ${MONO}`, C.red);
+      label(ctx, "tangent slope " + sig(tl, 6), 12, 42, `500 12px ${MONO}`, C.blue);
+      label(ctx, "y = " + c.name, 12, 64, `italic 600 17px ${DISP}`, C.ink);
+      $("#a2o").textContent = fixed(a, 2); $("#h2o").textContent = sig(h, 3);
+      if (document.activeElement !== hs) hs.value = S.k;
+    }
+    table();
+    return { step(dt) { if (Math.abs(S.kt - S.k) > 0.001) { S.k += (S.kt - S.k) * Math.min(1, dt * 4); if (Math.abs(S.kt - S.k) < 0.003) S.k = S.kt; dirty = true; table(); } }, draw };
+  })();
+
+  /* ================= Chapter 3: corners and monsters ================= */
+  const ch3 = (() => {
+    const S = { mode: "abs", x0: 0, z: 0, zt: 0 };
+    const xs = $("#x3"), zs = $("#z3");
+    const W = x => weierstrass(x);
+    const fn = () => S.mode === "abs" ? Math.abs : W;
+    const W0 = () => S.mode === "abs" ? 2 : 1;
+    $$("[data-c3]").forEach(b => b.addEventListener("click", () => {
+      S.mode = b.dataset.c3; $$("[data-c3]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      if (S.mode === "abs") { xs.min = -1; xs.max = 1; xs.step = 0.01; S.x0 = 0; } else { xs.min = 0; xs.max = 1; xs.step = 0.001; S.x0 = 0.3; }
+      xs.value = S.x0; S.z = S.zt = 0; zs.value = 0; dirty = true; table();
+    }));
+    xs.addEventListener("input", () => { S.x0 = +xs.value; dirty = true; table(); });
+    zs.addEventListener("input", () => { S.z = S.zt = +zs.value; dirty = true; });
+    const zoomBy = d => { S.zt = Math.max(0, Math.min(8, Math.round((S.zt + d) * 100) / 100)); if (reduceMotion) S.z = S.zt; dirty = true; };
+    $("#z3in").addEventListener("click", () => zoomBy(1));
+    $("#z3out").addEventListener("click", () => zoomBy(-1));
+    $("#cv3").addEventListener("wheel", e => { e.preventDefault(); S.zt = Math.max(0, Math.min(8, S.zt - e.deltaY * 0.002)); dirty = true; }, { passive: false });
+    function table() {
+      const f = fn(), x0 = S.x0;
+      if (S.mode === "abs") {
+        $("#tbl3cap").textContent = "One-sided slopes at x = " + fixed(x0, 2) + " for shrinking steps";
+        $("#tbl3 thead").innerHTML = "<tr><th>zoom</th><th>step</th><th>from the left</th><th>from the right</th></tr>";
+        let html = "";
+        for (let k = 0; k <= 8; k += 2) { const hh = 0.5 / Math.pow(10, k), o = oneSided(f, x0, hh); html += `<tr><td>${sup("10^" + k)}</td><td>${sig(hh, 2)}</td><td>${sig(o.left, 6)}</td><td>${sig(o.right, 6)}</td></tr>`; }
+        $("#tbl3 tbody").innerHTML = html;
+      } else {
+        $("#tbl3cap").textContent = "Slope across the window at x = " + fixed(x0, 3) + " (it never settles)";
+        $("#tbl3 thead").innerHTML = "<tr><th>zoom</th><th>window</th><th>chord slope</th></tr>";
+        let html = "";
+        for (const r of chordSlopesAcrossZooms(f, x0, 1, 8)) html += `<tr><td>${sup("10^" + r.k)}</td><td>${sig(r.w, 2)}</td><td>${sig(r.slope, 5)}</td></tr>`;
+        $("#tbl3 tbody").innerHTML = html;
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv3"));
+      const f = fn(), x0 = S.x0, y0 = f(x0), ww = W0() / Math.pow(10, S.z);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const n = Math.ceil(w / (S.mode === "abs" ? 2 : 1));
+      if (S.mode === "abs") {
+        const s = w / ww, hh = h / s;
+        const X = x => w / 2 + (x - x0) * s, Y = y => h / 2 - (y - y0) * s;
+        gridPaper(ctx, w, h, x0 - ww / 2, x0 + ww / 2, y0 - hh / 2, y0 + hh / 2, X, Y, true);
+        ctx.strokeStyle = C.red; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= n; i++) { const d = (i / n - 0.5) * ww; const py = h / 2 - (f(x0 + d) - y0) * s; if (i) ctx.lineTo(i / n * w, py); else ctx.moveTo(0, py); }
+        ctx.stroke();
+        const o = oneSided(f, x0, ww / 4);
+        const L = Math.min(w, h) * 0.28;
+        const drawSide = (m, dir, col) => { const nx = 1 / Math.hypot(1, m); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + dir * L * nx, h / 2 - dir * L * nx * m); ctx.stroke(); ctx.setLineDash([]); };
+        drawSide(o.left, -1, C.blue); drawSide(o.right, 1, C.green);
+        dot(ctx, w / 2, h / 2, 5, C.ink, C.paper2);
+        label(ctx, "left slope " + sig(o.left, 4), 12, h - 32, `500 13px ${MONO}`, C.blue);
+        label(ctx, "right slope " + sig(o.right, 4), w - 12, h - 32, `500 13px ${MONO}`, C.green, "right");
+        const differ = Math.abs(o.left - o.right) > 1e-6;
+        $("#r3").innerHTML = differ
+          ? `<div>Left slope <b>${sig(o.left, 4)}</b>, right slope <b>${sig(o.right, 4)}</b></div><div class="big" style="color:var(--red)">No single slope</div><div>Zoom ${zoomText(S.z)}: the corner looks exactly the same.</div>`
+          : `<div>Both sides agree here.</div><div class="big">${sig(o.right, 4)}</div><div>Away from 0, |x| is a straight line already.</div>`;
+        label(ctx, "y = |x|", 12, 42, `italic 600 17px ${DISP}`, C.red);
+      } else {
+        const ys = new Float64Array(n + 1);
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i <= n; i++) { const v = f(x0 + (i / n - 0.5) * ww); ys[i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+        const pad = (hi - lo) * 0.12 || 1e-9; lo -= pad; hi += pad;
+        const X = x => w / 2 + (x - x0) / ww * w, Y = y => h - (y - lo) / (hi - lo) * h;
+        gridPaper(ctx, w, h, x0 - ww / 2, x0 + ww / 2, lo, hi, X, Y, true);
+        ctx.strokeStyle = C.red; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.beginPath();
+        for (let i = 0; i <= n; i++) { const py = Y(ys[i]); if (i) ctx.lineTo(i / n * w, py); else ctx.moveTo(0, py); }
+        ctx.stroke();
+        dot(ctx, w / 2, Y(y0), 5, C.ink, C.paper2);
+        const stretch = ((hi - lo) / h) / (ww / w);
+        label(ctx, "y = W(x), 12 terms", 12, 42, `italic 600 17px ${DISP}`, C.red);
+        label(ctx, "vertical squeeze ×" + sig(stretch, 3), w - 12, h - 32, `500 12px ${MONO}`, C.ink, "right");
+        const rough = roughness(f, x0, ww, 200);
+        $("#r3").innerHTML = `<div>Wiggle left after zooming ${zoomText(S.z)}:</div><div class="big" style="color:var(--red)">${Math.round(rough * 100)}% of the view</div><div>To fit, the height is squeezed ×${sig(stretch, 3)}. With equal scales the curve would be ${stretch > 1 ? "that much steeper" : "shallower"}.</div>`;
+      }
+      label(ctx, zoomText(S.z) + "   window " + sig(ww, 3) + " wide", 12, 22, `500 12px ${MONO}`, C.ink);
+      $("#x3o").textContent = S.mode === "abs" ? fixed(x0, 2) : fixed(x0, 3); $("#z3o").textContent = zoomText(S.z);
+      if (document.activeElement !== zs) zs.value = S.z;
+    }
+    table();
+    return { step(dt) { if (Math.abs(S.zt - S.z) > 0.001) { S.z += (S.zt - S.z) * Math.min(1, dt * 7); if (Math.abs(S.zt - S.z) < 0.003) S.z = S.zt; dirty = true; } }, draw };
+  })();
+
+  /* ================= Chapter 4: the slope curve ================= */
+  const ch4 = (() => {
+    const BINS = 240;
+    const S = { key: "sq", u: 0, showTrue: false, sweeping: false, traces: {} };
+    const us = $("#x4");
+    const trace = () => S.traces[S.key] || (S.traces[S.key] = new Float64Array(BINS + 1).fill(NaN));
+    const xOf = u => { const c = CURVES[S.key]; return c.lo + (c.hi - c.lo) * u; };
+    function visit(u) {
+      const prev = S.u; S.u = Math.max(0, Math.min(1, u));
+      const tr = trace(), f = CURVES[S.key].f;
+      const b0 = Math.round(Math.min(prev, S.u) * BINS), b1 = Math.round(Math.max(prev, S.u) * BINS);
+      const from = Math.abs(S.u - prev) * BINS > 12 ? Math.round(S.u * BINS) : b0;
+      const to = Math.abs(S.u - prev) * BINS > 12 ? Math.round(S.u * BINS) : b1;
+      for (let b = from; b <= to; b++) tr[b] = centralSlope(f, xOf(b / BINS), 1e-5);
+      us.value = Math.round(S.u * 1000); dirty = true;
+    }
+    $$("[data-c4]").forEach(b => b.addEventListener("click", () => {
+      S.key = b.dataset.c4; $$("[data-c4]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      S.u = 0; us.value = 0; S.sweeping = false; trace(); dirty = true;
+      $("#x4l").firstChild.textContent = S.key === "fall" ? "Time t " : "Point x ";
+    }));
+    us.addEventListener("input", () => visit(+us.value / 1000));
+    $("#sweep4").addEventListener("click", () => {
+      if (reduceMotion) { for (let i = 0; i <= BINS; i++) { S.u = i / BINS; visit(i / BINS); } return; }
+      if (S.u > 0.99) { S.u = 0; }
+      S.sweeping = true;
+    });
+    $("#true4").addEventListener("click", e => { S.showTrue = !S.showTrue; e.currentTarget.setAttribute("aria-pressed", String(S.showTrue)); dirty = true; });
+    $("#clear4").addEventListener("click", () => { S.traces[S.key] = null; trace(); dirty = true; });
+    let geo = null, dragging = false;
+    const cv = $("#cv4");
+    const uFromEvent = e => { const r = cv.getBoundingClientRect(); return geo ? (e.clientX - r.left - geo.x0) / geo.pw : 0; };
+    cv.addEventListener("pointerdown", e => { dragging = true; S.sweeping = false; S.u = Math.max(0, Math.min(1, uFromEvent(e))); visit(S.u); });
+    cv.addEventListener("pointermove", e => { if (dragging) visit(uFromEvent(e)); });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    cv.addEventListener("pointercancel", () => { dragging = false; });
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      const c = CURVES[S.key], f = c.f, df = c.df, fall = S.key === "fall";
+      const side = fall ? Math.max(56, Math.min(110, w * 0.14)) : 0;
+      const L = 44, R = 12 + side, pw = w - L - R;
+      geo = { x0: L, pw };
+      const topH = Math.round(h * 0.54), gap = 30;
+      const t0 = 14, t1 = topH - 18, b0 = topH + gap, b1 = h - 28;
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      // ranges
+      let flo = Infinity, fhi = -Infinity, dlo = Infinity, dhi = -Infinity;
+      for (let i = 0; i <= 120; i++) { const x = c.lo + (c.hi - c.lo) * i / 120; const y = f(x), d = df(x); flo = Math.min(flo, y); fhi = Math.max(fhi, y); dlo = Math.min(dlo, d); dhi = Math.max(dhi, d); }
+      dlo = Math.min(dlo, 0); dhi = Math.max(dhi, 0);
+      const fp = (fhi - flo) * 0.08, dp = (dhi - dlo) * 0.1 || 1; flo -= fp; fhi += fp; dlo -= dp; dhi += dp;
+      const X = x => L + (x - c.lo) / (c.hi - c.lo) * pw;
+      const Yt = y => t1 - (y - flo) / (fhi - flo) * (t1 - t0);
+      const Yb = y => b1 - (y - dlo) / (dhi - dlo) * (b1 - b0);
+      // panels
+      const panel = (y0, y1, ylo, yhi, Y, name) => {
+        ctx.save(); ctx.beginPath(); ctx.rect(L, y0, pw, y1 - y0); ctx.clip();
+        ctx.translate(0, 0);
+        const sx = niceStep(c.hi - c.lo, 8), sy = niceStep(yhi - ylo, 4);
+        ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.beginPath();
+        for (let gx = Math.ceil(c.lo / (sx / 2)) * (sx / 2); gx <= c.hi + 1e-9; gx += sx / 2) { ctx.moveTo(Math.round(X(gx)) + 0.5, y0); ctx.lineTo(Math.round(X(gx)) + 0.5, y1); }
+        for (let gy = Math.ceil(ylo / (sy / 2)) * (sy / 2); gy <= yhi; gy += sy / 2) { ctx.moveTo(L, Math.round(Y(gy)) + 0.5); ctx.lineTo(L + pw, Math.round(Y(gy)) + 0.5); }
+        ctx.stroke();
+        if (ylo < 0 && yhi > 0) { ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(L, Math.round(Y(0)) + 0.5); ctx.lineTo(L + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); }
+        ctx.restore();
+        ctx.strokeStyle = C.rule; ctx.strokeRect(L + 0.5, y0 + 0.5, pw, y1 - y0);
+        for (let gy = Math.ceil(ylo / sy) * sy; gy <= yhi; gy += sy) { const py = Y(gy); if (py > y0 + 6 && py < y1 - 4) txt(ctx, fixed(gy, decs(sy)), L - 5, py, `500 10px ${MONO}`, C.muted, "right", "middle"); }
+        txt(ctx, name, L + 8, y0 + 16, `italic 400 15px ${DISP}`, C.ink);
+        return sx;
+      };
+      const sx = panel(t0, t1, flo, fhi, Yt, fall ? "distance fallen (m) against time (s)" : "y = " + c.name);
+      panel(b0, b1, dlo, dhi, Yb, fall ? "speed (m/s): the slope above" : "slope of " + c.name);
+      for (let gx = Math.ceil(c.lo / sx) * sx; gx <= c.hi + 1e-9; gx += sx) txt(ctx, fixed(gx, decs(sx)), X(gx), h - 10, `500 10px ${MONO}`, C.muted, "center");
+      // curve
+      ctx.save(); ctx.beginPath(); ctx.rect(L, t0, pw, t1 - t0); ctx.clip();
+      strokeCurve(ctx, f, c.lo, c.hi, X, Yt, Math.ceil(pw / 2), C.red, 2.4);
+      const x = xOf(S.u), y = f(x), m = centralSlope(f, x, 1e-5);
+      // tangent: pixel slope
+      const kx = pw / (c.hi - c.lo), ky = (t1 - t0) / (fhi - flo), pm = -m * ky / kx;
+      const len = Math.min(pw, h) * 0.22, nx = len / Math.hypot(1, pm);
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(x) - nx, Yt(y) - nx * pm); ctx.lineTo(X(x) + nx, Yt(y) + nx * pm); ctx.stroke();
+      ctx.restore();
+      dot(ctx, X(x), Yt(y), 6, C.ink, C.paper2);
+      // trace
+      ctx.save(); ctx.beginPath(); ctx.rect(L, b0, pw, b1 - b0); ctx.clip();
+      if (S.showTrue) { ctx.setLineDash([6, 5]); strokeCurve(ctx, df, c.lo, c.hi, X, Yb, 200, C.muted, 1.6); ctx.setLineDash([]); }
+      const tr = trace();
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
+      let pen = false, count = 0;
+      for (let b = 0; b <= BINS; b++) {
+        const v = tr[b]; if (isNaN(v)) { pen = false; continue; }
+        count++;
+        const px = X(xOf(b / BINS)), py = Yb(v);
+        if (pen) ctx.lineTo(px, py); else { ctx.moveTo(px, py); ctx.lineTo(px + 0.01, py); pen = true; }
+      }
+      ctx.stroke();
+      ctx.restore();
+      dot(ctx, X(x), Yb(m), 6, C.blue, C.paper2);
+      ctx.strokeStyle = "rgba(27,38,36,0.25)"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(x), Yt(y)); ctx.lineTo(X(x), Yb(m)); ctx.stroke(); ctx.setLineDash([]);
+      // falling ball column
+      if (fall) {
+        const cx = w - side / 2 - 6, top = t0 + 6, bot = b1;
+        ctx.fillStyle = C.paper3; ctx.fillRect(cx - side * 0.22, top, side * 0.44, bot - top);
+        ctx.strokeStyle = C.rule; ctx.strokeRect(cx - side * 0.22 + 0.5, top + 0.5, side * 0.44, bot - top);
+        for (let m2 = 0; m2 <= 44; m2 += 10) { const py = top + m2 / 44.1 * (bot - top); ctx.beginPath(); ctx.moveTo(cx - side * 0.22, py); ctx.lineTo(cx - side * 0.1, py); ctx.stroke(); txt(ctx, m2 + "m", cx - side * 0.25, py, `500 10px ${MONO}`, C.muted, "right", "middle"); }
+        const by = top + fallDistance(x) / 44.1 * (bot - top);
+        dot(ctx, cx, Math.min(bot - 8, by), 8, C.red, C.ink);
+        const arrow = Math.min(60, fallSpeed(x) * 2);
+        if (arrow > 4) { ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + 13, by); ctx.lineTo(cx + 13, by + arrow); ctx.lineTo(cx + 9, by + arrow - 6); ctx.moveTo(cx + 13, by + arrow); ctx.lineTo(cx + 17, by + arrow - 6); ctx.stroke(); }
+      }
+      const pct = Math.round(count / (BINS + 1) * 100);
+      const unitX = fall ? "t" : "x";
+      $("#r4").innerHTML = fall
+        ? `<div>t = ${fixed(x, 2)} s · fallen ${fixed(y, 2)} m</div><div>Slope of the distance curve = speed</div><div class="big">${fixed(m, 2)} m/s</div><div>Formula 9.8 t = ${fixed(9.8 * x, 2)} · traced ${pct}%</div>`
+        : `<div>${unitX} = ${fixed(x, 2)} · f(${unitX}) = ${sig(y, 4)}</div><div>Slope here</div><div class="big">${sig(m, 5)}</div><div>Traced ${pct}% of the slope curve${pct >= 99 ? ". Now show the true curve to check." : ""}</div>`;
+      $("#x4o").textContent = fixed(x, 2);
+    }
+    trace();
+    return {
+      step(dt) {
+        if (S.sweeping) { const nu = Math.min(1, S.u + dt * 0.25); visit(nu); if (nu >= 1) S.sweeping = false; }
+      }, draw
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty && $("#cv" + current)) { dirty = false; sc.draw(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

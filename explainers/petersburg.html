@@ -1,0 +1,1064 @@
+<title>The Infinite Coin Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* An academy reading room on the Neva: malachite panelling, gold leaf,
+   silver coin, river-blue ink. Gold = expected value and prizes; river blue = simulated play;
+   silver = reference curves; brick = losses. */
+:root {
+  --mal: #0d1d18;
+  --mal-2: #13281f;
+  --mal-3: #1a3529;
+  --vein: #24473a;
+  --rule: #33594a;
+  --grid: #1f3d32;
+  --text: #edf0e4;
+  --muted: #a8bcb0;
+  --gold: #e6c063;
+  --gold-2: #a98a3e;
+  --silver: #c8d2d4;
+  --silver-2: #7d8b8e;
+  --river: #78b4cf;
+  --river-2: #3f6f86;
+  --brick: #e27d62;
+  --night: #0a1622;
+  --night-2: #13263a;
+  --paper: #e8dfc6;
+  --paper-2: #c7bb98;
+  --wood: #4a3524;
+  --wood-2: #33241a;
+  --font-display: "Yeseva One", "Didot", "Bodoni 72", "Bodoni MT", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--mal); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--gold); border-color: var(--gold-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(36px, 5.6vw, 64px)/1.02 var(--font-display); color: var(--gold); letter-spacing: 0.005em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--gold-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--gold-2); border-bottom-color: var(--mal-2); background: var(--mal-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--gold); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--mal-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(420px, 60vh, 580px); }
+.s2 .cv { height: clamp(460px, 64vh, 620px); }
+.s3 .cv { height: clamp(440px, 62vh, 600px); }
+.s4 .cv { height: clamp(440px, 62vh, 600px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 440px; }
+  .s2 .cv { height: 720px; }
+  .s3 .cv { height: 600px; }
+  .s4 .cv { height: 520px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--mal-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--gold); color: var(--gold); }
+.btn[aria-pressed="true"] { border-color: var(--gold); background: var(--mal); color: var(--gold); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--gold); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--gold-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--gold); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--mal-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--gold); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--mal); padding: 1px 5px; }
+.eli5 { border-left: 3px solid var(--gold); background: var(--mal); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--gold); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.6 var(--font-mono); color: var(--text); background: var(--mal); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .row { display: flex; justify-content: space-between; gap: 10px; }
+.readout .row span:first-child { color: var(--muted); }
+.readout .row > span:last-child { white-space: nowrap; text-align: right; }
+.readout .big { font: 400 26px/1.1 var(--font-display); color: var(--gold); }
+.pos { color: var(--gold); } .neg { color: var(--brick); } .riv { color: var(--river); }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 38px/1.1 var(--font-display); color: var(--gold); margin: 6px 0 4px; }
+.ledger .entry .fig.riv { color: var(--river); }
+.ledger .entry p { margin: 0; color: var(--text); font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Infinite Coin Game</h1>
+      <p class="tagline">The St Petersburg paradox: an infinite expected prize nobody would pay much for.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Play</button>
+      <button data-go="2"><span class="n">2</span>Infinite on paper</button>
+      <button data-go="3"><span class="n">3</span>Bernoulli's answer</button>
+      <button data-go="4"><span class="n">4</span>Real banks are finite</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A writing desk at night by a tall window over a river and a thin spire. A folded letter, a quill and an inkwell lie on the desk while a silver coin flips above it; each tails doubles the prize written beside it until heads ends the game."></canvas></div>
+      <ol class="timeline">
+        <li><b>1713</b><span>Nicolaus Bernoulli poses the problem in a letter to Montmort, using a die.</span></li>
+        <li><b>1728</b><span>Gabriel Cramer writes to Nicolaus with the coin version and a fix: value money by its use.</span></li>
+        <li><b>1738</b><span>Daniel Bernoulli's <i>Specimen theoriae novae de mensura sortis</i> appears in the St Petersburg Academy's <i>Commentarii</i>.</span></li>
+        <li><b>1934</b><span>Karl Menger shows that an unbounded utility can be beaten by a bigger game.</span></li>
+        <li><b>1954</b><span>Bernoulli's paper appears in English in <i>Econometrica</i>.</span></li>
+        <li><b>2009</b><span>Hayden and Platt measure what people bid for one real play.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="The flips of the latest game and its prize, above a chart of the running average prize over all games played, with your entry price as a dashed line."></canvas></div>
+      <div class="toolbar">
+        <div class="slider">
+          <label for="price">Entry price per game <b id="priceO">$10</b></label>
+          <input type="range" id="price" min="1" max="100" step="1" value="10">
+        </div>
+        <div class="grp" role="group" aria-label="Play games">
+          <span class="lbl">Play</span>
+          <button class="btn small primary" data-play="1">1</button>
+          <button class="btn small" data-play="100">100</button>
+          <button class="btn small" data-play="10000">10,000</button>
+          <button class="btn small" id="reset1">Reset</button>
+          <button class="btn small" id="seed1">New seed</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: the expected-value sum rising by one dollar per rung of the prize ladder while the chance of reaching each rung halves. Right top: share of games ending at each prize, with the median marked. Right bottom: the typical average prize over many seeded runs against the number of games, compared with log base 2 of the number of games."></canvas></div>
+      <div class="toolbar">
+        <div class="slider">
+          <label for="rungs">Rungs of the ladder counted <b id="rungsO">10</b></label>
+          <input type="range" id="rungs" min="1" max="40" step="1" value="10">
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: each rung's contribution to the expected prize (one dollar each) beside its contribution to the expected log prize, which shrinks and sums to 2. Right: the certainty equivalent of the game against your wealth."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Utility">
+          <span class="lbl">Value money by</span>
+          <button class="btn small" data-u="log" aria-pressed="true">Log (Bernoulli)</button>
+          <button class="btn small" data-u="sqrt" aria-pressed="false">Square root (Cramer)</button>
+        </div>
+        <div class="slider">
+          <label for="wealth">Your wealth <b id="wealthO">$0</b></label>
+          <input type="range" id="wealth" min="0" max="70" step="1" value="0">
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="The expected prize against the casino's bank, on a logarithmic scale, rising by about one dollar each time the bank doubles; a dashed line marks 25 dollars. Below, the prize ladder with the rungs the bank cannot pay in full shaded."></canvas></div>
+      <div class="toolbar">
+        <div class="slider">
+          <label for="bank">The casino can pay at most <b id="bankO">$1bn</b></label>
+          <input type="range" id="bank" min="1" max="15" step="0.05" value="9">
+        </div>
+        <div class="grp" role="group" aria-label="Bank presets">
+          <button class="btn small" data-bank="3">$1k</button>
+          <button class="btn small" data-bank="6">$1m</button>
+          <button class="btn small" data-bank="9">$1bn</button>
+          <button class="btn small" data-bank="12">$1tn</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · Play</span><div class="fig riv">jumps</div><p>The running average never settles. Every rare long run of tails drags it up, then it sinks again.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · On paper</span><div class="fig">1 + 1 + 1 + &hellip;</div><p>Each rung adds $1 to the expected prize, so the sum has no end. Yet half of all games pay $2.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Bernoulli</span><div class="fig">$4</div><p>Value money by its logarithm and the game is worth a sure $4 to someone starting from nothing.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · A real bank</span><div class="fig">&asymp; $31</div><p>A casino holding $1 billion can only offer a game worth about $31 on average.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A letter from Basel, 1713</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Flip a coin until it lands heads. Every tails doubles your prize. On paper this game is worth endless money, yet nobody would pay much to play it. Three hundred years ago, three letter-writers worked out why.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1713 Nicolaus Bernoulli of Basel wrote to Pierre Rémond de Montmort, a French nobleman who had written a book on games of chance. Among his puzzles was a game where the prize doubles each time a die fails to show a six. Montmort printed the letter in the second edition of his book.</p>
+        <p>At the time, a gamble's fair price was its expected value: each prize weighed by its chance. For this game that sum never stops growing, yet no sensible person would pay a fortune to play. Something in the rule had to give.</p>
+        <p>In 1728 Gabriel Cramer of Geneva wrote to Nicolaus with the coin version and an answer: people value money by what it does for them, and extra money does less and less. Nicolaus's cousin Daniel Bernoulli reached the same idea on his own. He published it in 1738 in the <i>Commentarii</i> of the Imperial Academy of Sciences in St Petersburg, where he had worked, and quoted Cramer's letter. The puzzle took the city's name, and the idea became the root of utility theory.</p>
+        <p class="note">Expected value itself, and how it began with Pascal and Fermat, is the subject of <a href="https://claude.ai/artifact/J47FueCS89pZdCWdZ5T4an" target="_blank" rel="noopener">Pascal's Bets</a>.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Play</p>
+      <h2>Flip until heads</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Pay to play, then flip a coin until it lands heads. Heads first time wins $2, and every tails before it doubles the prize. Play lots of games and watch your average win: it hops up after a lucky streak and slowly sinks again.</p></div>
+      <div class="readout" aria-live="polite">
+        <div class="row"><span>Games played</span><span id="r1n">0</span></div>
+        <div class="row"><span>Average prize</span><span id="r1avg" class="riv">&mdash;</span></div>
+        <div class="row"><span>Biggest prize</span><span id="r1max">&mdash;</span></div>
+        <div class="row"><span>Your net</span><span id="r1net">$0</span></div>
+      </div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>If the first heads comes on flip <i>k</i>, you win <span class="math">$2<sup>k</sup></span>: $2, $4, $8, $16 and so on. Set an entry price, then play. Each game is drawn from a seeded generator, so the same seed always gives the same games.</p>
+        <p>With most coin games the running average settles down as you play more. Here it does not. Long stretches of $2 and $4 pull it down, then a rare run of tails pays thousands and kicks it up. The bigger the sample, the bigger the rare prizes that turn up in it.</p>
+        <p>Try a $10 price. You often end up behind after a few hundred games, and ahead after one lucky game. Over enough games you come out ahead at any price, but "enough" can be far more games than you could ever play.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: Infinite on paper</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Infinite on paper</p>
+      <h2>A sum that never ends</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each bigger prize is twice as large but half as likely, so each one adds the same $1 to the average. There are endless prizes, so the average is endless. But a typical game pays only $2 or $4.</p></div>
+      <div class="readout" aria-live="polite">
+        <div class="row"><span>Expected value, <span id="r2k">10</span> rungs</span><span id="r2ev" class="pos">$10</span></div>
+        <div class="row"><span>Chance of reaching rung <span id="r2k2">10</span></span><span id="r2p">1 in 512</span></div>
+        <div class="row"><span>Median of 10,001 games (seed 1)</span><span id="r2med" class="riv">&mdash;</span></div>
+      </div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The game ends on flip <i>k</i> with chance <span class="math">1/2<sup>k</sup></span> and pays <span class="math">$2<sup>k</sup></span>. So each rung adds <span class="math">(1/2<sup>k</sup>) &times; 2<sup>k</sup> = $1</span> to the expected value:</p>
+        <p><span class="math">E = 1 + 1 + 1 + &hellip;</span> which has no limit.</p>
+        <p>The median tells another story. Half of all games pay $2 and a quarter pay $4, so any value from $2 to $4 splits the games in half. Three games in four pay $4 or less.</p>
+        <p>The sample mean does grow without limit, but slowly. Over <i>n</i> games the typical average sits a little above <span class="math">log<sub>2</sub> n</span> dollars: it gains about $1 each time you double the number of games. A thousand games typically average around $12; a million games, around $22. William Feller proved the precise version: the total of <i>n</i> games divided by <span class="math">n log<sub>2</sub> n</span> tends to 1.</p>
+        <p class="note">The right-hand chart uses 101 seeded runs of up to 65,536 games each. The band shows the middle half of the runs.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: Bernoulli's answer</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Bernoulli's answer</p>
+      <h2>A dollar matters less when you have more</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Your first $100 changes your life more than your millionth $100. If you count money that way, the giant prizes stop counting for much. Then the game is worth about $4 to someone with nothing, and only a little more to someone rich.</p></div>
+      <div class="readout" aria-live="polite">
+        <div class="row"><span>Sure sum worth the same as a ticket</span><span id="r3ce" class="big">$4.00</span></div>
+        <div class="row"><span>Most you should pay from your wealth</span><span id="r3buy">needs wealth</span></div>
+      </div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Daniel Bernoulli proposed that the value of a gain is the logarithm of your wealth after it. Rung <i>k</i> pays <span class="math">2<sup>k</sup></span>, whose base-2 log is <i>k</i>, so starting from nothing:</p>
+        <p><span class="math">E[log<sub>2</sub> prize] = &Sigma; k/2<sup>k</sup> = 2</span></p>
+        <p>A sure $4 has the same log value, so $4 is the game's <b>certainty equivalent</b>. With wealth <i>w</i> it is the sum <i>c</i> where <span class="math">log(w+c) = &Sigma; 2<sup>&minus;k</sup> log(w+2<sup>k</sup>)</span>. The second line in the readout answers Bernoulli's own question: the highest price <i>p</i> you can pay out of <i>w</i> and still be no worse off, <span class="math">&Sigma; 2<sup>&minus;k</sup> log(w&minus;p+2<sup>k</sup>) = log w</span>.</p>
+        <p>Cramer suggested a square root instead. It gives about $5.83 from nothing. Both curves rise very slowly with wealth.</p>
+        <p>Maximising expected log wealth is also the rule behind sizing repeated bets in <a href="https://claude.ai/artifact/9JGeijvVhUab7KiHkobE7Z" target="_blank" rel="noopener">How Much to Bet</a>.</p>
+        <h3>Menger's objection</h3>
+        <p>In 1934 Karl Menger pointed out that the fix only moves the problem. If prizes grow fast enough, say <span class="math">2<sup>2<sup>k</sup></sup></span> on rung <i>k</i>, the expected log prize is again infinite. Any utility with no upper limit can be beaten by such a "super St Petersburg" game. Menger concluded that utility must be bounded. That conclusion is still discussed.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: Real banks are finite</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Real banks are finite</p>
+      <h2>The casino runs out first</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>No casino has endless money. Once the prize is bigger than everything the casino owns, it can only hand over what it has. That cuts off the endless sum, and even a billion-dollar casino can only offer a game worth about $31.</p></div>
+      <div class="readout" aria-live="polite">
+        <div class="row"><span>Expected prize</span><span id="r4ev" class="big">$30.86</span></div>
+        <div class="row"><span>Rungs paid in full</span><span id="r4k">29</span></div>
+        <div class="row"><span>Chance the limit ever matters</span><span id="r4p">1 in 536,870,912</span></div>
+      </div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Convention here: the casino pays <span class="math">min(2<sup>k</sup>, B)</span>, where <i>B</i> is all it has. If <i>K</i> is the last rung with <span class="math">2<sup>K</sup> &le; B</span>, each rung up to <i>K</i> adds $1 and everything beyond pays <i>B</i>:</p>
+        <p><span class="math">E = K + B/2<sup>K</sup></span></p>
+        <p>For <span class="math">B = 2<sup>30</sup></span> (about $1.07 billion) that is exactly 30 + 1 = <b>$31</b>. For $1 billion it is about $30.86. Each doubling of the bank adds only about $1.</p>
+        <p>That is close to what people say they would pay. Ian Hacking (1980) wrote that few people would pay even $25 to play. When Benjamin Hayden and Michael Platt (2009) asked people to bid on one real play, the bids were typically lower than twice the smallest prize.</p>
+        <p class="note">A finite bank explains why no one offers the game. It does not by itself explain why people bid so little: even $31 is far above most bids.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: What it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An average can be huge because of prizes you will almost never see. Real people care about what usually happens, how much a gain really helps them, and whether the other side can pay. Count those, and the endless game is worth a few dollars.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>The game's expected value is infinite because each rung adds the same $1.</li>
+          <li>Its median prize is $2 to $4, and its sample average climbs by only about $1 per doubling of games played.</li>
+          <li>Log utility values it at $4 from zero wealth. Menger showed that any unbounded utility meets a bigger version of the paradox.</li>
+          <li>A finite bank caps the value near <span class="math">log<sub>2</sub> B + 1</span>: about $31 for $1 billion.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">The coin is fair and every flip independent. Prizes start at $2 here; some books start at $1, which halves every expected value. The simulations use a seeded pseudo-random generator, so a seed always gives the same games, and play stops at 200,000 games. Utility functions are models, not measurements of anyone's mind. Stated prices from surveys depend on how the question is asked. This is maths, not gambling advice.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>N. Bernoulli, letter to P. R. de Montmort, 9 September 1713, printed in Montmort, <i>Essay d'analyse sur les jeux de hazard</i>, 2nd ed., 1713.</li>
+          <li>G. Cramer, letter to N. Bernoulli, 1728; excerpt printed in D. Bernoulli (1738).</li>
+          <li>D. Bernoulli, "Specimen theoriae novae de mensura sortis", <i>Commentarii Academiae Scientiarum Imperialis Petropolitanae</i> 5, 1738. English: "Exposition of a New Theory on the Measurement of Risk", trans. L. Sommer, <i>Econometrica</i> 22 (1954) 23&ndash;36.</li>
+          <li>K. Menger, "Das Unsicherheitsmoment in der Wertlehre", <i>Zeitschrift für Nationalökonomie</i> 5 (1934).</li>
+          <li>W. Feller, <i>An Introduction to Probability Theory and Its Applications</i>, vol. 1, Wiley.</li>
+          <li>I. Hacking, "Strange Expectations", <i>Philosophy of Science</i> 47 (1980).</li>
+          <li>B. Y. Hayden and M. L. Platt, "The mean, the median, and the St. Petersburg paradox", <i>Judgment and Decision Making</i> 4 (2009) 256&ndash;272.</li>
+          <li>M. Peterson, "The St. Petersburg Paradox", <i>Stanford Encyclopedia of Philosophy</i>.</li>
+        </ul>
+        <p class="note">Related in The Deep Dive: <a href="https://claude.ai/artifact/J47FueCS89pZdCWdZ5T4an" target="_blank" rel="noopener">Pascal's Bets</a> (expected value) and <a href="https://claude.ai/artifact/9JGeijvVhUab7KiHkobE7Z" target="_blank" rel="noopener">How Much to Bet</a> (the Kelly rule).</p>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator.
+   Convention: flip until the first heads; if it comes on flip k, the prize is 2^k dollars. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* number of the flip that shows the first heads (1, 2, 3, ...) */
+function playK(rng) { let k = 1; while (rng() < 0.5) k++; return k; }
+function prizeOf(k) { return Math.pow(2, k); }
+
+/* expected value counting only rungs 1..K: each adds exactly $1 */
+function evRungs(K) { let s = 0; for (let k = 1; k <= K; k++) s += Math.pow(2, -k) * prizeOf(k); return s; }
+
+/* finite bank B: the casino pays min(2^k, B). K = last rung with 2^k <= B. EV = K + B / 2^K. */
+function bankRungs(B) { let K = 0; while (Math.pow(2, K + 1) <= B) K++; return K; }
+function evBank(B) {
+  const K = bankRungs(B);
+  let s = 0;
+  for (let k = 1; k <= K; k++) s += Math.pow(2, -k) * prizeOf(k);
+  return s + B * Math.pow(2, -K); // P(game passes rung K) = 2^-K, then pays B
+}
+/* brute-force check of evBank: sum min(2^k,B)/2^k over many rungs */
+function evBankBrute(B, maxK) {
+  let s = 0;
+  for (let k = 1; k <= (maxK || 200); k++) s += Math.pow(2, -k) * Math.min(prizeOf(k), B);
+  return s;
+}
+
+/* expected base-2 log of the prize (zero wealth) */
+function expLog2Prize() { let s = 0; for (let k = 1; k <= 1000; k++) s += k * Math.pow(2, -k); return s; }
+
+/* utilities */
+const UTIL = {
+  log: { u: x => Math.log(x), inv: y => Math.exp(y) },
+  sqrt: { u: x => Math.sqrt(x), inv: y => y * y }
+};
+const KMAX = 200; // terms beyond this are below 1e-55 of the total
+function expUtil(name, w) {
+  const u = UTIL[name].u;
+  let s = 0;
+  for (let k = 1; k <= KMAX; k++) s += Math.pow(2, -k) * u(w + prizeOf(k));
+  return s;
+}
+/* certainty equivalent c: u(w + c) = E u(w + prize). Closed form via the inverse. */
+function certaintyEquivalent(name, w) { return UTIL[name].inv(expUtil(name, w)) - w; }
+/* the same c found numerically by bisection, without using the inverse */
+function certaintyEquivalentSolve(name, w) {
+  const u = UTIL[name].u, target = expUtil(name, w);
+  let lo = 0, hi = 2; while (u(w + hi) < target) hi *= 2;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (u(w + m) < target) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+/* Bernoulli's buying price: highest p with E u(w - p + prize) >= u(w). Needs w > 0. */
+function buyingPrice(name, w) {
+  if (!(w > 0)) return NaN;
+  const u = UTIL[name].u, base = u(w);
+  const f = p => { let s = 0; for (let k = 1; k <= KMAX; k++) s += Math.pow(2, -k) * u(w - p + prizeOf(k)); return s - base; };
+  let lo = 0, hi = w + 2 - 1e-9;
+  if (f(hi) >= 0) return hi;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (f(m) >= 0) lo = m; else hi = m; }
+  return lo;
+}
+
+/* seeded play */
+function simulate(seed, n) {
+  const rng = mulberry32(seed), out = new Float64Array(n);
+  for (let i = 0; i < n; i++) out[i] = prizeOf(playK(rng));
+  return out;
+}
+function median(arr) {
+  const a = Array.from(arr).sort((x, y) => x - y), m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function medianPrize(seed, n) { return median(simulate(seed, n)); }
+
+/* sample-mean growth: for runs seeded base+r, the mean after n = 2^j games, j = 0..maxPow */
+function meanGrowth(runs, maxPow, seedBase) {
+  const per = []; for (let j = 0; j <= maxPow; j++) per.push([]);
+  for (let r = 0; r < runs; r++) {
+    const rng = mulberry32(seedBase + r);
+    let s = 0, next = 1, j = 0;
+    for (let i = 1; i <= Math.pow(2, maxPow); i++) {
+      s += prizeOf(playK(rng));
+      if (i === next) { per[j].push(s / i); j++; next *= 2; }
+    }
+  }
+  const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * (b.length - 1) + 0.5))]; };
+  return per.map((a, j) => ({ n: Math.pow(2, j), q25: q(a, 0.25), q50: q(a, 0.5), q75: q(a, 0.75) }));
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["mal", "mal-2", "mal-3", "vein", "rule", "grid", "text", "muted", "gold", "gold-2", "silver", "silver-2", "river", "river-2", "brick", "night", "night-2", "paper", "paper-2", "wood", "wood-2"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Yeseva One", Didot, Georgia, serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, text, maxW, size, fam, weight) {
+    let s = size; ctx.font = `${weight || 400} ${s}px ${fam}`;
+    while (s > 8 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = `${weight || 400} ${s}px ${fam}`; }
+    return ctx.font;
+  }
+  const money = v => {
+    if (!isFinite(v)) return "—";
+    const sgn = v < 0 ? "−" : "", a = Math.abs(v);
+    if (a >= 1e12) return sgn + "$" + (a / 1e12).toFixed(a >= 1e13 ? 0 : 1) + "tn";
+    if (a >= 1e9) return sgn + "$" + (a / 1e9).toFixed(a >= 1e10 ? 0 : 1) + "bn";
+    if (a >= 1e6) return sgn + "$" + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m";
+    if (a >= 1000) return sgn + "$" + Math.round(a).toLocaleString("en-US");
+    if (a >= 100) return sgn + "$" + a.toFixed(0);
+    return sgn + "$" + a.toFixed(2);
+  };
+  const short$ = v => {
+    if (v >= 1e12) return "$" + +(v / 1e12).toPrecision(3) + "tn";
+    if (v >= 1e9) return "$" + +(v / 1e9).toPrecision(3) + "bn";
+    if (v >= 1e6) return "$" + +(v / 1e6).toPrecision(3) + "m";
+    if (v >= 1e4) return "$" + +(v / 1e3).toPrecision(3) + "k";
+    return "$" + Math.round(v).toLocaleString("en-US");
+  };
+  function frame(ctx, x, y, w, h, title) {
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (title) txt(ctx, title, x + 12, y + 20, `500 11px ${MONO}`, C.muted);
+  }
+
+  /* ================= Chapter 0: the desk ================= */
+  const ch0 = (() => {
+    let t = 0, flips = "", prize = 2, phase = 0, hold = 0;
+    function nextFlip() {
+      // a fixed, repeating sequence: T, T, T, H then restart
+      const seq = "TTTH";
+      const c = seq[flips.length % 4];
+      flips += c;
+      if (c === "T") prize *= 2;
+      return c;
+    }
+    return {
+      step(dt) {
+        if (reduceMotion) { flips = "TTTH"; prize = 16; return; }
+        t += dt; phase += dt;
+        if (hold > 0) { hold -= dt; if (hold <= 0) { flips = ""; prize = 2; phase = 0; } dirty = true; return; }
+        if (phase > 1.1) { phase = 0; const c = nextFlip(); if (c === "H") hold = 2.4; }
+        dirty = true;
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv0"));
+        ctx.clearRect(0, 0, w, h);
+        // wall
+        ctx.fillStyle = C.mal; ctx.fillRect(0, 0, w, h);
+        // panelling stripes (malachite veins)
+        ctx.strokeStyle = C.vein; ctx.lineWidth = 1;
+        for (let i = 0; i < 14; i++) {
+          ctx.beginPath();
+          const y0 = h * 0.04 + i * h * 0.045;
+          for (let x = 0; x <= w; x += 12) { const y = y0 + Math.sin(x / 70 + i) * 6; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.stroke();
+        }
+        // window
+        const wx = w * 0.58, wy = h * 0.06, ww = Math.min(w * 0.34, 300), wh = h * 0.52;
+        const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+        sky.addColorStop(0, C.night); sky.addColorStop(1, C.night2);
+        ctx.fillStyle = sky; ctx.fillRect(wx, wy, ww, wh);
+        // river
+        ctx.fillStyle = C.river2; ctx.globalAlpha = 0.35; ctx.fillRect(wx, wy + wh * 0.78, ww, wh * 0.22); ctx.globalAlpha = 1;
+        ctx.strokeStyle = C.river; ctx.globalAlpha = 0.35;
+        for (let i = 0; i < 4; i++) { const yy = wy + wh * (0.82 + i * 0.045); const off = (t * 12 + i * 23) % 30; ctx.beginPath(); for (let x = wx + off; x < wx + ww - 10; x += 30) { ctx.moveTo(x, yy); ctx.lineTo(x + 12, yy); } ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        // far bank with a tall thin spire
+        ctx.fillStyle = "#08111a";
+        ctx.fillRect(wx, wy + wh * 0.7, ww, wh * 0.08);
+        const sx = wx + ww * 0.62;
+        ctx.beginPath(); ctx.moveTo(sx - 12, wy + wh * 0.7); ctx.lineTo(sx - 12, wy + wh * 0.5); ctx.lineTo(sx - 6, wy + wh * 0.46); ctx.lineTo(sx - 2, wy + wh * 0.2); ctx.lineTo(sx, wy + wh * 0.1); ctx.lineTo(sx + 2, wy + wh * 0.2); ctx.lineTo(sx + 6, wy + wh * 0.46); ctx.lineTo(sx + 12, wy + wh * 0.5); ctx.lineTo(sx + 12, wy + wh * 0.7); ctx.fill();
+        ctx.fillRect(sx - 40, wy + wh * 0.6, 80, wh * 0.1);
+        ctx.fillStyle = C.gold; ctx.globalAlpha = 0.8; ctx.fillRect(sx - 0.8, wy + wh * 0.1, 1.6, wh * 0.12); ctx.globalAlpha = 1;
+        // stars
+        ctx.fillStyle = C.silver;
+        for (let i = 0; i < 18; i++) { const px = wx + ((i * 97) % ww), py = wy + ((i * 53) % (wh * 0.45)); ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 1.3 + i); ctx.fillRect(px, py, 1.5, 1.5); }
+        ctx.globalAlpha = 1;
+        // window frame
+        ctx.strokeStyle = C.gold2; ctx.lineWidth = 3; ctx.strokeRect(wx, wy, ww, wh);
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh * 0.42); ctx.lineTo(wx + ww, wy + wh * 0.42); ctx.stroke();
+        // desk
+        const dy = h * 0.66;
+        ctx.fillStyle = C.wood; ctx.fillRect(0, dy, w, h - dy);
+        ctx.fillStyle = C.wood2; ctx.fillRect(0, dy, w, 6);
+        // letter
+        const lw = Math.min(w * 0.36, 280), lh = (h - dy) * 0.72, lx = w * 0.06, ly = dy + (h - dy) * 0.14;
+        ctx.save(); ctx.translate(lx + lw / 2, ly + lh / 2); ctx.rotate(-0.04);
+        ctx.fillStyle = C.paper; ctx.fillRect(-lw / 2, -lh / 2, lw, lh);
+        ctx.strokeStyle = C.paper2; ctx.beginPath(); ctx.moveTo(-lw / 2, 0); ctx.lineTo(lw / 2, 0); ctx.stroke();
+        ctx.strokeStyle = "#5b4a35"; ctx.lineWidth = 1;
+        for (let i = 0; i < 6; i++) { const yy = -lh / 2 + 14 + i * (lh - 24) / 6; ctx.beginPath(); for (let x = -lw / 2 + 12; x < lw / 2 - 16 - (i === 5 ? lw * 0.4 : 0); x += 4) { const y = yy + Math.sin(x * 0.9 + i * 3) * 1.5; x === -lw / 2 + 12 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+        txt(ctx, "1713", lw / 2 - 12, -lh / 2 + 14, `400 13px ${DISP}`, "#5b4a35", "right", "top");
+        ctx.restore();
+        // inkwell and quill
+        const ix = lx + lw + Math.min(40, w * 0.05), iy = dy + (h - dy) * 0.3;
+        ctx.fillStyle = "#101418"; ctx.beginPath(); ctx.ellipse(ix, iy + 18, 16, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(ix - 13, iy, 26, 18);
+        ctx.fillStyle = C.gold2; ctx.fillRect(ix - 9, iy - 4, 18, 5);
+        ctx.strokeStyle = C.paper; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix + 2, iy); ctx.quadraticCurveTo(ix + 20, iy - 50, ix + 50, iy - 80); ctx.stroke();
+        ctx.fillStyle = C.paper; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(ix + 50, iy - 80); ctx.quadraticCurveTo(ix + 22, iy - 58, ix + 14, iy - 22); ctx.quadraticCurveTo(ix + 34, iy - 46, ix + 50, iy - 80); ctx.fill(); ctx.globalAlpha = 1;
+        // flipping coin
+        const cx = Math.min(w * 0.3, lx + lw * 0.6), base = dy - 18;
+        const showing = flips.length ? flips[flips.length - 1] : "";
+        const done = showing === "H" && hold > 0 || reduceMotion;
+        const arc = reduceMotion || done ? 0 : Math.sin(Math.min(1, phase / 1.0) * Math.PI);
+        const cy = base - arc * h * 0.3;
+        const spin = reduceMotion || done ? 1 : Math.abs(Math.cos(phase * Math.PI * 4));
+        const r = Math.max(16, Math.min(30, w * 0.035));
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(cx, dy + 8, r * (1 - arc * 0.4), 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.silver; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * Math.max(0.08, spin), 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = C.silver2; ctx.lineWidth = 2; ctx.stroke();
+        if (spin > 0.6 && showing) txt(ctx, showing, cx, cy + 1, `400 ${Math.round(r * 0.9)}px ${DISP}`, "#33403f", "center", "middle");
+        // tally and prize
+        const tx = 16, ty = 18;
+        txt(ctx, "Flips", tx, ty + 10, `500 11px ${MONO}`, C.muted);
+        for (let i = 0; i < flips.length; i++) {
+          const c = flips[i], bx = tx + i * 34, by = ty + 20;
+          ctx.strokeStyle = c === "H" ? C.gold : C.silver2; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, 28, 28);
+          txt(ctx, c, bx + 14, by + 15, `500 15px ${MONO}`, c === "H" ? C.gold : C.silver, "center", "middle");
+        }
+        txt(ctx, "Prize", tx, ty + 74, `500 11px ${MONO}`, C.muted);
+        txt(ctx, "$" + prize, tx, ty + 112, `400 ${Math.min(40, w * 0.07)}px ${DISP}`, done ? C.gold : C.text);
+        if (done) txt(ctx, "heads: game over", tx, ty + 134, `500 12px ${MONO}`, C.gold);
+        else if (flips.length) txt(ctx, "tails: prize doubles", tx, ty + 134, `500 12px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: play ================= */
+  const CAP = 200000;
+  const ch1 = (() => {
+    let seed = 1, rng = mulberry32(seed), n = 0, sum = 0, max = 0, pending = 0, lastK = 0;
+    let avg = new Float64Array(CAP);
+    const price = $("#price");
+    function reset() { rng = mulberry32(seed); n = 0; sum = 0; max = 0; pending = 0; lastK = 0; $("#seed1o").textContent = "seed " + seed; update(); dirty = true; }
+    function playOne() {
+      if (n >= CAP) return false;
+      const k = playK(rng), p = prizeOf(k);
+      sum += p; if (p > max) max = p; avg[n] = sum / (n + 1); n++; lastK = k; return true;
+    }
+    function update() {
+      $("#r1n").textContent = n.toLocaleString("en-US") + (n >= CAP ? " (limit)" : "");
+      $("#r1avg").textContent = n ? money(sum / n) : "—";
+      $("#r1max").textContent = n ? short$(max) : "—";
+      const net = sum - n * +price.value, el = $("#r1net");
+      el.textContent = (net > 0 ? "+" : "") + money(net); el.className = net < 0 ? "neg" : net > 0 ? "pos" : "";
+      $("#priceO").textContent = "$" + price.value;
+    }
+    $$("[data-play]").forEach(b => b.addEventListener("click", () => {
+      const m = +b.dataset.play;
+      if (reduceMotion || m === 1) { for (let i = 0; i < m; i++) if (!playOne()) break; update(); dirty = true; }
+      else pending += m;
+    }));
+    $("#reset1").addEventListener("click", reset);
+    $("#seed1").addEventListener("click", () => { seed = (seed % 9999) + 1; reset(); });
+    price.addEventListener("input", () => { update(); dirty = true; });
+    // start with a few hundred games so the chart works at first look
+    for (let i = 0; i < 300; i++) playOne();
+    update();
+    return {
+      step(dt) {
+        if (pending > 0) {
+          const chunk = Math.max(1, Math.ceil(pending / 30));
+          for (let i = 0; i < chunk && pending > 0; i++) { if (!playOne()) { pending = 0; break; } pending--; }
+          update(); dirty = true;
+        }
+      },
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.clearRect(0, 0, w, h);
+        // latest game strip
+        const sh = 74;
+        txt(ctx, "LATEST GAME", 14, 20, `500 11px ${MONO}`, C.muted);
+        if (lastK) {
+          const box = 24, gap = 4, maxBoxes = Math.max(3, Math.floor((w - 150) / (box + gap)));
+          const show = Math.min(lastK, maxBoxes);
+          for (let i = 0; i < show; i++) {
+            const isH = i === lastK - 1 || (i === show - 1 && lastK > show);
+            const c = i === show - 1 && lastK > show ? "…" : (i === lastK - 1 ? "H" : "T");
+            const bx = 14 + i * (box + gap), by = 32;
+            ctx.strokeStyle = c === "H" ? C.gold : C.silver2; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, box, box);
+            txt(ctx, c, bx + box / 2, by + box / 2 + 1, `500 13px ${MONO}`, c === "H" ? C.gold : C.silver, "center", "middle");
+            if (isH && c === "…") { /* truncated */ }
+          }
+          txt(ctx, "$" + prizeOf(lastK).toLocaleString("en-US"), w - 14, 54, `400 26px ${DISP}`, C.gold, "right", "alphabetic");
+        }
+        // chart
+        const L = 56, R = 16, T = sh + 22, B = h - 36;
+        const pw = w - L - R, ph = B - T;
+        frame(ctx, 0, sh, w, h - sh);
+        txt(ctx, "RUNNING AVERAGE PRIZE", L, sh + 16, `500 11px ${MONO}`, C.muted);
+        const nn = Math.max(n, 10);
+        let ymax = Math.max(+price.value * 1.3, 8);
+        for (let i = Math.floor(n * 0.02); i < n; i++) if (avg[i] > ymax) ymax = avg[i];
+        ymax = niceMax(ymax * 1.1);
+        const X = i => L + (i / nn) * pw, Y = v => B - (v / ymax) * ph;
+        // grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        const step = niceStep(ymax / 4);
+        for (let v = 0; v <= ymax + 1e-9; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); txt(ctx, "$" + v, L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+        txt(ctx, "0", L, B + 16, `400 11px ${MONO}`, C.muted, "left");
+        txt(ctx, nn.toLocaleString("en-US") + " games", L + pw, B + 16, `400 11px ${MONO}`, C.muted, "right");
+        // price line
+        const py = Y(+price.value);
+        ctx.setLineDash([6, 5]); ctx.strokeStyle = C.brick; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + pw, py); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "your price $" + price.value, L + pw - 4, py + 14, `500 11px ${MONO}`, C.brick, "right");
+        // average line, bucketed per pixel column (min/max)
+        if (n) {
+          ctx.save(); ctx.beginPath(); ctx.rect(L, T - 4, pw, ph + 4); ctx.clip();
+          ctx.strokeStyle = C.river; ctx.lineWidth = 1.6; ctx.beginPath();
+          const cols = Math.max(1, Math.floor(pw));
+          let started = false;
+          for (let c = 0; c < cols; c++) {
+            const i0 = Math.floor(c / cols * nn), i1 = Math.min(n, Math.floor((c + 1) / cols * nn));
+            if (i0 >= n) break;
+            let lo = Infinity, hi = -Infinity;
+            for (let i = i0; i < Math.max(i0 + 1, i1); i++) { const v = avg[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+            const x = L + c + 0.5;
+            if (!started) { ctx.moveTo(x, Y(avg[i0])); started = true; }
+            ctx.lineTo(x, Y(hi)); ctx.lineTo(x, Y(lo));
+          }
+          ctx.stroke(); ctx.restore();
+          const yv = Y(Math.min(avg[n - 1], ymax));
+          ctx.fillStyle = C.river; ctx.beginPath(); ctx.arc(X(n - 1), yv, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    };
+  })();
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  function niceMax(v) { const s = niceStep(v / 4); return Math.ceil(v / s) * s; }
+
+  /* ================= Chapter 2: infinite on paper ================= */
+  const ch2 = (() => {
+    const rungs = $("#rungs");
+    let growth = null, med = null;
+    function update() {
+      const K = +rungs.value;
+      $("#rungsO").textContent = K; $("#r2k").textContent = K; $("#r2k2").textContent = K;
+      $("#r2ev").textContent = "$" + evRungs(K).toFixed(0);
+      $("#r2p").textContent = "1 in " + Math.pow(2, K - 1).toLocaleString("en-US");
+      dirty = true;
+    }
+    rungs.addEventListener("input", update); update();
+    function ensure() {
+      if (!growth) growth = meanGrowth(101, 16, 1000);
+      if (med === null) { med = medianPrize(1, 10001); $("#r2med").textContent = "$" + med; }
+    }
+    function ladder(ctx, x, y, w, h) {
+      frame(ctx, x, y, w, h, "EXPECTED VALUE, RUNG BY RUNG");
+      const K = +rungs.value;
+      const L = x + 44, R = x + w - 12, T = y + 36, B = y + h - 30;
+      const ymax = 40;
+      const bw = (R - L) / 40;
+      const Y = v => B - v / ymax * (B - T);
+      ctx.strokeStyle = C.grid;
+      for (let v = 0; v <= 40; v += 10) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); txt(ctx, "$" + v, L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+      for (let k = 1; k <= 40; k++) {
+        const bx = L + (k - 1) * bw;
+        if (k <= K) { ctx.fillStyle = C.gold; ctx.globalAlpha = 0.85; ctx.fillRect(bx + 1, Y(k), Math.max(1, bw - 2), B - Y(k)); ctx.globalAlpha = 1; }
+        else { ctx.strokeStyle = C.gold2; ctx.globalAlpha = 0.35; ctx.strokeRect(bx + 1.5, Y(k), Math.max(1, bw - 3), B - Y(k)); ctx.globalAlpha = 1; }
+      }
+      // chance of reaching rung k: 2^-(k-1), scaled to the same box (1 = top)
+      ctx.strokeStyle = C.river; ctx.lineWidth = 2; ctx.beginPath();
+      for (let k = 1; k <= 40; k++) { const px = L + (k - 0.5) * bw, py = B - Math.pow(2, -(k - 1)) * (B - T); k === 1 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+      ctx.stroke();
+      txt(ctx, "chance of getting this far", L + bw * 1.6, T + 10, `500 11px ${MONO}`, C.river);
+      txt(ctx, "sum = $" + K, Math.min(R - 4, L + K * bw + 4), Y(K) - 6, `500 12px ${MONO}`, C.gold, K > 30 ? "right" : "left");
+      txt(ctx, "rung 1", L, B + 16, `400 11px ${MONO}`, C.muted);
+      txt(ctx, "rung 40", R, B + 16, `400 11px ${MONO}`, C.muted, "right");
+      if (w >= 520) txt(ctx, "each rung: ½ᵏ × $2ᵏ = $1", x + w - 12, y + 20, `500 11px ${MONO}`, C.muted, "right");
+    }
+    function dist(ctx, x, y, w, h) {
+      frame(ctx, x, y, w, h, "WHERE GAMES END");
+      const L = x + 40, R = x + w - 12, T = y + 34, B = y + h - 30;
+      const n = 8, bw = (R - L) / n;
+      const Y = v => B - v / 0.62 * (B - T);
+      for (let k = 1; k <= n; k++) {
+        const p = Math.pow(2, -k), bx = L + (k - 1) * bw;
+        ctx.fillStyle = k <= 2 ? C.river : C.river2; ctx.fillRect(bx + 3, Y(p), bw - 6, B - Y(p));
+        txt(ctx, "$" + prizeOf(k), bx + bw / 2, B + 14, fitFont(ctx, "$" + prizeOf(k), bw - 2, 11, MONO, 400), C.muted, "center");
+        if (k <= 3) txt(ctx, k === 1 ? "½" : k === 2 ? "¼" : "⅛", bx + bw / 2, Y(p) - 6, `500 12px ${MONO}`, C.text, "center");
+      }
+      // median marker between $2 and $4
+      const mx = L + bw;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(mx, T - 4); ctx.lineTo(mx, B); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, "median: $2 to $4", mx + 6, T + 6, `500 11px ${MONO}`, C.gold);
+    }
+    function grow(ctx, x, y, w, h) {
+      frame(ctx, x, y, w, h, "TYPICAL AVERAGE AFTER n GAMES");
+      const L = x + 44, R = x + w - 14, T = y + 34, B = y + h - 30;
+      const ymax = 30, jmax = 16;
+      const X = j => L + j / jmax * (R - L), Y = v => B - Math.min(v, ymax) / ymax * (B - T);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let v = 0; v <= ymax; v += 10) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); txt(ctx, "$" + v, L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+      [0, 4, 8, 12, 16].forEach(j => txt(ctx, Math.pow(2, j).toLocaleString("en-US"), X(j), B + 16, `400 11px ${MONO}`, C.muted, j === 0 ? "left" : j === 16 ? "right" : "center"));
+      if (!growth) return;
+      // band
+      ctx.fillStyle = C.river2; ctx.globalAlpha = 0.45; ctx.beginPath();
+      growth.forEach((g, j) => j ? ctx.lineTo(X(j), Y(g.q75)) : ctx.moveTo(X(j), Y(g.q75)));
+      for (let j = growth.length - 1; j >= 0; j--) ctx.lineTo(X(j), Y(growth[j].q25));
+      ctx.fill(); ctx.globalAlpha = 1;
+      // log2 n
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = C.silver; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let j = 0; j <= jmax; j++) j ? ctx.lineTo(X(j), Y(j)) : ctx.moveTo(X(j), Y(j));
+      ctx.stroke(); ctx.setLineDash([]);
+      // median run
+      ctx.strokeStyle = C.river; ctx.lineWidth = 2.2; ctx.beginPath();
+      growth.forEach((g, j) => j ? ctx.lineTo(X(j), Y(g.q50)) : ctx.moveTo(X(j), Y(g.q50)));
+      ctx.stroke();
+      txt(ctx, "middle run", X(jmax) - 4, Y(growth[jmax].q50) - 10, `500 11px ${MONO}`, C.river, "right");
+      txt(ctx, "log₂ n", X(jmax) - 4, Y(jmax) + 16, `500 11px ${MONO}`, C.silver, "right");
+    }
+    return {
+      step() {},
+      draw() {
+        if (!dirty) return;
+        ensure();
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.clearRect(0, 0, w, h);
+        const pad = 10;
+        if (w >= 700) {
+          const lw = Math.floor(w * 0.46);
+          ladder(ctx, pad, pad, lw - pad, h - 2 * pad);
+          const rx = lw + pad, rw = w - rx - pad, th = Math.floor((h - 3 * pad) * 0.42);
+          dist(ctx, rx, pad, rw, th);
+          grow(ctx, rx, pad * 2 + th, rw, h - th - 3 * pad);
+        } else {
+          const a = Math.floor((h - 4 * pad) * 0.36), b = Math.floor((h - 4 * pad) * 0.26);
+          ladder(ctx, pad, pad, w - 2 * pad, a);
+          dist(ctx, pad, 2 * pad + a, w - 2 * pad, b);
+          grow(ctx, pad, 3 * pad + a + b, w - 2 * pad, h - a - b - 4 * pad);
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: Bernoulli ================= */
+  const wealthOf = i => i === 0 ? 0 : Math.round(Math.pow(10, i / 10));
+  const ch3 = (() => {
+    let util = "log";
+    const ws = $("#wealth");
+    const curves = { log: [], sqrt: [] };
+    for (let i = 0; i <= 70; i++) { const w = wealthOf(i); curves.log.push(certaintyEquivalent("log", w)); curves.sqrt.push(certaintyEquivalent("sqrt", w)); }
+    function update() {
+      const w = wealthOf(+ws.value);
+      $("#wealthO").textContent = money(w).replace(".00", "");
+      $("#r3ce").textContent = money(certaintyEquivalent(util, w));
+      const bp = buyingPrice(util, w);
+      $("#r3buy").textContent = isFinite(bp) ? money(bp) : "needs wealth";
+      dirty = true;
+    }
+    ws.addEventListener("input", update);
+    $$("[data-u]").forEach(b => b.addEventListener("click", () => {
+      util = b.dataset.u; $$("[data-u]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update();
+    }));
+    update();
+    function bars(ctx, x, y, w, h) {
+      frame(ctx, x, y, w, h, "STARTING FROM NOTHING");
+      const L = x + 30, R = x + w - 12, T = y + 78, B = y + h - 40;
+      const n = 10, gw = (R - L) / n;
+      const Y = v => B - v * (B - T);
+      for (let k = 1; k <= n; k++) {
+        const gx = L + (k - 1) * gw;
+        ctx.strokeStyle = C.silver2; ctx.lineWidth = 1; ctx.strokeRect(gx + 2.5, Y(1), gw * 0.42 - 3, B - Y(1));
+        const c = util === "log" ? k * Math.pow(2, -k) : Math.pow(2, -k / 2);
+        ctx.fillStyle = C.gold; ctx.fillRect(gx + gw * 0.46, Y(c), gw * 0.42, B - Y(c));
+        txt(ctx, String(k), gx + gw / 2, B + 14, `400 11px ${MONO}`, C.muted, "center");
+      }
+      ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.stroke();
+      txt(ctx, "rung", L, B + 28, `400 11px ${MONO}`, C.muted);
+      const leg = util === "log" ? "log₂ prize × chance: sums to 2 → $2² = $4" : "√prize × chance: sums to 2.41 → $5.83";
+      const l1 = "□ dollars × chance: $1 each, no end", l2 = "■ " + leg;
+      txt(ctx, l1, x + 12, y + 40, fitFont(ctx, l1, w - 24, 12, MONO, 500), C.silver);
+      txt(ctx, l2, x + 12, y + 58, fitFont(ctx, l2, w - 24, 12, MONO, 500), C.gold);
+    }
+    function curve(ctx, x, y, w, h) {
+      frame(ctx, x, y, w, h, "SURE SUM WORTH THE SAME AS A TICKET");
+      const L = x + 50, R = x + w - 14, T = y + 34, B = y + h - 30;
+      const ymax = 40;
+      const X = i => L + i / 70 * (R - L), Y = v => B - Math.min(v, ymax) / ymax * (B - T);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let v = 0; v <= ymax; v += 10) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); txt(ctx, "$" + v, L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+      (R - L < 400 ? [[0, "$0"], [20, "$100"], [40, "$10k"], [70, "$10m"]] : [[0, "$0"], [20, "$100"], [40, "$10k"], [60, "$1m"], [70, "$10m"]]).forEach(([i, s]) => txt(ctx, s, X(i), B + 16, `400 11px ${MONO}`, C.muted, i === 0 ? "left" : i === 70 ? "right" : "center"));
+      ["sqrt", "log"].forEach(u => {
+        const sel = u === util;
+        ctx.strokeStyle = u === "log" ? C.gold : C.river; ctx.lineWidth = sel ? 2.6 : 1.2; ctx.globalAlpha = sel ? 1 : 0.5;
+        ctx.beginPath(); curves[u].forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+      txt(ctx, "log", X(70) - 2, Y(curves.log[70]) + 16, `500 11px ${MONO}`, C.gold, "right");
+      txt(ctx, "square root", X(70) - 2, Y(Math.min(curves.sqrt[70], ymax)) - 8, `500 11px ${MONO}`, C.river, "right");
+      const i = +ws.value, v = curves[util][i];
+      ctx.fillStyle = util === "log" ? C.gold : C.river; ctx.beginPath(); ctx.arc(X(i), Y(v), 5, 0, Math.PI * 2); ctx.fill();
+      txt(ctx, money(v), X(i) + (i > 55 ? -8 : 8), Y(v) - 10, `500 13px ${MONO}`, C.text, i > 55 ? "right" : "left");
+      txt(ctx, "your wealth (log scale)", (L + R) / 2, B + 28 > y + h - 2 ? B + 16 : B + 28, `400 11px ${MONO}`, C.muted, "center");
+    }
+    return {
+      step() {},
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.clearRect(0, 0, w, h);
+        const pad = 10;
+        if (w >= 700) { const lw = Math.floor(w * 0.46); bars(ctx, pad, pad, lw - pad, h - 2 * pad); curve(ctx, lw + pad, pad, w - lw - 2 * pad, h - 2 * pad); }
+        else { const a = Math.floor((h - 3 * pad) * 0.48); bars(ctx, pad, pad, w - 2 * pad, a); curve(ctx, pad, 2 * pad + a, w - 2 * pad, h - a - 3 * pad); }
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: finite banks ================= */
+  const ch4 = (() => {
+    const bs = $("#bank");
+    const pts = []; for (let e = 1; e <= 15.0001; e += 0.02) pts.push([e, evBank(Math.pow(10, e))]);
+    function update() {
+      const B = Math.pow(10, +bs.value);
+      $("#bankO").textContent = short$(B);
+      $("#r4ev").textContent = money(evBank(B));
+      const K = bankRungs(B);
+      $("#r4k").textContent = K;
+      $("#r4p").textContent = "1 in " + Math.pow(2, K).toLocaleString("en-US");
+      $$("[data-bank]").forEach(b => b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.bank - +bs.value) < 1e-6)));
+      dirty = true;
+    }
+    bs.addEventListener("input", update);
+    $$("[data-bank]").forEach(b => b.addEventListener("click", () => { bs.value = b.dataset.bank; update(); }));
+    update();
+    return {
+      step() {},
+      draw() {
+        if (!dirty) return;
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.clearRect(0, 0, w, h);
+        const pad = 10, lh = Math.max(110, Math.floor(h * 0.26));
+        const ch = h - lh - 3 * pad;
+        frame(ctx, pad, pad, w - 2 * pad, ch, "EXPECTED PRIZE AGAINST THE CASINO'S BANK");
+        const L = pad + 50, R = w - pad - 14, T = pad + 34, Bt = pad + ch - 30;
+        const ymax = 60;
+        const X = e => L + (e - 1) / 14 * (R - L), Y = v => Bt - v / ymax * (Bt - T);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let v = 0; v <= ymax; v += 20) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); txt(ctx, "$" + v, L - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+        (R - L < 520 ? [[1, "$10"], [6, "$1m"], [9, "$1bn"], [15, "$1000tn"]] : [[1, "$10"], [3, "$1k"], [6, "$1m"], [9, "$1bn"], [12, "$1tn"], [15, "$1000tn"]]).forEach(([e, s]) => txt(ctx, s, X(e), Bt + 16, `400 11px ${MONO}`, C.muted, e === 1 ? "left" : e === 15 ? "right" : "center"));
+        // $25 line
+        ctx.setLineDash([6, 5]); ctx.strokeStyle = C.brick; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(25)); ctx.lineTo(R, Y(25)); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, "$25: Hacking, few would pay this much", L + 6, Y(25) - 6, fitFont(ctx, "$25: Hacking, few would pay this much", (R - L) * 0.6, 11, MONO, 500), C.brick);
+        // curve
+        ctx.strokeStyle = C.gold; ctx.lineWidth = 2.2; ctx.beginPath();
+        pts.forEach(([e, v], i) => i ? ctx.lineTo(X(e), Y(v)) : ctx.moveTo(X(e), Y(v))); ctx.stroke();
+        const e = +bs.value, v = evBank(Math.pow(10, e));
+        ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(X(e), Y(v), 5, 0, Math.PI * 2); ctx.fill();
+        txt(ctx, money(v), X(e) + (e > 11 ? -8 : 8), Y(v) - 12, `500 13px ${MONO}`, C.text, e > 11 ? "right" : "left");
+        // ladder strip
+        const ly = 2 * pad + ch;
+        frame(ctx, pad, ly, w - 2 * pad, lh, "RUNGS 1 TO 50: PAID IN FULL, OR CAPPED AT THE BANK");
+        const K = bankRungs(Math.pow(10, e)), n = 50;
+        const cw = (w - 2 * pad - 24) / n, cy = ly + 34, chh = lh - 64;
+        for (let k = 1; k <= n; k++) {
+          const cx = pad + 12 + (k - 1) * cw;
+          if (k <= K) { ctx.fillStyle = C.gold; ctx.globalAlpha = 0.85; } else { ctx.fillStyle = C.silver2; ctx.globalAlpha = 0.3; }
+          ctx.fillRect(cx + 1, cy, Math.max(1, cw - 2), chh); ctx.globalAlpha = 1;
+        }
+        const kx = pad + 12 + K * cw;
+        txt(ctx, `${K} rungs × $1 = $${K}`, pad + 12, cy + chh + 18, `500 11px ${MONO}`, C.gold);
+        txt(ctx, `+ bank × chance past rung ${K} = $${(v - K).toFixed(2)}`, w - pad - 12, cy + chh + 18, fitFont(ctx, `+ bank × chance past rung ${K} = $${(v - K).toFixed(2)}`, (w - 2 * pad) * 0.5, 11, MONO, 500), C.silver, "right");
+        ctx.strokeStyle = C.text; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(kx, cy - 4); ctx.lineTo(kx, cy + chh + 4); ctx.stroke();
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

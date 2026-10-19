@@ -1,0 +1,1345 @@
+<title>The Code of Life</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A molecular biology bench, around 1961: cool grey-green graph paper, typed codon tables,
+   blue-black ink, and the four base colours of a sequencing trace
+   (A green, C blue, G amber, T red; U, which replaces T in RNA, violet). */
+:root {
+  --paper: #e9ede8;
+  --paper-2: #f7f8f5;
+  --paper-3: #dde3dc;
+  --rule: #aab5ae;
+  --grid: #cfd8d1;
+  --text: #17233a;
+  --muted: #4a5866;
+  --accent: #0e5a6b;
+  --accent-2: #3d8091;
+  --a: #1f7a35;
+  --c: #2253b0;
+  --g: #9a6200;
+  --t: #b8322a;
+  --u: #7d3a9e;
+  --stop: #222831;
+  --bad: #b8322a;
+  --good: #1f7a35;
+  --hi: #f5d77a;
+  --dark: #18212b;
+  --dark-2: #222d39;
+  --film: #2c3238;
+  --glow: #e8f0ea;
+  --wood: #4a3a2c;
+  --font-display: "Special Elite", "Courier Prime", "American Typewriter", "Courier New", monospace;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--accent); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 66px)/1 var(--font-display); color: var(--text); letter-spacing: 0.01em; }
+h1 .tri { color: var(--a); } h1 .tri + .tri { color: var(--c); } h1 .tri + .tri + .tri { color: var(--g); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--accent-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--paper-2); background: var(--paper-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px; }
+.scene { display: flex; flex-direction: column; min-width: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); background: var(--dark); }
+.s1 .cv { height: clamp(330px, 46vh, 420px); }
+.s2 .cv { height: clamp(300px, 40vh, 380px); }
+.s4 .cv { height: clamp(460px, 64vh, 600px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 360px; }
+  .s2 .cv { height: 340px; }
+  .s4 .cv { height: 620px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--rule); background: var(--paper-2); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--accent); color: var(--accent); background: var(--paper-2); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 14px var(--font-mono); }
+.base-btn { min-width: 48px; min-height: 48px; font: 700 20px var(--font-mono); background: var(--paper-2); border: 2px solid currentColor; }
+.bA { color: var(--a); } .bC { color: var(--c); } .bG { color: var(--g); } .bT { color: var(--t); } .bU { color: var(--u); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--rule); background: var(--paper-2);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--accent-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--accent); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--accent); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--accent); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--paper); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 22px/1.2 var(--font-display); color: var(--accent); display: block; }
+
+/* chapter 2 codon table */
+.ctable-wrap { padding: 10px 14px 14px; border-top: 1px solid var(--rule); background: var(--paper-2); }
+.ctable { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--grid); border: 1px solid var(--grid); font: 500 12px/1.2 var(--font-mono); }
+.ctable .h { background: var(--paper-3); padding: 4px 6px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ctable .cell { background: var(--paper-2); padding: 3px 6px; white-space: nowrap; overflow: hidden; display: flex; justify-content: space-between; gap: 4px; }
+.ctable .cell.blk { border-top: 2px solid var(--rule); }
+.ctable .cell .aa { color: var(--muted); }
+.ctable .cell.stop { background: var(--stop); color: #fff; }
+.ctable .cell.stop .aa { color: #fff; }
+.ctable .cell.start .aa { color: var(--accent); font-weight: 500; }
+.ctable .cell.on { background: var(--hi); color: var(--text); outline: 2px solid var(--text); outline-offset: -2px; }
+.ctable .cell.on .aa { color: var(--text); }
+.ctable-note { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+@media (max-width: 480px) { .ctable { font-size: 11px; } .ctable .cell { padding: 3px 3px; } }
+
+/* chapter 3 mutation bench */
+.mut { padding: 14px; min-height: 420px; }
+.mut .row-h { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.codons { display: flex; flex-wrap: wrap; gap: 12px 10px; }
+.codon { display: flex; flex-direction: column; align-items: center; padding: 2px 2px 4px; border: 1px solid transparent; }
+.codon.shift { background: rgba(184, 50, 42, 0.08); border-color: rgba(184, 50, 42, 0.35); }
+.codon.dead { opacity: 0.4; }
+.codon .num { font: 500 10px var(--font-mono); color: var(--muted); height: 14px; }
+.codon .ls { display: flex; }
+.lt { width: 40px; height: 44px; border: 1px solid var(--grid); background: var(--paper-2); font: 700 21px var(--font-mono); padding: 0; position: relative; }
+.lt + .lt { border-left: 0; }
+.lt.chg { background: var(--hi); }
+.lt.ins { background: var(--hi); box-shadow: inset 0 0 0 2px var(--text); }
+.lt.sel { outline: 3px solid var(--text); outline-offset: -3px; z-index: 1; }
+.codon .aa { font: 500 13px var(--font-mono); margin-top: 3px; padding: 1px 6px; min-width: 44px; text-align: center; background: var(--paper-3); }
+.codon .aa.diff { background: var(--bad); color: #fff; }
+.codon .aa.stp { background: var(--stop); color: #fff; }
+.verdict { margin: 14px 0 10px; padding: 10px 12px; border-left: 4px solid var(--muted); background: var(--paper); }
+.verdict b { font: 400 22px/1.2 var(--font-display); display: block; }
+.verdict.silent { border-color: var(--good); } .verdict.silent b { color: var(--good); }
+.verdict.missense { border-color: var(--g); } .verdict.missense b { color: var(--g); }
+.verdict.nonsense, .verdict.frameshift, .verdict.start-lost { border-color: var(--bad); }
+.verdict.nonsense b, .verdict.frameshift b, .verdict.start-lost b { color: var(--bad); }
+.verdict.inframe { border-color: var(--c); } .verdict.inframe b { color: var(--c); }
+.chains { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; align-items: start; }
+.chain { display: flex; flex-wrap: wrap; gap: 3px; font: 500 12px var(--font-mono); }
+.chain span { padding: 2px 5px; background: var(--paper-3); }
+.chain span.diff { background: var(--bad); color: #fff; }
+.chain span.stp { background: var(--stop); color: #fff; }
+.sel-out { font: 500 13px var(--font-mono); color: var(--muted); }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); background: rgba(247, 248, 245, 0.85); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 36px/1.1 var(--font-display); color: var(--accent); margin: 6px 0 4px; }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry .btn, .ledger .entry a.btn { margin-top: 10px; display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Code of Life</h1>
+      <p class="tagline">Four letters, read three at a time, spell every protein in your body. Pair them, read them, break them.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Letters and pairs</button>
+      <button data-go="2"><span class="n">2</span>Reading frames</button>
+      <button data-go="3"><span class="n">3</span>Mutations</button>
+      <button data-go="4"><span class="n">4</span>Why threes</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A darkened laboratory bench: an X-ray film on a lightbox slowly shows a cross-shaped diffraction pattern, a rack of test tubes, and a typed sheet where the 64-codon table fills in one entry at a time."></canvas></div>
+      <ol class="timeline">
+        <li><b>1869</b>Friedrich Miescher isolates "nuclein" from cell nuclei.</li>
+        <li><b>1944</b>Avery, MacLeod and McCarty show DNA can carry a trait between bacteria.</li>
+        <li><b>1952</b>Franklin and Gosling record the X-ray image Photo 51.</li>
+        <li><b>1953</b>Watson and Crick publish the double helix, built on Franklin's data.</li>
+        <li><b>1961</b>Triplet reading shown; Nirenberg and Matthaei find UUU means phenylalanine.</li>
+        <li><b>1966</b>All 64 codons assigned. Nobel Prize to Holley, Khorana and Nirenberg in 1968.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A stretch of DNA drawn as a ladder. One strand is kept, its partner is built letter by letter, then an RNA copy is made with U in place of T."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Add the next partner letter">
+          <span class="lbl">Next partner</span>
+          <button class="btn base-btn bA" data-pair="A" aria-label="Add A">A</button>
+          <button class="btn base-btn bT" data-pair="T" aria-label="Add T">T</button>
+          <button class="btn base-btn bG" data-pair="G" aria-label="Add G">G</button>
+          <button class="btn base-btn bC" data-pair="C" aria-label="Add C">C</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="unzip">Unzip</button>
+          <button class="btn" id="fillRest">Fill the rest</button>
+          <button class="btn primary" id="transcribe">Transcribe to RNA</button>
+          <button class="btn" id="newStrand">New strand</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="An RNA message laid out in letters. A ribosome steps along it three letters at a time and a chain of amino acids grows below."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Message">
+          <span class="lbl">Message</span>
+          <button class="btn small" data-msg="0" aria-pressed="true">Short gene</button>
+          <button class="btn small" data-msg="1" aria-pressed="false">Poly-U</button>
+          <button class="btn small" data-msg="2" aria-pressed="false">Beta-globin</button>
+        </div>
+        <div class="grp" role="group" aria-label="Where reading starts">
+          <span class="lbl">Start</span>
+          <button class="btn small" data-frame="aug" aria-pressed="true">At AUG</button>
+          <button class="btn small" data-frame="0" aria-pressed="false">Letter 1</button>
+          <button class="btn small" data-frame="1" aria-pressed="false">Letter 2</button>
+          <button class="btn small" data-frame="2" aria-pressed="false">Letter 3</button>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="step2">Read a codon</button>
+          <button class="btn" id="play2" aria-pressed="false">Play</button>
+          <button class="btn" id="reset2">Reset</button>
+        </div>
+      </div>
+      <div class="ctable-wrap">
+        <p class="ctable-note">The standard code, all 64 codons. Columns: second letter. Rows grouped by first letter, then third letter.</p>
+        <div class="ctable" id="ctable" role="table" aria-label="Standard genetic code table"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="mut">
+        <div class="row-h">
+          <span class="lbl">Beta-globin gene (HBB), coding strand, start codon then codons 1&ndash;14</span>
+          <span class="sel-out" id="selOut" aria-live="polite"></span>
+        </div>
+        <div class="codons" id="codons" role="group" aria-label="DNA letters. Choose one to edit."></div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="chains">
+          <span class="lbl">Before</span><div class="chain" id="protA"></div>
+          <span class="lbl">After</span><div class="chain" id="protB"></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Change the chosen letter">
+          <span class="lbl">Change to</span>
+          <button class="btn base-btn bA" data-rep="A">A</button>
+          <button class="btn base-btn bC" data-rep="C">C</button>
+          <button class="btn base-btn bG" data-rep="G">G</button>
+          <button class="btn base-btn bT" data-rep="T">T</button>
+        </div>
+        <div class="grp" role="group" aria-label="Insert a letter before the chosen one">
+          <span class="lbl">Insert</span>
+          <button class="btn small bA" data-ins="A" aria-label="Insert A">+A</button>
+          <button class="btn small bC" data-ins="C" aria-label="Insert C">+C</button>
+          <button class="btn small bG" data-ins="G" aria-label="Insert G">+G</button>
+          <button class="btn small bT" data-ins="T" aria-label="Insert T">+T</button>
+          <button class="btn small" id="del3">Delete</button>
+        </div>
+        <div class="grp" role="group" aria-label="Examples">
+          <span class="lbl">Try</span>
+          <button class="btn small" data-preset="sickle">Sickle cell</button>
+          <button class="btn small" data-preset="silent">Silent</button>
+          <button class="btn small" data-preset="nonsense">Nonsense</button>
+          <button class="btn small" data-preset="frameshift">Frameshift</button>
+          <button class="btn small" id="reset3">Reset</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="toolbar" style="border-top:0;border-bottom:1px solid var(--rule)">
+        <div class="grp" role="group" aria-label="View">
+          <button class="btn small" data-v4="count" aria-pressed="true">Counting words</button>
+          <button class="btn small" data-v4="wobble" aria-pressed="false">The third letter</button>
+          <button class="btn small" data-v4="crick" aria-pressed="false">Crick's test</button>
+        </div>
+        <div class="grp" role="group" aria-label="Word length" id="kGrp">
+          <span class="lbl">Word length</span>
+          <button class="btn small" data-k="1" aria-pressed="false">1</button>
+          <button class="btn small" data-k="2" aria-pressed="false">2</button>
+          <button class="btn small" data-k="3" aria-pressed="true">3</button>
+        </div>
+        <div class="grp" role="group" aria-label="Edits" id="crGrp" hidden>
+          <span class="lbl">Edits</span>
+          <button class="btn small" data-cr="none" aria-pressed="false">None</button>
+          <button class="btn small" data-cr="p1" aria-pressed="true">+1</button>
+          <button class="btn small" data-cr="m1" aria-pressed="false">&minus;1</button>
+          <button class="btn small" data-cr="p1m1" aria-pressed="false">+1 &minus;1</button>
+          <button class="btn small" data-cr="p2" aria-pressed="false">+1 +1</button>
+          <button class="btn small" data-cr="p3" aria-pressed="false">+1 +1 +1</button>
+        </div>
+      </div>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Why the code uses three letters: counts of possible words, the codon table coloured by amino acid, and a frameshift test."></canvas></div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Bench 1 · Pairs</span><div class="fig"><span class="bA">A</span>&ndash;<span class="bT">T</span> &middot; <span class="bG">G</span>&ndash;<span class="bC">C</span></div><p>Each strand carries the information for the other. Copying DNA and making RNA both use this rule.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Bench 2 · The table</span><div class="fig">64 &rarr; 20 + stop</div><p>61 codons name amino acids, 3 say stop. AUG names methionine and also marks the usual start.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Bench 3 · One letter</span><div class="fig">G<span class="bA">A</span>G &rarr; G<span class="bT">T</span>G</div><p>Glu becomes Val at position 6 of beta-globin: the sickle-cell change.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Bench 4 · Why three</span><div class="fig">16 &lt; 20 &le; 64</div><p>Two-letter words are too few. Three-letter words leave room to spare, mostly used up by the third letter.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Next · Selection</span><div class="fig">change &rarr; sorting</div><p>Mutations make variation. Selection keeps the variants that leave more offspring.</p><a class="btn small" href="https://claude.ai/artifact/Krx9jbUinywMRrc56shN3t" target="_blank" rel="noopener">Survival of the Fit Enough</a></div>
+        <div class="entry"><span class="no">Next · Drift</span><div class="fig">change &rarr; chance</div><p>Many changes are silent or nearly harmless, so chance decides how common they become.</p><a class="btn small" href="https://claude.ai/artifact/7nhDmacmSFvqyqvLUA8G5z" target="_blank" rel="noopener">Drift</a></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Four letters, twenty parts</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>For about a hundred years, scientists hunted for the thing that carries a living creature's instructions, and then for how to read it. It turned out to be DNA, a long string written with only four letters. In the 1960s they worked out that the letters are read three at a time.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1869 Friedrich Miescher, working in Tübingen, washed white blood cells off used surgical bandages and pulled from their nuclei a substance rich in phosphorus. He called it nuclein. For decades most biologists expected heredity to sit in proteins, which are built from twenty kinds of amino acid. DNA, with only four kinds of unit, looked too plain.</p>
+        <p>In 1944 Oswald Avery, Colin MacLeod and Maclyn McCarty showed that purified DNA could pass a trait from one strain of pneumococcus to another. Around 1950 Erwin Chargaff found that in DNA the amount of A matches T and the amount of G matches C.</p>
+        <p>In 1952 Rosalind Franklin and Raymond Gosling, a PhD student working with her at King's College London, took the X-ray image now called Photo 51. Maurice Wilkins showed it to James Watson without Franklin's knowledge, and Francis Crick saw her measurements in an unpublished research report. Their 1953 double helix depended on that data. Franklin and Gosling's own paper appeared in the same issue of <i>Nature</i>.</p>
+        <p>The next question was how four letters could spell twenty amino acids. George Gamow proposed an overlapping "diamond code" in 1954. In 1961 Crick, Sydney Brenner and colleagues showed the code is read in groups of three, and Marshall Nirenberg and Heinrich Matthaei found that UUU means phenylalanine. By 1966 all 64 codons were assigned.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Base pairing</p>
+      <h2>Letters and pairs</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>DNA is like a long ladder with a letter on each half-rung. There are four letters, and they always pair the same way: A with T, G with C. So if you know one side of the ladder, you can build the other side.</p></div>
+      <div class="readout" id="pairReadout"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>DNA has two strands. Each strand is a chain of four bases: adenine (A), thymine (T), guanine (G) and cytosine (C). Across the ladder, A always faces T and G always faces C. An A&ndash;T pair is held by two hydrogen bonds and a G&ndash;C pair by three, drawn as short dashes on the stage. This is why Chargaff found equal amounts of A and T, and of G and C.</p>
+        <p>Press <b>Unzip</b>. The lower strand drifts away and you rebuild it from the upper one, letter by letter. A cell does the same when it copies its DNA before dividing: each old strand is a template for a new partner.</p>
+        <p>Then press <b>Transcribe</b>. To use a gene, the cell copies one stretch into RNA. RNA uses the same pairing with one change: in place of T it uses uracil (U). The RNA copy made from the upper (template) strand reads exactly like the strand you built, with every T turned into U.</p>
+        <p class="note">Simplifications: the two strands run in opposite directions (marked 3&prime; and 5&prime;), and the real molecule is a twisted helix about 2 nanometres wide, not a flat ladder. Copying and transcription are done by enzymes, not one letter at a time by hand.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: reading frames</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Translation</p>
+      <h2>Reading frames</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A cell reads its RNA message three letters at a time. Each group of three is a word that names one building block, and the blocks snap together into a protein. Reading starts at the word AUG and ends at a stop word.</p></div>
+      <div class="readout" id="readReadout"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A ribosome clamps onto the RNA, finds the first AUG and from there reads three letters, a <b>codon</b>, at a time. Each codon names one of twenty amino acids, and the ribosome joins them in order into a chain that folds into a protein. Three codons, UAA, UAG and UGA, name no amino acid. They mean stop.</p>
+        <p>The same letters can be split into threes in three different ways, called <b>reading frames</b>. Try starting at letter 1, 2 or 3 on the short gene: one frame gives the intended protein, the others give a different chain or hit a stop almost at once. Starting at AUG is how the cell picks the right frame.</p>
+        <p><b>Poly-U</b> is Nirenberg and Matthaei's 1961 message: nothing but U. Their cell-free mix from <i>E. coli</i> made a chain of phenylalanine from it, the first codon read: UUU means Phe. Their test tube did not need an AUG to begin. In the "At AUG" mode this page will not start on it.</p>
+        <p><b>Beta-globin</b> is the start of the human gene for the beta chain of haemoglobin, which carries oxygen in red blood cells. It comes back in the next chapter.</p>
+        <p class="note">Simplifications: real ribosomes also use the letters around the AUG to choose where to start, and AUG is read as methionine, which is often trimmed off later. Amino acids are brought in by transfer RNAs, not shown.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: mutations</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Editing letters</p>
+      <h2>Mutations</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Change one letter and see what happens. Sometimes the word still means the same block, sometimes a different block, and sometimes it turns into "stop". Add or remove a single letter and every word after it gets jumbled.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Choose a letter, then change it, insert a letter before it or delete it. The page reads the new sequence from the start and compares the protein with the original.</p>
+        <ul>
+          <li><b>Silent:</b> the codon changes but names the same amino acid. GAG and GAA both mean glutamate (Glu).</li>
+          <li><b>Missense:</b> one amino acid is swapped for another.</li>
+          <li><b>Nonsense:</b> a codon becomes a stop, so the protein ends early.</li>
+          <li><b>Frameshift:</b> adding or removing a number of letters that is not a multiple of three moves the reading frame. Every codon after the change is read differently, shaded red on the stage.</li>
+        </ul>
+        <h3>Sickle cell</h3>
+        <p>In the coding strand of the beta-globin gene, codon 6 is GAG, glutamate. In sickle-cell haemoglobin one letter differs: GAG becomes GTG (GUG in the RNA), valine. Vernon Ingram showed in 1957 that normal and sickle haemoglobin differ by a single amino acid. With two copies of this variant a person has sickle-cell disease. One copy, sickle-cell trait, gives some protection against malaria, which is why the variant is common where malaria is.</p>
+        <p class="note">Numbering follows the usual convention for this protein: the first methionine is not counted, so valine is position 1. Only the first 15 codons are shown, so frameshifts here run off the end of the fragment instead of reaching a real stop.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: why threes</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · The size of a word</p>
+      <h2>Why threes</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>With four letters, two-letter words give you only 16 words, too few for 20 building blocks. Three-letter words give 64, more than enough. So most blocks have several words, and those words usually differ only in the last letter.</p></div>
+      <div class="readout" id="whyReadout"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>With 4 letters there are 4 one-letter words, 4<sup>2</sup> = 16 two-letter words and 4<sup>3</sup> = 64 three-letter words. Proteins use 20 amino acids, and the code also needs a stop signal. Since <span class="math">16 &lt; 20 &le; 64</span>, three is the shortest word length that works.</p>
+        <p>The code is <b>redundant</b>: 61 sense codons share 20 amino acids. The view <b>The third letter</b> colours the table by amino acid. In eight of the sixteen boxes the first two letters alone decide the amino acid. The readout counts every single-letter change of every sense codon: changes in the third letter keep the amino acid far more often than changes in the first or second. Crick called the loose pairing at that third position <b>wobble</b> (1966).</p>
+        <h3>Crick's test</h3>
+        <p>In 1961 Crick, Barnett, Brenner and Watts-Tobin added and removed single letters in a gene of the phage T4 using the chemical proflavin. They could not read sequences. They could only see whether the gene still worked. One extra or one missing letter broke it. One extra plus one missing nearby often restored it, and so did three extras. They concluded the code is read from a fixed start, in groups of three (or, they noted, a multiple of three), without commas. The view <b>Crick's test</b> recreates the logic: codons in green are read as before, codons in red are garbled.</p>
+        <p class="note">Gamow's 1954 diamond code was overlapping: each letter would belong to three codons. Studies of amino acid sequences soon ruled overlapping codes out, because neighbouring amino acids were less constrained than such a code requires.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Nearly every living thing on Earth uses the same three-letter code. Small spelling changes in it are where new traits come from. Whether a change spreads depends on how useful it is and on luck.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>A pairs with T and G with C, so each DNA strand can rebuild the other. RNA copies use U in place of T.</li>
+          <li>Ribosomes read RNA in codons of three, from a start (usually AUG) to one of three stops.</li>
+          <li>64 codons cover 20 amino acids and stop. The spare room means many single-letter changes, mostly in the third letter, change nothing.</li>
+          <li>One letter can still matter a great deal: GAG to GTG in beta-globin causes sickle-cell disease.</li>
+        </ul>
+        <p>Mutations supply variation. <a href="https://claude.ai/artifact/Krx9jbUinywMRrc56shN3t" target="_blank" rel="noopener">Selection</a> favours variants that leave more offspring, as sickle-cell trait does where malaria is common. Silent and nearly neutral changes are left to chance, which is <a href="https://claude.ai/artifact/7nhDmacmSFvqyqvLUA8G5z" target="_blank" rel="noopener">drift</a>.</p>
+        <h3>Small print</h3>
+        <p class="note">This page simplifies. Real genes in plants and animals are interrupted by introns that are cut out of the RNA before it is read. The two DNA strands run in opposite directions. Translation needs transfer RNAs and many proteins. The standard code is nearly universal: mitochondria and a few organisms use slightly different versions. Most DNA does not code for protein at all.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>O. T. Avery, C. M. MacLeod, M. McCarty (1944). Studies on the chemical nature of the substance inducing transformation of pneumococcal types. <i>Journal of Experimental Medicine</i>.</li>
+          <li>J. D. Watson, F. H. C. Crick (1953). Molecular structure of nucleic acids. <i>Nature</i>.</li>
+          <li>R. E. Franklin, R. G. Gosling (1953). Molecular configuration in sodium thymonucleate. <i>Nature</i>.</li>
+          <li>V. M. Ingram (1957). Gene mutations in human haemoglobin: the chemical difference between normal and sickle cell haemoglobin. <i>Nature</i>.</li>
+          <li>M. W. Nirenberg, J. H. Matthaei (1961). The dependence of cell-free protein synthesis in <i>E. coli</i> upon naturally occurring or synthetic polyribonucleotides. <i>PNAS</i>.</li>
+          <li>F. H. C. Crick, L. Barnett, S. Brenner, R. J. Watts-Tobin (1961). General nature of the genetic code for proteins. <i>Nature</i>.</li>
+          <li>NCBI, The Genetic Codes: translation table 1 (the standard code).</li>
+          <li>The Nobel Prize in Physiology or Medicine 1968, nobelprize.org.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic: no DOM, no randomness. */
+const RNA_BASES = ["U", "C", "A", "G"];
+const AA_ORDER = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"; // NCBI table 1, UCAG order
+const CODE = (() => {
+  const t = {}; let i = 0;
+  for (const a of RNA_BASES) for (const b of RNA_BASES) for (const c of RNA_BASES) t[a + b + c] = AA_ORDER[i++];
+  return t;
+})();
+const AA = {
+  F: ["Phe", "phenylalanine"], L: ["Leu", "leucine"], S: ["Ser", "serine"], Y: ["Tyr", "tyrosine"],
+  C: ["Cys", "cysteine"], W: ["Trp", "tryptophan"], P: ["Pro", "proline"], H: ["His", "histidine"],
+  Q: ["Gln", "glutamine"], R: ["Arg", "arginine"], I: ["Ile", "isoleucine"], M: ["Met", "methionine"],
+  T: ["Thr", "threonine"], N: ["Asn", "asparagine"], K: ["Lys", "lysine"], V: ["Val", "valine"],
+  A: ["Ala", "alanine"], D: ["Asp", "aspartate"], E: ["Glu", "glutamate"], G: ["Gly", "glycine"],
+  "*": ["Stop", "stop"]
+};
+const STOPS = Object.keys(CODE).filter(k => CODE[k] === "*");
+const PAIR = { A: "T", T: "A", G: "C", C: "G" };
+
+function complement(dna) { return dna.split("").map(b => PAIR[b]).join(""); }
+function reverseComplement(dna) { return complement(dna).split("").reverse().join(""); }
+function transcribe(coding) { return coding.replace(/T/g, "U"); }               // coding strand -> mRNA
+function templateToRNA(template) { return transcribe(complement(template)); }   // RNA pairs with the template
+function codonAA(codon) { return CODE[codon.replace(/T/g, "U")]; }
+function findStart(rna) { return rna.indexOf("AUG"); }
+
+/* Read codons from offset `start`. Stops after a stop codon unless readAll. */
+function readCodons(rna, start, readAll) {
+  const out = [];
+  if (start < 0) return out;
+  for (let i = start; i + 3 <= rna.length; i += 3) {
+    const codon = rna.slice(i, i + 3), aa = CODE[codon];
+    out.push({ at: i, codon, aa });
+    if (aa === "*" && !readAll) break;
+  }
+  return out;
+}
+function translateRNA(rna, start, readAll) { return readCodons(rna, start || 0, readAll).map(c => c.aa).join(""); }
+function translateDNA(coding, readAll) { return translateRNA(transcribe(coding), 0, readAll); }
+
+/* Build an edited sequence from the original by insertions and deletions given in ORIGINAL coordinates.
+   Returns the letters and, for each, its original index (-1 for an inserted letter). */
+function applyEdits(orig, edits) {
+  const seq = [], origin = [];
+  for (let i = 0; i <= orig.length; i++) {
+    for (const e of edits) if (e.op === "ins" && e.at === i) { seq.push(e.base); origin.push(-1); }
+    if (i === orig.length) break;
+    if (edits.some(e => e.op === "del" && e.at === i)) continue;
+    let b = orig[i];
+    for (const e of edits) if (e.op === "sub" && e.at === i) b = e.base;
+    seq.push(b); origin.push(i);
+  }
+  return { seq: seq.join(""), origin };
+}
+/* A codon is "in frame" if its three letters are original, consecutive, and start on an original codon boundary. */
+function frameStatus(origin) {
+  const out = [];
+  for (let i = 0; i + 3 <= origin.length; i += 3) {
+    const a = origin[i], b = origin[i + 1], c = origin[i + 2];
+    out.push(a >= 0 && b === a + 1 && c === a + 2 && a % 3 === 0);
+  }
+  return out;
+}
+function isFrameshift(orig, mut) { return ((mut.length - orig.length) % 3 + 3) % 3 !== 0; }
+
+/* Classify a change to a coding sequence that starts at its start codon. */
+function classify(orig, mut) {
+  const p0 = translateDNA(orig), p1 = translateDNA(mut);
+  const d = mut.length - orig.length;
+  let firstDiff = -1;
+  for (let i = 0; i < Math.max(p0.length, p1.length); i++) if (p0[i] !== p1[i]) { firstDiff = i; break; }
+  const base = { p0, p1, lengthChange: d, firstDiff };
+  if (orig === mut) return { type: "none", ...base };
+  if (isFrameshift(orig, mut)) return { type: "frameshift", ...base };
+  if (d !== 0) return { type: "inframe", ...base };
+  if (orig.slice(0, 3) === "ATG" && mut.slice(0, 3) !== "ATG") return { type: "start-lost", ...base };
+  const early = p1.indexOf("*");
+  if (early >= 0 && (p0.indexOf("*") < 0 || early < p0.indexOf("*"))) return { type: "nonsense", ...base, stopAt: early };
+  if (p0 === p1) return { type: "silent", ...base };
+  const swaps = [];
+  for (let i = 0; i < p0.length; i++) if (p0[i] !== p1[i]) swaps.push({ pos: i, from: p0[i], to: p1[i] });
+  return { type: "missense", ...base, swaps };
+}
+
+/* For each codon position (0,1,2): fraction of single-letter changes of sense codons that keep the amino acid. */
+function synonymousByPosition() {
+  return [0, 1, 2].map(p => {
+    let same = 0, total = 0;
+    for (const codon in CODE) {
+      if (CODE[codon] === "*") continue;
+      for (const b of RNA_BASES) {
+        if (b === codon[p]) continue;
+        const m = codon.slice(0, p) + b + codon.slice(p + 1);
+        total++; if (CODE[m] === CODE[codon]) same++;
+      }
+    }
+    return { same, total, frac: same / total };
+  });
+}
+/* Boxes (first two letters) where all four third letters give the same amino acid. */
+function familyBoxes() {
+  const out = [];
+  for (const a of RNA_BASES) for (const b of RNA_BASES) {
+    const set = new Set(RNA_BASES.map(c => CODE[a + b + c]));
+    if (set.size === 1) out.push(a + b);
+  }
+  return out;
+}
+function degeneracy() {
+  const n = {};
+  for (const k in CODE) n[CODE[k]] = (n[CODE[k]] || 0) + 1;
+  return n;
+}
+
+/* Real start of the human HBB coding sequence: start codon + codons 1-14 (protein MVHLTPEEKSAVTAL). */
+const HBB = "ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTG";
+/* A longer stretch (codons 0-30) used for Crick's test. */
+const HBB_LONG = "ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGG";
+const SICKLE_INDEX = 19; // codon 6, second letter: GAG -> GTG
+
+const CRICK_SETS = {
+  none: [],
+  p1: [{ op: "ins", at: 7, base: "G" }],
+  m1: [{ op: "del", at: 7 }],
+  p1m1: [{ op: "ins", at: 7, base: "G" }, { op: "del", at: 19 }],
+  p2: [{ op: "ins", at: 7, base: "G" }, { op: "ins", at: 13, base: "G" }],
+  p3: [{ op: "ins", at: 7, base: "G" }, { op: "ins", at: 13, base: "G" }, { op: "ins", at: 19, base: "G" }]
+};
+function crickResult(key) {
+  const edits = CRICK_SETS[key];
+  const r = applyEdits(HBB_LONG, edits);
+  const status = frameStatus(r.origin);
+  const last = edits.length ? Math.max(...edits.map(e => e.at)) : -1;
+  // codons that lie entirely after the last edit (in edited coordinates)
+  let tailFrom = 0;
+  if (last >= 0) { const idx = r.origin.findIndex(o => o > last); tailFrom = Math.ceil(idx / 3); }
+  const tail = status.slice(tailFrom);
+  return { ...r, status, tailFrom, restored: tail.length > 0 && tail.every(Boolean), garbled: status.filter(s => !s).length };
+}
+
+const RIBO_MESSAGES = [
+  { name: "Short gene", rna: "GCAGGACCAUGUUUGGCAAAUGGCAUGAAUAAGCUG" },
+  { name: "Poly-U", rna: "UUUUUUUUUUUUUUUUUUUUU" },
+  { name: "Beta-globin", rna: transcribe(HBB.slice(0, 33)) }
+];
+const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTGACT"]; // coding strands; the template is their complement
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COUNT = 6;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue(n).trim();
+  const COL = {
+    paper: tok("--paper"), paper2: tok("--paper-2"), paper3: tok("--paper-3"), rule: tok("--rule"), grid: tok("--grid"),
+    text: tok("--text"), muted: tok("--muted"), accent: tok("--accent"), accent2: tok("--accent-2"),
+    A: tok("--a"), C: tok("--c"), G: tok("--g"), T: tok("--t"), U: tok("--u"), stop: tok("--stop"), bad: tok("--bad"), good: tok("--good"),
+    hi: tok("--hi"), dark: tok("--dark"), dark2: tok("--dark-2"), film: tok("--film"), glow: tok("--glow"), wood: tok("--wood")
+  };
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const TYPE = '"Special Elite", "Courier New", monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const AA_FILL = {
+    A: "#d3e6c6", V: "#bcd9aa", L: "#a9cf96", I: "#97c482", M: "#ecd88c", F: "#c9d99f", W: "#b6c98a", P: "#dce8bb", G: "#e5eed6",
+    S: "#c2e2df", T: "#a9d6d2", C: "#d2ebe8", Y: "#94ccc7", N: "#b5d5eb", Q: "#9fc6e4",
+    D: "#f2bcb2", E: "#eba596", K: "#c6c6ef", R: "#b1b1e6", H: "#d6c6eb", "*": COL.stop
+  };
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  const baseCol = b => COL[b] || COL.text;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let dirty = true;
+
+  /* ================= Scene 0: Origins ================= */
+  const s0 = { t: 0 };
+  s0.step = dt => { if (!reduceMotion) s0.t += dt; };
+  s0.animating = () => !reduceMotion;
+  s0.draw = () => {
+    const { ctx, w, h } = fit($("#cv0"));
+    const t = reduceMotion ? 1000 : s0.t;
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#1e2935"); g.addColorStop(1, COL.dark);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const benchY = h * 0.84;
+    ctx.fillStyle = COL.wood; ctx.fillRect(0, benchY, w, h - benchY);
+    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(0, benchY, w, 2);
+
+    // Lightbox with X-ray film
+    const lbW = Math.min(w * 0.4, h * 0.58), lbH = lbW * 1.12;
+    const lbX = w * 0.05, lbY = benchY - lbH - 10;
+    ctx.fillStyle = "#3a4450"; ctx.fillRect(lbX - 8, lbY - 8, lbW + 16, lbH + 18);
+    ctx.fillStyle = COL.glow; ctx.fillRect(lbX, lbY, lbW, lbH);
+    const glow = ctx.createRadialGradient(lbX + lbW / 2, lbY + lbH / 2, 10, lbX + lbW / 2, lbY + lbH / 2, lbW);
+    glow.addColorStop(0, "rgba(232,240,234,0.18)"); glow.addColorStop(1, "rgba(232,240,234,0)");
+    ctx.fillStyle = glow; ctx.fillRect(lbX - lbW * 0.4, lbY - lbH * 0.3, lbW * 1.8, lbH * 1.6);
+    const fm = lbW * 0.1, fx = lbX + fm, fy = lbY + fm, fw = lbW - 2 * fm, fh = lbH - 2 * fm;
+    ctx.fillStyle = COL.film; ctx.fillRect(fx, fy, fw, fh);
+    const cx = fx + fw / 2, cy = fy + fh / 2;
+    const cyc = 14, ph = (t % cyc) / cyc;
+    const expose = reduceMotion ? 1 : clamp(ph / 0.55, 0, 1) * (ph > 0.9 ? 1 - (ph - 0.9) / 0.1 : 1);
+    // central X of layer-line spots
+    const s = fh * 0.045;
+    ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+    for (let i = -7; i <= 7; i++) {
+      if (i === 0 || Math.abs(i) === 4) continue; // the missing 4th layer line, as in the real pattern
+      const yy = cy + i * s * 1.5, xx = Math.abs(i) * s * 0.85;
+      const a = expose * (0.95 - Math.abs(i) * 0.08);
+      ctx.fillStyle = `rgba(236,240,236,${Math.max(0, a)})`;
+      const dw = s * 1.3, dh = s * 0.5;
+      ctx.fillRect(cx - xx - dw / 2, yy - dh / 2, dw, dh);
+      ctx.fillRect(cx + xx - dw / 2, yy - dh / 2, dw, dh);
+    }
+    // meridional arcs top and bottom
+    ctx.strokeStyle = `rgba(236,240,236,${0.85 * expose})`; ctx.lineWidth = s * 0.7;
+    ctx.beginPath(); ctx.arc(cx, cy, fh * 0.44, -Math.PI / 2 - 0.25, -Math.PI / 2 + 0.25); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, fh * 0.44, Math.PI / 2 - 0.25, Math.PI / 2 + 0.25); ctx.stroke();
+    // diffuse halo
+    const hal = ctx.createRadialGradient(cx, cy, 2, cx, cy, fh * 0.25);
+    hal.addColorStop(0, `rgba(236,240,236,${0.35 * expose})`); hal.addColorStop(1, "rgba(236,240,236,0)");
+    ctx.fillStyle = hal; ctx.fillRect(fx, fy, fw, fh);
+    ctx.restore();
+    ctx.fillStyle = "rgba(232,240,234,0.75)"; ctx.font = `500 ${Math.max(9, lbW * 0.055)}px ${MONO}`; ctx.textAlign = "left";
+    ctx.fillText("B-form, 1952", fx + 4, fy + fh + fm * 0.7);
+
+    // Test tube rack
+    const rx = lbX + lbW + w * 0.03, rw = Math.min(w * 0.1, 80), tubeH = h * 0.22;
+    const rackY = benchY - tubeH * 0.45;
+    for (let i = 0; i < 3; i++) {
+      const tx = rx + i * rw / 3 + rw / 12, tw = rw / 5;
+      ctx.fillStyle = "rgba(220,235,235,0.18)"; rr(ctx, tx, benchY - tubeH, tw, tubeH - 4, tw / 2); ctx.fill();
+      ctx.strokeStyle = "rgba(220,235,235,0.6)"; ctx.lineWidth = 1; ctx.stroke();
+      const lvl = 0.4 + 0.12 * i;
+      ctx.fillStyle = i === 1 ? "rgba(200,175,120,0.75)" : "rgba(170,200,210,0.55)";
+      rr(ctx, tx + 1.5, benchY - tubeH * lvl, tw - 3, tubeH * lvl - 6, (tw - 3) / 2); ctx.fill();
+    }
+    ctx.fillStyle = "#6b5640"; ctx.fillRect(rx - 4, rackY, rw + 8, 6); ctx.fillRect(rx - 4, benchY - 6, rw + 8, 6);
+
+    // Typed sheet: the codon table filling in
+    const pX = rx + rw + w * 0.04, pW = w - pX - w * 0.04, pH = Math.min(benchY - 20, pW * 1.2);
+    const pY = benchY - pH - 4;
+    if (pW > 60) {
+      ctx.save(); ctx.translate(pX + pW / 2, pY + pH / 2); ctx.rotate(-0.025); ctx.translate(-pW / 2, -pH / 2);
+      ctx.fillStyle = "#e9ece4"; ctx.fillRect(0, 0, pW, pH);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(4, pH, pW, 4);
+      const m = pW * 0.06, gx = m, gy = m * 1.6, gw = pW - 2 * m, gh = pH - gy - m;
+      ctx.fillStyle = "#2a3140"; ctx.font = `${Math.max(9, pW * 0.045)}px ${TYPE}`; ctx.textAlign = "left";
+      ctx.fillText("The genetic code", gx, m * 1.1);
+      ctx.strokeStyle = "rgba(42,49,64,0.35)"; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        ctx.beginPath(); ctx.moveTo(gx + i * gw / 4, gy); ctx.lineTo(gx + i * gw / 4, gy + gh); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gx, gy + i * gh / 4); ctx.lineTo(gx + gw, gy + i * gh / 4); ctx.stroke();
+      }
+      const cyc2 = 22, typed = reduceMotion ? 64 : Math.min(64, Math.floor(((t % cyc2) / (cyc2 * 0.8)) * 64));
+      const fs = Math.max(5, Math.min(11, gw / 4 / 7.6));
+      ctx.font = `${fs}px ${TYPE}`;
+      let n = 0, cur = null;
+      for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) for (let b = 0; b < 4; b++) {
+        // typed in table order: row block a, line c (third letter), column b
+        const codon = RNA_BASES[a] + RNA_BASES[b] + RNA_BASES[c];
+        const x = gx + b * gw / 4 + 3, y = gy + a * gh / 4 + (c + 1) * gh / 4 / 4.6;
+        if (n < typed) {
+          ctx.fillStyle = CODE[codon] === "*" ? "#9b2a22" : "#2a3140";
+          ctx.fillText(codon + " " + AA[CODE[codon]][0], x, y);
+        } else if (n === typed) cur = [x, y];
+        n++;
+      }
+      if (cur && Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = "#2a3140"; ctx.fillRect(cur[0], cur[1] - fs * 0.8, fs * 0.55, fs); }
+      ctx.restore();
+    }
+  };
+
+  /* ================= Scene 1: Letters and pairs ================= */
+  const s1 = { strandIx: 0, phase: "zipped", built: [], unzip: 0, rna: 0, flash: 0, flashMsg: "", mistakes: 0, t: 0 };
+  function s1Coding() { return PAIR_STRANDS[s1.strandIx]; }
+  function s1Template() { return complement(s1Coding()); }
+  s1.reset = () => { s1.phase = "zipped"; s1.built = []; s1.unzip = 0; s1.rna = 0; s1.mistakes = 0; s1.flash = 0; s1.flashMsg = ""; s1.ui(); };
+  s1.step = dt => {
+    s1.t += dt;
+    if (s1.phase === "unzipping") { s1.unzip = reduceMotion ? 1 : Math.min(1, s1.unzip + dt / 1.2); if (s1.unzip >= 1) { s1.phase = "build"; s1.ui(); } dirty = true; }
+    if (s1.phase === "transcribing") { s1.rna = reduceMotion ? 12 : Math.min(12, s1.rna + dt * 6); if (s1.rna >= 12) { s1.phase = "done"; s1.ui(); } dirty = true; }
+    if (s1.flash > 0) { s1.flash = Math.max(0, s1.flash - dt); dirty = true; }
+  };
+  s1.animating = () => s1.phase === "unzipping" || s1.phase === "transcribing" || s1.flash > 0;
+  s1.place = b => {
+    if (s1.phase !== "build") return;
+    const tpl = s1Template(), i = s1.built.length;
+    if (PAIR[tpl[i]] === b) { s1.built.push(b); s1.flashMsg = ""; if (s1.built.length === tpl.length) s1.phase = "built"; }
+    else { s1.mistakes++; s1.flash = 1.2; s1.flashMsg = `${tpl[i]} pairs with ${PAIR[tpl[i]]}, not ${b}`; }
+    s1.ui(); dirty = true;
+  };
+  s1.ui = () => {
+    const tpl = s1Template();
+    $("#unzip").disabled = s1.phase !== "zipped";
+    $("#fillRest").disabled = s1.phase !== "build";
+    $("#transcribe").disabled = s1.phase !== "built";
+    $$("[data-pair]").forEach(b => { b.disabled = s1.phase !== "build"; });
+    let html;
+    if (s1.phase === "zipped" || s1.phase === "unzipping") html = `<span class="big">A&ndash;T, G&ndash;C</span>Press Unzip to pull the strands apart.`;
+    else if (s1.phase === "build") html = `<span class="big">Pair ${s1.built.length + 1} of ${tpl.length}</span>Facing letter: <b style="color:${baseCol(tpl[s1.built.length])}">${tpl[s1.built.length]}</b>. Pick its partner.` + (s1.flashMsg ? `<br><span style="color:var(--bad)">${s1.flashMsg}.</span>` : "") + `<br>Mistakes: ${s1.mistakes}`;
+    else if (s1.phase === "built") html = `<span class="big">Rebuilt, ${tpl.length} of ${tpl.length}</span>Mistakes: ${s1.mistakes}. Now make the RNA copy.`;
+    else {
+      const rna = templateToRNA(tpl);
+      const aas = readCodons(rna, 0).map(c => AA[c.aa][0]).join("&ndash;");
+      html = `<span class="big">${rna}</span>Same letters as the strand you built, with U for T. Read in threes it spells ${aas}. That is the next chapter.`;
+    }
+    $("#pairReadout").innerHTML = html;
+  };
+  s1.draw = () => {
+    const { ctx, w, h } = fit($("#cv1"));
+    ctx.clearRect(0, 0, w, h);
+    const tpl = s1Template(), n = tpl.length;
+    const padX = Math.max(34, w * 0.07);
+    const cell = Math.min(56, (w - padX * 2) / n);
+    const x0 = (w - cell * n) / 2;
+    const tab = Math.min(30, h * 0.09);            // length of a base tab
+    const topY = h * 0.16;                          // template backbone
+    const midY = topY + tab;                        // where pairs meet
+    const gap = s1.unzip * h * 0.08;
+    const botY = topY + tab * 2 + gap;              // partner backbone
+    const rnaY = botY + h * 0.24;
+    const fs = Math.max(13, Math.min(20, cell * 0.5));
+    const wob = reduceMotion ? 0 : Math.sin(s1.t * 1.4) * 1.2;
+
+    ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted;
+    ctx.fillText("Template strand  3′ → 5′", x0, topY - 14);
+    // backbone top
+    ctx.strokeStyle = COL.text; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x0, topY + wob); ctx.lineTo(x0 + cell * n, topY + wob); ctx.stroke();
+    const drawTab = (x, y, dir, b, alpha, outline) => {
+      ctx.globalAlpha = alpha;
+      const tw = cell * 0.7, tx = x + (cell - tw) / 2;
+      const y1 = dir > 0 ? y : y - tab;
+      ctx.fillStyle = COL.paper2; ctx.strokeStyle = baseCol(b); ctx.lineWidth = 2;
+      rr(ctx, tx, y1, tw, tab, 3);
+      if (outline) { ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.rule; ctx.stroke(); ctx.setLineDash([]); }
+      else { ctx.fill(); ctx.stroke(); ctx.fillStyle = baseCol(b); ctx.font = `700 ${fs}px ${MONO}`; ctx.textAlign = "center"; ctx.fillText(b, x + cell / 2, y1 + tab / 2 + fs * 0.36); }
+      ctx.globalAlpha = 1;
+    };
+    for (let i = 0; i < n; i++) drawTab(x0 + i * cell, topY + wob, 1, tpl[i], 1, false);
+
+    // partner strand
+    const partner = s1Coding();
+    const showOld = s1.phase === "zipped" || s1.phase === "unzipping";
+    const pY = botY + wob;
+    if (showOld) {
+      const a = 1 - s1.unzip;
+      ctx.globalAlpha = a; ctx.strokeStyle = COL.text; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x0, pY + s1.unzip * h * 0.15); ctx.lineTo(x0 + cell * n, pY + s1.unzip * h * 0.15); ctx.stroke(); ctx.globalAlpha = 1;
+      for (let i = 0; i < n; i++) drawTab(x0 + i * cell, pY + s1.unzip * h * 0.15, -1, partner[i], a, false);
+      // hydrogen bonds
+      if (s1.unzip < 0.05) for (let i = 0; i < n; i++) {
+        const k = (tpl[i] === "G" || tpl[i] === "C") ? 3 : 2;
+        ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5;
+        for (let j = 0; j < k; j++) { const xx = x0 + i * cell + cell / 2 + (j - (k - 1) / 2) * 5; ctx.beginPath(); ctx.moveTo(xx, midY + wob - 3); ctx.lineTo(xx, midY + wob + 3); ctx.stroke(); }
+      }
+    } else {
+      ctx.strokeStyle = COL.text; ctx.lineWidth = 3;
+      const bl = s1.built.length;
+      if (bl) { ctx.beginPath(); ctx.moveTo(x0, pY); ctx.lineTo(x0 + cell * bl, pY); ctx.stroke(); }
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.rule; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x0 + cell * bl, pY); ctx.lineTo(x0 + cell * n, pY); ctx.stroke(); ctx.setLineDash([]);
+      for (let i = 0; i < n; i++) {
+        if (i < bl) drawTab(x0 + i * cell, pY, -1, s1.built[i], 1, false);
+        else drawTab(x0 + i * cell, pY, -1, "", 1, true);
+      }
+      if (s1.phase === "build") {
+        const xx = x0 + bl * cell;
+        ctx.strokeStyle = s1.flash > 0 ? COL.bad : COL.accent; ctx.lineWidth = 3;
+        ctx.strokeRect(xx + 2, topY - 4, cell - 4, botY - topY + 8);
+      }
+      ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted;
+      ctx.fillText("Partner strand  5′ → 3′", x0, pY + 18);
+    }
+    if (showOld && s1.unzip < 0.05) { ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted; ctx.fillText("Partner strand  5′ → 3′", x0, pY + 18); }
+
+    // RNA
+    if (s1.phase === "transcribing" || s1.phase === "done") {
+      const rna = templateToRNA(tpl), k = Math.floor(s1.rna);
+      ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.U;
+      ctx.fillText("RNA copy of the template  5′ → 3′", x0, rnaY - tab - 10);
+      ctx.strokeStyle = COL.U; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x0, rnaY); ctx.lineTo(x0 + cell * Math.min(n, s1.rna), rnaY); ctx.stroke();
+      for (let i = 0; i < Math.min(n, k); i++) drawTab(x0 + i * cell, rnaY, -1, rna[i], 1, false);
+      if (s1.phase === "done") {
+        ctx.font = `500 12px ${MONO}`; ctx.textAlign = "center";
+        for (let c = 0; c * 3 + 3 <= n; c++) {
+          const xa = x0 + c * 3 * cell + 4, xb = x0 + (c * 3 + 3) * cell - 4, yb = rnaY + 10;
+          ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xa, yb + 5); ctx.lineTo(xb, yb + 5); ctx.lineTo(xb, yb); ctx.stroke();
+          ctx.fillStyle = COL.text; ctx.fillText(AA[CODE[rna.slice(c * 3, c * 3 + 3)]][0], (xa + xb) / 2, yb + 20);
+        }
+      }
+    }
+    // legend
+    ctx.textAlign = "left"; ctx.font = `500 12px ${MONO}`;
+    const ly = h - 14; let lx = 12;
+    [["A", "T"], ["G", "C"]].forEach(([a, b], i) => {
+      ctx.fillStyle = baseCol(a); ctx.fillText(a, lx, ly); lx += 10;
+      ctx.fillStyle = COL.muted; ctx.fillText(i === 0 ? "–" : "–", lx, ly); lx += 10;
+      ctx.fillStyle = baseCol(b); ctx.fillText(b, lx, ly); lx += 12;
+      ctx.fillStyle = COL.muted; ctx.fillText(i === 0 ? "2 bonds   " : "3 bonds   ", lx, ly); lx += 80;
+    });
+    ctx.fillStyle = COL.U; ctx.fillText("U", lx, ly); ctx.fillStyle = COL.muted; ctx.fillText(" replaces T in RNA", lx + 8, ly);
+  };
+  $$("[data-pair]").forEach(b => b.addEventListener("click", () => s1.place(b.dataset.pair)));
+  $("#unzip").addEventListener("click", () => { if (s1.phase === "zipped") { s1.phase = "unzipping"; s1.ui(); dirty = true; } });
+  $("#fillRest").addEventListener("click", () => { const tpl = s1Template(); while (s1.built.length < tpl.length) s1.built.push(PAIR[tpl[s1.built.length]]); s1.phase = "built"; s1.flashMsg = ""; s1.ui(); dirty = true; });
+  $("#transcribe").addEventListener("click", () => { if (s1.phase === "built") { s1.phase = "transcribing"; s1.rna = 0; s1.ui(); dirty = true; } });
+  $("#newStrand").addEventListener("click", () => { s1.strandIx = (s1.strandIx + 1) % PAIR_STRANDS.length; s1.reset(); dirty = true; });
+
+  /* ================= Scene 2: Reading frames ================= */
+  const s2 = { msg: 0, frame: "aug", k: 0, playing: false, acc: 0, ribo: 0 };
+  s2.rna = () => RIBO_MESSAGES[s2.msg].rna;
+  s2.start = () => s2.frame === "aug" ? findStart(s2.rna()) : +s2.frame;
+  s2.codons = () => readCodons(s2.rna(), s2.start());
+  s2.reset = () => { s2.k = 0; s2.playing = false; s2.ribo = 0; s2.ui(); dirty = true; };
+  s2.advance = () => {
+    const cs = s2.codons();
+    if (s2.k < cs.length) s2.k++;
+    if (s2.k >= cs.length) s2.playing = false;
+    s2.ui(); dirty = true;
+  };
+  s2.step = dt => {
+    if (s2.playing) { s2.acc += dt; if (s2.acc > (reduceMotion ? 0.9 : 0.75)) { s2.acc = 0; s2.advance(); } }
+    const target = Math.max(0, s2.k - 1);
+    if (Math.abs(s2.ribo - target) > 0.001) { s2.ribo = reduceMotion ? target : s2.ribo + (target - s2.ribo) * Math.min(1, dt * 10); dirty = true; }
+  };
+  s2.animating = () => s2.playing || Math.abs(s2.ribo - Math.max(0, s2.k - 1)) > 0.001;
+  s2.ui = () => {
+    $$("[data-msg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.msg === s2.msg)));
+    $$("[data-frame]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.frame === s2.frame)));
+    const cs = s2.codons(), done = s2.k >= cs.length;
+    $("#step2").disabled = done; $("#play2").disabled = done && !s2.playing;
+    $("#play2").textContent = s2.playing ? "Pause" : "Play"; $("#play2").setAttribute("aria-pressed", String(s2.playing));
+    $$("#ctable .cell").forEach(c => c.classList.remove("on"));
+    let html;
+    if (s2.start() < 0) html = `<span class="big">No AUG</span>This message has no AUG, so a ribosome looking for a start would not begin. Try starting at letter 1.`;
+    else if (s2.k === 0) html = `<span class="big">Ready</span>Reading will begin at letter ${s2.start() + 1}. Press Read a codon.`;
+    else {
+      const c = cs[s2.k - 1];
+      const cell = $(`#ctable .cell[data-c="${c.codon}"]`); if (cell) cell.classList.add("on");
+      const chain = cs.slice(0, s2.k).filter(x => x.aa !== "*").map(x => AA[x.aa][0]).join("&ndash;");
+      html = `<span class="big">${c.codon} &rarr; ${c.aa === "*" ? "Stop" : AA[c.aa][0] + " (" + AA[c.aa][1] + ")"}</span>Codon ${s2.k}. Chain so far: ${chain || "none"}.`;
+      if (c.aa === "*") html += ` The ribosome lets go.`;
+      else if (done) html += ` The message ends here.`;
+    }
+    $("#readReadout").innerHTML = html;
+  };
+  s2.draw = () => {
+    const { ctx, w, h } = fit($("#cv2"));
+    ctx.clearRect(0, 0, w, h);
+    const rna = s2.rna(), start = s2.start(), cs = s2.codons();
+    const pad = 14;
+    const cw = Math.max(18, Math.min(26, (w - pad * 2) / 30));
+    const codonW = cw * 3 + 8;
+    const perRow = Math.max(1, Math.floor((w - pad * 2) / codonW));
+    const fs = Math.round(cw * 0.78);
+    let y = 26;
+    ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted;
+    const lead = start < 0 ? rna.length : start;
+    const lastEnd = cs.length ? cs[cs.length - 1].at + 3 : lead;
+    // leader
+    if (lead > 0) {
+      ctx.fillText(start < 0 ? "No start found: whole message" : "Before the start", pad, y - 8);
+      const per = Math.floor((w - pad * 2) / cw);
+      for (let i = 0; i < lead; i++) {
+        const xx = pad + (i % per) * cw, yy = y + Math.floor(i / per) * (cw + 6);
+        ctx.fillStyle = COL.paper3; ctx.fillRect(xx, yy, cw - 2, cw + 2);
+        ctx.fillStyle = COL.muted; ctx.font = `700 ${fs}px ${MONO}`; ctx.textAlign = "center";
+        ctx.fillText(rna[i], xx + cw / 2 - 1, yy + cw * 0.78);
+      }
+      y += Math.ceil(lead / per) * (cw + 6) + 22;
+      ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`;
+    }
+    if (start >= 0) {
+      ctx.fillStyle = COL.muted; ctx.fillText("Codons", pad, y - 8);
+      const rowH = cw + 34;
+      const pos = j => [pad + (j % perRow) * codonW, y + Math.floor(j / perRow) * rowH];
+      // all codons that could be read (even past current k), greyed if unread
+      const total = cs.length;
+      for (let j = 0; j < total; j++) {
+        const [xx, yy] = pos(j), c = cs[j], read = j < s2.k;
+        for (let l = 0; l < 3; l++) {
+          const b = c.codon[l];
+          ctx.fillStyle = read ? COL.paper2 : COL.paper3; ctx.fillRect(xx + l * cw, yy, cw - 2, cw + 2);
+          ctx.strokeStyle = read ? baseCol(b) : COL.grid; ctx.lineWidth = 1.5; ctx.strokeRect(xx + l * cw + 0.75, yy + 0.75, cw - 3.5, cw + 0.5);
+          ctx.fillStyle = read ? baseCol(b) : COL.muted; ctx.font = `700 ${fs}px ${MONO}`; ctx.textAlign = "center";
+          ctx.fillText(b, xx + l * cw + cw / 2 - 1, yy + cw * 0.78);
+        }
+        if (read) {
+          const lab = c.aa === "*" ? "Stop" : AA[c.aa][0];
+          ctx.fillStyle = c.aa === "*" ? COL.stop : (AA_FILL[c.aa] || COL.paper3);
+          rr(ctx, xx + 2, yy + cw + 8, cw * 3 - 6, 18, 9); ctx.fill();
+          ctx.fillStyle = c.aa === "*" ? "#fff" : COL.text; ctx.font = `500 12px ${MONO}`;
+          ctx.fillText(lab, xx + cw * 1.5 - 1, yy + cw + 21);
+        }
+      }
+      // trailing letters
+      const tailLetters = rna.slice(lastEnd);
+      if (tailLetters.length) {
+        const [xx, yy] = pos(total);
+        ctx.font = `700 ${fs}px ${MONO}`; ctx.textAlign = "center";
+        for (let l = 0; l < tailLetters.length && l < 9; l++) {
+          ctx.fillStyle = COL.paper3; ctx.fillRect(xx + l * cw, yy, cw - 2, cw + 2);
+          ctx.fillStyle = COL.rule; ctx.fillText(tailLetters[l], xx + l * cw + cw / 2 - 1, yy + cw * 0.78);
+        }
+      }
+      // ribosome
+      if (total) {
+        const r = s2.ribo, j0 = Math.floor(r), f = r - j0;
+        const [ax, ay] = pos(Math.min(j0, total - 1)), [bx, by] = pos(Math.min(j0 + 1, total - 1));
+        let rx = ax + (bx - ax) * f, ry = ay + (by - ay) * f;
+        if (by !== ay) { rx = f < 0.5 ? ax : bx; ry = f < 0.5 ? ay : by; }
+        ctx.save();
+        ctx.globalAlpha = s2.k === 0 ? 0.45 : 0.9;
+        ctx.strokeStyle = COL.accent; ctx.lineWidth = 3; if (s2.k === 0) ctx.setLineDash([5, 4]);
+        rr(ctx, rx - 5, ry - 14, cw * 3 + 6, cw + 20, 12); ctx.stroke();
+        ctx.fillStyle = "rgba(14,90,107,0.10)"; ctx.fill();
+        ctx.restore();
+      }
+      // protein chain
+      const chain = cs.slice(0, s2.k).filter(c => c.aa !== "*");
+      const rowsUsed = Math.ceil((total + (tailLetters.length ? 1 : 0)) / perRow);
+      let cy = y + rowsUsed * rowH + 18;
+      if (cy < h - 30) {
+        ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted; ctx.fillText("Protein chain", pad, cy - 4);
+        const bead = 44, perB = Math.max(1, Math.floor((w - pad * 2) / bead));
+        cy += 18;
+        for (let i = 0; i < chain.length; i++) {
+          const bx2 = pad + 18 + (i % perB) * bead, by2 = cy + Math.floor(i / perB) * 40;
+          if (i > 0 && i % perB !== 0) { ctx.strokeStyle = COL.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx2 - bead + 17, by2); ctx.lineTo(bx2 - 17, by2); ctx.stroke(); }
+          ctx.fillStyle = AA_FILL[chain[i].aa]; ctx.beginPath(); ctx.arc(bx2, by2, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = COL.text; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = COL.text; ctx.font = `500 11px ${MONO}`; ctx.textAlign = "center"; ctx.fillText(AA[chain[i].aa][0], bx2, by2 + 4);
+        }
+        if (!chain.length) { ctx.fillStyle = COL.rule; ctx.textAlign = "left"; ctx.font = `13px ${BODY}`; ctx.fillText("Empty. Read a codon to add the first amino acid.", pad, cy + 4); }
+      }
+    }
+  };
+  // codon table
+  (() => {
+    const t = $("#ctable"); let html = "";
+    RNA_BASES.forEach(b => { html += `<div class="h" role="columnheader">2nd ${b}</div>`; });
+    RNA_BASES.forEach((a, ai) => RNA_BASES.forEach((c, ci) => RNA_BASES.forEach(b => {
+      const codon = a + b + c, aa = CODE[codon];
+      html += `<div class="cell${ci === 0 && ai > 0 ? " blk" : ""}${aa === "*" ? " stop" : ""}${codon === "AUG" ? " start" : ""}" role="cell" data-c="${codon}"><span>${codon}</span><span class="aa">${AA[aa][0]}</span></div>`;
+    })));
+    t.innerHTML = html;
+  })();
+  $$("[data-msg]").forEach(b => b.addEventListener("click", () => { s2.msg = +b.dataset.msg; s2.reset(); }));
+  $$("[data-frame]").forEach(b => b.addEventListener("click", () => { s2.frame = b.dataset.frame; s2.reset(); }));
+  $("#step2").addEventListener("click", () => { s2.playing = false; s2.advance(); });
+  $("#play2").addEventListener("click", () => { s2.playing = !s2.playing; s2.acc = 1; s2.ui(); dirty = true; });
+  $("#reset2").addEventListener("click", () => s2.reset());
+
+  /* ================= Scene 3: Mutations ================= */
+  const s3 = { mut: [], sel: SICKLE_INDEX };
+  s3.reset = () => { s3.mut = HBB.split("").map((b, i) => ({ b, o: i })); s3.sel = Math.min(s3.sel, HBB.length - 1); s3.render(); };
+  s3.str = () => s3.mut.map(x => x.b).join("");
+  s3.render = () => {
+    const seq = s3.str(), origin = s3.mut.map(x => x.o);
+    const status = frameStatus(origin);
+    const res = classify(HBB, seq);
+    const p1 = res.p1, p0 = res.p0;
+    const box = $("#codons"); box.innerHTML = "";
+    const stopAt = p1.indexOf("*");
+    for (let ci = 0; ci * 3 < seq.length; ci++) {
+      const g = document.createElement("div"); g.className = "codon";
+      const full = ci * 3 + 3 <= seq.length;
+      if (full && !status[ci]) g.classList.add("shift");
+      if (stopAt >= 0 && ci > stopAt) g.classList.add("dead");
+      const num = document.createElement("span"); num.className = "num"; num.textContent = ci === 0 ? "start" : String(ci); g.appendChild(num);
+      const ls = document.createElement("div"); ls.className = "ls";
+      for (let l = ci * 3; l < Math.min(seq.length, ci * 3 + 3); l++) {
+        const x = s3.mut[l], bt = document.createElement("button");
+        bt.className = "lt b" + x.b; bt.textContent = x.b; bt.dataset.i = l;
+        if (x.o < 0) bt.classList.add("ins"); else if (x.b !== HBB[x.o]) bt.classList.add("chg");
+        if (l === s3.sel) { bt.classList.add("sel"); bt.setAttribute("aria-pressed", "true"); } else bt.setAttribute("aria-pressed", "false");
+        bt.setAttribute("aria-label", `Letter ${l + 1}, ${x.b}, in codon ${ci === 0 ? "start" : ci}`);
+        bt.addEventListener("click", () => { s3.sel = l; s3.render(); const nb = $(`#codons .lt[data-i="${l}"]`); if (nb) nb.focus(); });
+        ls.appendChild(bt);
+      }
+      g.appendChild(ls);
+      const aa = document.createElement("span"); aa.className = "aa";
+      if (full) {
+        const a = codonAA(seq.slice(ci * 3, ci * 3 + 3));
+        aa.textContent = AA[a][0];
+        if (a === "*") aa.classList.add("stp"); else if (a !== p0[ci]) aa.classList.add("diff");
+      } else aa.textContent = " ";
+      g.appendChild(aa);
+      box.appendChild(g);
+    }
+    const chainHTML = (p, ref) => p.split("").map((a, i) => `<span class="${a === "*" ? "stp" : (ref && ref[i] !== a ? "diff" : "")}">${AA[a][0]}</span>`).join("") || "<span>none</span>";
+    $("#protA").innerHTML = chainHTML(p0, null);
+    $("#protB").innerHTML = chainHTML(p1, p0);
+    const v = $("#verdict"); v.className = "verdict " + res.type;
+    const lbl = i => (i === 0 ? "the start" : "position " + i);
+    let t, d;
+    switch (res.type) {
+      case "none": t = "No change yet"; d = "Choose a letter, then change it, insert a letter before it, or delete it."; break;
+      case "silent": t = "Silent"; d = "The DNA changed, but every codon still names the same amino acid. The protein is identical."; break;
+      case "missense": {
+        const sw = res.swaps.map(s => `${AA[s.from][0]} &rarr; ${AA[s.to][0]} at ${lbl(s.pos)}`).join(", ");
+        t = "Missense"; d = `One amino acid swapped for another: ${sw}.`;
+        if (seq === HBB.slice(0, SICKLE_INDEX) + "T" + HBB.slice(SICKLE_INDEX + 1)) d += " This is the sickle-cell change: GAG to GTG in the coding strand, glutamate to valine at position 6.";
+        break;
+      }
+      case "nonsense": t = "Nonsense"; d = `A stop codon now sits at ${lbl(res.stopAt)}. The chain ends early, after ${res.stopAt} amino acid${res.stopAt === 1 ? "" : "s"}.`; break;
+      case "frameshift": {
+        const n = Math.abs(res.lengthChange);
+        t = "Frameshift"; d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letter${n === 1 ? "" : "s"}, not a multiple of three. Every codon after the change is read in a new frame (shaded red), so the amino acids from there on are different.`;
+        break;
+      }
+      case "inframe": { const n = Math.abs(res.lengthChange); t = "In-frame " + (res.lengthChange > 0 ? "insertion" : "deletion"); d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letters, a multiple of three. Amino acids near the change differ, but the frame after it is kept.`; break; }
+      case "start-lost": t = "Start lost"; d = "The first codon is no longer ATG (AUG in RNA), so a ribosome would not start reading here."; break;
+    }
+    v.innerHTML = `<b>${t}</b>${d}`;
+    const sx = s3.mut[s3.sel];
+    $("#selOut").textContent = sx ? `Chosen: letter ${s3.sel + 1} (${sx.b}) in codon ${Math.floor(s3.sel / 3) === 0 ? "start" : Math.floor(s3.sel / 3)}` : "";
+    $("#del3").disabled = s3.mut.length <= 3;
+  };
+  const s3edit = fn => { fn(); s3.sel = clamp(s3.sel, 0, s3.mut.length - 1); s3.render(); };
+  $$("[data-rep]").forEach(b => b.addEventListener("click", () => s3edit(() => { s3.mut[s3.sel].b = b.dataset.rep; })));
+  $$("[data-ins]").forEach(b => b.addEventListener("click", () => s3edit(() => { s3.mut.splice(s3.sel, 0, { b: b.dataset.ins, o: -1 }); })));
+  $("#del3").addEventListener("click", () => s3edit(() => { if (s3.mut.length > 3) s3.mut.splice(s3.sel, 1); }));
+  $("#reset3").addEventListener("click", () => s3.reset());
+  $$("[data-preset]").forEach(b => b.addEventListener("click", () => {
+    s3.mut = HBB.split("").map((x, i) => ({ b: x, o: i }));
+    const p = b.dataset.preset;
+    if (p === "sickle") { s3.mut[SICKLE_INDEX].b = "T"; s3.sel = SICKLE_INDEX; }
+    if (p === "silent") { s3.mut[20].b = "A"; s3.sel = 20; }              // codon 6 GAG -> GAA, still Glu
+    if (p === "nonsense") { s3.mut[24].b = "T"; s3.sel = 24; }            // codon 8 AAG -> TAG, stop
+    if (p === "frameshift") { s3.mut.splice(13, 1); s3.sel = 13; }        // delete one letter in codon 4
+    s3.render();
+  }));
+  document.addEventListener("keydown", e => {
+    if (current !== 3 || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target; if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA")) return;
+    const k = e.key.toUpperCase();
+    if ("ACGT".includes(k) && k.length === 1) { s3edit(() => { s3.mut[s3.sel].b = k; }); const nb = $(`#codons .lt[data-i="${s3.sel}"]`); if (nb) nb.focus(); }
+  });
+  s3.step = () => {}; s3.draw = () => {}; s3.animating = () => false;
+
+  /* ================= Scene 4: Why threes ================= */
+  const s4 = { view: "count", k: 3, cr: "p1" };
+  const SYN = synonymousByPosition(), FAM = familyBoxes();
+  s4.ui = () => {
+    $$("[data-v4]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v4 === s4.view)));
+    $$("[data-k]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === s4.k)));
+    $$("[data-cr]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cr === s4.cr)));
+    $("#kGrp").hidden = s4.view !== "count"; $("#crGrp").hidden = s4.view !== "crick";
+    let html;
+    if (s4.view === "count") {
+      const n = Math.pow(4, s4.k);
+      html = `<span class="big">4<sup>${s4.k}</sup> = ${n} words</span>` + (n < 20 ? `Too few for 20 amino acids: ${20 - n} would have no word, and there is no stop.` : `Enough for 20 amino acids and stop, with room to spare: 61 sense codons, 3 stops.`);
+    } else if (s4.view === "wobble") {
+      const p = SYN.map(s => Math.round(s.frac * 100));
+      html = `<span class="big">Same amino acid after a change</span>1st letter: ${p[0]}% &middot; 2nd: ${p[1]}% &middot; 3rd: ${p[2]}%<br>${FAM.length} of 16 boxes are decided by the first two letters alone.`;
+    } else {
+      const r = crickResult(s4.cr);
+      html = s4.cr === "none" ? `<span class="big">Original</span>All codons read in frame.` :
+        `<span class="big">${r.restored ? "Reads right again" : "Garbled to the end"}</span>${r.garbled} codon${r.garbled === 1 ? "" : "s"} misread. ${r.restored ? "After the last edit the frame is back, so the protein from there on is unchanged." : "After the edit every codon is out of frame."}`;
+    }
+    $("#whyReadout").innerHTML = html; dirty = true;
+  };
+  s4.step = () => {}; s4.animating = () => false;
+  s4.draw = () => {
+    const { ctx, w, h } = fit($("#cv4"));
+    ctx.clearRect(0, 0, w, h);
+    const pad = 14;
+    ctx.textBaseline = "alphabetic";
+    if (s4.view === "count") {
+      const k = s4.k, n = Math.pow(4, k), wide = w > 720;
+      const gw = wide ? w * 0.56 - pad * 2 : w - pad * 2;
+      const cols = k === 1 ? 4 : k === 2 ? 4 : 8, rows = n / cols;
+      const gh = wide ? h - 80 : h * 0.5;
+      const cs = Math.min(gw / cols, gh / rows) - 3;
+      const gx = pad, gy = 48;
+      ctx.fillStyle = COL.text; ctx.font = `20px ${TYPE}`; ctx.textAlign = "left";
+      ctx.fillText(`${k}-letter words: ${Array(k).fill("4").join(" × ")} = ${n}`, pad, 30);
+      const words = [];
+      const gen = (p, d) => { if (d === k) { words.push(p); return; } RNA_BASES.forEach(b => gen(p + b, d + 1)); };
+      gen("", 0);
+      const used = {};
+      words.forEach((wd, i) => {
+        const x = gx + (i % cols) * (cs + 3), y = gy + Math.floor(i / cols) * (cs + 3);
+        let fill = COL.paper2, lab2 = "";
+        if (k === 3) { const aa = CODE[wd]; fill = AA_FILL[aa]; lab2 = AA[aa][0]; used[aa] = 1; }
+        ctx.fillStyle = fill; ctx.fillRect(x, y, cs, cs);
+        ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+        const f = Math.min(k === 1 ? 40 : k === 2 ? 22 : 13, cs * (k === 3 ? 0.3 : 0.4));
+        ctx.font = `700 ${f}px ${MONO}`; ctx.textAlign = "center";
+        ctx.fillStyle = k === 3 && CODE[wd] === "*" ? "#fff" : COL.text;
+        if (k < 3) { let xx = x + cs / 2 - (wd.length - 1) * f * 0.33; for (const ch of wd) { ctx.fillStyle = baseCol(ch); ctx.fillText(ch, xx, y + cs / 2 + f * 0.35); xx += f * 0.66; } }
+        else { ctx.fillText(wd, x + cs / 2, y + cs / 2 - 1); ctx.font = `500 ${f * 0.9}px ${MONO}`; ctx.fillText(lab2, x + cs / 2, y + cs / 2 + f); }
+      });
+      // amino acid chips
+      const aas = Object.keys(AA).filter(a => a !== "*");
+      const ax = wide ? w * 0.58 : pad, ay = wide ? 48 : gy + rows * (cs + 3) + 26;
+      const aw = (wide ? w - ax - pad : w - pad * 2);
+      const ccols = 4, cw2 = aw / ccols - 4, ch2 = 30;
+      ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted;
+      ctx.fillText("20 amino acids + stop to name", ax, ay - 8);
+      [...aas, "*"].forEach((a, i) => {
+        const x = ax + (i % ccols) * (cw2 + 4), y = ay + Math.floor(i / ccols) * (ch2 + 4);
+        const has = k === 3 ? true : i < n;
+        if (has) { ctx.fillStyle = AA_FILL[a]; rr(ctx, x, y, cw2, ch2, 4); ctx.fill(); ctx.fillStyle = a === "*" ? "#fff" : COL.text; }
+        else { ctx.setLineDash([4, 3]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 1.5; rr(ctx, x + 1, y + 1, cw2 - 2, ch2 - 2, 4); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = COL.bad; }
+        ctx.font = `500 13px ${MONO}`; ctx.textAlign = "center";
+        const cnt = k === 3 ? Object.keys(CODE).filter(c => CODE[c] === a).length : 0;
+        ctx.fillText(AA[a][0] + (k === 3 ? " ×" + cnt : has ? "" : " ?"), x + cw2 / 2, y + ch2 / 2 + 4);
+      });
+      const by = ay + 6 * (ch2 + 4) + 22;
+      if (by < h - 10) {
+        ctx.textAlign = "left"; ctx.font = `14px ${BODY}`; ctx.fillStyle = k === 3 ? COL.good : COL.bad;
+        ctx.fillText(k === 3 ? "× = how many codons name it" : `${21 - Math.min(n, 21)} left with no word`, ax, by);
+      }
+    } else if (s4.view === "wobble") {
+      const lab = 22;
+      const bw = (w - pad * 2 - lab) / 4, bh = Math.min((h - 70) / 4, bw * 1.0);
+      const gx = pad + lab, gy = 40;
+      ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted; ctx.textAlign = "left";
+      ctx.fillText("Second letter →", gx, 16);
+      RNA_BASES.forEach((b, i) => { ctx.fillStyle = baseCol(b === "U" ? "U" : b); ctx.font = `700 14px ${MONO}`; ctx.textAlign = "center"; ctx.fillText(b, gx + i * bw + bw / 2, 33); });
+      RNA_BASES.forEach((a, ai) => {
+        ctx.fillStyle = baseCol(a); ctx.font = `700 14px ${MONO}`; ctx.textAlign = "center"; ctx.fillText(a, pad + 8, gy + ai * bh + bh / 2 + 5);
+        RNA_BASES.forEach((b, bi) => {
+          const x = gx + bi * bw, y = gy + ai * bh, chH = (bh - 8) / 4;
+          RNA_BASES.forEach((c, cj) => {
+            const codon = a + b + c, aa = CODE[codon];
+            ctx.fillStyle = AA_FILL[aa]; ctx.fillRect(x + 3, y + 3 + cj * chH, bw - 6, chH - 1);
+            const f = Math.max(9, Math.min(13, chH * 0.62, bw / 7.5));
+            ctx.font = `500 ${f}px ${MONO}`; ctx.textAlign = "left"; ctx.fillStyle = aa === "*" ? "#fff" : COL.text;
+            ctx.fillText(codon, x + 7, y + 3 + cj * chH + chH / 2 + f * 0.35);
+            ctx.textAlign = "right"; ctx.fillText(AA[aa][0], x + bw - 7, y + 3 + cj * chH + chH / 2 + f * 0.35);
+          });
+          const fam = FAM.includes(a + b);
+          ctx.strokeStyle = fam ? COL.text : COL.rule; ctx.lineWidth = fam ? 3 : 1;
+          ctx.strokeRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+        });
+      });
+      const ly = gy + 4 * bh + 20;
+      ctx.textAlign = "left"; ctx.font = `13px ${BODY}`; ctx.fillStyle = COL.text;
+      ctx.fillText("Thick outline: the third letter makes no difference.", pad, ly);
+    } else {
+      const r = crickResult(s4.cr);
+      const orig = HBB_LONG;
+      const chipW = Math.max(44, Math.min(58, (w - pad * 2) / 10)), chipH = 40;
+      const per = Math.floor((w - pad * 2) / chipW);
+      const drawRow = (seq, status, origin, y0, title) => {
+        ctx.textAlign = "left"; ctx.font = `500 11px ${MONO}`; ctx.fillStyle = COL.muted; ctx.fillText(title, pad, y0 - 6);
+        const n = Math.floor(seq.length / 3);
+        for (let i = 0; i < n; i++) {
+          const x = pad + (i % per) * chipW, y = y0 + Math.floor(i / per) * (chipH + 6);
+          const codon = seq.slice(i * 3, i * 3 + 3), aa = codonAA(codon), ok = status ? status[i] : true;
+          ctx.fillStyle = ok ? "rgba(31,122,53,0.13)" : "rgba(184,50,42,0.14)"; ctx.fillRect(x + 1, y, chipW - 3, chipH);
+          ctx.strokeStyle = ok ? COL.good : COL.bad; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.75, y + 0.75, chipW - 4.5, chipH - 1.5);
+          ctx.font = `700 13px ${MONO}`; ctx.textAlign = "center";
+          for (let l = 0; l < 3; l++) {
+            const o = origin ? origin[i * 3 + l] : 0;
+            ctx.fillStyle = o < 0 ? COL.bad : baseCol(codon[l]);
+            ctx.fillText(codon[l], x + chipW / 2 + (l - 1) * 9.5, y + 16);
+            if (o < 0) { ctx.fillRect(x + chipW / 2 + (l - 1) * 9.5 - 4, y + 19, 8, 2); }
+          }
+          ctx.font = `500 11px ${MONO}`; ctx.fillStyle = aa === "*" ? COL.bad : COL.text;
+          ctx.fillText(aa === "*" ? "STOP" : AA[aa][0], x + chipW / 2, y + 33);
+        }
+        return y0 + Math.ceil(n / per) * (chipH + 6);
+      };
+      let y = 24;
+      y = drawRow(orig, null, null, y, "Original reading (beta-globin, start + codons 1–30)") + 26;
+      drawRow(r.seq, r.status, r.origin, y, "After the edits: green reads as before, red is garbled");
+    }
+  };
+  $$("[data-v4]").forEach(b => b.addEventListener("click", () => { s4.view = b.dataset.v4; s4.ui(); }));
+  $$("[data-k]").forEach(b => b.addEventListener("click", () => { s4.k = +b.dataset.k; s4.ui(); }));
+  $$("[data-cr]").forEach(b => b.addEventListener("click", () => { s4.cr = b.dataset.cr; s4.ui(); }));
+
+  const s5 = { step() {}, draw() {}, animating: () => false };
+  const scenes = [s0, s1, s2, s3, s4, s5];
+
+  /* ---------- navigation ---------- */
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n !== 2) s2.playing = false;
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+
+  s1.ui(); s2.ui(); s3.reset(); s4.ui();
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+  window.addEventListener("resize", () => { dirty = true; });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty || sc.animating()) { if ($("#cv" + current)) sc.draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

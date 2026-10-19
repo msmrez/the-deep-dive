@@ -1,0 +1,1326 @@
+<title>The Travelling Salesman</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800;900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A mid-century road map spread on a chart table: grey-green survey paper,
+   black ink, highway red for your route, interstate blue for the proven best,
+   ochre for the greedy guess. Display face: Overpass, after the US highway sign alphabet. */
+:root {
+  --paper: #e6e9e0;
+  --paper-2: #f3f4ee;
+  --paper-3: #d9ddd1;
+  --rule: #a9b1a3;
+  --grid: #cfd5c8;
+  --ink: #1a2320;
+  --muted: #4f5b55;
+  --red: #c1272d;
+  --red-2: #8c1b20;
+  --blue: #1b5596;
+  --blue-2: #133d6c;
+  --ochre: #a86d0a;
+  --ochre-2: #7c5208;
+  --green: #2c6e45;
+  --water: #b9cfd8;
+  --wood: #8a5a34;
+  --wood-2: #6a4225;
+  --wood-3: #a9764a;
+  --hole: #2e1c10;
+  --ivory: #f4ecd8;
+  --font-display: "Overpass", "Highway Gothic", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--paper-2);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--blue); border-color: var(--blue); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+h1 { margin: 0; font: 900 clamp(36px, 5.8vw, 64px)/1 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+h1 .shield { display: inline-block; background: var(--red); color: var(--paper-2); padding: 0.08em 0.22em 0; margin-right: 0.12em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 800 13px var(--font-display); color: var(--paper-2); background: var(--muted); min-width: 22px; padding: 3px 5px 1px; text-align: center; }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { border-color: var(--ink); background: var(--paper-2); color: var(--ink); }
+nav.chapters button[aria-current="true"] .n { background: var(--red); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv, .s2 .cv, .s3 .cv, .s4 .cv { height: clamp(440px, 64vh, 600px); }
+@media (max-width: 980px) {
+  .s1 .cv, .s3 .cv, .s4 .cv { height: min(560px, calc(100vw + 150px)); }
+  .s2 .cv { height: min(640px, calc(100vw + 250px)); }
+  .s0 .cv { height: 340px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper-2); }
+.btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--paper-2); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(260px, 100%); flex: 1 1 240px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--red); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 900 22px/1 var(--font-display); color: var(--red); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--red); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 900 32px/1.05 var(--font-display); letter-spacing: -0.01em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 800 19px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--ink); text-transform: uppercase; letter-spacing: 0.02em; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 4px solid var(--red); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--red); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--ink); background: var(--paper); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.readout .big { font: 900 24px/1.15 var(--font-display); color: var(--ink); }
+.readout .r { color: var(--red); } .readout .b { color: var(--blue); } .readout .o { color: var(--ochre); }
+.key { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 4px; }
+.key.dash { border-top-style: dashed; }
+
+/* chapter 5 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 900 38px/1.05 var(--font-display); color: var(--red); margin: 6px 0 4px; }
+.ledger .entry .fig.blue { color: var(--blue); }
+.ledger .entry .fig.ochre { color: var(--ochre); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1><span class="shield">The</span>Travelling Salesman</h1>
+      <p class="tagline">Find the shortest round trip through a set of cities, and see why nobody can simply try them all.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Plan a round trip</button>
+      <button data-go="2"><span class="n">2</span>The explosion</button>
+      <button data-go="3"><span class="n">3</span>Greedy, then fix</button>
+      <button data-go="4"><span class="n">4</span>Too big to check</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A wooden puzzle board on a map table. Twenty holes sit at the corners of a flattened twelve-sided solid, joined by grooves. Ivory pegs are placed one by one along the grooves until a thread closes a loop through all twenty."></canvas></div>
+      <ol class="timeline">
+        <li><b>1857</b>Hamilton invents the Icosian game: a round trip through all 20 corners of a dodecahedron.</li>
+        <li><b>1930</b>Karl Menger poses the "messenger problem" at a colloquium in Vienna.</li>
+        <li><b>1949</b>A RAND report by Julia Robinson uses the name "traveling salesman problem".</li>
+        <li><b>1954</b>Dantzig, Fulkerson and Johnson prove a shortest tour through 49 US cities.</li>
+        <li><b>2004</b>The Concorde team solves a tour of all 24,978 towns in Sweden.</li>
+        <li><b>2006</b>Concorde solves an 85,900-city instance taken from a chip layout.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" tabindex="0" role="img" aria-label="A map of cities labelled with letters. Tap or click cities in the order you want to visit them, or type their letters. Your route is drawn in red; the shortest route is drawn as a dashed blue line once you finish or ask for it."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Number of cities">
+          <span class="lbl">Cities</span>
+          <button class="btn small" data-n1="6" aria-pressed="false">6</button>
+          <button class="btn small" data-n1="8" aria-pressed="true">8</button>
+          <button class="btn small" data-n1="10" aria-pressed="false">10</button>
+          <button class="btn small" data-n1="12" aria-pressed="false">12</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="undo1">Undo</button>
+          <button class="btn small" id="clear1">Clear</button>
+          <button class="btn small" id="new1">New map</button>
+          <span class="seed" id="seed1o">map 1</span>
+        </div>
+        <button class="btn primary" id="reveal1">Show the shortest</button>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: a map where different round trips through the chosen cities flash by one after another. Right: a chart on a log scale of how many round trips exist for each number of cities, with reference lines for one second, one year and the age of the universe at a billion routes per second."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Add or remove a city">
+          <button class="btn small" id="minus2" aria-label="One city fewer">&minus;</button>
+          <button class="btn small" id="plus2" aria-label="One city more">+</button>
+        </div>
+        <div class="slider"><label for="n2">Cities <b id="n2o">6</b></label><input type="range" id="n2" min="3" max="30" step="1" value="6"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A map where the nearest-neighbour route is built one city at a time in ochre, then improved by 2-opt swaps. Each swap highlights the two roads removed and the two added. The shortest route is a dashed blue line."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Number of cities">
+          <span class="lbl">Cities</span>
+          <button class="btn small" data-n3="8" aria-pressed="false">8</button>
+          <button class="btn small" data-n3="10" aria-pressed="false">10</button>
+          <button class="btn small" data-n3="12" aria-pressed="true">12</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="play3" aria-pressed="false">Play</button>
+          <button class="btn small" id="step3">Step</button>
+          <button class="btn small" id="restart3">Restart</button>
+          <button class="btn small" id="new3">New map</button>
+          <span class="seed" id="seed3o">map 2</span>
+        </div>
+        <button class="btn small" id="best3" aria-pressed="true">Shortest shown</button>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="A map with hundreds of cities. A red round trip is found and improved, then a blue tree that can never be longer than any round trip grows underneath it. A bar at the side shows the gap between the two numbers."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Number of cities">
+          <span class="lbl">Cities</span>
+          <button class="btn small" data-n4="100" aria-pressed="false">100</button>
+          <button class="btn small" data-n4="250" aria-pressed="true">250</button>
+          <button class="btn small" data-n4="500" aria-pressed="false">500</button>
+          <button class="btn small" data-n4="1000" aria-pressed="false">1000</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="restart4">Run again</button>
+          <button class="btn small" id="new4">New map</button>
+          <span class="seed" id="seed4o">map 1</span>
+        </div>
+        <button class="btn small" id="tree4" aria-pressed="true">Bound tree shown</button>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Mile 1 · Plan a round trip</span><div class="fig blue">Shortest</div><p>For a dozen cities a computer can find the shortest round trip at once, by remembering partial answers instead of trying every order.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Mile 2 · The explosion</span><div class="fig">(n&minus;1)!/2</div><p>Round trips through <i>n</i> cities. At 25 cities, checking a billion a second would take about ten million years.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Mile 3 · Greedy, then fix</span><div class="fig ochre">Nearest &rarr; 2-opt</div><p>A quick guess, then swaps that only ever shorten the trip. Good, fast, and with no promise of being the best.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Mile 4 · Too big to check</span><div class="fig blue">Tour &ge; bound</div><p>Squeeze the answer between a trip you found and a bound no trip can beat. Concorde has closed that gap to zero on maps of tens of thousands of cities.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A puzzle board, then a map</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine you have to visit every town on a list once and then come home. You want to drive as little as possible. People have played with this puzzle for over 150 years, and it is still hard for computers when there are lots of towns.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1857 the Irish mathematician William Rowan Hamilton made a puzzle from a twelve-faced solid, the dodecahedron: 20 corners as stops, 30 edges as roads. The challenge was to visit every corner exactly once and return to the start. It was sold as a board game, the Icosian game. It asked only whether such a loop exists, with no thought of distance.</p>
+        <p>In 1930 Karl Menger, in Vienna, asked about distance. His "messenger problem": given some points, find the shortest route through them all. He noted that trying every order works in principle, and that always going to the nearest unvisited point does not in general give the shortest route.</p>
+        <p>In the 1940s Merrill Flood, first at Princeton and then at the RAND Corporation, spread the puzzle among mathematicians as the travelling salesman problem. In 1954 George Dantzig, Ray Fulkerson and Selmer Johnson found a shortest tour through 49 US cities, one in each of the 48 states plus Washington DC, and proved no shorter tour exists. Their "cutting planes" still drive the record solver, Concorde.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Your turn</p>
+      <h2>Plan a round trip</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Tap the towns in the order you would visit them. When you have been everywhere, the route goes home on its own. Then the page shows you the shortest trip of all, so you can see how close you came.</p></div>
+      <div class="readout" id="read1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Tap or click the cities in order, or focus the map and type their letters. Distances are straight lines on a map 1,000 km across. The route closes itself when every city is visited.</p>
+        <p>The dashed blue line is the true shortest round trip. The page finds it with the Held&ndash;Karp method (1962). It remembers the shortest way to reach each city after visiting each set of cities, and builds bigger answers from smaller ones. For 10 cities that takes tens of thousands of steps instead of checking all 181,440 round trips.</p>
+        <p>The page's tests check Held&ndash;Karp against plain brute force, which really does try every round trip, on many random maps. They always agree.</p>
+        <p class="note">A tip: on a flat map a shortest round trip never crosses itself. If two of your roads cross, swapping them shortens the trip. Chapter 3 turns that into a method.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the explosion</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Counting routes</p>
+      <h2>The explosion</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>With 4 towns there are only 3 different round trips. Every new town can be slotted into any gap of every old trip, so the count multiplies each time. By 25 towns, checking every trip at a billion a second would take about ten million years.</p></div>
+      <div class="readout" id="read2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A round trip is a loop, so where you start does not matter: fix the first city. The other <i>n</i>&minus;1 can come in <span class="math">(n&minus;1)!</span> orders. Each loop can be driven either way round, which halves the count: <span class="math">(n&minus;1)!/2</span>.</p>
+        <p>Add a city and every old loop with <i>n</i>&minus;1 roads gives <i>n</i>&minus;1 new loops, one for each road you could break to fit the new city in. The count is multiplied by a bigger number each time.</p>
+        <p>Faster computers barely help. A machine a thousand times faster can handle only about two more cities by brute force.</p>
+        <p>Held&ndash;Karp needs roughly <span class="math">n&sup2;&middot;2&#8319;</span> steps. That still grows exponentially, so it is no fast method, but it is far less than the full count. The chart shows both.</p>
+        <p class="note">Times assume an ideal machine checking one billion routes per second, one after another. The age of the universe is taken as 13.8 billion years.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: greedy, then fix</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Heuristics</p>
+      <h2>Greedy, then fix</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A simple habit: always drive to the closest town you have not visited yet. It is quick, but it often leaves a long drive home at the end. Then fix it bit by bit: take out two roads and join the pieces the other way, whenever that makes the trip shorter.</p></div>
+      <div class="readout" id="read3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b class="o">Nearest neighbour</b> starts at one city and keeps going to the closest unvisited city. Menger already noted in 1930 that this need not give the shortest route. Its typical flaw is a long road back at the end.</p>
+        <p><b class="r">2-opt</b>, published by G. A. Croes in 1958, removes two roads, reverses the stretch between them and reconnects. It keeps a swap only if the trip gets shorter, so the length can only fall. Every crossing gets untangled this way. The removed roads flash in red and the new ones in blue.</p>
+        <p>2-opt stops when no single swap helps. That is a local best, which can still be longer than the dashed shortest route. Try a few maps with <b>New map</b> to see both endings.</p>
+        <p class="note">Tests check that 2-opt never lengthens a round trip, step by step, on hundreds of random maps.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: too big to check</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Bounds</p>
+      <h2>Too big to check</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>With hundreds of towns nobody can try every trip. So you do two things: find a good trip, and prove that no trip can be shorter than some number. If the two numbers are close, you know your trip is nearly the best one.</p></div>
+      <div class="readout" id="read4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The red route is nearest neighbour followed by 2-opt. Its length is an <b>upper bound</b>: the best trip is at most this long.</p>
+        <p>For a <b>lower bound</b>, take the cheapest network of roads that links all the cities, a minimum spanning tree. Delete one road from any round trip and you get such a network, so no round trip can be shorter than the cheapest one.</p>
+        <p>The blue tree is a sharper version from Held and Karp (1970). Each city gets a toll that is raised if the tree gives it too many roads and lowered if it gives it too few, which pushes the tree towards looking like a loop. Whatever the tolls, the result is still a valid lower bound.</p>
+        <p>The true shortest trip lies somewhere in the shaded band. Record solvers such as Concorde find much better tours and add extra rules that every round trip must obey, called cutting planes, until the two numbers meet. That is how they prove a tour is the shortest without checking every order.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Finding the very shortest trip gets hard fast as towns are added, because the number of possible trips explodes. Still, clever tricks find very good trips quickly, and sometimes even prove they are the best. Nobody knows whether a truly fast method exists for every map.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>The number of round trips grows like a factorial, so trying them all fails quickly.</li>
+          <li>Smarter exact methods such as Held&ndash;Karp still take exponential time in the worst case.</li>
+          <li>Quick heuristics such as nearest neighbour and 2-opt give good tours with no guarantee.</li>
+          <li>Lower bounds turn a good tour into a measured one: you know how far from the best it can be.</li>
+        </ul>
+        <h3>How hard is it, really?</h3>
+        <p>The yes-or-no version asks: is there a round trip shorter than <i>L</i>? Checking a proposed trip is easy; finding one is the hard part. This question is NP-complete. It follows from Richard Karp's 1972 list, which includes the Hamiltonian cycle problem, Hamilton's puzzle in general form. So a method that is fast on every map would settle the open question in <a href="https://claude.ai/artifact/Skpmt9LPCNXMoJiCmR61N9" target="_blank" rel="noopener">Easy to Check, Hard to Solve</a>. Nobody has found such a method or proved that none exists.</p>
+        <p>Hard in the worst case does not mean hopeless in practice. Real instances with tens of thousands of cities have been solved and proved optimal, and fast methods get close on far bigger ones.</p>
+        <p>Compare Euler's problem in <a href="https://claude.ai/artifact/8zsCS6zvpJes71RGVXdejs" target="_blank" rel="noopener">Seven Bridges</a>: crossing every <i>road</i> once has a quick test. Visiting every <i>city</i> once, Hamilton's question, has none known.</p>
+        <h3>Small print</h3>
+        <p class="note">Cities are random points in a square and distances are straight lines, the same both ways. Real routing has roads, one-way streets, traffic and time windows. The bound in chapter 4 uses Held&ndash;Karp 1-trees with a simple step rule and stops after a fixed number of rounds; Concorde's bounds are far stronger. Route counts are exact. Brute-force times assume an ideal machine checking a billion routes per second. All maps come from a seeded generator, so the same map number always gives the same cities.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>K. Menger, "Das Botenproblem", <i>Ergebnisse eines Mathematischen Kolloquiums</i> 2 (1932), from the colloquium of 1930.</li>
+          <li>J. Robinson, "On the Hamiltonian game (a traveling salesman problem)", RAND Research Memorandum RM-303, 1949.</li>
+          <li>G. Dantzig, R. Fulkerson, S. Johnson, "Solution of a large-scale traveling-salesman problem", <i>Journal of the Operations Research Society of America</i> 2 (1954).</li>
+          <li>G. A. Croes, "A method for solving traveling-salesman problems", <i>Operations Research</i> 6 (1958).</li>
+          <li>M. Held, R. M. Karp, "A dynamic programming approach to sequencing problems", <i>J. SIAM</i> 10 (1962).</li>
+          <li>M. Held, R. M. Karp, "The traveling-salesman problem and minimum spanning trees", <i>Operations Research</i> 18 (1970).</li>
+          <li>R. M. Karp, "Reducibility among combinatorial problems", in <i>Complexity of Computer Computations</i>, 1972.</li>
+          <li>D. Applegate, R. Bixby, V. Chv&aacute;tal, W. Cook, <i>The Traveling Salesman Problem: A Computational Study</i>, Princeton University Press, 2006.</li>
+          <li>W. Cook, <i>In Pursuit of the Traveling Salesman</i>, Princeton University Press, 2012.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Cities in the unit square, kept a little apart so they can be tapped. */
+function makeCities(n, seed) {
+  const rnd = mulberry32((seed * 7919 + n * 104729 + 17) >>> 0);
+  const pts = [];
+  const lo = 0.05, hi = 0.95;
+  let gap = Math.min(0.13, 0.62 / Math.sqrt(n));
+  let tries = 0;
+  while (pts.length < n) {
+    const x = lo + (hi - lo) * rnd(), y = lo + (hi - lo) * rnd();
+    if (++tries > 3000 + 200 * n) { gap *= 0.85; tries = 0; }
+    let ok = true;
+    for (let i = 0; i < pts.length; i++) {
+      const dx = pts[i].x - x, dy = pts[i].y - y;
+      if (dx * dx + dy * dy < gap * gap) { ok = false; break; }
+    }
+    if (ok) pts.push({ x, y });
+  }
+  return pts;
+}
+
+function distMatrix(pts) {
+  const n = pts.length, D = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+    D[i * n + j] = d; D[j * n + i] = d;
+  }
+  return D;
+}
+
+function tourLength(tour, D, n) {
+  let s = 0;
+  for (let i = 0; i < tour.length; i++) s += D[tour[i] * n + tour[(i + 1) % tour.length]];
+  return s;
+}
+function pathLength(path, D, n) {
+  let s = 0;
+  for (let i = 0; i + 1 < path.length; i++) s += D[path[i] * n + path[i + 1]];
+  return s;
+}
+function isTour(tour, n) {
+  if (tour.length !== n) return false;
+  const seen = new Uint8Array(n);
+  for (const c of tour) { if (c < 0 || c >= n || seen[c]) return false; seen[c] = 1; }
+  return true;
+}
+
+/* Brute force: start at city 0, try every order of the rest, and skip each
+   route's mirror image, so every distinct round trip is checked exactly once. */
+function bruteForce(D, n) {
+  if (n < 3) { const t = Array.from({ length: n }, (_, i) => i); return { len: tourLength(t, D, n), tour: t, checked: 1 }; }
+  const rest = [];
+  for (let i = 1; i < n; i++) rest.push(i);
+  const perm = new Array(n - 1), used = new Uint8Array(n);
+  let best = Infinity, bestTour = null, checked = 0;
+  function rec(depth, len) {
+    if (depth === n - 1) {
+      if (perm[0] > perm[n - 2]) return; // mirror of a route already counted
+      checked++;
+      const total = len + D[perm[n - 2] * n];
+      if (total < best - 1e-12) { best = total; bestTour = [0].concat(perm); }
+      return;
+    }
+    const prev = depth === 0 ? 0 : perm[depth - 1];
+    for (let c = 1; c < n; c++) if (!used[c]) {
+      used[c] = 1; perm[depth] = c;
+      rec(depth + 1, len + D[prev * n + c]);
+      used[c] = 0;
+    }
+  }
+  rec(0, 0);
+  return { len: best, tour: bestTour, checked };
+}
+
+/* Held–Karp dynamic programming (1962): best[set][j] = shortest path from city 0
+   through exactly the cities in set, ending at j. About n^2 * 2^n steps. */
+function heldKarp(D, n) {
+  if (n < 3) { const t = Array.from({ length: n }, (_, i) => i); return { len: tourLength(t, D, n), tour: t }; }
+  const m = n - 1, full = (1 << m) - 1;
+  const dp = new Float64Array((1 << m) * m).fill(Infinity);
+  const par = new Int8Array((1 << m) * m).fill(-1);
+  for (let j = 0; j < m; j++) dp[(1 << j) * m + j] = D[j + 1];
+  for (let mask = 1; mask <= full; mask++) {
+    for (let j = 0; j < m; j++) {
+      if (!(mask & (1 << j))) continue;
+      const v = dp[mask * m + j];
+      if (v === Infinity) continue;
+      for (let k = 0; k < m; k++) {
+        if (mask & (1 << k)) continue;
+        const nm = mask | (1 << k), w = v + D[(j + 1) * n + (k + 1)];
+        if (w < dp[nm * m + k]) { dp[nm * m + k] = w; par[nm * m + k] = j; }
+      }
+    }
+  }
+  let best = Infinity, last = -1;
+  for (let j = 0; j < m; j++) {
+    const w = dp[full * m + j] + D[(j + 1) * n];
+    if (w < best) { best = w; last = j; }
+  }
+  const rev = [];
+  let mask = full, j = last;
+  while (j >= 0) { rev.push(j + 1); const p = par[mask * m + j]; mask &= ~(1 << j); j = p; }
+  return { len: best, tour: [0].concat(rev.reverse()) };
+}
+
+/* Number of different round trips through n cities: (n-1)!/2. */
+function countRoutes(n) {
+  if (n < 3) return 1n;
+  let f = 1n;
+  for (let k = 2n; k <= BigInt(n - 1); k++) f *= k;
+  return f / 2n;
+}
+function log10Routes(n) {
+  if (n < 3) return 0;
+  let s = 0;
+  for (let k = 2; k <= n - 1; k++) s += Math.log10(k);
+  return s - Math.log10(2);
+}
+function heldKarpSteps(n) { return n * n * Math.pow(2, n); }
+
+/* Count distinct cycles by listing them directly, as a check on the formula. */
+function enumerateCycles(n) {
+  const seen = new Set();
+  const rest = [];
+  for (let i = 1; i < n; i++) rest.push(i);
+  function perms(a) {
+    if (a.length <= 1) return [a.slice()];
+    const out = [];
+    for (let i = 0; i < a.length; i++) {
+      const r = a.slice(0, i).concat(a.slice(i + 1));
+      for (const p of perms(r)) out.push([a[i]].concat(p));
+    }
+    return out;
+  }
+  for (const p of perms(rest)) {
+    const t = [0].concat(p);
+    const edges = [];
+    for (let i = 0; i < n; i++) { const a = t[i], b = t[(i + 1) % n]; edges.push(a < b ? a + "-" + b : b + "-" + a); }
+    seen.add(edges.sort().join(","));
+  }
+  return seen.size;
+}
+
+/* Greedy nearest neighbour from a start city. */
+function nearestNeighbour(D, n, start) {
+  start = start || 0;
+  const used = new Uint8Array(n), tour = [start];
+  used[start] = 1;
+  let cur = start;
+  for (let s = 1; s < n; s++) {
+    let best = -1, bd = Infinity;
+    for (let c = 0; c < n; c++) if (!used[c] && D[cur * n + c] < bd) { bd = D[cur * n + c]; best = c; }
+    used[best] = 1; tour.push(best); cur = best;
+  }
+  return tour;
+}
+
+/* 2-opt (Croes 1958): remove edges (t[i],t[i+1]) and (t[k],t[k+1]), reverse the
+   piece between, keep the change only if the round trip gets shorter.
+   The scan order is fixed, so the result never depends on how the work is split. */
+function twoOptRunner(tourIn, D, n) {
+  const t = Int32Array.from(tourIn);
+  const st = { tour: t, len: tourLength(tourIn, D, n), done: n < 4, moves: 0, checks: 0, passes: 0 };
+  let i = 0, k = 2, improved = false;
+  const maxK = ii => (ii === 0 ? n - 2 : n - 1);
+  function advance() {
+    k++;
+    if (k > maxK(i)) {
+      i++; k = i + 2;
+      if (i > n - 3) {
+        st.passes++;
+        if (!improved) st.done = true;
+        improved = false; i = 0; k = 2;
+      }
+    }
+  }
+  st.run = function (budget, stopOnMove) {
+    const moves = [];
+    while (!st.done && budget-- > 0) {
+      st.checks++;
+      const a = t[i], b = t[i + 1], c = t[k], d = t[(k + 1) % n];
+      const delta = D[a * n + c] + D[b * n + d] - D[a * n + b] - D[c * n + d];
+      if (delta < -1e-10) {
+        for (let lo = i + 1, hi = k; lo < hi; lo++, hi--) { const x = t[lo]; t[lo] = t[hi]; t[hi] = x; }
+        st.len += delta; st.moves++; improved = true;
+        moves.push({ i, k, a, b, c, d, delta });
+        advance();
+        if (stopOnMove) break;
+        continue;
+      }
+      advance();
+    }
+    return moves;
+  };
+  return st;
+}
+function twoOpt(tour, D, n) {
+  const r = twoOptRunner(tour, D, n);
+  while (!r.done) r.run(1e9, false);
+  return Array.from(r.tour);
+}
+
+/* Minimum spanning tree (Prim). Any round trip minus one road is a spanning
+   path, so the MST length is a lower bound on every round trip. */
+function mst(D, n) {
+  const inT = new Uint8Array(n), key = new Float64Array(n).fill(Infinity), par = new Int32Array(n).fill(-1);
+  key[0] = 0; let len = 0; const edges = [];
+  for (let it = 0; it < n; it++) {
+    let u = -1, b = Infinity;
+    for (let v = 0; v < n; v++) if (!inT[v] && key[v] < b) { b = key[v]; u = v; }
+    inT[u] = 1; len += key[u];
+    if (par[u] >= 0) edges.push([par[u], u]);
+    for (let v = 0; v < n; v++) if (!inT[v]) { const w = D[u * n + v]; if (w < key[v]) { key[v] = w; par[v] = u; } }
+  }
+  return { len, edges };
+}
+
+/* Held–Karp 1-tree bound (1970): with a toll pi on each city, the cheapest
+   1-tree cost minus 2*sum(pi) can never exceed the length of any round trip. */
+function oneTree(D, n, pi) {
+  const inT = new Uint8Array(n), key = new Float64Array(n).fill(Infinity), par = new Int32Array(n).fill(-1);
+  const deg = new Int32Array(n), edges = [];
+  let cost = 0;
+  key[1] = 0;
+  for (let it = 0; it < n - 1; it++) {
+    let u = -1, b = Infinity;
+    for (let v = 1; v < n; v++) if (!inT[v] && key[v] < b) { b = key[v]; u = v; }
+    inT[u] = 1; cost += key[u];
+    if (par[u] >= 0) { edges.push([par[u], u]); deg[u]++; deg[par[u]]++; }
+    const pu = pi[u], row = u * n;
+    for (let v = 1; v < n; v++) if (!inT[v]) { const w = D[row + v] + pu + pi[v]; if (w < key[v]) { key[v] = w; par[v] = u; } }
+  }
+  let b1 = -1, b2 = -1, w1 = Infinity, w2 = Infinity;
+  for (let v = 1; v < n; v++) {
+    const w = D[v] + pi[0] + pi[v];
+    if (w < w1) { b2 = b1; w2 = w1; b1 = v; w1 = w; } else if (w < w2) { b2 = v; w2 = w; }
+  }
+  cost += w1 + w2; edges.push([0, b1], [0, b2]); deg[0] = 2; deg[b1]++; deg[b2]++;
+  let sp = 0;
+  for (let v = 0; v < n; v++) sp += pi[v];
+  return { bound: cost - 2 * sp, deg, edges };
+}
+function boundRunner(D, n, upper, maxIter) {
+  const pi = new Float64Array(n);
+  const st = { best: -Infinity, edges: null, iter: 0, done: n < 3, tight: false, maxIter: maxIter || 150 };
+  let lambda = 2, noImp = 0;
+  st.step = function () {
+    if (st.done) return;
+    const ot = oneTree(D, n, pi);
+    st.iter++;
+    if (ot.bound > st.best + 1e-12) { st.best = ot.bound; st.edges = ot.edges; noImp = 0; } else if (++noImp >= 8) { lambda /= 2; noImp = 0; }
+    let norm = 0;
+    for (let v = 0; v < n; v++) { const g = ot.deg[v] - 2; norm += g * g; }
+    if (norm === 0) { st.tight = true; st.done = true; return; } // the 1-tree is itself a round trip
+    const t = lambda * Math.max(upper - ot.bound, 1e-9) / norm;
+    for (let v = 0; v < n; v++) pi[v] += t * (ot.deg[v] - 2);
+    if (st.iter >= st.maxIter || lambda < 1e-5) st.done = true;
+  };
+  return st;
+}
+function lowerBound(D, n, upper, maxIter) {
+  const r = boundRunner(D, n, upper, maxIter);
+  while (!r.done) r.step();
+  return r.best;
+}
+
+/* Does segment p1-p2 properly cross p3-p4? Used to count crossings in a tour. */
+function segCross(p1, p2, p3, p4) {
+  const o = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = o(p3, p4, p1), d2 = o(p3, p4, p2), d3 = o(p1, p2, p3), d4 = o(p1, p2, p4);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && d1 !== 0 && d2 !== 0 && d3 !== 0 && d4 !== 0;
+}
+function countCrossings(tour, pts) {
+  const n = tour.length; let c = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    if (segCross(pts[tour[i]], pts[tour[(i + 1) % n]], pts[tour[j]], pts[tour[(j + 1) % n]])) c++;
+  }
+  return c;
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["paper", "paper-2", "paper-3", "rule", "grid", "ink", "muted", "red", "red-2", "blue", "blue-2", "ochre", "ochre-2", "green", "water", "wood", "wood-2", "wood-3", "hole", "ivory"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = 'Overpass, "Arial Narrow", sans-serif';
+  const KM = 1000; // the map is 1,000 km across
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, text, maxW, size, fam, weight) {
+    let s = size;
+    ctx.font = `${weight || 400} ${s}px ${fam}`;
+    while (s > 8 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = `${weight || 400} ${s}px ${fam}`; }
+    return ctx.font;
+  }
+  const km = v => Math.round(v * KM).toLocaleString("en-US") + " km";
+  const pct = v => (v * 100).toFixed(1) + "%";
+  const LET = "ABCDEFGHIJKL";
+
+  /* Layout: square map plus a side panel (right on wide stages, below on narrow ones). */
+  function lay(w, h, below) {
+    const p = 12;
+    if (w >= h * 1.3) {
+      const s = h - 2 * p;
+      return { mx: p, my: p, s, sx: s + 3 * p, sy: p, sw: w - s - 4 * p, sh: h - 2 * p, wide: true };
+    }
+    const s = Math.max(140, Math.min(w - 2 * p, h - below - 3 * p));
+    return { mx: (w - s) / 2, my: p, s, sx: p, sy: s + 2 * p, sw: w - 2 * p, sh: h - s - 3 * p, wide: false };
+  }
+  const MX = (L, x) => L.mx + x * L.s, MY = (L, y) => L.my + y * L.s;
+  function mapPaper(ctx, L) {
+    ctx.fillStyle = C.paper; ctx.fillRect(L.mx, L.my, L.s, L.s);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    for (let i = 1; i < 10; i++) {
+      const a = Math.round(L.mx + i * L.s / 10) + 0.5, b = Math.round(L.my + i * L.s / 10) + 0.5;
+      ctx.beginPath(); ctx.moveTo(a, L.my); ctx.lineTo(a, L.my + L.s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L.mx, b); ctx.lineTo(L.mx + L.s, b); ctx.stroke();
+    }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(L.mx + 0.5, L.my + 0.5, L.s - 1, L.s - 1);
+  }
+  function scaleBar(ctx, x, y, wpx) { // wpx = pixels for 1000 km
+    const seg = wpx / 4;
+    for (let i = 0; i < 2; i++) { ctx.fillStyle = i % 2 ? C.paper2 : C.ink; ctx.fillRect(x + i * seg, y, seg, 5); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, seg * 2, 5);
+    txt(ctx, "0", x, y + 18, `500 11px ${MONO}`, C.muted, "left");
+    txt(ctx, "250 km", x + seg * 2, y + 18, `500 11px ${MONO}`, C.muted, "right");
+  }
+  function pathLine(ctx, L, pts, order, closed, col, wid, dash) {
+    if (order.length < 2) return;
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    order.forEach((c, i) => { const X = MX(L, pts[c].x), Y = MY(L, pts[c].y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    if (closed) ctx.closePath();
+    ctx.stroke(); ctx.restore();
+  }
+  function seg(ctx, L, a, b, col, wid, dash) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.lineCap = "round"; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(MX(L, a.x), MY(L, a.y)); ctx.lineTo(MX(L, b.x), MY(L, b.y)); ctx.stroke(); ctx.restore();
+  }
+  function cityDots(ctx, L, pts, opts) {
+    opts = opts || {};
+    const r = opts.r || 7;
+    pts.forEach((p, i) => {
+      const X = MX(L, p.x), Y = MY(L, p.y);
+      ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2);
+      ctx.fillStyle = opts.fill ? opts.fill(i) : C.paper2; ctx.fill();
+      ctx.lineWidth = r > 3 ? 2 : 1; ctx.strokeStyle = opts.stroke ? opts.stroke(i) : C.ink; ctx.stroke();
+      if (opts.labels) txt(ctx, LET[i], X, Y + 0.5, `800 ${Math.round(r * 1.25)}px ${DISP}`, opts.labelCol ? opts.labelCol(i) : C.ink, "center", "middle");
+    });
+  }
+  // horizontal bars comparing lengths
+  function bars(ctx, x, y, w, items, maxV) {
+    const rowH = 46;
+    items.forEach((it, i) => {
+      const yy = y + i * rowH;
+      txt(ctx, it.label, x, yy + 12, `700 13px ${BODY}`, C.ink, "left");
+      txt(ctx, it.value == null ? "?" : km(it.value), x + w, yy + 12, `500 12px ${MONO}`, it.col, "right");
+      ctx.fillStyle = C.paper3; ctx.fillRect(x, yy + 20, w, 12);
+      if (it.value != null) {
+        const bw = Math.max(2, Math.min(1, it.value / maxV) * w);
+        if (it.dash) {
+          ctx.strokeStyle = it.col; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(x + 1, yy + 21, bw - 2, 10); ctx.setLineDash([]);
+        } else { ctx.fillStyle = it.col; ctx.fillRect(x, yy + 20, bw, 12); }
+      }
+    });
+    return y + items.length * rowH;
+  }
+
+  /* ================= chapter 0: the Icosian board ================= */
+  const ch0 = (() => {
+    // Planar drawing of the dodecahedron: outer pentagon a, ring of ten b, inner pentagon c.
+    const V = [], E = [];
+    const ang = k => (-90 + k) * Math.PI / 180;
+    for (let i = 0; i < 5; i++) V.push({ r: 1, a: ang(72 * i) });            // 0..4
+    for (let j = 0; j < 10; j++) V.push({ r: 0.64, a: ang(36 * j) });       // 5..14
+    for (let i = 0; i < 5; i++) V.push({ r: 0.33, a: ang(72 * i + 36) });   // 15..19
+    for (let i = 0; i < 5; i++) {
+      E.push([i, (i + 1) % 5], [i, 5 + 2 * i], [5 + 2 * i + 1, 15 + i], [15 + i, 15 + (i + 1) % 5]);
+    }
+    for (let j = 0; j < 10; j++) E.push([5 + j, 5 + (j + 1) % 10]);
+    const adj = V.map(() => []);
+    E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+    // a Hamiltonian cycle by plain backtracking (deterministic order)
+    const path = [0], used = new Uint8Array(20); used[0] = 1;
+    (function rec() {
+      if (path.length === 20) return adj[path[19]].includes(0);
+      for (const nb of adj[path[path.length - 1]]) if (!used[nb]) {
+        used[nb] = 1; path.push(nb);
+        if (rec()) return true;
+        used[nb] = 0; path.pop();
+      }
+      return false;
+    })();
+    let t = reduceMotion ? 1e9 : 0;
+    function step(dt) { if (!reduceMotion) { t += dt; dirty = true; } }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+      // map-table backdrop: faint grid, a river, contour lines
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let x = 20; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); ctx.stroke(); }
+      for (let y = 20; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); ctx.stroke(); }
+      ctx.strokeStyle = C.water; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-10, h * 0.82);
+      ctx.bezierCurveTo(w * 0.25, h * 0.7, w * 0.4, h * 1.02, w * 0.7, h * 0.86); ctx.bezierCurveTo(w * 0.85, h * 0.78, w * 0.95, h * 0.9, w + 10, h * 0.84); ctx.stroke();
+      ctx.strokeStyle = C.red; ctx.globalAlpha = 0.25; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.moveTo(w * 0.02, h * 0.12); ctx.lineTo(w * 0.2, h * 0.3); ctx.lineTo(w * 0.12, h * 0.6); ctx.lineTo(w * 0.86, h * 0.14); ctx.lineTo(w * 0.97, h * 0.55); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      // the board
+      const S = Math.min(h * 0.86, w * 0.78);
+      const bx = (w - S) / 2, by = (h - S) / 2;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+      ctx.fillStyle = C.wood; ctx.fillRect(bx, by, S, S);
+      ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(bx, by, S, S); ctx.clip();
+      ctx.strokeStyle = C.wood3; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 26; i++) {
+        const y0 = by + (i + 0.5) * S / 26;
+        ctx.beginPath(); ctx.moveTo(bx, y0);
+        for (let x = 0; x <= S; x += S / 24) ctx.lineTo(bx + x, y0 + Math.sin(x / S * 7 + i * 1.3) * 3 + Math.sin(x / S * 19 + i) * 1.2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = C.wood2; ctx.lineWidth = 4; ctx.strokeRect(bx + 2, by + 2, S - 4, S - 4);
+      const cx = bx + S / 2, cy = by + S / 2 + S * 0.03, R = S * 0.42;
+      const P = V.map(v => ({ x: cx + Math.cos(v.a) * v.r * R, y: cy + Math.sin(v.a) * v.r * R }));
+      // engraved grooves
+      ctx.lineCap = "round";
+      E.forEach(([a, b]) => {
+        ctx.strokeStyle = C.wood2; ctx.lineWidth = Math.max(3, S * 0.012);
+        ctx.beginPath(); ctx.moveTo(P[a].x, P[a].y); ctx.lineTo(P[b].x, P[b].y); ctx.stroke();
+      });
+      // progress: one peg every 0.55 s, hold, repeat
+      const per = 0.55, cyc = 20 * per + 3.2;
+      const tt = reduceMotion ? cyc : t % cyc;
+      const placed = Math.min(20, Math.floor(tt / per) + 1);
+      const frac = Math.min(1, (tt - (placed - 1) * per) / per);
+      // thread
+      ctx.strokeStyle = C.red; ctx.lineWidth = Math.max(2.5, S * 0.009); ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(P[path[0]].x, P[path[0]].y);
+      for (let i = 1; i < placed; i++) ctx.lineTo(P[path[i]].x, P[path[i]].y);
+      if (placed < 20) {
+        const a = P[path[placed - 1]], b = P[path[placed]];
+        ctx.lineTo(a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac);
+      } else {
+        const a = P[path[19]], b = P[path[0]], f = Math.min(1, (tt - 20 * per + per) / per);
+        ctx.lineTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+      }
+      ctx.stroke();
+      // holes and pegs
+      const hr = Math.max(6, S * 0.03);
+      P.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, hr, 0, Math.PI * 2); ctx.fillStyle = C.hole; ctx.fill(); });
+      for (let i = 0; i < placed; i++) {
+        const p = P[path[i]];
+        ctx.beginPath(); ctx.arc(p.x, p.y, hr * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = C.ivory; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.wood2; ctx.stroke();
+        txt(ctx, String(i + 1), p.x, p.y + 1, `800 ${Math.round(hr * 1.05)}px ${DISP}`, C.ink, "center", "middle");
+      }
+      txt(ctx, "Every corner once, then home", cx, by + S * 0.06, fitFont(ctx, "Every corner once, then home", S * 0.8, Math.round(S * 0.045), DISP, 800), C.ivory, "center", "middle");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= chapter 1: plan a round trip ================= */
+  const ch1 = (() => {
+    const st = { n: 8, seed: 1, pts: null, D: null, opt: null, tour: [], reveal: false, hover: -1 };
+    const cv = $("#cv1");
+    let L = null;
+    function build() {
+      st.pts = makeCities(st.n, st.seed); st.D = distMatrix(st.pts); st.opt = heldKarp(st.D, st.n);
+      st.tour = []; st.reveal = false; $("#seed1o").textContent = "map " + st.seed; readout(); dirty = true;
+    }
+    const done = () => st.tour.length === st.n;
+    const yourLen = () => done() ? tourLength(st.tour, st.D, st.n) : pathLength(st.tour, st.D, st.n);
+    function add(c) {
+      if (c < 0 || c >= st.n || st.tour.includes(c) || done()) return;
+      st.tour.push(c); readout(); dirty = true;
+    }
+    function readout() {
+      const el = $("#read1");
+      if (!st.tour.length) { el.innerHTML = `Tap a city to start. ${st.n} cities, ${countRoutes(st.n).toLocaleString("en-US")} different round trips.` + (st.reveal ? `<br><span class="b">Shortest: ${km(st.opt.len)}</span>` : ""); return; }
+      if (!done()) { el.innerHTML = `Visited ${st.tour.length} of ${st.n} cities.<br><span class="r">So far: ${km(yourLen())}</span>` + (st.reveal ? `<br><span class="b">Shortest round trip: ${km(st.opt.len)}</span>` : ""); return; }
+      const y = yourLen(), o = st.opt.len, g = y / o - 1;
+      el.innerHTML = `<span class="big">${g < 1e-9 ? "You found a shortest route." : "Yours is " + pct(g) + " longer."}</span><br>` +
+        `<span class="r"><i class="key"></i>Yours: ${km(y)}</span><br><span class="b"><i class="key dash"></i>Shortest: ${km(o)}</span>`;
+    }
+    function pick(ev) {
+      if (!L) return -1;
+      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      let best = -1, bd = 30 * 30;
+      st.pts.forEach((p, i) => { const dx = MX(L, p.x) - x, dy = MY(L, p.y) - y, d = dx * dx + dy * dy; if (d < bd && !st.tour.includes(i)) { bd = d; best = i; } });
+      return best;
+    }
+    cv.addEventListener("pointerdown", e => { const c = pick(e); if (c >= 0) { add(c); e.preventDefault(); } });
+    cv.addEventListener("pointermove", e => { const c = pick(e); if (c !== st.hover) { st.hover = c; dirty = true; } cv.style.cursor = c >= 0 ? "pointer" : "default"; });
+    cv.addEventListener("pointerleave", () => { st.hover = -1; dirty = true; });
+    cv.addEventListener("keydown", e => {
+      const k = e.key.toUpperCase();
+      const i = LET.indexOf(k);
+      if (k.length === 1 && i >= 0 && i < st.n) { add(i); e.preventDefault(); }
+      else if (e.key === "Backspace") { st.tour.pop(); readout(); dirty = true; e.preventDefault(); }
+    });
+    $$("[data-n1]").forEach(b => b.addEventListener("click", () => {
+      st.n = +b.dataset.n1; $$("[data-n1]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); build();
+    }));
+    $("#undo1").addEventListener("click", () => { st.tour.pop(); readout(); dirty = true; });
+    $("#clear1").addEventListener("click", () => { st.tour = []; st.reveal = false; readout(); dirty = true; });
+    $("#new1").addEventListener("click", () => { st.seed++; build(); });
+    $("#reveal1").addEventListener("click", () => { st.reveal = !st.reveal; readout(); dirty = true; });
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      L = lay(w, h, 150);
+      mapPaper(ctx, L);
+      const showOpt = st.reveal || done();
+      if (showOpt) pathLine(ctx, L, st.pts, st.opt.tour, true, C.blue, 3, [9, 6]);
+      pathLine(ctx, L, st.pts, st.tour, done(), C.red, 4);
+      if (st.tour.length && !done() && st.hover >= 0) seg(ctx, L, st.pts[st.tour[st.tour.length - 1]], st.pts[st.hover], C.red, 2, [4, 5]);
+      const r = Math.max(9, Math.min(14, L.s / 34));
+      cityDots(ctx, L, st.pts, {
+        r, labels: true,
+        fill: i => i === st.tour[0] ? C.red : st.tour.includes(i) ? C.ink : i === st.hover ? C.paper3 : C.paper2,
+        labelCol: i => st.tour.includes(i) ? C.paper2 : C.ink
+      });
+      if (!st.tour.length) txt(ctx, "Tap a city to start", L.mx + L.s / 2, L.my + L.s - 16, `700 15px ${BODY}`, C.muted, "center");
+      // side panel
+      const x = L.sx, y0 = L.sy + (L.wide ? 8 : 4), sw = Math.min(L.sw, 420);
+      txt(ctx, "ROUND-TRIP LENGTH", x, y0 + 10, `500 11px ${MONO}`, C.muted);
+      const maxV = Math.max(st.opt.len * 1.6, yourLen());
+      const yb = bars(ctx, x, y0 + 22, sw, [
+        { label: done() ? "Your route" : "Your route so far", value: st.tour.length > 1 ? yourLen() : null, col: C.red },
+        { label: "Shortest possible", value: showOpt ? st.opt.len : null, col: C.blue, dash: true }
+      ], maxV);
+      if (L.wide) {
+        scaleBar(ctx, x, yb + 18, L.s / 2);
+        const lines = [`${st.n} cities`, `${countRoutes(st.n).toLocaleString("en-US")} round trips`];
+        lines.forEach((s, i) => txt(ctx, s, x, yb + 66 + i * 20, `500 13px ${MONO}`, C.muted));
+      }
+    }
+    build();
+    return { step() {}, draw };
+  })();
+
+  /* ================= chapter 2: the explosion ================= */
+  const ch2 = (() => {
+    const NMAX = 30;
+    const base = makeCities(NMAX, 2024);
+    const st = { n: 6, trail: [], acc: 0, shown: 0 };
+    const rnd = mulberry32(99);
+    const YEAR = 365.25 * 86400, UNIVERSE = 13.8e9 * YEAR;
+    function randomTour(n) {
+      const t = [0];
+      const rest = []; for (let i = 1; i < n; i++) rest.push(i);
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+      return t.concat(rest);
+    }
+    function dur(sec) {
+      const sig = v => v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 10 ? v.toFixed(0) : v.toFixed(1).replace(/\.0$/, "");
+      if (sec < 1) return "under a second";
+      if (sec < 60) return sig(sec) + " seconds";
+      if (sec < 3600) return sig(sec / 60) + " minutes";
+      if (sec < 86400) return sig(sec / 3600) + " hours";
+      const y = sec / YEAR;
+      if (y < 1) return sig(sec / 86400) + " days";
+      if (y < 1e3) return sig(y) + " years";
+      if (y < 1e6) return sig(y / 1e3) + " thousand years";
+      if (y < 1e9) return sig(y / 1e6) + " million years";
+      if (sec < UNIVERSE) return sig(y / 1e9) + " billion years";
+      const k = sec / UNIVERSE;
+      return k < 1e6 ? `${sig(k)} times the age of the universe` : `10^${Math.floor(Math.log10(k))} times the age of the universe`;
+    }
+    const sci = lg => { const e = Math.floor(lg + 1e-12), m = Math.pow(10, lg - e); return `${m.toFixed(1)} × 10^${e}`; };
+    function setN(n) {
+      st.n = Math.max(3, Math.min(NMAX, n)); $("#n2").value = st.n; $("#n2o").textContent = st.n;
+      st.trail = []; st.shown = 0; readout(); dirty = true;
+    }
+    function readout() {
+      const n = st.n, R = countRoutes(n), lg = log10Routes(n);
+      const hk = heldKarpSteps(n);
+      $("#read2").innerHTML = `<span class="big">${n} cities</span><br>` +
+        `<span class="r">${R.toLocaleString("en-US")}</span> round trips${lg >= 6 ? ` (about ${sci(lg)})` : ""}.<br>` +
+        `Brute force at a billion a second: <span class="r">${dur(Number(R) / 1e9)}</span>.<br>` +
+        `Held&ndash;Karp, about n&sup2;&middot;2&#8319; = ${hk < 1e6 ? Math.round(hk).toLocaleString("en-US") : sci(Math.log10(hk))} steps: <span class="b">${dur(hk / 1e9)}</span>.`;
+    }
+    $("#n2").addEventListener("input", e => setN(+e.target.value));
+    $("#minus2").addEventListener("click", () => setN(st.n - 1));
+    $("#plus2").addEventListener("click", () => setN(st.n + 1));
+    function step(dt) {
+      if (reduceMotion) { if (st.trail.length < 4) { st.trail.push(randomTour(st.n)); dirty = true; } return; }
+      st.acc += dt;
+      if (st.acc > 1 / 8) { st.acc = 0; st.trail.push(randomTour(st.n)); st.shown++; if (st.trail.length > 5) st.trail.shift(); dirty = true; }
+    }
+    function draw() {
+      const cv = $("#cv2"); const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const L = lay(w, h, 250);
+      if (L.wide) { const s = Math.min(L.s, w * 0.48); L.sw += L.s - s; L.sx -= L.s - s; L.s = s; }
+      mapPaper(ctx, L);
+      const pts = base.slice(0, st.n);
+      st.trail.forEach((t, i) => {
+        const last = i === st.trail.length - 1;
+        ctx.globalAlpha = last ? 1 : 0.12 + 0.1 * i;
+        pathLine(ctx, L, pts, t, true, last ? C.red : C.muted, last ? 3 : 1.5);
+      });
+      ctx.globalAlpha = 1;
+      cityDots(ctx, L, pts, { r: Math.max(4, Math.min(8, L.s / 60)), fill: i => i === st.n - 1 ? C.red : C.paper2 });
+      if (!reduceMotion) txt(ctx, `${st.shown.toLocaleString("en-US")} trips flashed so far`, L.mx + 8, L.my + L.s - 10, `500 12px ${MONO}`, C.muted);
+      // log chart
+      const cx = L.sx + 44, cy = L.sy + 26, cw = L.sw - 56, ch = L.sh - 64;
+      const YMAX = 33, xs = n => cx + (n - 3) / (NMAX - 3) * cw, ys = lg => cy + ch - Math.max(0, Math.min(YMAX, lg)) / YMAX * ch;
+      txt(ctx, "ROUND TRIPS (LOG SCALE)", L.sx, L.sy + 10, `500 11px ${MONO}`, C.muted);
+      txt(ctx, "dashed: time at a billion per second", L.sx + L.sw, L.sy + 10, fitFont(ctx, "dashed: time at a billion per second", L.sw * 0.5, 11, MONO, 500), C.muted, "right");
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let e = 0; e <= YMAX; e += (ch < 220 ? 10 : 5)) {
+        const y = Math.round(ys(e)) + 0.5; ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + cw, y); ctx.stroke();
+        txt(ctx, "10^" + e, cx - 6, y + 4, `500 10px ${MONO}`, C.muted, "right");
+      }
+      for (let n = 5; n <= NMAX; n += 5) txt(ctx, String(n), xs(n), cy + ch + 16, `500 11px ${MONO}`, C.muted, "center");
+      txt(ctx, "cities", cx + cw, cy + ch + 32, `500 11px ${MONO}`, C.muted, "right");
+      // reference lines (at a billion per second)
+      const refs = [[9, "1 second"], [Math.log10(1e9 * YEAR), "1 year"], [Math.log10(1e9 * UNIVERSE), "age of the universe"]];
+      refs.forEach(([lg, s]) => {
+        const y = ys(lg); ctx.strokeStyle = C.ink; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + cw, y); ctx.stroke(); ctx.setLineDash([]);
+        txt(ctx, s, cx + 4, y - 4, `700 11px ${BODY}`, C.ink, "left");
+      });
+      // Held-Karp curve
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath();
+      for (let n = 3; n <= NMAX; n++) { const X = xs(n), Y = ys(Math.log10(heldKarpSteps(n))); n === 3 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y); }
+      ctx.stroke();
+      // route count curve
+      ctx.strokeStyle = C.red; ctx.lineWidth = 3; ctx.beginPath();
+      for (let n = 3; n <= NMAX; n++) { const X = xs(n), Y = ys(log10Routes(n)); n === 3 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y); }
+      ctx.stroke();
+      for (let n = 3; n <= st.n; n++) { ctx.beginPath(); ctx.arc(xs(n), ys(log10Routes(n)), n === st.n ? 6 : 2.5, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(xs(st.n), ys(Math.log10(heldKarpSteps(st.n))), 5, 0, Math.PI * 2); ctx.fillStyle = C.blue; ctx.fill();
+      // legend
+      const ly = cy + ch + 34;
+      ctx.fillStyle = C.red; ctx.fillRect(L.sx, ly - 4, 16, 3);
+      txt(ctx, "every round trip", L.sx + 22, ly, `700 12px ${BODY}`, C.red);
+      ctx.fillStyle = C.blue; ctx.fillRect(L.sx + 140, ly - 4, 16, 3);
+      txt(ctx, "Held–Karp steps", L.sx + 162, ly, `700 12px ${BODY}`, C.blue);
+    }
+    setN(6);
+    return { step, draw };
+  })();
+
+  /* ================= chapter 3: greedy, then fix ================= */
+  const ch3 = (() => {
+    const st = { n: 12, seed: 2, pts: null, D: null, opt: null, frames: [], fi: 0, playing: !reduceMotion, acc: 0, showBest: true };
+    function build() {
+      const n = st.n;
+      st.pts = makeCities(n, st.seed); st.D = distMatrix(st.pts); st.opt = heldKarp(st.D, n);
+      const nn = nearestNeighbour(st.D, n, 0);
+      const F = [];
+      for (let k = 1; k <= n; k++) F.push({ phase: "nn", order: nn.slice(0, k), closed: false, len: pathLength(nn.slice(0, k), st.D, n), nnLen: null });
+      const nnLen = tourLength(nn, st.D, n);
+      F.push({ phase: "nnDone", order: nn.slice(), closed: true, len: nnLen });
+      const r = twoOptRunner(nn, st.D, n);
+      let cur = nn.slice(), moves = 0;
+      while (!r.done) {
+        const mv = r.run(1e6, true);
+        if (!mv.length) continue;
+        const m = mv[0]; moves++;
+        F.push({ phase: "swap", order: cur.slice(), closed: true, len: tourLength(cur, st.D, n), rem: [[m.a, m.b], [m.c, m.d]], add: [[m.a, m.c], [m.b, m.d]], moves });
+        cur = Array.from(r.tour);
+        F.push({ phase: "after", order: cur.slice(), closed: true, len: r.len, moves });
+      }
+      F.push({ phase: "end", order: cur.slice(), closed: true, len: r.len, moves });
+      F.forEach(f => { f.nnLen = nnLen; });
+      st.frames = F; st.fi = reduceMotion ? F.length - 1 : 0; st.acc = 0;
+      $("#seed3o").textContent = "map " + st.seed; readout(); dirty = true;
+    }
+    function setPlay(p) { st.playing = p; $("#play3").setAttribute("aria-pressed", String(p)); $("#play3").textContent = p ? "Pause" : "Play"; }
+    function readout() {
+      const f = st.frames[st.fi], o = st.opt.len;
+      let s = "";
+      if (f.phase === "nn") s = `<span class="big">Nearest neighbour</span><br><span class="o">${f.order.length} of ${st.n} cities, ${km(f.len)} so far</span>`;
+      else {
+        s = `<span class="big">${f.phase === "nnDone" ? "Greedy route done" : f.phase === "end" ? (f.len - o < 1e-9 ? "2-opt reached the shortest" : "2-opt is stuck") : "2-opt swap " + f.moves}</span><br>` +
+          `<span class="o">Nearest neighbour: ${km(f.nnLen)} (+${pct(f.nnLen / o - 1)})</span><br>`;
+        if (f.phase !== "nnDone") s += `<span class="r">After 2-opt: ${km(f.len)} (+${pct(Math.max(0, f.len / o - 1))})</span><br>`;
+        s += `<span class="b">Shortest: ${km(o)}</span>`;
+      }
+      $("#read3").innerHTML = s;
+    }
+    function advance() {
+      if (st.fi < st.frames.length - 1) { st.fi++; readout(); dirty = true; return true; }
+      return false;
+    }
+    $$("[data-n3]").forEach(b => b.addEventListener("click", () => {
+      st.n = +b.dataset.n3; $$("[data-n3]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); build(); setPlay(!reduceMotion);
+    }));
+    $("#play3").addEventListener("click", () => { if (!st.playing && st.fi >= st.frames.length - 1) { st.fi = 0; readout(); } setPlay(!st.playing); dirty = true; });
+    $("#step3").addEventListener("click", () => { setPlay(false); advance(); });
+    $("#restart3").addEventListener("click", () => { st.fi = 0; st.acc = 0; readout(); setPlay(!reduceMotion); dirty = true; });
+    $("#new3").addEventListener("click", () => { st.seed++; build(); setPlay(!reduceMotion); });
+    $("#best3").addEventListener("click", () => {
+      st.showBest = !st.showBest; const b = $("#best3"); b.setAttribute("aria-pressed", String(st.showBest)); b.textContent = st.showBest ? "Shortest shown" : "Shortest hidden"; dirty = true;
+    });
+    function step(dt) {
+      if (!st.playing) return;
+      st.acc += dt;
+      const f = st.frames[st.fi];
+      const wait = f.phase === "nn" ? 0.38 : f.phase === "nnDone" ? 1.2 : f.phase === "swap" ? 1.1 : 0.7;
+      if (st.acc >= wait) { st.acc = 0; if (!advance()) setPlay(false); }
+    }
+    function draw() {
+      const cv = $("#cv3"); const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      const L = lay(w, h, 150);
+      mapPaper(ctx, L);
+      const f = st.frames[st.fi], P = st.pts;
+      if (st.showBest) pathLine(ctx, L, P, st.opt.tour, true, C.blue, 2.5, [8, 6]);
+      const col = f.phase === "nn" || f.phase === "nnDone" ? C.ochre : C.red;
+      pathLine(ctx, L, P, f.order, f.closed, col, 4);
+      if (f.phase === "nn" && f.order.length < st.n) {
+        const c = f.order[f.order.length - 1];
+        ctx.beginPath(); ctx.arc(MX(L, P[c].x), MY(L, P[c].y), 18, 0, Math.PI * 2); ctx.strokeStyle = C.ochre; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (f.phase === "nnDone") { const a = f.order[st.n - 1], b = f.order[0]; seg(ctx, L, P[a], P[b], C.ochre2, 7); seg(ctx, L, P[a], P[b], C.ochre, 4); }
+      if (f.phase === "swap") {
+        f.rem.forEach(([a, b]) => { seg(ctx, L, P[a], P[b], C.paper2, 8); seg(ctx, L, P[a], P[b], C.red, 3, [2, 6]); });
+        f.add.forEach(([a, b]) => seg(ctx, L, P[a], P[b], C.blue, 5));
+      }
+      const r = Math.max(7, Math.min(12, L.s / 40));
+      cityDots(ctx, L, P, { r, fill: i => i === 0 ? C.ink : C.paper2 });
+      // side panel
+      const x = L.sx, y0 = L.sy + (L.wide ? 8 : 4), sw = Math.min(L.sw, 420);
+      txt(ctx, "ROUND-TRIP LENGTH", x, y0 + 10, `500 11px ${MONO}`, C.muted);
+      const nnDone = f.phase !== "nn";
+      const two = f.phase === "swap" || f.phase === "after" || f.phase === "end";
+      const yb = bars(ctx, x, y0 + 22, sw, [
+        { label: "Nearest neighbour", value: nnDone ? f.nnLen : (f.order.length > 1 ? f.len : null), col: C.ochre },
+        { label: "After 2-opt", value: two ? f.len : null, col: C.red },
+        { label: "Shortest possible", value: st.opt.len, col: C.blue, dash: true }
+      ], Math.max(f.nnLen, st.opt.len) * 1.15);
+      if (L.wide) {
+        const lbl = f.phase === "nn" ? "Go to the closest unvisited city" : f.phase === "nnDone" ? "The long drive home" : f.phase === "swap" ? "Remove two roads, reconnect" : f.phase === "after" ? "Shorter. Look for another swap" : "No single swap helps any more";
+        txt(ctx, lbl, x, yb + 20, fitFont(ctx, lbl, sw, 18, DISP, 800), C.ink);
+      }
+    }
+    build();
+    return { step, draw };
+  })();
+
+  /* ================= chapter 4: too big to check ================= */
+  const ch4 = (() => {
+    const st = { n: 250, seed: 1, pts: null, D: null, phase: "idle", runner: null, bound: null, nnLen: 0, mstLen: 0, mstEdges: null, showTree: true, started: false };
+    function build() {
+      const n = st.n;
+      st.pts = makeCities(n, st.seed); st.D = distMatrix(st.pts);
+      const nn = nearestNeighbour(st.D, n, 0);
+      st.nnLen = tourLength(nn, st.D, n);
+      st.runner = twoOptRunner(nn, st.D, n);
+      const m = mst(st.D, n); st.mstLen = m.len; st.mstEdges = m.edges;
+      st.bound = null; st.phase = "2opt";
+      $("#seed4o").textContent = "map " + st.seed; readout(); dirty = true;
+    }
+    function readout() {
+      const T = st.runner.len, B = st.bound && st.bound.best > 0 ? st.bound.best : null;
+      let s = `<span class="big">${st.n} cities</span><br>Round trips: about 10^${Math.floor(log10Routes(st.n))}.<br>`;
+      s += `<span class="o">Nearest neighbour: ${km(st.nnLen)}</span><br>`;
+      s += `<span class="r">Best tour found: ${km(T)}</span>${st.phase === "2opt" ? " (improving)" : ""}<br>`;
+      s += `Spanning-tree bound: ${km(st.mstLen)}<br>`;
+      if (B) s += `<span class="b">1-tree bound: ${km(B)}</span>${st.phase === "bound" ? " (rising)" : ""}<br>`;
+      const lo = B || st.mstLen;
+      s += `The best trip is at most <b>${pct(1 - lo / T)}</b> shorter than ours.`;
+      $("#read4").innerHTML = s;
+    }
+    $$("[data-n4]").forEach(b => b.addEventListener("click", () => {
+      st.n = +b.dataset.n4; $$("[data-n4]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); build();
+    }));
+    $("#restart4").addEventListener("click", build);
+    $("#new4").addEventListener("click", () => { st.seed++; build(); });
+    $("#tree4").addEventListener("click", () => {
+      st.showTree = !st.showTree; const b = $("#tree4"); b.setAttribute("aria-pressed", String(st.showTree)); b.textContent = st.showTree ? "Bound tree shown" : "Bound tree hidden"; dirty = true;
+    });
+    let ticks = 0;
+    function step() {
+      if (!st.started) { st.started = true; build(); }
+      if (st.phase === "2opt") {
+        st.runner.run(Math.max(4000, Math.round(st.n * st.n / 6)), false);
+        if (st.runner.done) { st.phase = "bound"; st.bound = boundRunner(st.D, st.n, st.runner.len, st.n >= 500 ? 120 : 160); }
+        dirty = true; if (++ticks % 6 === 0 || st.runner.done) readout();
+      } else if (st.phase === "bound") {
+        const k = st.n >= 1000 ? 1 : st.n >= 500 ? 2 : 4;
+        for (let i = 0; i < k && !st.bound.done; i++) st.bound.step();
+        if (st.bound.done) st.phase = "done";
+        dirty = true; if (++ticks % 6 === 0 || st.bound.done) readout();
+      }
+    }
+    function draw() {
+      const cv = $("#cv4"); const { ctx, w, h } = fit(cv);
+      ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+      if (!st.pts) return;
+      const L = lay(w, h, 150);
+      mapPaper(ctx, L);
+      const P = st.pts, n = st.n;
+      const edges = st.bound && st.bound.edges ? st.bound.edges : st.phase !== "2opt" ? st.mstEdges : null;
+      if (edges && st.showTree) {
+        ctx.strokeStyle = C.blue; ctx.globalAlpha = 0.85; ctx.lineWidth = n >= 500 ? 1.5 : 2.5; ctx.beginPath();
+        edges.forEach(([a, b]) => { ctx.moveTo(MX(L, P[a].x), MY(L, P[a].y)); ctx.lineTo(MX(L, P[b].x), MY(L, P[b].y)); });
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = edges && st.showTree ? 0.7 : 1;
+      pathLine(ctx, L, P, Array.from(st.runner.tour), true, C.red, n >= 500 ? 1.4 : 2);
+      ctx.globalAlpha = 1;
+      cityDots(ctx, L, P, { r: n >= 500 ? 1.6 : n >= 250 ? 2.4 : 3.5, fill: () => C.ink });
+      // side panel: the band
+      const x = L.sx, y0 = L.sy + (L.wide ? 8 : 4), sw = Math.min(L.sw, 420);
+      txt(ctx, "WHERE THE SHORTEST TRIP MUST LIE", x, y0 + 10, fitFont(ctx, "WHERE THE SHORTEST TRIP MUST LIE", sw, 11, MONO, 500), C.muted);
+      const T = st.runner.len, B = st.bound && st.bound.best > 0 ? st.bound.best : null;
+      const lo = Math.min(st.mstLen, B || Infinity) * 0.97, hi = st.nnLen * 1.02;
+      const X = v => x + (v - lo) / (hi - lo) * sw;
+      const by = y0 + 50, bh = 26;
+      ctx.fillStyle = C.paper3; ctx.fillRect(x, by, sw, bh);
+      const bestLo = B || st.mstLen;
+      ctx.fillStyle = C.water; ctx.fillRect(X(bestLo), by, X(T) - X(bestLo), bh);
+      const mark = (v, col, label, up, wid) => {
+        const xx = X(v); ctx.fillStyle = col; ctx.fillRect(xx - (wid || 3) / 2, by - 6, wid || 3, bh + 12);
+        const al = xx > x + sw * 0.7 ? "right" : xx < x + sw * 0.3 ? "left" : "center";
+        txt(ctx, label, xx, up ? by - 12 : by + bh + 22, `700 12px ${BODY}`, col, al);
+      };
+      mark(st.mstLen, C.muted, "tree", false, 2);
+      if (B) mark(B, C.blue, "bound", true);
+      mark(st.nnLen, C.ochre, "greedy", false);
+      mark(T, C.red, "tour", true);
+      const lines = [
+        st.phase === "2opt" ? "Improving the tour with 2-opt\u2026" : st.phase === "bound" ? "Raising the lower bound\u2026" : "Done.",
+        "The shortest round trip is somewhere in the shaded band.",
+        `Gap: at most ${pct(1 - bestLo / T)}.`
+      ];
+      const fy = by + bh + (L.wide ? 64 : 50);
+      lines.forEach((s, i) => txt(ctx, s, x, fy + i * 22, i === 2 ? `800 18px ${DISP}` : fitFont(ctx, s, sw, 14, BODY, 400), i === 2 ? C.ink : C.muted));
+    }
+    return { step, draw, readout };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty) { sc.draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

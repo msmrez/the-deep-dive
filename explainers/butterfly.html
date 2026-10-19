@@ -1,0 +1,1208 @@
+<title>The Butterfly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A weather chart at night: deep synoptic navy, faint isobar-grey rules, and two tracks that
+   differ in lightness as well as hue (pale ice for the reference, darker rust for its twin).
+   Layout: the moving picture is the stage; the brief sits beside it, below it on phones. */
+:root {
+  --night: #0a131e;
+  --night-2: #0f1b29;
+  --night-3: #162536;
+  --rule: #263a50;
+  --grid: #1a2b3d;
+  --text: #e3eaf0;
+  --muted: #95a8ba;
+  --traj-a: #d3eaf5;
+  --traj-b: #c8622e;
+  --mark: #e8c766;
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--night); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 26px; padding-bottom: 14px; }
+.atlas { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 400 clamp(40px, 6vw, 64px)/1 var(--font-display); letter-spacing: -0.01em; }
+h1 em { font-style: italic; color: var(--mark); }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 12px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 3px;
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { background: var(--night-3); border-color: var(--mark); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--mark); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; background: var(--night-2); border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+.scene { display: grid; height: clamp(520px, 76vh, 760px); }
+.cv { position: relative; min-width: 0; min-height: 0; }
+.cv + .cv { border-top: 1px solid var(--grid); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.s1 { grid-template-rows: minmax(0, 1fr) 160px; }
+.s2 { grid-template: "cob ser" minmax(0, 1fr) "bif bif" minmax(0, 1.15fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.s2 .cob { grid-area: cob; } .s2 .ser { grid-area: ser; border-top: 0; border-left: 1px solid var(--grid); } .s2 .bif { grid-area: bif; }
+.s3 { grid-template-rows: minmax(0, 1fr) 120px; }
+.s4 { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.s5 { grid-template-rows: minmax(0, 1fr); }
+.s0 { grid-template-rows: minmax(0, 1fr) auto; }
+
+/* origins timeline */
+.timeline { list-style: none; margin: 0; padding: 14px 16px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 500 13px var(--font-mono); color: var(--mark); margin-bottom: 2px; }
+.timeline li i { color: var(--text); }
+#lzCanvas, #cloudCanvas { cursor: grab; }
+@media (max-width: 960px) {
+  .scene { height: 560px; }
+  .s2 { height: 700px; grid-template: "cob" 250px "ser" 140px "bif" minmax(0, 1fr) / minmax(0, 1fr); }
+  .s2 .ser { border-left: 0; border-top: 1px solid var(--grid); }
+  .s4 { height: 620px; }
+  .s0 { height: auto; grid-template-rows: 360px auto; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+@media (max-width: 480px) { .scene { height: 500px; } .s0 { height: auto; grid-template-rows: 340px auto; } .s1 { grid-template-rows: minmax(0, 1fr) 150px; } .s2 { height: 680px; } .s4 { height: 600px; } }
+
+.readout {
+  position: absolute; left: 8px; top: 8px; pointer-events: none; padding: 2px 6px; border-radius: 3px;
+  background: color-mix(in srgb, var(--night-2) 78%, transparent);
+  font: 400 12px/1.6 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--text); font-weight: 500; }
+.key { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.key.a { background: var(--traj-a); } .key.b { background: var(--traj-b); }
+.tool { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+
+/* buttons and controls */
+.btn {
+  min-height: 42px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--rule); background: var(--night-3); color: var(--text); font-size: 15px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { border-color: var(--mark); }
+.btn[aria-pressed="true"] { border-color: var(--mark); color: var(--mark); }
+.btn.small { min-height: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* brief */
+.brief { background: var(--night-2); border: 1px solid var(--rule); border-radius: 3px; padding: 18px 18px 20px; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--mark); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 10px; font: 400 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.ctl { margin: 14px 0; }
+.ctl label, .ctl .lab { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+.ctl output, .ctl .val { font: 500 13px var(--font-mono); color: var(--text); text-align: right; }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--mark); background: transparent; }
+.next { margin-top: 16px; width: 100%; }
+.big { font: 400 54px/1 var(--font-display); color: var(--mark); margin: 4px 0 2px; }
+.big small { font: 400 16px var(--font-body); color: var(--muted); margin-left: 6px; }
+
+/* horizon table */
+.hz { margin: 8px 0 12px; display: grid; gap: 3px; }
+.hz .r { display: grid; grid-template-columns: 62px minmax(0, 1fr) 54px; align-items: center; gap: 8px; font: 400 12px var(--font-mono); color: var(--muted); }
+.hz .bar { height: 10px; background: var(--rule); border-radius: 1px; }
+.hz .r.on { color: var(--text); }
+.hz .r.on .bar { background: var(--mark); }
+.hz .t { text-align: right; font-variant-numeric: tabular-nums; }
+
+sup { line-height: 0; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.sources i { color: var(--text); }
+
+/* "Simply put" layer */
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 3px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); }
+.fulltoggle[aria-pressed="true"] { color: var(--mark); border-color: var(--mark); }
+.eli5 { border-left: 3px solid var(--mark); background: var(--night-3); border-radius: 0 3px 3px 0; padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mark); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--mark); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The <em>Butterfly</em></h1>
+      <p class="tagline">Exact rules, impossible forecasts: how a tiny difference at the start grows until it swamps everything.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button type="button" data-go="0"><span class="n">0</span>Origins</button>
+      <button type="button" data-go="1"><span class="n">1</span>Two pendulums</button>
+      <button type="button" data-go="2"><span class="n">2</span>One equation</button>
+      <button type="button" data-go="3"><span class="n">3</span>The butterfly</button>
+      <button type="button" data-go="4"><span class="n">4</span>Laplace's demon</button>
+      <button type="button" data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Simulation">
+    <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
+
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="A night weather chart with faint isobars. Two forecast traces, one pale and one rust coloured, run together and then drift apart; a printout strip shows the same starting numbers to six and to three decimals."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><b>1814</b><span>Laplace pictures an intellect that could compute the whole future.</span></li>
+        <li><b>1890</b><span>Poincaré's prize work on three bodies finds tiny differences that grow large.</span></li>
+        <li><b>1963</b><span>Lorenz publishes <i>Deterministic Nonperiodic Flow</i>.</span></li>
+        <li><b>1972</b><span>Lorenz's talk asks if a butterfly in Brazil can set off a tornado in Texas.</span></li>
+        <li><b>1975</b><span>Li and Yorke's <i>Period Three Implies Chaos</i> gives the field its name.</span></li>
+      </ol>
+    </div>
+
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="pendCanvas" role="img" aria-label="Two double pendulums drawn on top of each other, one pale and one rust coloured"></canvas>
+        <div class="readout" id="pendRead"></div></div>
+      <div class="cv"><canvas id="pendPlot" role="img" aria-label="Distance between the two lower bobs over time, on a logarithmic scale"></canvas></div>
+    </div>
+
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv cob"><canvas id="cobCanvas" role="img" aria-label="Cobweb diagram of the logistic map"></canvas></div>
+      <div class="cv ser"><canvas id="serCanvas" role="img" aria-label="Time series of the logistic map"></canvas></div>
+      <div class="cv bif"><canvas id="bifCanvas" role="img" aria-label="Bifurcation diagram of the logistic map for r from 2.5 to 4"></canvas></div>
+    </div>
+
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="lzCanvas" tabindex="0" role="img" aria-label="The Lorenz attractor with two trajectories. Drag, or use arrow keys, to rotate."></canvas>
+        <div class="readout" id="lzRead"></div></div>
+      <div class="cv"><canvas id="lzPlot" role="img" aria-label="Distance between the two Lorenz trajectories over time, logarithmic scale"></canvas></div>
+    </div>
+
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="digCanvas" role="img" aria-label="Decimal places needed against forecast horizon"></canvas></div>
+      <div class="cv"><canvas id="fcCanvas" role="img" aria-label="The true path and a forecast started from a rounded measurement"></canvas></div>
+    </div>
+
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cloudCanvas" role="img" aria-label="A cloud of six hundred nearly identical starting points spreading over the Lorenz attractor. Drag to rotate."></canvas>
+        <div class="readout" id="cloudRead"></div></div>
+    </div>
+  </section>
+
+  <aside class="brief">
+    <article data-brief="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>People once thought that if you knew the exact rules and exactly how everything starts, you could tell the future forever. Then scientists found that a tiny, tiny change at the start can grow until everything turns out different. A weather scientist saw it happen just by rounding off one number.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1814 Pierre-Simon Laplace imagined an intellect that knew every position and every force. For it, he argued, the future would be as clear as the past. Exact laws seemed to promise exact forecasts.</p>
+        <p>Henri Poincaré found the first crack. Working on the three-body problem for King Oscar II's prize, awarded in 1889, he saw that tiny differences in where the bodies start could grow into large ones.</p>
+        <p>In 1961, at MIT, the meteorologist Edward Lorenz was testing whether a small set of equations could behave like weather. To repeat a run he typed in numbers from a printout, rounded to three decimals: 0.506 instead of 0.506127. The usual assumption was that a tiny input error gives a tiny forecast error. Instead, the rerun drifted away until it bore no resemblance to the original.</p>
+        <p>Here you will nudge pendulums, an equation and Lorenz's own model by amounts too small to see, and watch the gap grow.</p>
+      </div>
+      <button type="button" class="btn primary next" data-go="1">Begin</button>
+    </article>
+
+    <article data-brief="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Two pendulums, one billionth apart</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two swinging pendulums start almost exactly the same, closer than you could ever see. For a while they swing together like twins. Then the tiny difference keeps growing, faster and faster, until they swing in completely different ways.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each pendulum is an arm hanging from an arm, 1 m each, with no friction. Both start at rest. The rust one's upper arm starts a tiny angle further round.</p>
+        <p>Same rules, same computer. For a while you see one pendulum. Then you see two. The plot below the pendulums shows the gap between the lower bobs: it climbs a straight-ish line on a log scale, which means it multiplies by about the same factor every second.</p>
+      </div>
+      <div class="ctl">
+        <label for="gapRange">Starting gap <output id="gapOut" for="gapRange"></output></label>
+        <input type="range" id="gapRange" min="3" max="12" step="1" value="9">
+      </div>
+      <div class="row"><button type="button" class="btn" id="pendReset">Start again</button></div>
+      <p style="margin-top:14px"><b>Prediction horizon.</b> When do the bobs end up 5 cm apart? Each row below is a separate run, measured on this page:</p>
+      <div class="hz" id="hzTable" aria-label="Measured prediction horizon for each starting gap"></div>
+      <p id="hzSummary"></p>
+      <button type="button" class="btn primary next" data-go="2">Next: one equation</button>
+    </article>
+
+    <article data-brief="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>One line of algebra</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Here is one simple rule: take a number, do a little sum to it, and do it again and again. Turn the dial slowly and the answers settle on one number, then hop between two, then four, and finally jump about with no pattern at all.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Take a number <i>x</i> between 0 and 1. Replace it with <i>r</i>·<i>x</i>·(1−<i>x</i>). Repeat. That is the whole rule, the logistic map that Robert May held up in 1976 as a warning about simple models.</p>
+        <p>The cobweb shows the iteration: go up to the curve, across to the diagonal, up again. The strip beside it lists the values in order.</p>
+        <p>The lower picture stacks the long-run values for every <i>r</i>. One value splits into 2 at <i>r</i> = 3, into 4 near 3.449, into 8 near 3.544, and the splits come faster and faster until about 3.5699, where the cycles give way to chaos. Inside the chaos sit calm windows, like the cycle of 3 starting near 3.828.</p>
+        <p>The gaps between splits shrink by a factor that approaches about 4.669. Mitchell Feigenbaum found in 1978 that the same number appears for a whole family of maps with one smooth hump.</p>
+      </div>
+      <div class="ctl">
+        <label for="rRange"><span>Growth rate <i>r</i></span> <output id="rOut" for="rRange"></output></label>
+        <input type="range" id="rRange" min="2.5" max="4" step="0.001" value="2.8">
+      </div>
+      <div class="row" id="rPresets">
+        <button type="button" class="btn small" data-r="2.8">2.8</button>
+        <button type="button" class="btn small" data-r="3.2">3.2</button>
+        <button type="button" class="btn small" data-r="3.5">3.5</button>
+        <button type="button" class="btn small" data-r="3.56">3.56</button>
+        <button type="button" class="btn small" data-r="3.83">3.83</button>
+        <button type="button" class="btn small" data-r="3.9">3.9</button>
+        <button type="button" class="btn small" id="sweepBtn" aria-pressed="false">Sweep r</button>
+      </div>
+      <p style="margin-top:12px"><b id="rVerdict"></b></p>
+      <button type="button" class="btn primary next" data-go="3">Next: the butterfly</button>
+    </article>
+
+    <article data-brief="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>The butterfly</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A weather scientist built a tiny pretend weather out of just three numbers. Its path loops around two wings, like a butterfly, and never repeats itself. Two paths that start almost together end up on different wings.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1963 Edward Lorenz boiled a model of convection, warm air rising and cool air sinking, down to three numbers <i>x</i>, <i>y</i>, <i>z</i> and three equations:</p>
+        <p style="font:400 14px/1.7 var(--font-mono)">x′ = 10 (y − x)<br>y′ = x (28 − z) − y<br>z′ = x y − (8/3) z</p>
+        <p>The point traces this two-winged shape forever without repeating. The two paths here start 10<sup>−8</sup> apart in <i>x</i>. Watch them ride together, then end up on different wings.</p>
+        <p class="note">Drag the picture, or focus it and use the arrow keys, to turn it. The name comes from a 1972 talk in which Lorenz asked whether a butterfly flapping its wings in Brazil could set off a tornado in Texas.</p>
+      </div>
+      <div class="row"><button type="button" class="btn" id="lzReset">Start again</button></div>
+      <button type="button" class="btn primary next" data-go="4">Next: Laplace's demon</button>
+    </article>
+
+    <article data-brief="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>How many digits do you need?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine a genius who knows every rule perfectly. To see further into the future, it must measure the start more and more exactly, needing extra digits for each extra stretch of time. Look far enough ahead and it would need more digits than anyone could ever measure.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1814 Laplace imagined an intellect that knew every force in nature and the position of every particle. For such a mind, he argued, the future would be as clear as the past.</p>
+        <p>Give the demon the Lorenz system and a forecast horizon. How precisely must it know where it starts, so its forecast stays within 1 unit of the truth?</p>
+        <p>A demon with exact rules and nearly exact measurements still runs out of road. Determinism says the future is fixed. It does not say you can work it out.</p>
+      </div>
+      <div class="ctl">
+        <label for="hRange">Forecast horizon <output id="hOut" for="hRange"></output></label>
+        <input type="range" id="hRange" min="2" max="30" step="0.5" value="10">
+      </div>
+      <p class="big" id="digitsBig">4<small>decimal places</small></p>
+      <p id="digitsText"></p>
+      <p class="note" id="lambdaText"></p>
+      <button type="button" class="btn primary next" data-go="5">Next: what it means</button>
+    </article>
+
+    <article data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Something can follow exact rules, with no luck involved, and still be impossible to predict far ahead, because a tiny mistake at the start keeps growing. We can still know the overall shape of what will happen, even when we can't know the details.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The stage shows 600 starting points packed into a ball 0.0001 wide. Within a short time they cover the whole attractor.</p>
+        <ul>
+          <li>A system can follow exact rules with no chance in them and still be unpredictable in practice.</li>
+          <li>The trouble is growth. A starting error multiplies at a steady average rate, so each extra digit of precision buys the same fixed slice of extra time.</li>
+          <li>You can still say useful things: the shape the motion stays on, its averages, how long forecasts last.</li>
+        </ul>
+        <p><b>Small print</b></p>
+        <ul class="note">
+          <li>Every path on this page is a numerical approximation (fourth-order Runge–Kutta with a fixed small step). For chaotic systems the computed path itself drifts from the exact one over time, though its statistics stay faithful.</li>
+          <li>The double pendulum here is idealised: point masses, rigid weightless rods, no friction, no air.</li>
+          <li>Chaos is different from randomness. Run the same start twice and this page gives the same path, digit for digit.</li>
+          <li>Lorenz time units are model units, not hours or days.</li>
+        </ul>
+        <p><b>Sources</b></p>
+        <ol class="sources">
+          <li>E. N. Lorenz, “Deterministic Nonperiodic Flow”, <i>Journal of the Atmospheric Sciences</i> 20 (1963).</li>
+          <li>R. M. May, “Simple mathematical models with very complicated dynamics”, <i>Nature</i> 261 (1976).</li>
+          <li>M. J. Feigenbaum, “Quantitative universality for a class of nonlinear transformations”, <i>Journal of Statistical Physics</i> 19 (1978).</li>
+          <li>P.-S. Laplace, <i>A Philosophical Essay on Probabilities</i> (1814).</li>
+          <li>H. Poincaré, “Sur le problème des trois corps et les équations de la dynamique”, <i>Acta Mathematica</i> 13 (1890).</li>
+          <li>E. N. Lorenz, “Predictability: Does the Flap of a Butterfly's Wings in Brazil Set Off a Tornado in Texas?”, talk to the American Association for the Advancement of Science (1972).</li>
+          <li>T.-Y. Li and J. A. Yorke, “Period Three Implies Chaos”, <i>American Mathematical Monthly</i> 82 (1975).</li>
+        </ol>
+      </div>
+      <div class="row"><button type="button" class="btn" id="cloudReset">Release the cloud again</button></div>
+      <button type="button" class="btn primary next" data-go="0">Back to the start</button>
+    </article>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure math for The Butterfly. No DOM, no randomness: every result is reproducible. */
+function makeRK4(deriv, n) {
+  const k1 = new Float64Array(n), k2 = new Float64Array(n), k3 = new Float64Array(n), k4 = new Float64Array(n), tmp = new Float64Array(n);
+  return function step(s, dt) {
+    deriv(s, k1);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + 0.5 * dt * k1[i];
+    deriv(tmp, k2);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + 0.5 * dt * k2[i];
+    deriv(tmp, k3);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + dt * k3[i];
+    deriv(tmp, k4);
+    for (let i = 0; i < n; i++) s[i] += dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    return s;
+  };
+}
+
+/* ---- Double pendulum: two equal point masses on massless rods, no friction. State [th1, w1, th2, w2]. */
+const DP = { g: 9.81, l1: 1, l2: 1, m1: 1, m2: 1, dt: 0.001, start1: 2.2, start2: 2.2, visible: 0.05 };
+function dpDeriv(s, out) {
+  const { g, l1, l2, m1, m2 } = DP;
+  const t1 = s[0], w1 = s[1], t2 = s[2], w2 = s[3], d = t1 - t2;
+  const den = 2 * m1 + m2 - m2 * Math.cos(2 * d);
+  out[0] = w1;
+  out[1] = (-g * (2 * m1 + m2) * Math.sin(t1) - m2 * g * Math.sin(t1 - 2 * t2)
+    - 2 * Math.sin(d) * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * Math.cos(d))) / (l1 * den);
+  out[2] = w2;
+  out[3] = (2 * Math.sin(d) * (w1 * w1 * l1 * (m1 + m2) + g * (m1 + m2) * Math.cos(t1)
+    + w2 * w2 * l2 * m2 * Math.cos(d))) / (l2 * den);
+}
+const dpStep = makeRK4(dpDeriv, 4);
+function dpState(th1, th2) { return new Float64Array([th1, 0, th2, 0]); }
+function dpEnergy(s) {
+  const { g, l1, l2, m1, m2 } = DP;
+  const t1 = s[0], w1 = s[1], t2 = s[2], w2 = s[3];
+  const T = 0.5 * m1 * l1 * l1 * w1 * w1 + 0.5 * m2 * (l1 * l1 * w1 * w1 + l2 * l2 * w2 * w2 + 2 * l1 * l2 * w1 * w2 * Math.cos(t1 - t2));
+  const V = -(m1 + m2) * g * l1 * Math.cos(t1) - m2 * g * l2 * Math.cos(t2);
+  return T + V;
+}
+/* Positions of both bobs, pivot at origin, y pointing down. */
+function dpBobs(s) {
+  const x1 = DP.l1 * Math.sin(s[0]), y1 = DP.l1 * Math.cos(s[0]);
+  return [x1, y1, x1 + DP.l2 * Math.sin(s[2]), y1 + DP.l2 * Math.cos(s[2])];
+}
+function dpTipDistance(a, b) {
+  const p = dpBobs(a), q = dpBobs(b);
+  return Math.hypot(p[2] - q[2], p[3] - q[3]);
+}
+/* Simulated time until the two lower bobs are more than DP.visible apart. */
+function dpHorizon(gap, tMax) {
+  const a = dpState(DP.start1, DP.start2), b = dpState(DP.start1 + gap, DP.start2);
+  const n = Math.round(tMax / DP.dt);
+  for (let i = 1; i <= n; i++) {
+    dpStep(a, DP.dt); dpStep(b, DP.dt);
+    if (dpTipDistance(a, b) > DP.visible) return i * DP.dt;
+  }
+  return Infinity;
+}
+/* Least-squares line y = a + b x. */
+function linFit(xs, ys) {
+  const n = xs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  return { a: (sy - b * sx) / n, b };
+}
+
+/* ---- Logistic map */
+function logistic(r, x) { return r * x * (1 - x); }
+function logisticOrbit(r, x0, n) {
+  const out = new Float64Array(n + 1); out[0] = x0;
+  for (let i = 1; i <= n; i++) out[i] = logistic(r, out[i - 1]);
+  return out;
+}
+function logisticAttractor(r, transient, keep, x0) {
+  let x = x0 === undefined ? 0.5 : x0;
+  for (let i = 0; i < transient; i++) x = logistic(r, x);
+  const out = new Float64Array(keep);
+  for (let i = 0; i < keep; i++) { x = logistic(r, x); out[i] = x; }
+  return out;
+}
+/* Smallest period p <= maxP of the long-run orbit, or 0 if none is found (chaos, or a very long cycle). */
+function logisticPeriod(r, maxP, tol) {
+  maxP = maxP || 64; tol = tol || 1e-6;
+  const orb = logisticAttractor(r, 20000, 2 * maxP, 0.5);
+  for (let p = 1; p <= maxP; p++) {
+    let ok = true;
+    for (let i = 0; i < maxP; i++) if (Math.abs(orb[i] - orb[i + p]) > tol) { ok = false; break; }
+    if (ok) return p;
+  }
+  return 0;
+}
+/* Known period-doubling points (May 1976; Feigenbaum 1978). Values from the literature, to the digits shown. */
+const LOGISTIC_MARKS = [
+  { r: 3, label: "2" }, { r: 1 + Math.sqrt(6), label: "4" }, { r: 3.5441, label: "8" },
+  { r: 3.5699, label: "chaos" }, { r: 1 + Math.sqrt(8), label: "3" }
+];
+const FEIGENBAUM_DELTA = 4.669;
+
+/* ---- Lorenz system */
+const LZ = { sigma: 10, rho: 28, beta: 8 / 3, dt: 0.005 };
+function lzDeriv(s, out) {
+  out[0] = LZ.sigma * (s[1] - s[0]);
+  out[1] = s[0] * (LZ.rho - s[2]) - s[1];
+  out[2] = s[0] * s[1] - LZ.beta * s[2];
+}
+const lzStep = makeRK4(lzDeriv, 3);
+function lzDist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+/* A point on the attractor: start at (1,1,1) and let 20 time units pass. */
+function lzOnAttractor() {
+  const s = new Float64Array([1, 1, 1]);
+  for (let i = 0; i < 20 / LZ.dt; i++) lzStep(s, LZ.dt);
+  return s;
+}
+/* Time for two trajectories to separate beyond `threshold`. */
+function lzSeparationTime(a0, b0, threshold, tMax) {
+  const a = Float64Array.from(a0), b = Float64Array.from(b0);
+  const n = Math.round(tMax / LZ.dt);
+  for (let i = 1; i <= n; i++) {
+    lzStep(a, LZ.dt); lzStep(b, LZ.dt);
+    if (lzDist(a, b) > threshold) return i * LZ.dt;
+  }
+  return Infinity;
+}
+/* Largest Lyapunov exponent by repeated renormalisation (Benettin et al. method). */
+function lzLyapunov(tTotal, d0) {
+  d0 = d0 || 1e-8;
+  const a = lzOnAttractor(), b = Float64Array.from(a); b[0] += d0;
+  const every = Math.round(0.5 / LZ.dt), n = Math.round(tTotal / LZ.dt);
+  let sum = 0;
+  for (let i = 1; i <= n; i++) {
+    lzStep(a, LZ.dt); lzStep(b, LZ.dt);
+    if (i % every === 0) {
+      const d = lzDist(a, b); sum += Math.log(d / d0);
+      for (let k = 0; k < 3; k++) b[k] = a[k] + (b[k] - a[k]) * d0 / d;
+    }
+  }
+  return sum / (n * LZ.dt);
+}
+/* Round each coordinate to `digits` decimal places: a measurement to that precision. */
+function roundState(s, digits) {
+  const f = Math.pow(10, digits);
+  return Float64Array.from(s, v => Math.round(v * f) / f);
+}
+/* Decimal digits of the starting state needed so an initial error grows to `tolerance` no sooner than `horizon`.
+   Assumes error ~ 10^-digits * e^(lambda t). */
+function digitsNeeded(lambda, horizon, tolerance) {
+  return Math.max(0, (lambda * horizon) / Math.LN10 + Math.log10(1 / tolerance));
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const rootStyle = getComputedStyle(document.documentElement);
+  const tok = n => rootStyle.getPropertyValue(n).trim();
+  const COL = {
+    a: tok("--traj-a"), b: tok("--traj-b"), mark: tok("--mark"), text: tok("--text"),
+    muted: tok("--muted"), grid: tok("--grid"), rule: tok("--rule"), bg: tok("--night-2")
+  };
+  const MONO = '400 11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let playing = !reduceMotion;
+
+  const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  const sup = n => String(n).replace(/[-0-9]/g, c => SUP[c]);
+  function sci(v) {
+    if (!isFinite(v) || v <= 0) return "0";
+    const e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e);
+    if (e >= -2 && e <= 2) return v.toFixed(Math.max(0, 2 - e));
+    return m.toFixed(1) + "×10" + sup(e);
+  }
+  function hexA(hex, a) {
+    const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+
+  /* ---- canvas sizing with devicePixelRatio ---- */
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const cv = e.target, r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      sizes.set(cv, { w, h, dpr });
+      if (cv.onresized) cv.onresized();
+    }
+  });
+  $$(".cv canvas").forEach(cv => ro.observe(cv));
+  function ctxOf(cv) {
+    const s = sizes.get(cv) || { w: 1, h: 1, dpr: 1 };
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    return { ctx, w: s.w, h: s.h, dpr: s.dpr };
+  }
+
+  /* ---- small plotting helper ---- */
+  function frame(rect, x0, x1, y0, y1) {
+    return {
+      rect, X: v => rect.x + (v - x0) / (x1 - x0) * rect.w,
+      Y: v => rect.y + rect.h - (v - y0) / (y1 - y0) * rect.h
+    };
+  }
+  function axes(ctx, f, xt, yt, xLabel, yLabel) {
+    const r = f.rect;
+    ctx.save();
+    ctx.lineWidth = 1; ctx.strokeStyle = COL.grid; ctx.fillStyle = COL.muted; ctx.font = MONO;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) {
+      const x = Math.round(f.X(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, r.y); ctx.lineTo(x, r.y + r.h); ctx.stroke();
+      if (lab !== "") ctx.fillText(lab, x, r.y + r.h + 4);
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const [v, lab] of yt) {
+      const y = Math.round(f.Y(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + r.w, y); ctx.stroke();
+      if (lab !== "") ctx.fillText(lab, r.x - 5, y);
+    }
+    ctx.strokeStyle = COL.rule; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h);
+    if (xLabel) { ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(xLabel, r.x + r.w - 4, r.y + r.h - 4); }
+    if (yLabel) { ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(yLabel, r.x + 5, r.y + 4); }
+    ctx.restore();
+  }
+  function vline(ctx, f, x, color, label, dash, bottom) {
+    const r = f.rect, X = Math.round(f.X(x)) + 0.5;
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
+    ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(X, r.y); ctx.lineTo(X, r.y + r.h); ctx.stroke();
+    if (label) {
+      ctx.font = MONO; ctx.textBaseline = "top";
+      const tw = ctx.measureText(label).width, right = X + 6 + tw < r.x + r.w;
+      tag(ctx, label, right ? X + 5 : X - 5, bottom ? r.y + r.h - 34 : r.y + 18, color, right ? "left" : "right");
+    }
+    ctx.restore();
+  }
+  function tag(ctx, text, x, y, color, align) {
+    ctx.save(); ctx.font = MONO; ctx.textBaseline = "top"; ctx.textAlign = align || "left";
+    const w = ctx.measureText(text).width, x0 = align === "right" ? x - w : x;
+    ctx.fillStyle = hexA(COL.bg, 0.82); ctx.fillRect(x0 - 3, y - 2, w + 6, 15);
+    ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
+  }
+  const logTicks = (lo, hi, every) => {
+    const t = [];
+    for (let e = Math.ceil(lo / every) * every; e <= hi; e += every) t.push([e, e === 0 ? "1" : "10" + sup(e)]);
+    return t;
+  };
+  const linTicks = (lo, hi, step, fmt) => {
+    const t = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push([v, fmt ? fmt(v) : String(+v.toFixed(3))]);
+    return t;
+  };
+  function polyline(ctx, pts, X, Y, from) {
+    ctx.beginPath();
+    for (let i = from || 0; i < pts.length; i++) {
+      const x = X(pts[i][0]), y = Y(pts[i][1]);
+      i === (from || 0) ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  /* ================= Chapter 0: origins illustration ================= */
+  // A night weather chart: faint isobars, and Lorenz's x(t) from the same start written out
+  // in full and rounded to 3 decimals, as in his 1961 restart. Deterministic and precomputed.
+  const ch0 = {
+    reveal: 0, T: 18,
+    build() {
+      const s0 = lzOnAttractor(), a = Float64Array.from(s0), b = roundState(s0, 3);
+      this.s0 = s0; this.s3 = Float64Array.from(b); this.ta = []; this.tb = []; this.parted = null;
+      const n = Math.round(this.T / LZ.dt);
+      for (let i = 0; i <= n; i++) {
+        if (i % 4 === 0) {
+          const t = i * LZ.dt; this.ta.push([t, a[0]]); this.tb.push([t, b[0]]);
+          if (this.parted === null && Math.abs(a[0] - b[0]) > 1) this.parted = t;
+        }
+        lzStep(a, LZ.dt); lzStep(b, LZ.dt);
+      }
+      this.reveal = reduceMotion ? this.T : 0;
+    },
+    enter() { if (!this.ta) this.build(); },
+    step(dt) { this.reveal = Math.min(this.T, this.reveal + dt * 1.4); },
+    advance() {},
+    draw() {
+      if (!this.ta) return;
+      const { ctx, w, h } = ctxOf($("#originCanvas"));
+      // isobars: closed, gently lobed curves around a low
+      const cx = w * 0.66, cy = h * 0.42, R = Math.min(w, h) * 0.09;
+      ctx.lineWidth = 1;
+      for (let k = 1; k <= 7; k++) {
+        ctx.strokeStyle = hexA(COL.rule, k % 2 ? 0.9 : 0.55);
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const th = i / 120 * Math.PI * 2, r = k * R * (1 + 0.16 * Math.sin(2 * th + k * 0.4) + 0.06 * Math.cos(3 * th - k));
+          const x = cx + r * Math.cos(th) * 1.35, y = cy + r * Math.sin(th);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = COL.muted; ctx.font = '400 16px "Instrument Serif", Georgia, serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("L", cx, cy);
+      // forecast traces
+      const f = frame({ x: 18, y: 62, w: w - 36, h: Math.max(60, h - 62 - 70 - 34) }, 0, this.T, -22, 22);
+      const cut = pts => pts.filter(p => p[0] <= this.reveal);
+      ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.strokeStyle = COL.b; ctx.lineWidth = 3; polyline(ctx, cut(this.tb), f.X, f.Y);
+      ctx.strokeStyle = COL.a; ctx.lineWidth = 1.3; polyline(ctx, cut(this.ta), f.X, f.Y);
+      ctx.restore();
+      if (this.parted !== null && this.reveal >= this.parted) {
+        const x = Math.round(f.X(this.parted)) + 0.5;
+        ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = hexA(COL.mark, 0.7);
+        ctx.beginPath(); ctx.moveTo(x, f.rect.y); ctx.lineTo(x, f.rect.y + f.rect.h); ctx.stroke(); ctx.restore();
+        tag(ctx, "the runs part", x + 6 + 90 < w ? x + 5 : x - 5, f.rect.y + 2, COL.mark, x + 6 + 90 < w ? "left" : "right");
+      }
+      // printout strip
+      const pw = Math.min(250, w - 32), ph = 70, px = 16, py = h - ph - 14;
+      ctx.fillStyle = hexA(COL.bg, 0.92); ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = COL.rule; ctx.strokeRect(px + 0.5, py + 0.5, pw, ph);
+      ctx.save(); ctx.setLineDash([2, 5]); ctx.strokeStyle = COL.grid;
+      ctx.beginPath(); ctx.moveTo(px + 10, py + 4); ctx.lineTo(px + 10, py + ph - 4); ctx.stroke(); ctx.restore();
+      ctx.font = MONO; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      const fx = v => (v < 0 ? "" : " ") + v.toFixed(6), f3 = v => (v < 0 ? "" : " ") + v.toFixed(3);
+      ctx.fillStyle = COL.muted; ctx.fillText("x, y, z at the restart", px + 18, py + 7);
+      ctx.fillStyle = COL.a; ctx.fillText(Array.from(this.s0, fx).join(" "), px + 18, py + 27);
+      ctx.fillStyle = COL.b; ctx.fillText(Array.from(this.s3, f3).join("    "), px + 18, py + 46);
+      tag(ctx, "original run", 18, 14, COL.a);
+      tag(ctx, "rerun from a 3-decimal printout", 18, 32, COL.b);
+    }
+  };
+
+  /* ================= Chapter 1: double pendulums ================= */
+  const GAP_NAMES = { 3: "one thousandth", 6: "one millionth", 9: "one billionth", 12: "one trillionth" };
+  const ch1 = {
+    exp: 9, horizons: null,
+    reset() {
+      this.a = dpState(DP.start1, DP.start2);
+      this.b = dpState(DP.start1 + Math.pow(10, -this.exp), DP.start2);
+      this.t = 0; this.acc = 0; this.n = 0; this.parted = null;
+      this.trailA = []; this.trailB = [];
+      this.d = dpTipDistance(this.a, this.b);
+      this.hist = [[0, Math.log10(Math.max(this.d, 1e-16))]];
+    },
+    advance(sim) {
+      this.acc += sim;
+      while (this.acc >= DP.dt) {
+        this.acc -= DP.dt;
+        dpStep(this.a, DP.dt); dpStep(this.b, DP.dt);
+        this.n++; this.t = this.n * DP.dt;
+        if (this.n % 8 === 0) {
+          const p = dpBobs(this.a), q = dpBobs(this.b);
+          this.trailA.push([p[2], p[3]]); this.trailB.push([q[2], q[3]]);
+          if (this.trailA.length > 220) { this.trailA.shift(); this.trailB.shift(); }
+        }
+        if (this.n % 20 === 0) {
+          this.d = dpTipDistance(this.a, this.b);
+          this.hist.push([this.t, Math.log10(Math.max(this.d, 1e-16))]);
+          if (this.parted === null && this.d > DP.visible) this.parted = this.t;
+          if (this.hist.length > 6000) this.hist = this.hist.filter((_, i) => i % 2 === 0);
+        }
+      }
+    },
+    step(dt) { this.advance(dt); },
+    enter() { if (!this.horizons) this.buildHorizons(); },
+    buildHorizons() {
+      const exps = [], hs = [];
+      for (let e = 3; e <= 12; e++) { exps.push(e); hs.push(dpHorizon(Math.pow(10, -e), 120)); }
+      this.horizons = hs;
+      const maxH = Math.max(...hs.filter(isFinite));
+      $("#hzTable").innerHTML = exps.map((e, i) =>
+        `<div class="r" data-e="${e}"><span>10${sup(-e)}</span><span class="bar" style="width:${(hs[i] / maxH * 100).toFixed(1)}%"></span><span class="t">${hs[i].toFixed(1)} s</span></div>`).join("");
+      const fit = linFit(exps, hs);
+      $("#hzSummary").innerHTML = `Going from 10${sup(-3)} to 10${sup(-12)} makes the start a billion times more precise, and buys ${(hs[9] - hs[0]).toFixed(1)} more seconds. On average each 1000× smaller gap adds about <b>${(3 * fit.b).toFixed(1)} s</b>: the horizon grows with the logarithm of the gap.`;
+      this.markRow();
+    },
+    markRow() { $$("#hzTable .r").forEach(r => r.classList.toggle("on", +r.dataset.e === this.exp)); },
+    draw() {
+      { // pendulums
+        const { ctx, w, h } = ctxOf($("#pendCanvas"));
+        const s = Math.min(w, h) / 4.6, cx = w / 2, cy = h / 2 + 6;
+        ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, 2 * s, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, s, 0, Math.PI * 2); ctx.stroke();
+        const trail = (pts, col) => {
+          for (let i = 1; i < pts.length; i++) {
+            ctx.strokeStyle = hexA(col, (i / pts.length) * 0.6);
+            ctx.beginPath(); ctx.moveTo(cx + pts[i - 1][0] * s, cy + pts[i - 1][1] * s);
+            ctx.lineTo(cx + pts[i][0] * s, cy + pts[i][1] * s); ctx.stroke();
+          }
+        };
+        ctx.lineWidth = 1.5; trail(this.trailB, COL.b); trail(this.trailA, COL.a);
+        const arm = (st, col, lw, r) => {
+          const p = dpBobs(st);
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + p[0] * s, cy + p[1] * s); ctx.lineTo(cx + p[2] * s, cy + p[3] * s); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + p[0] * s, cy + p[1] * s, r, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + p[2] * s, cy + p[3] * s, r, 0, 7); ctx.fill();
+        };
+        arm(this.b, COL.b, 7, 10); arm(this.a, COL.a, 2.5, 5.5);
+        ctx.fillStyle = COL.muted; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, 7); ctx.fill();
+        const el = $("#pendRead");
+        const txt = `<span class="key a"></span>reference<br><span class="key b"></span>nudged by 10${sup(-this.exp)} rad<br>t <b>${this.t.toFixed(2)} s</b><br>gap <b>${sci(this.d)} m</b>` +
+          (this.parted !== null ? `<br>parted at <b>${this.parted.toFixed(2)} s</b>` : "");
+        if (el._t !== txt) { el.innerHTML = txt; el._t = txt; }
+      }
+      { // separation plot
+        const { ctx, w, h } = ctxOf($("#pendPlot"));
+        const xmax = Math.max(20, Math.ceil((this.t + 1) / 5) * 5);
+        const f = frame({ x: 46, y: 10, w: w - 58, h: h - 32 }, 0, xmax, -13, 1);
+        axes(ctx, f, linTicks(0, xmax, xmax > 60 ? 20 : xmax > 30 ? 10 : 5), logTicks(-12, 0, 3), "time (s)", "gap between lower bobs (m)");
+        const vy = f.Y(Math.log10(DP.visible));
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(COL.mark, 0.7);
+        ctx.beginPath(); ctx.moveTo(f.rect.x, vy); ctx.lineTo(f.rect.x + f.rect.w, vy); ctx.stroke();
+        ctx.fillStyle = COL.mark; ctx.font = MONO; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+        ctx.fillText("5 cm: visibly apart", f.rect.x + f.rect.w - 4, vy - 3); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(f.rect.x, f.rect.y, f.rect.w, f.rect.h); ctx.clip();
+        ctx.strokeStyle = COL.a; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+        polyline(ctx, this.hist, f.X, f.Y); ctx.restore();
+        if (this.parted !== null) vline(ctx, f, this.parted, COL.mark, `horizon ${this.parted.toFixed(1)} s`, null, true);
+      }
+    }
+  };
+  const gapRange = $("#gapRange");
+  function setGapLabel() {
+    $("#gapOut").textContent = `10${sup(-ch1.exp)} rad` + (GAP_NAMES[ch1.exp] ? ` (${GAP_NAMES[ch1.exp]})` : "");
+  }
+  gapRange.addEventListener("input", () => { ch1.exp = +gapRange.value; setGapLabel(); ch1.reset(); ch1.markRow(); });
+  $("#pendReset").addEventListener("click", () => ch1.reset());
+
+  /* ================= Chapter 2: logistic map ================= */
+  const R_MIN = 2.5, R_MAX = 4, COB_MAX = 70;
+  const ch2 = {
+    r: 2.8, shown: 0, acc: 0, sweep: false, col: 0, off: null, offW: 0, offH: 0, period: 1,
+    setR(r, animate) {
+      this.r = Math.min(R_MAX, Math.max(R_MIN, r));
+      this.orbit = logisticOrbit(this.r, 0.2, COB_MAX);
+      this.period = logisticPeriod(this.r);
+      if (animate) { this.shown = 0; this.acc = 0; } else this.shown = COB_MAX;
+      $("#rRange").value = this.r; $("#rOut").textContent = this.r.toFixed(3);
+      const p = this.period;
+      $("#rVerdict").textContent = p === 1 ? "Settles on a single value." :
+        p > 1 ? `Settles into a cycle of ${p} values.` : "No repeating cycle found (checked up to 64): chaos.";
+    },
+    enter() {},
+    step(dt) {
+      if (this.sweep) {
+        const r = this.r + 0.04 * dt;
+        if (r >= R_MAX) { this.sweep = false; $("#sweepBtn").setAttribute("aria-pressed", "false"); }
+        this.setR(r, false);
+      }
+      if (this.shown < COB_MAX) { this.acc += dt; while (this.acc > 0.11 && this.shown < COB_MAX) { this.acc -= 0.11; this.shown++; } }
+      this.growBif(10);
+    },
+    advance() {},
+    growBif(cols) {
+      if (!this.off) return;
+      const W = this.offW, H = this.offH, ctx = this.off.getContext("2d");
+      ctx.fillStyle = hexA(COL.a, 0.22);
+      const keep = Math.min(400, Math.round(H * 0.9));
+      for (let k = 0; k < cols && this.col < W; k++, this.col++) {
+        const r = R_MIN + (this.col + 0.5) / W * (R_MAX - R_MIN);
+        const pts = logisticAttractor(r, 600, keep, 0.5);
+        for (let i = 0; i < pts.length; i++) ctx.fillRect(this.col, Math.round((1 - pts[i]) * (H - 1)), 1, 1);
+      }
+    },
+    bifRect(w, h) { return { x: 44, y: 34, w: w - 66, h: h - 58 }; },
+    resetBif() {
+      const cv = $("#bifCanvas"), s = sizes.get(cv);
+      if (!s) return;
+      const r = this.bifRect(s.w, s.h);
+      this.off = document.createElement("canvas");
+      this.offW = Math.max(1, Math.round(r.w * s.dpr)); this.offH = Math.max(1, Math.round(r.h * s.dpr));
+      this.off.width = this.offW; this.off.height = this.offH; this.col = 0;
+      if (!playing) this.growBif(this.offW);
+    },
+    draw() {
+      const r = this.r, o = this.orbit, n = this.shown;
+      { // cobweb
+        const { ctx, w, h } = ctxOf($("#cobCanvas"));
+        const side = Math.min(w - 50, h - 40);
+        const f = frame({ x: Math.max(36, Math.min((w - side) / 2 + 12, w - side - 78)), y: 12, w: side, h: side }, 0, 1, 0, 1);
+        axes(ctx, f, linTicks(0, 1, 0.5), linTicks(0, 1, 0.5), "x", "next x");
+        ctx.strokeStyle = COL.rule; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(f.X(0), f.Y(0)); ctx.lineTo(f.X(1), f.Y(1)); ctx.stroke();
+        ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let i = 0; i <= 100; i++) { const x = i / 100; i ? ctx.lineTo(f.X(x), f.Y(logistic(r, x))) : ctx.moveTo(f.X(x), f.Y(0)); }
+        ctx.stroke();
+        ctx.lineWidth = 1.3;
+        for (let i = 0; i < n; i++) {
+          const a = 0.12 + 0.88 * Math.pow((i + 1) / Math.max(n, 1), 2);
+          ctx.strokeStyle = hexA(COL.mark, a);
+          ctx.beginPath();
+          ctx.moveTo(f.X(o[i]), f.Y(i === 0 ? 0 : o[i]));
+          ctx.lineTo(f.X(o[i]), f.Y(o[i + 1]));
+          ctx.lineTo(f.X(o[i + 1]), f.Y(o[i + 1]));
+          ctx.stroke();
+        }
+        ctx.fillStyle = COL.muted; ctx.font = MONO; ctx.textAlign = "left"; ctx.textBaseline = "top";
+        ctx.fillText(`r = ${r.toFixed(3)}`, f.rect.x + 6, f.rect.y + 18);
+      }
+      { // time series
+        const { ctx, w, h } = ctxOf($("#serCanvas"));
+        const f = frame({ x: 34, y: 12, w: w - 46, h: h - 34 }, 0, COB_MAX, 0, 1);
+        axes(ctx, f, linTicks(0, COB_MAX, 10), linTicks(0, 1, 0.5), "step", "x");
+        const m = Math.min(n + 1, COB_MAX + 1);
+        ctx.strokeStyle = hexA(COL.a, 0.35); ctx.lineWidth = 1; ctx.beginPath();
+        for (let i = 0; i < m; i++) i ? ctx.lineTo(f.X(i), f.Y(o[i])) : ctx.moveTo(f.X(i), f.Y(o[i]));
+        ctx.stroke();
+        ctx.fillStyle = COL.a;
+        for (let i = 0; i < m; i++) { ctx.beginPath(); ctx.arc(f.X(i), f.Y(o[i]), 2.2, 0, 7); ctx.fill(); }
+      }
+      { // bifurcation
+        const cv = $("#bifCanvas"); const { ctx, w, h, dpr } = ctxOf(cv);
+        const rect = this.bifRect(w, h);
+        const f = frame(rect, R_MIN, R_MAX, 0, 1);
+        axes(ctx, f, linTicks(R_MIN, R_MAX, 0.25, v => v.toFixed(2)), linTicks(0, 1, 0.5), "r", "long-run x");
+        if (this.off) {
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(this.off, Math.round(rect.x * dpr), Math.round(rect.y * dpr));
+          ctx.restore();
+        }
+        ctx.save(); ctx.font = MONO; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        for (const mk of LOGISTIC_MARKS) {
+          const x = Math.round(f.X(mk.r)) + 0.5;
+          ctx.strokeStyle = hexA(COL.muted, 0.35); ctx.setLineDash([2, 3]);
+          ctx.beginPath(); ctx.moveTo(x, rect.y); ctx.lineTo(x, rect.y + rect.h); ctx.stroke();
+          ctx.fillStyle = COL.muted;
+          if (mk.label === "chaos") { ctx.textAlign = "left"; ctx.fillText("chaos ≈3.57", x + 3, rect.y - 3); ctx.textAlign = "center"; }
+          else ctx.fillText(mk.label, x, rect.y - 17);
+        }
+        ctx.textAlign = "right"; ctx.fillText("period", f.X(3) - 8, rect.y - 17);
+        ctx.restore();
+        vline(ctx, f, r, COL.mark, "", []);
+        ctx.fillStyle = COL.mark; ctx.beginPath(); ctx.arc(f.X(r), rect.y + rect.h, 4, 0, 7); ctx.fill();
+      }
+    }
+  };
+  $("#bifCanvas").onresized = () => ch2.resetBif();
+  $("#rRange").addEventListener("input", e => { ch2.sweep = false; $("#sweepBtn").setAttribute("aria-pressed", "false"); ch2.setR(+e.target.value, false); });
+  $$("#rPresets [data-r]").forEach(b => b.addEventListener("click", () => {
+    ch2.sweep = false; $("#sweepBtn").setAttribute("aria-pressed", "false"); ch2.setR(+b.dataset.r, true);
+  }));
+  $("#sweepBtn").addEventListener("click", e => {
+    ch2.sweep = !ch2.sweep;
+    if (ch2.sweep && ch2.r > 3.98) ch2.setR(2.8, false);
+    e.currentTarget.setAttribute("aria-pressed", String(ch2.sweep));
+    if (ch2.sweep && !playing) setPlaying(true);
+  });
+
+  /* ================= 3D view shared by chapters 3 and 5 ================= */
+  function makeView(cv, keys) {
+    const v = { yaw: -0.8, pitch: -0.3, drag: null, idle: 0 };
+    cv.addEventListener("pointerdown", e => { v.drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
+    cv.addEventListener("pointermove", e => {
+      if (!v.drag) return;
+      v.yaw += (e.clientX - v.drag[0]) * 0.008;
+      v.pitch = Math.max(-1.3, Math.min(1.3, v.pitch + (e.clientY - v.drag[1]) * 0.008));
+      v.drag = [e.clientX, e.clientY]; v.idle = 0;
+    });
+    const up = () => { v.drag = null; cv.style.cursor = ""; v.idle = 0; };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    if (keys) cv.addEventListener("keydown", e => {
+      const k = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+      if (!k) return;
+      e.preventDefault(); v.yaw += k[0]; v.pitch = Math.max(-1.3, Math.min(1.3, v.pitch + k[1])); v.idle = 0;
+    });
+    v.tick = dt => { v.idle += dt; if (!v.drag && v.idle > 1.5) v.yaw += 0.08 * dt; };
+    v.proj = (w, h) => {
+      const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
+      const s = Math.min(w, h) / 58, ox = w / 2, oy = h / 2;
+      return (x, y, z) => {
+        const z0 = z - 25, x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+        const z2 = z0 * cp - y1 * sp;
+        return [ox + x1 * s, oy - z2 * s];
+      };
+    };
+    return v;
+  }
+
+  /* ================= Chapter 3: Lorenz ================= */
+  const LZ_START = lzOnAttractor();
+  const LZ_GAP = 1e-8, LZ_SPEED = 1.0, TRAIL = 1400;
+  const ch3 = {
+    view: makeView($("#lzCanvas"), true),
+    reset() {
+      this.a = Float64Array.from(LZ_START); this.b = Float64Array.from(LZ_START); this.b[0] += LZ_GAP;
+      this.ta = []; this.tb = []; this.t = 0; this.n = 0; this.acc = 0; this.parted = null;
+      this.d = lzDist(this.a, this.b); this.hist = [[0, Math.log10(this.d)]];
+    },
+    advance(sim) {
+      this.acc += sim;
+      while (this.acc >= LZ.dt) {
+        this.acc -= LZ.dt;
+        lzStep(this.a, LZ.dt); lzStep(this.b, LZ.dt); this.n++; this.t = this.n * LZ.dt;
+        this.ta.push([this.a[0], this.a[1], this.a[2]]); this.tb.push([this.b[0], this.b[1], this.b[2]]);
+        if (this.ta.length > TRAIL) { this.ta.shift(); this.tb.shift(); }
+        if (this.n % 4 === 0) {
+          this.d = lzDist(this.a, this.b);
+          this.hist.push([this.t, Math.log10(Math.max(this.d, 1e-16))]);
+          if (this.parted === null && this.d > 1) this.parted = this.t;
+          if (this.hist.length > 6000) this.hist = this.hist.filter((_, i) => i % 2 === 0);
+        }
+      }
+    },
+    step(dt) { this.advance(dt * LZ_SPEED); this.view.tick(dt); },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#lzCanvas"));
+      const P = this.view.proj(w, h);
+      // axis cross at the centre for orientation
+      ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+      for (const [ax, ay, az] of [[20, 0, 25], [0, 20, 25], [0, 0, 45]]) {
+        const p0 = P(ax ? -ax : 0, ay ? -ay : 0, az === 45 ? 5 : 25), p1 = P(ax, ay, az);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      }
+      const drawTrail = (tr, col, lw) => {
+        const N = tr.length, chunk = 40;
+        ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        for (let s = 0; s < N - 1; s += chunk) {
+          const e = Math.min(N - 1, s + chunk);
+          ctx.strokeStyle = hexA(col, 0.06 + 0.94 * Math.pow(e / N, 1.6));
+          ctx.beginPath();
+          let p = P(tr[s][0], tr[s][1], tr[s][2]); ctx.moveTo(p[0], p[1]);
+          for (let i = s + 1; i <= e; i++) { p = P(tr[i][0], tr[i][1], tr[i][2]); ctx.lineTo(p[0], p[1]); }
+          ctx.stroke();
+        }
+        if (N) { const p = P(tr[N - 1][0], tr[N - 1][1], tr[N - 1][2]); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], lw + 3, 0, 7); ctx.fill(); }
+      };
+      drawTrail(this.tb, COL.b, 3.2); drawTrail(this.ta, COL.a, 1.4);
+      const el = $("#lzRead");
+      const txt = `<span class="key a"></span>start S<br><span class="key b"></span>S + 10${sup(-8)} in x<br>t <b>${this.t.toFixed(2)}</b><br>apart <b>${sci(this.d)}</b>` +
+        (this.parted !== null ? `<br>apart by 1 at <b>t = ${this.parted.toFixed(1)}</b>` : "");
+      if (el._t !== txt) { el.innerHTML = txt; el._t = txt; }
+      { // separation strip
+        const { ctx, w, h } = ctxOf($("#lzPlot"));
+        const xmax = Math.max(30, Math.ceil((this.t + 1) / 10) * 10);
+        const f = frame({ x: 46, y: 10, w: w - 58, h: h - 32 }, 0, xmax, -9, 2);
+        axes(ctx, f, linTicks(0, xmax, xmax > 60 ? 20 : 10), logTicks(-8, 0, 4), "Lorenz time", "distance apart");
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(COL.mark, 0.7);
+        const y1 = f.Y(0); ctx.beginPath(); ctx.moveTo(f.rect.x, y1); ctx.lineTo(f.rect.x + f.rect.w, y1); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(f.rect.x, f.rect.y, f.rect.w, f.rect.h); ctx.clip();
+        ctx.strokeStyle = COL.a; ctx.lineWidth = 1.5; polyline(ctx, this.hist, f.X, f.Y); ctx.restore();
+        if (this.parted !== null) vline(ctx, f, this.parted, COL.mark, `apart by 1 at ${this.parted.toFixed(1)}`, null, true);
+      }
+    }
+  };
+  $("#lzReset").addEventListener("click", () => ch3.reset());
+
+  /* ================= Chapter 4: Laplace's demon ================= */
+  const ch4 = {
+    T: 10, ready: false, reveal: 0,
+    build() {
+      this.lambda = lzLyapunov(400);
+      const tMax = 50, every = 2, n = Math.round(tMax / LZ.dt);
+      const s = Float64Array.from(LZ_START), truth = [];
+      for (let i = 0; i <= n; i++) { if (i % every === 0) truth.push([i * LZ.dt, s[0], s[1], s[2]]); lzStep(s, LZ.dt); }
+      this.truth = truth; this.cache = {}; this.measured = [];
+      for (let D = 1; D <= 13; D++) { const r = this.run(D); if (isFinite(r.parted)) this.measured.push([r.parted, D]); }
+      this.ready = true;
+      $("#lambdaText").innerHTML = `Measured here: separations grow on average by a factor e<sup>λt</sup> with λ ≈ ${this.lambda.toFixed(2)} per Lorenz time unit, so each extra correct digit buys about ${(Math.LN10 / this.lambda).toFixed(1)} time units. Single runs wander around that average, because errors grow faster on some parts of the attractor than others.`;
+    },
+    run(D) {
+      if (this.cache[D]) return this.cache[D];
+      const s = roundState(LZ_START, D), fc = []; let parted = Infinity;
+      for (let i = 0, j = 0; j < this.truth.length; i++) {
+        if (i % 2 === 0) {
+          const tr = this.truth[j];
+          fc.push([tr[0], s[0]]);
+          if (parted === Infinity && Math.hypot(s[0] - tr[1], s[1] - tr[2], s[2] - tr[3]) > 1) parted = tr[0];
+          j++;
+        }
+        lzStep(s, LZ.dt);
+      }
+      return (this.cache[D] = { fc, parted });
+    },
+    enter() { if (!this.ready) this.build(); this.update(); },
+    update() {
+      this.digits = digitsNeeded(this.lambda, this.T, 1);
+      this.D = Math.min(13, Math.max(1, Math.ceil(this.digits)));
+      this.res = this.run(this.D);
+      this.reveal = playing ? 0 : 99;
+      $("#hOut").textContent = `${this.T.toFixed(1)} time units`;
+      $("#digitsBig").innerHTML = `${this.D}<small>decimal place${this.D === 1 ? "" : "s"}</small>`;
+      const p = this.res.parted;
+      $("#digitsText").innerHTML = `The average growth rate says about ${this.digits.toFixed(1)} digits, so the forecast below starts from the true state rounded to ${this.D}. ` +
+        (isFinite(p) ? `In this run it stayed within 1 unit until <b>t = ${p.toFixed(1)}</b>.` : "In this run it stayed close for the whole window.");
+    },
+    step(dt) { this.reveal += dt * 8; },
+    advance() {},
+    draw() {
+      if (!this.ready) return;
+      { // digits vs horizon
+        const { ctx, w, h } = ctxOf($("#digCanvas"));
+        const f = frame({ x: 44, y: 14, w: w - 58, h: h - 38 }, 0, 32, 0, 14);
+        axes(ctx, f, linTicks(0, 32, 5), linTicks(0, 14, 2), "forecast horizon (Lorenz time)", "decimal places needed");
+        const k = this.lambda / Math.LN10;
+        ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5; ctx.beginPath();
+        ctx.moveTo(f.X(0), f.Y(0)); ctx.lineTo(f.X(32), f.Y(32 * k)); ctx.stroke();
+        ctx.fillStyle = COL.a;
+        for (const [t, D] of this.measured) { ctx.beginPath(); ctx.arc(f.X(t), f.Y(D), 3.5, 0, 7); ctx.fill(); }
+        const px = f.X(this.T), py = f.Y(this.digits);
+        ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = hexA(COL.mark, 0.8);
+        ctx.beginPath(); ctx.moveTo(px, f.rect.y + f.rect.h); ctx.lineTo(px, py); ctx.lineTo(f.rect.x, py); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = COL.mark; ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
+        tag(ctx, "line: average growth rate", f.rect.x + 6, f.rect.y + 20, COL.muted);
+        tag(ctx, "dots: measured runs", f.rect.x + 6, f.rect.y + 36, COL.a);
+      }
+      { // forecast vs truth
+        const { ctx, w, h } = ctxOf($("#fcCanvas"));
+        const tEnd = Math.min(50, Math.max(this.T, isFinite(this.res.parted) ? this.res.parted : 0) + 8);
+        const f = frame({ x: 44, y: 14, w: w - 58, h: h - 38 }, 0, tEnd, -24, 24);
+        axes(ctx, f, linTicks(0, tEnd, tEnd > 30 ? 10 : 5), linTicks(-20, 20, 10), "time", "x");
+        const upto = Math.min(tEnd, this.reveal);
+        const cut = pts => pts.filter(p => p[0] <= upto);
+        ctx.save(); ctx.beginPath(); ctx.rect(f.rect.x, f.rect.y, f.rect.w, f.rect.h); ctx.clip();
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = COL.b; ctx.lineWidth = 3.4; polyline(ctx, cut(this.res.fc), f.X, f.Y);
+        ctx.strokeStyle = COL.a; ctx.lineWidth = 1.4; polyline(ctx, cut(this.truth.map(p => [p[0], p[1]])), f.X, f.Y);
+        ctx.restore();
+        vline(ctx, f, this.T, COL.muted, "", [3, 4]);
+        if (isFinite(this.res.parted) && upto >= this.res.parted) vline(ctx, f, this.res.parted, COL.mark, `off by 1 at ${this.res.parted.toFixed(1)}`);
+        tag(ctx, "truth", f.rect.x + 6, f.rect.y + 20, COL.a);
+        tag(ctx, `forecast from ${this.D} decimal place${this.D === 1 ? "" : "s"}`, f.rect.x + 6, f.rect.y + 36, COL.b);
+        tag(ctx, "your horizon", f.X(this.T) - 5, f.rect.y + f.rect.h - 18, COL.muted, "right");
+      }
+    }
+  };
+  $("#hRange").addEventListener("input", e => { ch4.T = +e.target.value; ch4.update(); });
+
+  /* ================= Chapter 5: the cloud ================= */
+  const CLOUD_N = 600;
+  const ch5 = {
+    view: makeView($("#cloudCanvas"), false),
+    backdrop: (() => {
+      const s = Float64Array.from(LZ_START), out = [];
+      for (let i = 0; i < 9000; i++) { lzStep(s, LZ.dt); if (i % 2 === 0) out.push([s[0], s[1], s[2]]); }
+      return out;
+    })(),
+    reset() {
+      // Deterministic offsets: a Fibonacci spiral filling a ball of radius 5e-5.
+      const g = Math.PI * (3 - Math.sqrt(5));
+      this.pts = [];
+      for (let i = 0; i < CLOUD_N; i++) {
+        const u = 1 - 2 * (i + 0.5) / CLOUD_N, rr = Math.sqrt(1 - u * u), th = g * i, rad = 5e-5 * Math.cbrt((i + 0.5) / CLOUD_N);
+        this.pts.push(new Float64Array([LZ_START[0] + rad * rr * Math.cos(th), LZ_START[1] + rad * rr * Math.sin(th), LZ_START[2] + rad * u]));
+      }
+      this.t = 0; this.acc = 0;
+    },
+    advance(sim) {
+      this.acc += sim;
+      while (this.acc >= LZ.dt) { this.acc -= LZ.dt; for (const p of this.pts) lzStep(p, LZ.dt); this.t += LZ.dt; }
+    },
+    step(dt) { this.advance(dt * 1.2); this.view.tick(dt); if (this.t > 45) this.reset(); },
+    draw() {
+      const { ctx, w, h } = ctxOf($("#cloudCanvas"));
+      const P = this.view.proj(w, h);
+      ctx.strokeStyle = hexA(COL.b, 0.22); ctx.lineWidth = 1; ctx.beginPath();
+      this.backdrop.forEach((q, i) => { const p = P(q[0], q[1], q[2]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+      ctx.stroke();
+      ctx.fillStyle = COL.a;
+      let maxD = 0; const c = this.pts[0];
+      for (const q of this.pts) {
+        const p = P(q[0], q[1], q[2]); ctx.fillRect(p[0] - 1.2, p[1] - 1.2, 2.4, 2.4);
+        maxD = Math.max(maxD, lzDist(q, c));
+      }
+      const el = $("#cloudRead");
+      const txt = `<span class="key a"></span>${CLOUD_N} starts<br>t <b>${this.t.toFixed(1)}</b><br>spread <b>${sci(maxD)}</b>`;
+      if (el._t !== txt) { el.innerHTML = txt; el._t = txt; }
+    }
+  };
+  $("#cloudReset").addEventListener("click", () => ch5.reset());
+
+  /* ================= "Simply put" toggles ================= */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ================= navigation and loop ================= */
+  const scenes = { 0: ch0, 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (scenes[n].enter) scenes[n].enter();
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const fromNext = b.classList.contains("next");
+    show(+b.dataset.go, fromNext);
+    if (fromNext) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  $("nav.chapters").addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); show((current + (e.key === "ArrowRight" ? 1 : 5)) % 6, true);
+  });
+
+  const playBtn = $("#playBtn");
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(!p));
+    playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+
+  ch1.reset(); setGapLabel(); ch2.setR(2.8, true); ch3.reset(); ch5.reset();
+  if (reduceMotion) {
+    // Start paused, but on an informative frame.
+    ch1.advance(14); ch3.advance(26); ch5.advance(18); ch2.shown = COB_MAX;
+  }
+  setPlaying(playing);
+  // Always open on Origins; a hash such as #3 or #chapter-3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    if (playing) sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

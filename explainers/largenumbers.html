@@ -1,0 +1,1448 @@
+<title>The Law of Large Numbers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A counting house after hours: green baize, brass scales, ledger ink.
+   Heads are copper, tails are silver. Brass marks what the theory predicts.
+   Signal red is kept for the lighthouse, the case where the law fails. */
+:root {
+  --baize: #0d1613;
+  --baize-2: #13201b;
+  --baize-3: #1b2b25;
+  --rule: #34483f;
+  --grid: #22342d;
+  --text: #ece6d6;
+  --muted: #a7b0a2;
+  --brass: #d8ab4c;
+  --brass-2: #94763a;
+  --copper: #e38b5c;
+  --copper-2: #8f5134;
+  --silver: #a9bdcc;
+  --silver-2: #5d7181;
+  --signal: #ec6a52;
+  --beam: #ffe7a3;
+  --paper: #e7dfc8;
+  --paper-2: #c4b994;
+  --ink: #2b2a24;
+  --wood: #4a3524;
+  --wood-2: #2f2117;
+  --wood-3: #1f160f;
+  --pewter: #8d9894;
+  --pewter-2: #59625f;
+  --font-display: "Bodoni Moda", "Bodoni 72", "Didot", "Bodoni MT", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--baize); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--brass); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--brass); border-color: var(--brass-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 700 clamp(36px, 5.6vw, 64px)/1.02 var(--font-display); color: var(--brass); letter-spacing: -0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 56ch; font: italic 500 18px/1.35 var(--font-display); }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--brass-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--brass-2); border-bottom-color: var(--baize-2); background: var(--baize-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--brass); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--baize-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv, .s2 .cv, .s3 .cv, .s4 .cv { height: clamp(430px, 62vh, 600px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 440px; }
+  .s2 .cv { height: 520px; }
+  .s3 .cv { height: 560px; }
+  .s4 .cv { height: 520px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--baize-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.primary { border-color: var(--brass); color: var(--brass); }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: var(--baize); color: var(--brass); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.btn.h { border-color: var(--copper-2); color: var(--copper); }
+.btn.t { border-color: var(--silver-2); color: var(--silver); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 2.2ch; text-align: center; font: 500 18px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--brass); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--brass-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 22px/1 var(--font-display); color: var(--brass); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--baize-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--brass); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 700 32px/1.08 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--brass); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--baize); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--brass); background: var(--baize); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--brass); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--baize); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 700 26px/1.1 var(--font-display); color: var(--brass); }
+.hc { color: var(--copper); } .tc { color: var(--silver); } .sg { color: var(--signal); } .bc { color: var(--brass); }
+table.tab { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); margin: 0 0 12px; }
+table.tab th, table.tab td { padding: 5px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.tab th:first-child, table.tab td:first-child { text-align: left; }
+table.tab th { color: var(--muted); font-weight: 500; }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 700 38px/1.05 var(--font-display); color: var(--brass); margin: 6px 0 4px; }
+.ledger .entry .fig.sg { color: var(--signal); }
+.ledger .entry .fig.hc { color: var(--copper); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+.ledger .links { grid-column: 1 / -1; padding: 16px; }
+.ledger .links h3 { margin: 0 0 8px; font: 700 21px/1.15 var(--font-display); color: var(--brass); }
+.ledger .links ul { margin: 0; padding-left: 20px; }
+.ledger .links li { margin-bottom: 6px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Law of Large Numbers</h1>
+      <p class="tagline">Why averages settle down: flip coins until the wobble fades, and meet a lighthouse whose average never does.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Flip</button>
+      <button data-go="2"><span class="n">2</span>The gambler's fallacy</button>
+      <button data-go="3"><span class="n">3</span>Dice and a lighthouse</button>
+      <button data-go="4"><span class="n">4</span>Insurers and casinos</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A desk by candlelight: a pewter urn of light and dark pebbles. Pebbles are drawn one at a time into a tray, and a sheet of paper plots the share of light pebbles, which wobbles and then settles near three fifths."></canvas></div>
+      <ol class="timeline">
+        <li><b>1713</b><span>Jacob Bernoulli's <i>Ars Conjectandi</i> is published, eight years after his death, with his "golden theorem".</span></li>
+        <li><b>1835</b><span>Poisson calls it <i>la loi des grands nombres</i>, the law of large numbers, and uses it in his 1837 book.</span></li>
+        <li><b>1867</b><span>Chebyshev gives a short, general proof using his inequality.</span></li>
+        <li><b>1909</b><span>Borel proves a strong law: the share of heads converges with probability one.</span></li>
+        <li><b>1930s</b><span>Kolmogorov sets probability on axioms and proves the strong law in general form.</span></li>
+        <li><b>1949</b><span>Metropolis and Ulam publish "The Monte Carlo Method".</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="The share of heads plotted against the number of flips on a logarithmic axis. Your run is a bold copper line; a fan of other seeded runs surrounds it and narrows as flips accumulate, inside a brass band of plus or minus one over root n."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Flip coins">
+          <span class="lbl">Flip</span>
+          <button class="btn small" data-flip="1">1</button>
+          <button class="btn small" data-flip="10">10</button>
+          <button class="btn small" data-flip="100">100</button>
+          <button class="btn small" data-flip="1000">1,000</button>
+          <button class="btn small primary" id="play1" aria-pressed="false">Play to 10,000</button>
+          <button class="btn small" id="reset1">Reset</button>
+        </div>
+        <div class="grp" role="group" aria-label="The fan of other runs">
+          <span class="lbl">Other runs</span>
+          <button class="btn small" data-fan="0" aria-pressed="false">0</button>
+          <button class="btn small" data-fan="40" aria-pressed="false">40</button>
+          <button class="btn small" data-fan="200" aria-pressed="true">200</button>
+          <button class="btn small" id="seed1">New seed</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Gambler's fallacy. Streak view: bars showing how often heads followed a streak of 1 to 8 heads in about a million seeded flips, all near fifty percent, and below them a live hunt for a streak. Dilution view: the share of heads after a head start, which drifts back to one half, above the head count lead, which on average stays put while its spread grows like root n."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="View">
+          <button class="btn small" data-v2="streak" aria-pressed="true">After a streak</button>
+          <button class="btn small" data-v2="dilute" aria-pressed="false">Dilution</button>
+        </div>
+        <div class="grp" id="ctlStreak" role="group" aria-label="Streak controls">
+          <span class="lbl">Streak of</span>
+          <span class="stepper"><button class="btn small" id="kMinus" aria-label="Shorter streak">&minus;</button><output id="kOut">5</output><button class="btn small" id="kPlus" aria-label="Longer streak">+</button></span>
+          <span class="lbl">heads</span>
+          <button class="btn small primary" id="hunt">Find a streak</button>
+          <button class="btn small h" id="callH" disabled>Call heads</button>
+          <button class="btn small t" id="callT" disabled>Call tails</button>
+        </div>
+        <div class="grp" id="ctlDilute" role="group" aria-label="Dilution controls" hidden>
+          <div class="slider"><label for="lead">Head start: first flips forced to heads <b id="leadO">10</b></label><input type="range" id="lead" min="0" max="30" value="10"></div>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="seed2">New seed</button>
+          <span class="seed" id="seed2o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: the source of samples, a coin, a die, or a lighthouse on a straight coast whose beam lands at a random point. Right: running averages of several seeded runs against the number of samples on a logarithmic axis. Coin and die averages settle; the lighthouse averages keep jumping."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Source">
+          <span class="lbl">Average of</span>
+          <button class="btn small" data-src="coin" aria-pressed="false">Coin</button>
+          <button class="btn small" data-src="die" aria-pressed="true">Die</button>
+          <button class="btn small" data-src="lighthouse" aria-pressed="false">Lighthouse</button>
+        </div>
+        <div class="grp" role="group" aria-label="Run">
+          <button class="btn small primary" id="play3" aria-pressed="false">Play to 10,000</button>
+          <button class="btn small" id="step3">+1</button>
+          <button class="btn small" id="reset3">Reset</button>
+          <button class="btn small" id="seed3">New seed</button>
+          <span class="seed" id="seed3o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Top: a grid of dots for one year's policyholders or one night's bets, with claims or player wins lit. Bottom: sixty seeded years or nights as bars, showing the cost per member or the house's result per dollar. The bars bunch tightly around the expected line as the pool grows."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Who carries the risk">
+          <button class="btn small" data-v4="ins" aria-pressed="true">Insurer</button>
+          <button class="btn small" data-v4="cas" aria-pressed="false">Casino</button>
+        </div>
+        <div class="slider"><label for="pool"><span id="poolL">Members in the pool</span> <b id="poolO">100</b></label><input type="range" id="pool" min="0" max="6" step="1" value="2"></div>
+        <div class="grp">
+          <button class="btn small" id="pause4" aria-pressed="false">Pause</button>
+          <button class="btn small" id="next4">Next year</button>
+          <button class="btn small" id="seed4">New seed</button>
+          <span class="seed" id="seed4o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Entry 1 · Flip</span><div class="fig">1/&radic;n</div><p>How the wobble in the share of heads shrinks. Four times the flips, half the wobble.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Entry 2 · Streaks</span><div class="fig hc">50%</div><p>How often heads followed five heads in a row, in a million seeded flips. The coin keeps no score.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Entry 3 · Dilution</span><div class="fig">&radic;n</div><p>How the typical gap between heads and tails grows. The gap grows, the share settles, because n grows faster.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Entry 4 · The lighthouse</span><div class="fig sg">no mean</div><p>When rare huge values are too likely, there is no long-run average for the law to find.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="links">
+          <h3>Where to go next in The Deep Dive</h3>
+          <ul>
+            <li><a href="https://claude.ai/artifact/NyAfvSWmU4eBTHdtro4VtC" target="_blank" rel="noopener">The Bean Machine</a>: the law says the average settles; the central limit theorem describes the bell-shaped wobble around it.</li>
+            <li><a href="https://claude.ai/artifact/TNDRtrXN5ZyjQev4t697RW" target="_blank" rel="noopener">The Drunkard's Walk</a>: the head-minus-tail count is a random walk, and it wanders about &radic;n from home.</li>
+            <li><a href="https://claude.ai/artifact/J47FueCS89pZdCWdZ5T4an" target="_blank" rel="noopener">Pascal's Bets</a>: expected value, the number the law of large numbers makes real, and a game whose average never settles.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Twenty years with an urn</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Toss a coin a few times and you might get mostly heads. Toss it thousands of times and the share of heads ends up very close to half. About three hundred years ago Jacob Bernoulli proved that this always happens if you keep going long enough.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Gamblers have long sensed that luck evens out over many plays. In the 1500s Gerolamo Cardano, a physician and keen gambler, noted in his book on games of chance that results over many throws come close to what counting the possible cases predicts. He gave no proof.</p>
+        <p>Jacob Bernoulli, a mathematician in Basel, wanted more than a hunch. Picture an urn with 3,000 white and 2,000 black pebbles. You draw one, note its colour and put it back, again and again. Can the draws alone tell you the ratio is 3 to 2, and how sure can you be? He worked on this for about twenty years and proved that with enough draws the observed share is almost certain to land as close to the true one as you like. He called it his golden theorem. His bound was very cautious: it asked for 25,550 draws to make landing within 1/50 of 3/5 a thousand times likelier than missing.</p>
+        <p>Bernoulli died in 1705. His nephew Nicolaus saw <i>Ars Conjectandi</i> into print in 1713. In 1835 Siméon Denis Poisson gave the result its name, and later mathematicians sharpened it into the law you will test here.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Flip</p>
+      <h2>The wobble fades</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>After a few flips, the share of heads jumps all over the place. After thousands, it hugs one half. Every run you try does the same, so the bundle of lines gets thinner and thinner, like a rope pulled tight.</p></div>
+      <div class="readout" id="ro1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Your run is the copper line: after <i>n</i> flips it shows heads &divide; <i>n</i>. The grey lines are other runs with their own seeds. The horizontal axis is logarithmic, so 1 to 10 takes as much room as 1,000 to 10,000.</p>
+        <p>The fan narrows in a predictable way. For a fair coin, the share of heads after <i>n</i> flips has a standard deviation of <span class="math">1/(2&radic;n)</span>. The brass band is <span class="math">&frac12; &plusmn; 1/&radic;n</span>, two standard deviations, and holds roughly 95% of runs at any <i>n</i>. To halve the wobble you need four times the flips.</p>
+        <p>Checked in code for this page: at <i>n</i> = 10,000, all of 1,000 seeded runs land within <span class="math">3/&radic;n</span> = 0.03 of one half (we require at least 95%), and about 97% land within <span class="math">1/&radic;n</span> = 0.01.</p>
+        <p>This is the weak law of large numbers: for any margin you choose, the chance that the average misses it shrinks to zero. The strong law, proved by Borel for coins in 1909, says more: with probability one, a single endless run settles on one half.</p>
+        <p class="note">Simplifications: the coin is perfectly fair and every flip independent. Flips come from a seeded pseudo-random generator, so the same seed always gives the same runs.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the gambler's fallacy</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The gambler's fallacy</p>
+      <h2>Is tails "due"?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>After five heads in a row it feels like tails must come next. It doesn't: the coin can't remember. The average still settles, because the old streak gets buried under thousands of new flips, like a drop of ink stirred into a bath.</p></div>
+      <div class="readout" id="ro2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>After a streak.</b> The bars come from about a million seeded flips. For each streak length <i>k</i>, we find every place where the last <i>k</i> flips were all heads and look at the next flip. Heads comes up about half the time for every <i>k</i>. Hunt for streaks yourself and call the next flip: your hit rate will hover near half too.</p>
+        <p><b>Dilution.</b> Force the first few flips to be heads, then flip fairly. In the top plot, the average share of heads drifts back to one half. In the bottom plot, the lead of heads over tails does not shrink on average: it stays at the head start, because future flips are just as likely to add to it as to cut it.</p>
+        <p>Even without a head start, the gap <span class="math">|H &minus; T|</span> grows. Its average is close to <span class="math">&radic;(2n/&pi;)</span>, about 80 at 10,000 flips. The share still settles, because the gap divided by <i>n</i> shrinks like <span class="math">1/&radic;n</span>. Nothing corrects the coin. The past is diluted.</p>
+        <p class="note">The page computes the averages over many seeded runs and checks them in code: the average |H &minus; T| at 100, 400, 1,600 and 6,400 flips roughly doubles each time <i>n</i> is quadrupled, and after streaks of 1 to 8 heads the next flip was heads within one percentage point of 50%.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: dice and a lighthouse</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Other shapes</p>
+      <h2>Dice, and a lighthouse that never settles</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Average lots of dice rolls and you get close to 3.5. Now picture a lighthouse that points its beam in a random direction and marks where it hits a straight beach. Sometimes it hits miles away, often enough that the average spot keeps jumping no matter how long you wait.</p></div>
+      <div class="readout" id="ro3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The law works for any source with a finite mean: a coin (mean &frac12;), a die (mean 3.5), heights, waiting times. The running average of independent samples closes in on the mean.</p>
+        <p>The lighthouse stands 1 unit off a straight coast. It turns to an angle chosen evenly between pointing far left and far right, and the beam lands at <span class="math">tan(angle)</span> along the shore. Most landings are near the middle, but angles close to sideways send the beam enormous distances. This is the Cauchy distribution.</p>
+        <p>Its tails are so heavy that the mean does not exist. Then the law has nothing to converge to. The average of <i>n</i> lighthouse samples has exactly the same spread as a single sample, for every <i>n</i>, so one far landing can throw the running average off at any time. In this page's checks, the middle half of 400 seeded runs spans about 2 units at 10 samples and still about 2 at 10,000, and running averages still jump by more than 0.1 after the first thousand samples.</p>
+        <p class="note">The lighthouse picture shows up in many textbooks as an exercise. The coast is drawn to scale near the middle; far landings are shown as arrows at the edge with their distance.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: insurers and casinos</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Pools</p>
+      <h2>Why big pools are predictable</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Nobody can tell whether your house will flood this year. But in a big crowd of houses, about the same share floods each year. That is why an insurer can set a price, and why a casino with lots of tables almost never has a losing night.</p></div>
+      <div class="readout" id="ro4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Insurer.</b> Each member has the same small chance of a costly claim in a year, independently of the others. One member's cost is all or nothing. The pool's cost per member is an average, so it settles near the expected cost as the pool grows. The bars show sixty seeded years; watch them bunch as you add members.</p>
+        <p><b>Casino.</b> A $1 bet on red at a single-zero roulette wheel wins with chance 18/37. The house keeps <span class="math">1/37</span>, about 2.7 cents per dollar, on average. On a single bet the house loses almost half the time. Over thousands of bets a night, its result per dollar settles near the edge, so losing nights become rare.</p>
+        <p class="note">The numbers here are illustrative: a 1-in-100 yearly claim chance and a $10,000 claim are round figures chosen for the picture, not real insurance statistics. Real risks are not independent: a storm or a pandemic hits many members at once, and then pooling helps much less. That is one reason insurers buy reinsurance. This page is maths, not gambling advice: casino games carry a house edge, so players as a whole lose over time.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One coin flip is a surprise. Thousands of flips together are almost boring: the share of heads ends up near half. The luck does not even out by fixing itself; it just gets watered down. And when rare values can be too huge, there is no average to settle on at all.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>The average of many independent samples settles on the mean, when a mean exists. The typical miss shrinks like <span class="math">1/&radic;n</span>.</li>
+          <li>Settling happens by dilution. Head counts minus tail counts drift further apart as you flip, while their share settles.</li>
+          <li>Streaks change nothing about the next flip. Believing otherwise is the gambler's fallacy.</li>
+          <li>Heavy tails can break the law: the lighthouse's average never settles.</li>
+          <li>Pooling many independent risks makes the total predictable. It is the idea behind insurance, polling and Monte Carlo methods.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">All draws come from a seeded pseudo-random generator, so the same seed always gives the same picture. Real coins are very close to fair but not exactly. Real risks are often linked, and linked risks pool less well. The law says nothing about how long "large" is for your problem; the central limit theorem and inequalities such as Chebyshev's give that.</p>
+        <p class="note">Monte Carlo methods use the same law on purpose: to estimate a hard quantity, sample at random many times and average. The approach was developed at Los Alamos in the 1940s by Stanislaw Ulam, John von Neumann, Nicholas Metropolis and others.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>J. Bernoulli, <i>Ars Conjectandi</i>, Basel, 1713. English translation by E. D. Sylla, <i>The Art of Conjecturing</i>, Johns Hopkins University Press, 2006.</li>
+          <li>S.-D. Poisson, <i>Recherches sur la probabilité des jugements en matière criminelle et en matière civile</i>, 1837.</li>
+          <li>P. L. Chebyshev, "Des valeurs moyennes", <i>Journal de mathématiques pures et appliquées</i>, 1867.</li>
+          <li>É. Borel, "Les probabilités dénombrables et leurs applications arithmétiques", <i>Rendiconti del Circolo Matematico di Palermo</i>, 1909.</li>
+          <li>A. N. Kolmogorov, <i>Grundbegriffe der Wahrscheinlichkeitsrechnung</i>, 1933.</li>
+          <li>N. Metropolis and S. Ulam, "The Monte Carlo Method", <i>Journal of the American Statistical Association</i> 44 (1949).</li>
+          <li>S. M. Stigler, <i>The History of Statistics</i>, Harvard University Press, 1986.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* A distinct, reproducible seed for run i of a family with base seed s. */
+function seedFor(s, i) {
+  let h = Math.imul((s >>> 0) ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(i + 1, 0xC2B2AE35);
+  h ^= h >>> 16; h = Math.imul(h, 0x7FEB352D); h ^= h >>> 15;
+  return h >>> 0;
+}
+/* Log-spaced checkpoints 1..nMax (every integer up to 30, then about 4% apart). */
+function logMarks(nMax) {
+  const m = [];
+  let n = 1;
+  while (n < nMax) { m.push(n); n = n < 30 ? n + 1 : Math.ceil(n * 1.04); }
+  m.push(nMax);
+  return m;
+}
+
+/* ---- Coins ---- */
+function flip(rng) { return rng() < 0.5 ? 1 : 0; } // 1 = heads
+/* Proportion of heads at each checkpoint for one seeded run. */
+function proportionPath(seed, marks) {
+  const rng = mulberry32(seed);
+  const out = new Float64Array(marks.length);
+  let h = 0, n = 0;
+  for (let j = 0; j < marks.length; j++) {
+    while (n < marks[j]) { h += flip(rng); n++; }
+    out[j] = h / n;
+  }
+  return out;
+}
+function fan(runs, nMax, seed) {
+  const marks = logMarks(nMax);
+  const paths = [];
+  for (let i = 0; i < runs; i++) paths.push(proportionPath(seedFor(seed, i), marks));
+  return { marks, paths };
+}
+function headsAfter(seed, n) {
+  const rng = mulberry32(seed); let h = 0;
+  for (let i = 0; i < n; i++) h += flip(rng);
+  return h;
+}
+/* Share of runs whose proportion at n lies within c/sqrt(n) of 1/2. */
+function shareWithin(runs, n, seed, c) {
+  let ok = 0;
+  for (let i = 0; i < runs; i++) {
+    const p = headsAfter(seedFor(seed, i), n) / n;
+    if (Math.abs(p - 0.5) <= c / Math.sqrt(n)) ok++;
+  }
+  return ok / runs;
+}
+/* Average of |H - T| over seeded runs, at each n in ns (ascending). */
+function meanAbsDiff(ns, runs, seed) {
+  const sums = ns.map(() => 0);
+  for (let i = 0; i < runs; i++) {
+    const rng = mulberry32(seedFor(seed, i));
+    let d = 0, n = 0;
+    for (let j = 0; j < ns.length; j++) {
+      while (n < ns[j]) { d += flip(rng) ? 1 : -1; n++; }
+      sums[j] += Math.abs(d);
+    }
+  }
+  return sums.map(s => s / runs);
+}
+function expectedAbsDiff(n) { return Math.sqrt(2 * n / Math.PI); } // large-n value of E|H-T|
+
+/* ---- Streaks: what follows k heads in a row? ---- */
+function coinSequence(seed, N) {
+  const rng = mulberry32(seed);
+  const s = new Uint8Array(N);
+  for (let i = 0; i < N; i++) s[i] = flip(rng);
+  return s;
+}
+/* For k = 1..kMax: how often the previous k flips were all heads, and how often the next was heads. */
+function streakStats(seq, kMax) {
+  const cases = new Array(kMax + 1).fill(0), heads = new Array(kMax + 1).fill(0);
+  let run = 0; // current run of heads ending just before position t
+  for (let t = 0; t < seq.length; t++) {
+    const top = Math.min(run, kMax);
+    for (let k = 1; k <= top; k++) { cases[k]++; heads[k] += seq[t]; }
+    run = seq[t] ? run + 1 : 0;
+  }
+  const out = [];
+  for (let k = 1; k <= kMax; k++) out.push({ k, cases: cases[k], nextHeads: heads[k], freq: cases[k] ? heads[k] / cases[k] : NaN });
+  return out;
+}
+/* First few places where k heads in a row occur: start index of the streak. */
+function streakExamples(seq, k, count) {
+  const ex = []; let run = 0;
+  for (let t = 0; t < seq.length && ex.length < count; t++) {
+    if (run >= k) { ex.push({ at: t - k, next: seq[t] }); run = 0; continue; }
+    run = seq[t] ? run + 1 : 0;
+  }
+  return ex;
+}
+
+/* ---- Dilution: a run that starts with s forced heads, then fair flips ---- */
+function headStartPath(seed, s, marks) {
+  const rng = mulberry32(seed);
+  const diff = new Float64Array(marks.length), prop = new Float64Array(marks.length);
+  let h = 0, n = 0;
+  for (let j = 0; j < marks.length; j++) {
+    while (n < marks[j]) { h += n < s ? 1 : flip(rng); n++; }
+    diff[j] = 2 * h - n; prop[j] = h / n;
+  }
+  return { diff, prop };
+}
+function headStartFamily(runs, s, nMax, seed) {
+  const marks = logMarks(nMax);
+  const paths = [];
+  for (let i = 0; i < runs; i++) paths.push(headStartPath(seedFor(seed, i), s, marks));
+  const meanDiff = new Float64Array(marks.length), meanAbs = new Float64Array(marks.length), meanProp = new Float64Array(marks.length);
+  for (const p of paths) for (let j = 0; j < marks.length; j++) { meanDiff[j] += p.diff[j] / runs; meanAbs[j] += Math.abs(p.diff[j]) / runs; meanProp[j] += p.prop[j] / runs; }
+  return { marks, paths, meanDiff, meanAbs, meanProp };
+}
+
+/* ---- Other shapes: a die and the lighthouse (Cauchy) ---- */
+const SOURCES = {
+  coin: { name: "Coin", mean: 0.5, draw: rng => flip(rng) },
+  die: { name: "Die", mean: 3.5, draw: rng => 1 + Math.floor(rng() * 6) },
+  lighthouse: { name: "Lighthouse", mean: null, draw: rng => lighthouseHit(rng()) }
+};
+/* A lighthouse 1 unit off a straight coast turns to a uniformly random angle in (-90°, 90°)
+   and the beam meets the coast at tan(angle): a standard Cauchy sample. */
+function lighthouseAngle(u) { return Math.PI * (u - 0.5); }
+function lighthouseHit(u) { return Math.tan(lighthouseAngle(u)); }
+function runningMeanPath(src, seed, marks) {
+  const rng = mulberry32(seed);
+  const out = new Float64Array(marks.length);
+  let s = 0, n = 0;
+  for (let j = 0; j < marks.length; j++) {
+    while (n < marks[j]) { s += SOURCES[src].draw(rng); n++; }
+    out[j] = s / n;
+  }
+  return out;
+}
+function runningMean(src, seed, n) {
+  const rng = mulberry32(seed); let s = 0;
+  for (let i = 0; i < n; i++) s += SOURCES[src].draw(rng);
+  return s / n;
+}
+/* Largest change in the running mean from one sample to the next, after sample n0, up to n. */
+function largestLateJump(src, seed, n0, n) {
+  const rng = mulberry32(seed); let s = 0, prev = 0, best = 0;
+  for (let i = 1; i <= n; i++) {
+    s += SOURCES[src].draw(rng);
+    const m = s / i;
+    if (i > n0) best = Math.max(best, Math.abs(m - prev));
+    prev = m;
+  }
+  return best;
+}
+/* Interquartile range of the running mean across seeded runs at n. */
+function spreadAt(src, n, runs, seed) {
+  const v = [];
+  for (let i = 0; i < runs; i++) v.push(runningMean(src, seedFor(seed, i), n));
+  v.sort((a, b) => a - b);
+  return v[Math.floor(runs * 0.75)] - v[Math.floor(runs * 0.25)];
+}
+
+/* ---- Pools: insurance and a casino (illustrative numbers, not real statistics) ---- */
+/* Each of N members has chance p of one claim a year. Returns claims per member, per year. */
+function poolYears(N, p, years, seed) {
+  const out = [];
+  for (let y = 0; y < years; y++) {
+    const rng = mulberry32(seedFor(seed, y));
+    let c = 0;
+    for (let i = 0; i < N; i++) if (rng() < p) c++;
+    out.push(c / N);
+  }
+  return out;
+}
+/* Which members claim in year y (for drawing). */
+function poolClaimants(N, p, y, seed) {
+  const rng = mulberry32(seedFor(seed, y)), out = [];
+  for (let i = 0; i < N; i++) if (rng() < p) out.push(i);
+  return out;
+}
+/* Even-money $1 bets on red at a single-zero wheel: the player wins with chance 18/37.
+   Returns the house's result per dollar bet, for each night. */
+const RED_WIN = 18 / 37;
+const HOUSE_EDGE = 1 / 37;
+function casinoNights(N, nights, seed) {
+  const out = [];
+  for (let k = 0; k < nights; k++) {
+    const rng = mulberry32(seedFor(seed, k));
+    let house = 0;
+    for (let i = 0; i < N; i++) house += rng() < RED_WIN ? -1 : 1;
+    out.push(house / N);
+  }
+  return out;
+}
+function shareBelow(arr, x) { let c = 0; for (const v of arr) if (v < x) c++; return c / arr.length; }
+function spread(arr) { let lo = Infinity, hi = -Infinity; for (const v of arr) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["baize", "baize-2", "baize-3", "rule", "grid", "text", "muted", "brass", "brass-2", "copper", "copper-2", "silver", "silver-2", "signal", "beam", "paper", "paper-2", "ink", "wood", "wood-2", "wood-3", "pewter", "pewter-2"]
+    .forEach(n => { C[n.replace(/-(\d)/, "$1")] = css.getPropertyValue("--" + n).trim(); });
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Bodoni Moda", "Bodoni 72", Didot, Georgia, serif';
+  const fmt = n => Math.round(n).toLocaleString("en-US");
+  const pct = (v, d) => (100 * v).toFixed(d == null ? 1 : d) + "%";
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function line(ctx, x1, y1, x2, y2, col, w, dash) {
+    ctx.strokeStyle = col; ctx.lineWidth = w || 1; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function alpha(hex, a) {
+    const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  /* A plot frame with a log-x axis from 1 to xMax and a linear y axis. */
+  function frame(ctx, box, o) {
+    const lx = Math.log10(o.xMax);
+    const X = n => box.x + box.w * Math.log10(Math.max(1, n)) / lx;
+    const Y = v => box.y + box.h * (1 - (v - o.yMin) / (o.yMax - o.yMin));
+    ctx.fillStyle = C.baize; ctx.fillRect(box.x, box.y, box.w, box.h);
+    for (let e = 0; e <= lx; e++) {
+      const x = X(Math.pow(10, e));
+      line(ctx, x, box.y, x, box.y + box.h, C.grid, 1);
+      txt(ctx, Math.pow(10, e).toLocaleString("en-US"), x, box.y + box.h + 15, `500 11px ${MONO}`, C.muted, e === 0 ? "left" : e === Math.round(lx) ? "right" : "center");
+    }
+    for (const t of o.yTicks) {
+      const y = Y(t);
+      line(ctx, box.x, y, box.x + box.w, y, C.grid, 1);
+      txt(ctx, o.yFmt ? o.yFmt(t) : String(t), box.x - 6, y, `500 11px ${MONO}`, C.muted, "right", "middle");
+    }
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+    if (o.xLabel) txt(ctx, o.xLabel, box.x + box.w, box.y + box.h + 31, `400 12px ${BODY}`, C.muted, "right");
+    if (o.title) txt(ctx, o.title, box.x, box.y - 8, `500 12px ${MONO}`, C.text, "left");
+    return { X, Y };
+  }
+  function pathXY(ctx, marks, vals, X, Y, upto, col, w) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    let started = false;
+    for (let j = 0; j < marks.length && marks[j] <= upto; j++) {
+      const x = X(marks[j]), y = Y(vals[j]);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  function lastIndexAtMost(marks, n) {
+    let lo = 0, hi = marks.length - 1, ans = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (marks[m] <= n) { ans = m; lo = m + 1; } else hi = m - 1; }
+    return ans;
+  }
+  function coin(ctx, x, y, r, heads, ring) {
+    ctx.fillStyle = heads ? C.copper : C.silver;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = heads ? C.copper2 : C.silver2; ctx.lineWidth = Math.max(1, r * 0.18);
+    ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+    if (r >= 6) txt(ctx, heads ? "H" : "T", x, y + 0.5, `700 ${Math.round(r * 1.05)}px ${MONO}`, C.baize, "center", "middle");
+    if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  const NMAX = 10000;
+  const MARKS = logMarks(NMAX);
+
+  /* ================= Chapter 0: Bernoulli's urn ================= */
+  const ch0 = (() => {
+    const N0 = 160;
+    const rng = mulberry32(1713);
+    const draws = []; for (let i = 0; i < N0; i++) draws.push(rng() < 0.6 ? 1 : 0); // 1 = white, chance 3/5
+    let t = reduceMotion ? 999 : 0;
+    const pebbleTime = 0.32;
+    function step(dt) { if (!reduceMotion) { t += dt; dirty = true; } }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      // wall and desk
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, C.baize); wall.addColorStop(1, C.baize3);
+      ctx.fillStyle = wall; ctx.fillRect(0, 0, w, h);
+      const deskY = h * 0.68;
+      // candle glow
+      const narrow = w < 560;
+      const cx = narrow ? w * 0.1 : w * 0.06 + 30, flick = reduceMotion ? 1 : 1 + 0.05 * Math.sin(t * 9) + 0.03 * Math.sin(t * 23);
+      const glow = ctx.createRadialGradient(cx, deskY - 70, 4, cx, deskY - 70, Math.max(w, h) * 0.55 * flick);
+      glow.addColorStop(0, alpha(C.beam, 0.22)); glow.addColorStop(1, alpha(C.beam, 0));
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = C.wood2; ctx.fillRect(0, deskY, w, h - deskY);
+      ctx.fillStyle = C.wood; ctx.fillRect(0, deskY, w, 6);
+      for (let i = 0; i < 6; i++) line(ctx, 0, deskY + 20 + i * 18, w, deskY + 24 + i * 18, alpha(C.wood3, 0.6), 1);
+      // candle
+      const cw = narrow ? 10 : 14;
+      ctx.fillStyle = C.paper; ctx.fillRect(cx - cw / 2, deskY - 64, cw, 64);
+      ctx.fillStyle = C.pewter2; ctx.fillRect(cx - cw * 1.6, deskY - 6, cw * 3.2, 6);
+      ctx.fillStyle = C.beam; ctx.beginPath();
+      ctx.ellipse(cx, deskY - 74, 5 * flick, 11 * flick, 0, 0, Math.PI * 2); ctx.fill();
+      // urn
+      const ux = narrow ? w * 0.3 : w * 0.24, us = Math.min(h * 0.36, narrow ? w * 0.22 : 150);
+      const uTop = deskY - us * 1.25;
+      ctx.fillStyle = C.pewter2;
+      ctx.beginPath();
+      ctx.moveTo(ux - us * 0.22, uTop);
+      ctx.bezierCurveTo(ux - us * 0.2, uTop + us * 0.2, ux - us * 0.62, uTop + us * 0.35, ux - us * 0.5, uTop + us * 0.8);
+      ctx.bezierCurveTo(ux - us * 0.42, uTop + us * 1.05, ux - us * 0.25, uTop + us * 1.1, ux - us * 0.3, uTop + us * 1.25);
+      ctx.lineTo(ux + us * 0.3, uTop + us * 1.25);
+      ctx.bezierCurveTo(ux + us * 0.25, uTop + us * 1.1, ux + us * 0.42, uTop + us * 1.05, ux + us * 0.5, uTop + us * 0.8);
+      ctx.bezierCurveTo(ux + us * 0.62, uTop + us * 0.35, ux + us * 0.2, uTop + us * 0.2, ux + us * 0.22, uTop);
+      ctx.closePath(); ctx.fill();
+      const sheen = ctx.createLinearGradient(ux - us * 0.5, 0, ux + us * 0.5, 0);
+      sheen.addColorStop(0, alpha(C.pewter, 0)); sheen.addColorStop(0.35, alpha(C.pewter, 0.55)); sheen.addColorStop(0.6, alpha(C.pewter, 0));
+      ctx.fillStyle = sheen; ctx.fill();
+      ctx.fillStyle = C.pewter; ctx.fillRect(ux - us * 0.3, uTop - 4, us * 0.6, 6);
+      txt(ctx, "3000 : 2000", ux, uTop + us * 0.72, `500 ${Math.max(10, Math.round(us * 0.09))}px ${MONO}`, C.baize, "center", "middle");
+      // tray of drawn pebbles
+      const shown = Math.min(N0, Math.floor(t / pebbleTime));
+      const frac = reduceMotion ? 0 : (t / pebbleTime) % 1;
+      const pr = narrow ? 3.4 : 4.6, pitch = pr * 2.5;
+      const tx0 = 20, tw = w - 40, tcols = Math.floor(tw / pitch);
+      const trayY = deskY + 26;
+      ctx.fillStyle = C.wood; ctx.fillRect(tx0 - 8, trayY - 10, tw + 16, Math.ceil(N0 / tcols) * pitch + 12);
+      ctx.strokeStyle = C.wood3; ctx.lineWidth = 2; ctx.strokeRect(tx0 - 8, trayY - 10, tw + 16, Math.ceil(N0 / tcols) * pitch + 12);
+      for (let i = 0; i < shown; i++) {
+        const r = Math.floor(i / tcols), c = i % tcols;
+        ctx.fillStyle = draws[i] ? C.paper : C.ink;
+        ctx.beginPath(); ctx.arc(tx0 + pr + c * pitch, trayY + pr + r * pitch - 4, pr, 0, Math.PI * 2); ctx.fill();
+        if (!draws[i]) { ctx.strokeStyle = C.pewter2; ctx.lineWidth = 1; ctx.stroke(); }
+      }
+      if (shown < N0 && !reduceMotion) { // the pebble in flight
+        const i = shown, r = Math.floor(i / tcols), c = i % tcols;
+        const ex = tx0 + pr + c * pitch, ey = trayY + pr + r * pitch - 4;
+        const sx = ux, sy = uTop - 6;
+        const px = sx + (ex - sx) * frac, py = sy + (ey - sy) * frac - Math.sin(Math.PI * frac) * us * 0.5;
+        ctx.fillStyle = draws[i] ? C.paper : C.ink;
+        ctx.beginPath(); ctx.arc(px, py, pr * 1.2, 0, Math.PI * 2); ctx.fill();
+        if (!draws[i]) { ctx.strokeStyle = C.pewter; ctx.stroke(); }
+      }
+      // the sheet: running share of white
+      const sx0 = narrow ? w * 0.52 : w * 0.56, sw = narrow ? w * 0.44 : w * 0.38;
+      const sy0 = narrow ? h * 0.06 : h * 0.08, sh = narrow ? deskY - sy0 - 8 : deskY - sy0 + 30;
+      ctx.save(); ctx.translate(sx0 + sw / 2, sy0 + sh / 2); ctx.rotate(-0.025); ctx.translate(-(sx0 + sw / 2), -(sy0 + sh / 2));
+      ctx.fillStyle = C.paper; ctx.fillRect(sx0, sy0, sw, sh);
+      ctx.fillStyle = alpha(C.paper2, 0.5); ctx.fillRect(sx0, sy0 + sh - 6, sw, 6);
+      txt(ctx, "ARS CONJECTANDI", sx0 + sw / 2, sy0 + 20, `700 ${narrow ? 10 : 13}px ${DISP}`, C.ink, "center");
+      const pb = { x: sx0 + 30, y: sy0 + 34, w: sw - 44, h: sh - 60 };
+      const Yv = v => pb.y + pb.h * (1 - v);
+      line(ctx, pb.x, pb.y, pb.x, pb.y + pb.h, alpha(C.ink, 0.6), 1);
+      line(ctx, pb.x, pb.y + pb.h, pb.x + pb.w, pb.y + pb.h, alpha(C.ink, 0.6), 1);
+      line(ctx, pb.x, Yv(0.6), pb.x + pb.w, Yv(0.6), alpha(C.ink, 0.7), 1, [4, 4]);
+      txt(ctx, "3/5", pb.x - 4, Yv(0.6), `500 ${narrow ? 9 : 11}px ${MONO}`, C.ink, "right", "middle");
+      txt(ctx, "1", pb.x - 4, Yv(1), `500 ${narrow ? 9 : 11}px ${MONO}`, C.ink, "right", "middle");
+      txt(ctx, "0", pb.x - 4, Yv(0), `500 ${narrow ? 9 : 11}px ${MONO}`, C.ink, "right", "middle");
+      txt(ctx, "share of white", pb.x + 4, pb.y + pb.h + 16, `italic 500 ${narrow ? 9 : 12}px ${DISP}`, C.ink, "left");
+      if (shown > 0) {
+        ctx.strokeStyle = "#7a2f22"; ctx.lineWidth = 1.6; ctx.beginPath();
+        let wsum = 0;
+        for (let i = 0; i < shown; i++) {
+          wsum += draws[i];
+          const x = pb.x + pb.w * (i + 1) / N0, y = Yv(wsum / (i + 1));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        txt(ctx, `${wsum} of ${shown}`, pb.x + pb.w, pb.y + pb.h + 16, `500 ${narrow ? 9 : 11}px ${MONO}`, C.ink, "right");
+      }
+      ctx.restore();
+      // quill and inkwell
+      const ix = sx0 - (narrow ? 4 : 30), iy = deskY;
+      ctx.fillStyle = C.ink; ctx.fillRect(ix - 14, iy - 22, 28, 22);
+      ctx.fillStyle = C.pewter2; ctx.fillRect(ix - 10, iy - 26, 20, 5);
+      ctx.strokeStyle = C.paper2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix, iy - 24); ctx.quadraticCurveTo(ix - 18, iy - 70, ix - 40, iy - 110); ctx.stroke();
+      if (t > N0 * pebbleTime + 4) t = 0; // start over
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 1: flip ================= */
+  const ch1 = (() => {
+    let seed = 1, fanN = 200, fanData = null, playing = false, started = false;
+    let you;
+    function newYou() {
+      you = { rng: mulberry32(seedFor(seed, 99991)), n: 0, h: 0, mk: [], val: [], recent: [], next: 0 };
+    }
+    function rebuildFan() { fanData = fanN ? fan(fanN, NMAX, seed) : null; }
+    function flipK(k) {
+      k = Math.min(k, NMAX - you.n);
+      for (let i = 0; i < k; i++) {
+        const f = flip(you.rng); you.n++; you.h += f;
+        you.recent.push(f); if (you.recent.length > 60) you.recent.shift();
+        if (you.next < MARKS.length && you.n >= MARKS[you.next]) { you.mk.push(you.n); you.val.push(you.h / you.n); you.next++; }
+      }
+      dirty = true; readout();
+    }
+    function setPlay(p) {
+      playing = p && you.n < NMAX;
+      const b = $("#play1"); b.setAttribute("aria-pressed", String(playing)); b.textContent = playing ? "Pause" : "Play to 10,000";
+    }
+    function insideShare() {
+      if (!fanData || you.n < 1) return null;
+      const j = lastIndexAtMost(fanData.marks, you.n);
+      const n = fanData.marks[j], band = 1 / Math.sqrt(n);
+      let c = 0; for (const p of fanData.paths) if (Math.abs(p[j] - 0.5) <= band) c++;
+      return { n, c, total: fanData.paths.length };
+    }
+    function readout() {
+      const p = you.n ? you.h / you.n : 0;
+      const ins = insideShare();
+      $("#ro1").innerHTML = you.n === 0 ? "No flips yet." :
+        `<span class="big">${pct(p, 2)}</span> heads after ${fmt(you.n)} flips<br>` +
+        `<span class="hc">H ${fmt(you.h)}</span> · <span class="tc">T ${fmt(you.n - you.h)}</span> · gap |H&minus;T| = ${fmt(Math.abs(2 * you.h - you.n))}<br>` +
+        `band &frac12; &plusmn; 1/&radic;n = &plusmn;${(1 / Math.sqrt(you.n)).toFixed(you.n >= 100 ? 3 : 2)}` +
+        (ins ? `<br>${ins.c} of ${ins.total} other runs inside the band at n = ${fmt(ins.n)}` : "");
+    }
+    function enter() {
+      if (!started) { started = true; if (reduceMotion) flipK(NMAX); else setPlay(true); }
+    }
+    function step(dt) {
+      if (!playing) return;
+      const k = Math.max(1, Math.round(you.n * 2.2 * dt));
+      flipK(k);
+      if (you.n >= NMAX) setPlay(false);
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv1"));
+      ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 600;
+      const coinsH = narrow ? 34 : 40;
+      const box = { x: narrow ? 40 : 54, y: coinsH + 26, w: w - (narrow ? 52 : 74), h: h - coinsH - 26 - 44 };
+      // recent coins
+      const r = narrow ? 6 : 8, gap = r * 2.5, maxC = Math.floor((w - 24) / gap);
+      const rec = you.recent.slice(-maxC);
+      txt(ctx, "last flips", 12, 14, `500 11px ${MONO}`, C.muted);
+      rec.forEach((f, i) => coin(ctx, w - 12 - r - (rec.length - 1 - i) * gap, 20 + r, r, !!f, i === rec.length - 1 ? C.brass : null));
+      const { X, Y } = frame(ctx, box, { xMax: NMAX, yMin: 0, yMax: 1, yTicks: [0, 0.25, 0.5, 0.75, 1], yFmt: v => v === 0.5 ? "½" : String(v), xLabel: "flips (log scale)" });
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+      // band 1/2 +- 1/sqrt n
+      ctx.fillStyle = alpha(C.brass, 0.10); ctx.beginPath();
+      for (let j = 0; j < MARKS.length; j++) ctx.lineTo(X(MARKS[j]), Y(Math.min(1, 0.5 + 1 / Math.sqrt(MARKS[j]))));
+      for (let j = MARKS.length - 1; j >= 0; j--) ctx.lineTo(X(MARKS[j]), Y(Math.max(0, 0.5 - 1 / Math.sqrt(MARKS[j]))));
+      ctx.closePath(); ctx.fill();
+      for (const sgn of [1, -1]) {
+        ctx.strokeStyle = C.brass2; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.beginPath();
+        MARKS.forEach((n, j) => { const y = Y(0.5 + sgn / Math.sqrt(n)); if (j === 0) ctx.moveTo(X(n), y); else ctx.lineTo(X(n), y); });
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      line(ctx, box.x, Y(0.5), box.x + box.w, Y(0.5), C.brass, 1);
+      if (fanData) {
+        const a = fanData.paths.length > 100 ? 0.16 : 0.32;
+        for (const p of fanData.paths) pathXY(ctx, fanData.marks, p, X, Y, Math.max(1, you.n), alpha(C.silver, a), 1);
+      }
+      if (you.n > 0) {
+        const mk = you.mk.slice(), val = you.val.slice();
+        if (mk[mk.length - 1] !== you.n) { mk.push(you.n); val.push(you.h / you.n); }
+        pathXY(ctx, mk, val, X, Y, Infinity, C.baize, 5);
+        pathXY(ctx, mk, val, X, Y, Infinity, C.copper, 2.5);
+        ctx.fillStyle = C.copper; ctx.beginPath(); ctx.arc(X(you.n), Y(you.h / you.n), 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      txt(ctx, "½ ± 1/√n", box.x + box.w - 6, Y(0.5 + 1 / Math.sqrt(NMAX)) - 14, `500 12px ${MONO}`, C.brass, "right");
+      txt(ctx, "share of heads", box.x + 6, box.y + 16, `500 12px ${MONO}`, C.text);
+    }
+    $$("[data-flip]").forEach(b => b.addEventListener("click", () => { setPlay(false); flipK(+b.dataset.flip); }));
+    $("#play1").addEventListener("click", () => { if (you.n >= NMAX) { newYou(); } setPlay(!playing); });
+    $("#reset1").addEventListener("click", () => { setPlay(false); newYou(); dirty = true; readout(); });
+    $$("[data-fan]").forEach(b => b.addEventListener("click", () => {
+      fanN = +b.dataset.fan; $$("[data-fan]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      rebuildFan(); dirty = true; readout();
+    }));
+    $("#seed1").addEventListener("click", () => {
+      seed++; $("#seed1o").textContent = "seed " + seed; setPlay(false); newYou(); rebuildFan(); dirty = true; readout();
+      if (reduceMotion) flipK(NMAX); else setPlay(true);
+    });
+    newYou(); rebuildFan(); readout();
+    return { step, draw, enter };
+  })();
+
+  /* ================= Chapter 2: gambler's fallacy ================= */
+  const ch2 = (() => {
+    const KMAX = 8, SEQ = 1 << 20;
+    let seed = 1, view = "streak", k = 5, stats = null, lead = 10, fam = null, sweep = 1;
+    // the hunt
+    let hunt = null, huntNo = 0;
+    const tally = { calls: 0, right: 0, heads: 0 };
+    function rebuild() { stats = streakStats(coinSequence(seedFor(seed, 7), SEQ), KMAX); }
+    function rebuildFam() { fam = headStartFamily(300, lead, NMAX, seedFor(seed, 11)); sweep = reduceMotion ? 1 : 0; }
+    function startHunt() {
+      huntNo++;
+      hunt = { rng: mulberry32(seedFor(seedFor(seed, 13), huntNo)), seq: [], run: 0, state: "hunting", acc: 0, result: null };
+      if (reduceMotion) { while (hunt.state === "hunting") huntStep(); }
+      syncCalls(); dirty = true; readout();
+    }
+    function huntStep() {
+      const f = flip(hunt.rng); hunt.seq.push(f);
+      hunt.run = f ? hunt.run + 1 : 0;
+      if (hunt.run >= k) hunt.state = "ask";
+    }
+    function call(guessHeads) {
+      if (!hunt || hunt.state !== "ask") return;
+      const f = flip(hunt.rng); hunt.seq.push(f); hunt.state = "done"; hunt.result = { f, guessHeads };
+      tally.calls++; tally.heads += f; if (!!f === guessHeads) tally.right++;
+      syncCalls(); dirty = true; readout();
+    }
+    function syncCalls() {
+      const asking = hunt && hunt.state === "ask";
+      $("#callH").disabled = !asking; $("#callT").disabled = !asking;
+      $("#hunt").disabled = !!hunt && hunt.state === "hunting";
+    }
+    function readout() {
+      if (view === "streak") {
+        const s = stats[k - 1];
+        let hs = "";
+        if (hunt && hunt.state === "hunting") hs = `Hunting for ${k} heads in a row&hellip;`;
+        else if (hunt && hunt.state === "ask") hs = `Found ${k} heads in a row after ${hunt.seq.length} flips. Call the next flip.`;
+        else if (hunt && hunt.state === "done") hs = `Next flip: <span class="${hunt.result.f ? "hc" : "tc"}">${hunt.result.f ? "heads" : "tails"}</span>. You called ${hunt.result.guessHeads ? "heads" : "tails"}.`;
+        else hs = "Press Find a streak, then call the next flip.";
+        $("#ro2").innerHTML = `After <b>${k}</b> heads in a row (${fmt(s.cases)} times):<br><span class="big">${pct(s.freq)}</span> next flip heads<br>` +
+          `${hs}` + (tally.calls ? `<br>Your calls: ${tally.right} of ${tally.calls} right · after your streaks, heads came ${tally.heads} of ${tally.calls}` : "");
+      } else {
+        const rows = [10, 100, 1000, 10000].map(n => {
+          const j = lastIndexAtMost(fam.marks, n);
+          return `<tr><td>${fmt(n)}</td><td>${fam.meanDiff[j].toFixed(1)}</td><td>${fam.meanAbs[j].toFixed(1)}</td><td>${fam.meanProp[j].toFixed(3)}</td></tr>`;
+        }).join("");
+        $("#ro2").innerHTML = `Head start: ${lead} heads, then fair flips. Averages over 300 runs (60 drawn):` +
+          `<table class="tab"><thead><tr><th>n</th><th>H&minus;T</th><th>|H&minus;T|</th><th>share H</th></tr></thead><tbody>${rows}</tbody></table>` +
+          `The lead stays near ${lead} on average and the gap grows like &radic;n; the share returns to &frac12;.`;
+      }
+    }
+    function step(dt) {
+      if (view === "dilute" && sweep < 1) { sweep = Math.min(1, sweep + dt / 1.6); dirty = true; }
+      if (view === "streak" && hunt && hunt.state === "hunting") {
+        hunt.acc += dt * 30;
+        while (hunt.acc >= 1 && hunt.state === "hunting") { hunt.acc -= 1; huntStep(); }
+        if (hunt.state !== "hunting") { syncCalls(); readout(); }
+        dirty = true;
+      }
+    }
+    function drawStreak(ctx, w, h) {
+      const narrow = w < 600;
+      const top = 30, barsH = h * 0.56, left = narrow ? 36 : 54, right = 14;
+      const bw = (w - left - right) / KMAX;
+      const Yb = v => top + barsH * (1 - v);
+      txt(ctx, "after k heads in a row, the next flip was…", left, 18, `500 12px ${MONO}`, C.text);
+      for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+        line(ctx, left, Yb(v), w - right, Yb(v), C.grid, 1);
+        txt(ctx, pct(v, 0), left - 6, Yb(v), `500 11px ${MONO}`, C.muted, "right", "middle");
+      }
+      stats.forEach((s, i) => {
+        const x = left + i * bw + bw * 0.14, ww = bw * 0.72;
+        ctx.fillStyle = s.k === k ? C.copper : alpha(C.copper, 0.55);
+        ctx.fillRect(x, Yb(s.freq), ww, top + barsH - Yb(s.freq));
+        ctx.fillStyle = s.k === k ? C.silver : alpha(C.silver, 0.45);
+        ctx.fillRect(x, top, ww, Yb(s.freq) - top);
+        if (s.k === k) { ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.strokeRect(x - 2, top - 2, ww + 4, barsH + 4); }
+        txt(ctx, pct(s.freq, narrow ? 0 : 1), x + ww / 2, Yb(s.freq) + 15, `700 ${narrow ? 10 : 12}px ${MONO}`, C.baize, "center");
+        txt(ctx, "tails", x + ww / 2, top + 14, `500 ${narrow ? 9 : 11}px ${MONO}`, C.baize, "center");
+        txt(ctx, "k=" + s.k, x + ww / 2, top + barsH + 15, `500 ${narrow ? 10 : 12}px ${MONO}`, s.k === k ? C.brass : C.muted, "center");
+        txt(ctx, s.cases >= 10000 ? Math.round(s.cases / 1000) + "k" : fmt(s.cases), x + ww / 2, top + barsH + 29, `400 ${narrow ? 9 : 11}px ${MONO}`, C.muted, "center");
+      });
+      line(ctx, left, Yb(0.5), w - right, Yb(0.5), C.brass, 1.5, [6, 4]);
+      txt(ctx, "times seen →", left - 4, top + barsH + 29, `400 ${narrow ? 9 : 11}px ${MONO}`, C.muted, "right");
+      // the hunt
+      const hy = top + barsH + 52;
+      line(ctx, 12, hy - 10, w - 12, hy - 10, C.grid, 1);
+      txt(ctx, "your hunt", 12, hy + 6, `500 12px ${MONO}`, C.text);
+      const r = narrow ? 7 : 9, gap = r * 2.5, avail = h - hy - 24;
+      const perRow = Math.max(4, Math.floor((w - 24) / gap)), rows = Math.max(1, Math.floor(avail / gap));
+      if (!hunt) {
+        txt(ctx, "Press Find a streak: coins will be flipped until " + k + " heads come in a row.", 12, hy + 30, `400 ${narrow ? 13 : 14}px ${BODY}`, C.muted);
+        return;
+      }
+      const seq = hunt.seq.slice();
+      const showAsk = hunt.state === "ask";
+      const cap = perRow * rows - (showAsk ? 1 : 0);
+      const start = Math.max(0, seq.length - cap);
+      const all = seq.slice(start);
+      const streakEnd = hunt.state === "hunting" ? -1 : (hunt.state === "ask" ? seq.length : seq.length - 1);
+      for (let i = 0; i <= all.length; i++) {
+        const gi = start + i;
+        const isAsk = i === all.length;
+        if (isAsk && !showAsk) break;
+        const rr = Math.floor(i / perRow), cc = i % perRow;
+        const x = 12 + r + cc * gap, y = hy + 22 + r + rr * gap;
+        if (isAsk) {
+          ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          txt(ctx, "?", x, y + 1, `700 ${r + 4}px ${MONO}`, C.brass, "center", "middle");
+          continue;
+        }
+        const inStreak = streakEnd >= 0 && gi >= streakEnd - k && gi < streakEnd;
+        const isNext = hunt.state === "done" && gi === seq.length - 1;
+        coin(ctx, x, y, r, !!all[i], isNext ? C.brass : inStreak ? alpha(C.copper, 0.9) : null);
+      }
+    }
+    function drawDilute(ctx, w, h) {
+      const narrow = w < 600;
+      const left = narrow ? 44 : 58, right = 14, gap = 52;
+      const h1 = (h - 30 - gap - 40) * 0.42, h2 = (h - 30 - gap - 40) * 0.58;
+      const b1 = { x: left, y: 26, w: w - left - right, h: h1 };
+      const b2 = { x: left, y: 26 + h1 + gap, w: w - left - right, h: h2 };
+      const upto = Math.pow(NMAX, sweep);
+      // top: share of heads
+      const f1 = frame(ctx, b1, { xMax: NMAX, yMin: 0.3, yMax: 1, yTicks: [0.5, 0.75, 1], yFmt: v => v === 0.5 ? "½" : String(v), title: "share of heads" });
+      ctx.save(); ctx.beginPath(); ctx.rect(b1.x, b1.y, b1.w, b1.h); ctx.clip();
+      line(ctx, b1.x, f1.Y(0.5), b1.x + b1.w, f1.Y(0.5), C.brass, 1);
+      for (const p of fam.paths.slice(0, 60)) pathXY(ctx, fam.marks, p.prop, f1.X, f1.Y, upto, alpha(C.silver, 0.18), 1);
+      pathXY(ctx, fam.marks, fam.meanProp, f1.X, f1.Y, upto, C.copper, 2.5);
+      ctx.restore();
+      // bottom: H - T
+      const s = Math.max(lead, 1);
+      const ext = 2.2 * Math.sqrt(NMAX) + lead;
+      const step = ext > 200 ? 100 : 50;
+      const ticks = []; for (let v = -Math.floor(ext / step) * step; v <= ext; v += step) ticks.push(v);
+      const f2 = frame(ctx, b2, { xMax: NMAX, yMin: -ext, yMax: ext, yTicks: ticks, xLabel: "flips (log scale)", title: "heads minus tails" });
+      ctx.save(); ctx.beginPath(); ctx.rect(b2.x, b2.y, b2.w, b2.h); ctx.clip();
+      line(ctx, b2.x, f2.Y(0), b2.x + b2.w, f2.Y(0), C.grid, 1.5);
+      for (const sg of [1, -1]) {
+        ctx.strokeStyle = C.brass2; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath();
+        MARKS.forEach((n, j) => { const y = f2.Y(lead + sg * Math.sqrt(n)); if (j === 0) ctx.moveTo(f2.X(n), y); else ctx.lineTo(f2.X(n), y); });
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      for (const p of fam.paths.slice(0, 60)) pathXY(ctx, fam.marks, p.diff, f2.X, f2.Y, upto, alpha(C.silver, 0.2), 1);
+      pathXY(ctx, fam.marks, fam.meanAbs, f2.X, f2.Y, upto, C.brass, 2);
+      pathXY(ctx, fam.marks, fam.meanDiff, f2.X, f2.Y, upto, C.copper, 2.5);
+      ctx.restore();
+      const lx = b2.x + 8, ly = b2.y + b2.h - 8;
+      txt(ctx, "— average H−T", lx, ly - 34, `500 11px ${MONO}`, C.copper);
+      txt(ctx, "— average |H−T|", lx, ly - 18, `500 11px ${MONO}`, C.brass);
+      txt(ctx, "- - head start ± √n", lx, ly - 2, `500 11px ${MONO}`, C.brass2);
+      void s;
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv2"));
+      ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+      if (view === "streak") drawStreak(ctx, w, h); else drawDilute(ctx, w, h);
+    }
+    function setK(v) {
+      k = Math.max(1, Math.min(KMAX, v)); $("#kOut").textContent = k;
+      if (hunt && hunt.state !== "done") hunt = null;
+      syncCalls(); dirty = true; readout();
+    }
+    $("#kMinus").addEventListener("click", () => setK(k - 1));
+    $("#kPlus").addEventListener("click", () => setK(k + 1));
+    $("#hunt").addEventListener("click", startHunt);
+    $("#callH").addEventListener("click", () => call(true));
+    $("#callT").addEventListener("click", () => call(false));
+    $("#lead").addEventListener("input", e => { lead = +e.target.value; $("#leadO").textContent = lead; rebuildFam(); dirty = true; readout(); });
+    $$("[data-v2]").forEach(b => b.addEventListener("click", () => {
+      view = b.dataset.v2; $$("[data-v2]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $("#ctlStreak").hidden = view !== "streak"; $("#ctlDilute").hidden = view !== "dilute";
+      if (view === "dilute") sweep = reduceMotion ? 1 : 0;
+      dirty = true; readout();
+    }));
+    $("#seed2").addEventListener("click", () => {
+      seed++; $("#seed2o").textContent = "seed " + seed; rebuild(); rebuildFam(); hunt = null; huntNo = 0; syncCalls(); dirty = true; readout();
+    });
+    rebuild(); rebuildFam(); syncCalls(); readout();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 3: dice and a lighthouse ================= */
+  const ch3 = (() => {
+    const RUNS = 8;
+    let src = "die", seed = 1, others = null, playing = false, started = false, you;
+    const RANGE = { coin: [0, 1, [0, 0.25, 0.5, 0.75, 1]], die: [1, 6, [1, 2, 3, 3.5, 4, 5, 6]], lighthouse: [-6, 6, [-6, -4, -2, 0, 2, 4, 6]] };
+    function newYou() { you = { rng: mulberry32(seedFor(seedFor(seed, 17), 777)), n: 0, sum: 0, mk: [], val: [], next: 0, last: null, hits: [], maxAbs: 0, lateJump: 0, prevMean: 0 }; }
+    function rebuild() { others = []; for (let i = 0; i < RUNS; i++) others.push(runningMeanPath(src, seedFor(seedFor(seed, 17), i), MARKS)); }
+    function sampleK(kk) {
+      kk = Math.min(kk, NMAX - you.n);
+      for (let i = 0; i < kk; i++) {
+        const x = SOURCES[src].draw(you.rng);
+        you.n++; you.sum += x; you.last = x;
+        const m = you.sum / you.n;
+        if (you.n > 1000) you.lateJump = Math.max(you.lateJump, Math.abs(m - you.prevMean));
+        you.prevMean = m;
+        you.maxAbs = Math.max(you.maxAbs, Math.abs(x));
+        you.hits.push(x); if (you.hits.length > 40) you.hits.shift();
+        if (you.next < MARKS.length && you.n >= MARKS[you.next]) { you.mk.push(you.n); you.val.push(m); you.next++; }
+      }
+      dirty = true; readout();
+    }
+    function setPlay(p) {
+      playing = p && you.n < NMAX;
+      const b = $("#play3"); b.setAttribute("aria-pressed", String(playing)); b.textContent = playing ? "Pause" : "Play to 10,000";
+    }
+    function num(v) { return Math.abs(v) >= 1000 ? fmt(v) : v.toFixed(Math.abs(v) >= 100 ? 1 : 3); }
+    function readout() {
+      const m = you.n ? you.sum / you.n : 0;
+      const mean = SOURCES[src].mean;
+      let s = you.n === 0 ? "No samples yet." :
+        `<span class="big">${num(m)}</span> average of ${fmt(you.n)} ${src === "coin" ? "flips (heads = 1)" : src === "die" ? "rolls" : "landings"}<br>` +
+        `last sample ${num(you.last)}`;
+      if (you.n) s += mean !== null ? ` · true mean ${mean}` : ` · farthest landing so far ${num(you.maxAbs)}`;
+      if (src === "lighthouse" && you.n > 1000) s += `<br><span class="sg">largest jump in the average after sample 1,000: ${num(you.lateJump)}</span>`;
+      $("#ro3").innerHTML = s;
+    }
+    function enter() { if (!started) { started = true; if (reduceMotion) sampleK(NMAX); else setPlay(true); } }
+    function step(dt) {
+      if (!playing) return;
+      sampleK(Math.max(1, Math.round(Math.max(you.n, 6) * 1.6 * dt)));
+      if (you.n >= NMAX) setPlay(false);
+    }
+    function drawSource(ctx, b) {
+      ctx.fillStyle = C.baize; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      if (src === "coin") {
+        const r = Math.min(b.w, b.h) * 0.24;
+        if (you.last !== null) coin(ctx, cx, cy, r, you.last === 1, null); else { ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); }
+        txt(ctx, "heads = 1, tails = 0", cx, b.y + b.h - 12, `500 11px ${MONO}`, C.muted, "center");
+      } else if (src === "die") {
+        const s = Math.min(b.w, b.h) * 0.42;
+        ctx.fillStyle = C.paper; ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+        ctx.strokeStyle = C.paper2; ctx.lineWidth = 2; ctx.strokeRect(cx - s / 2, cy - s / 2, s, s);
+        const face = you.last || 0;
+        const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+        ctx.fillStyle = C.ink;
+        for (const [px, py] of (P[face] || [])) { ctx.beginPath(); ctx.arc(cx + px * s * 0.27, cy + py * s * 0.27, s * 0.08, 0, 7); ctx.fill(); }
+        txt(ctx, "each face 1/6, mean 3.5", cx, b.y + b.h - 12, `500 11px ${MONO}`, C.muted, "center");
+      } else {
+        // the sea, the coast, the lighthouse
+        const coastY = b.y + b.h * 0.72, unit = Math.max(40, Math.min(b.h * 0.42, b.w * 0.15));
+        const lx = cx, ly = coastY - unit;
+        ctx.fillStyle = alpha(C.silver2, 0.25); ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, coastY - b.y - 1);
+        ctx.fillStyle = C.wood2; ctx.fillRect(b.x + 1, coastY, b.w - 2, b.y + b.h - coastY - 1);
+        line(ctx, b.x, coastY, b.x + b.w, coastY, C.paper2, 2);
+        // scale ticks along the coast
+        for (let u = -6; u <= 6; u++) {
+          const x = lx + u * unit; if (x < b.x + 4 || x > b.x + b.w - 4) continue;
+          line(ctx, x, coastY, x, coastY + (u === 0 ? 8 : 5), C.paper2, 1);
+          if (u % 2 === 0) txt(ctx, String(u), x, coastY + 18, `500 10px ${MONO}`, C.muted, "center");
+        }
+        // recent landings
+        you.hits.forEach((v, i) => {
+          const a = 0.25 + 0.75 * (i + 1) / you.hits.length;
+          const x = lx + v * unit;
+          if (x < b.x + 6 || x > b.x + b.w - 6) return;
+          ctx.fillStyle = alpha(C.beam, a); ctx.beginPath(); ctx.arc(x, coastY, 3, 0, 7); ctx.fill();
+        });
+        // tower
+        ctx.fillStyle = C.paper; ctx.beginPath();
+        ctx.moveTo(lx - 10, ly + 16); ctx.lineTo(lx + 10, ly + 16); ctx.lineTo(lx + 6, ly - 14); ctx.lineTo(lx - 6, ly - 14); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = C.signal; ctx.fillRect(lx - 8, ly - 2, 16, 6); ctx.fillRect(lx - 9, ly + 8, 18, 5);
+        ctx.fillStyle = C.ink; ctx.fillRect(lx - 4, ly - 24, 8, 10);
+        ctx.fillStyle = C.wood; ctx.fillRect(lx - 16, ly + 16, 32, 6);
+        txt(ctx, "1 unit offshore", lx + 12, ly + 2, `500 10px ${MONO}`, C.muted, "left");
+        if (you.last !== null) {
+          const v = you.last, ang = Math.atan(v);
+          const hx = lx + v * unit;
+          let ex = hx, ey = coastY;
+          const minX = b.x + 2, maxX = b.x + b.w - 2;
+          if (hx < minX || hx > maxX) { ex = hx < minX ? minX : maxX; ey = ly + 0 + (ex - lx) / Math.tan(ang) * (v > 0 ? 1 : 1); ey = ly + (ex - lx) / Math.tan(ang); }
+          const g = ctx.createLinearGradient(lx, ly - 18, ex, ey);
+          g.addColorStop(0, alpha(C.beam, 0.95)); g.addColorStop(1, alpha(C.beam, 0.35));
+          ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, ly - 18); ctx.lineTo(ex, ey); ctx.stroke();
+          if (hx < minX || hx > maxX) {
+            const dir = hx < minX ? -1 : 1;
+            const ax = dir < 0 ? b.x + 10 : b.x + b.w - 10;
+            ctx.fillStyle = C.signal; ctx.beginPath();
+            ctx.moveTo(ax + dir * 6, coastY - 12); ctx.lineTo(ax - dir * 6, coastY - 18); ctx.lineTo(ax - dir * 6, coastY - 6); ctx.closePath(); ctx.fill();
+            txt(ctx, "lands at " + num(v), ax - dir * 10, coastY - 24, `700 11px ${MONO}`, C.signal, dir < 0 ? "left" : "right");
+          } else {
+            ctx.fillStyle = C.beam; ctx.beginPath(); ctx.arc(hx, coastY, 5, 0, 7); ctx.fill();
+          }
+          // angle arc
+          ctx.strokeStyle = alpha(C.paper, 0.5); ctx.lineWidth = 1; ctx.beginPath();
+          const a0 = Math.PI / 2, a1 = Math.PI / 2 - ang;
+          ctx.arc(lx, ly - 18, 22, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+          line(ctx, lx, ly - 18, lx, coastY, alpha(C.paper, 0.25), 1, [2, 3]);
+        }
+        txt(ctx, "random angle → landing = tan(angle)", b.x + 8, b.y + 16, `500 11px ${MONO}`, C.text, "left");
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv3"));
+      ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 700;
+      let sb, pb;
+      if (narrow) { sb = { x: 12, y: 12, w: w - 24, h: Math.min(200, h * 0.36) }; pb = { x: 44, y: sb.y + sb.h + 34, w: w - 56, h: h - sb.h - 12 - 34 - 44 }; }
+      else { const sw = Math.min(360, w * 0.36); sb = { x: 14, y: 14, w: sw, h: h - 28 }; pb = { x: sw + 14 + 52, y: 34, w: w - sw - 14 - 52 - 16, h: h - 34 - 46 }; }
+      drawSource(ctx, sb);
+      const [lo, hi, ticks] = RANGE[src];
+      const { X, Y } = frame(ctx, pb, { xMax: NMAX, yMin: lo, yMax: hi, yTicks: ticks, xLabel: "samples (log scale)", title: "running average" });
+      ctx.save(); ctx.beginPath(); ctx.rect(pb.x, pb.y, pb.w, pb.h); ctx.clip();
+      const mean = SOURCES[src].mean;
+      if (mean !== null) {
+        line(ctx, pb.x, Y(mean), pb.x + pb.w, Y(mean), C.brass, 1.5);
+        // 2 sd band of the average
+        const sd = src === "coin" ? 0.5 : Math.sqrt(35 / 12);
+        ctx.fillStyle = alpha(C.brass, 0.10); ctx.beginPath();
+        MARKS.forEach(n => ctx.lineTo(X(n), Y(mean + 2 * sd / Math.sqrt(n))));
+        for (let j = MARKS.length - 1; j >= 0; j--) ctx.lineTo(X(MARKS[j]), Y(mean - 2 * sd / Math.sqrt(MARKS[j])));
+        ctx.closePath(); ctx.fill();
+      } else {
+        line(ctx, pb.x, Y(0), pb.x + pb.w, Y(0), C.signal, 1, [6, 4]);
+      }
+      const upto = Math.max(1, you.n);
+      for (const p of others) pathXY(ctx, MARKS, p, X, Y, upto, alpha(C.silver, 0.38), 1.2);
+      if (you.n > 0) {
+        const mk = you.mk.slice(), val = you.val.slice();
+        if (mk[mk.length - 1] !== you.n) { mk.push(you.n); val.push(you.sum / you.n); }
+        pathXY(ctx, mk, val, X, Y, Infinity, C.baize, 5);
+        pathXY(ctx, mk, val, X, Y, Infinity, src === "lighthouse" ? C.signal : C.copper, 2.5);
+      }
+      ctx.restore();
+      if (mean === null) { const lab = "dashed: coast centre (no mean exists)"; ctx.font = `500 11px ${MONO}`; const tw = ctx.measureText(lab).width; ctx.fillStyle = C.baize; ctx.fillRect(pb.x + 4, pb.y + pb.h - 24, tw + 10, 18); txt(ctx, lab, pb.x + 9, pb.y + pb.h - 11, `500 11px ${MONO}`, C.signal, "left"); }
+      else txt(ctx, "mean " + mean, pb.x + pb.w - 6, Y(mean) - 8, `500 11px ${MONO}`, C.brass, "right");
+    }
+    $$("[data-src]").forEach(b => b.addEventListener("click", () => {
+      src = b.dataset.src; $$("[data-src]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      newYou(); rebuild(); if (reduceMotion) sampleK(NMAX); else setPlay(true); dirty = true; readout();
+    }));
+    $("#play3").addEventListener("click", () => { if (you.n >= NMAX) newYou(); setPlay(!playing); });
+    $("#step3").addEventListener("click", () => { setPlay(false); sampleK(1); });
+    $("#reset3").addEventListener("click", () => { setPlay(false); newYou(); dirty = true; readout(); });
+    $("#seed3").addEventListener("click", () => {
+      seed++; $("#seed3o").textContent = "seed " + seed; newYou(); rebuild(); if (reduceMotion) sampleK(NMAX); else setPlay(true); dirty = true; readout();
+    });
+    newYou(); rebuild(); readout();
+    return { step, draw, enter };
+  })();
+
+  /* ================= Chapter 4: insurers and casinos ================= */
+  const ch4 = (() => {
+    const SIZES = [10, 30, 100, 300, 1000, 3000, 10000];
+    const YEARS = 60, P_CLAIM = 0.01, CLAIM = 10000;
+    let mode = "ins", size = 2, seed = 1, data = null, year = 0, acc = 0, paused = reduceMotion;
+    const N = () => SIZES[size];
+    function rebuild() {
+      data = mode === "ins" ? poolYears(N(), P_CLAIM, YEARS, seedFor(seed, 21)) : casinoNights(N(), YEARS, seedFor(seed, 23));
+      year = Math.min(year, YEARS - 1);
+    }
+    function lit(y) { // indices of claimants, or of bets the player won
+      if (mode === "ins") return poolClaimants(N(), P_CLAIM, y, seedFor(seed, 21));
+      const rng = mulberry32(seedFor(seedFor(seed, 23), y)), out = [];
+      for (let i = 0; i < N(); i++) if (rng() < RED_WIN) out.push(i);
+      return out;
+    }
+    let litCache = { key: "", set: null };
+    function litSet() {
+      const key = mode + size + seed + ":" + year;
+      if (litCache.key !== key) litCache = { key, set: new Set(lit(year)) };
+      return litCache.set;
+    }
+    function readout() {
+      const unit = mode === "ins" ? "year" : "night";
+      if (mode === "ins") {
+        const costs = data.map(v => v * CLAIM);
+        const lo = Math.min(...costs), hi = Math.max(...costs);
+        const over = costs.filter(c => c > 150).length;
+        $("#ro4").innerHTML = `${fmt(N())} members · expected cost <span class="bc">$100</span> each a year<br>` +
+          `This ${unit}: <span class="big">$${fmt(costs[year])}</span> per member<br>` +
+          `Across ${YEARS} years: $${fmt(lo)} to $${fmt(hi)} · above $150 in ${over} of ${YEARS}`;
+      } else {
+        const lost = data.filter(v => v < 0).length;
+        const lo = Math.min(...data), hi = Math.max(...data);
+        $("#ro4").innerHTML = `${fmt(N())} bets of $1 on red a night · house edge <span class="bc">1/37 &asymp; 2.7&cent;</span><br>` +
+          `This ${unit}: house <span class="big">${data[year] >= 0 ? "+" : "&minus;"}${Math.abs(100 * data[year]).toFixed(1)}&cent;</span> per $1<br>` +
+          `Across ${YEARS} nights: ${(100 * lo).toFixed(1)}&cent; to ${(100 * hi).toFixed(1)}&cent; · house lost on <span class="sg">${lost}</span> of ${YEARS}`;
+      }
+    }
+    function step(dt) {
+      if (paused) return;
+      acc += dt;
+      if (acc > 0.9) { acc = 0; year = (year + 1) % YEARS; readout(); dirty = true; }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv4"));
+      ctx.fillStyle = C.baize2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 600;
+      // dot grid
+      const gb = { x: 14, y: 30, w: w - 28, h: h * 0.42 };
+      const n = N(), shownN = Math.min(n, 2500);
+      const cols = Math.max(1, Math.round(Math.sqrt(shownN * gb.w / gb.h)));
+      const rows = Math.ceil(shownN / cols);
+      const cell = Math.min(gb.w / cols, gb.h / rows);
+      const ox = gb.x + (gb.w - cell * cols) / 2;
+      const set = litSet();
+      const unit = mode === "ins" ? "year" : "night";
+      txt(ctx, (mode === "ins" ? `${unit} ${year + 1}: ${fmt(n)} members, claims lit` : `night ${year + 1}: ${fmt(n)} bets, player wins lit`) + (n > shownN ? ` (first ${fmt(shownN)} shown)` : ""), 14, 18, `500 12px ${MONO}`, C.text);
+      const rad = Math.max(1, cell * 0.36);
+      for (let i = 0; i < shownN; i++) {
+        const r = Math.floor(i / cols), c = i % cols;
+        const x = ox + c * cell + cell / 2, y = gb.y + r * cell + cell / 2;
+        const on = set.has(i);
+        ctx.fillStyle = mode === "ins" ? (on ? C.signal : alpha(C.silver, 0.32)) : (on ? C.signal : alpha(C.brass, 0.55));
+        if (cell >= 5) { ctx.beginPath(); ctx.arc(x, y, on && mode === "ins" ? rad * 1.25 : rad, 0, 7); ctx.fill(); }
+        else ctx.fillRect(x - cell / 2, y - cell / 2, Math.max(1, cell - 0.6), Math.max(1, cell - 0.6));
+      }
+      // bars across years
+      const bb = { x: narrow ? 52 : 70, y: gb.y + gb.h + 44, w: w - (narrow ? 52 : 70) - 14, h: h - (gb.y + gb.h + 44) - 30 };
+      let yMin, yMax, ticks, val, ref, fmtY;
+      if (mode === "ins") {
+        val = data.map(v => v * CLAIM); ref = 100;
+        yMin = 0; yMax = Math.max(300, Math.ceil(Math.max(...val) / 100) * 100);
+        ticks = []; const st = yMax > 600 ? 200 : 100; for (let v = 0; v <= yMax; v += st) ticks.push(v);
+        fmtY = v => "$" + v;
+      } else {
+        val = data.map(v => 100 * v); ref = 100 / 37;
+        const m = Math.max(10, Math.ceil(Math.max(...val.map(Math.abs)) / 10) * 10);
+        yMin = -m; yMax = m; ticks = []; const st = m > 40 ? 20 : 10; for (let v = -m; v <= m; v += st) ticks.push(v);
+        fmtY = v => v + "¢";
+      }
+      const Y = v => bb.y + bb.h * (1 - (v - yMin) / (yMax - yMin));
+      txt(ctx, mode === "ins" ? "cost per member, each of 60 years" : "house result per $1 bet, each of 60 nights", bb.x, bb.y - 10, `500 12px ${MONO}`, C.text);
+      ctx.fillStyle = C.baize; ctx.fillRect(bb.x, bb.y, bb.w, bb.h);
+      for (const t of ticks) { line(ctx, bb.x, Y(t), bb.x + bb.w, Y(t), C.grid, 1); txt(ctx, fmtY(t), bb.x - 6, Y(t), `500 11px ${MONO}`, C.muted, "right", "middle"); }
+      const bw = bb.w / YEARS;
+      const base = Y(Math.max(0, yMin));
+      val.forEach((v, i) => {
+        const y = Y(Math.max(yMin, Math.min(yMax, v)));
+        const bad = mode === "ins" ? v > 150 : v < 0;
+        ctx.fillStyle = i === year ? C.text : bad ? C.signal : mode === "ins" ? C.silver : C.brass;
+        ctx.globalAlpha = i === year ? 1 : 0.75;
+        ctx.fillRect(bb.x + i * bw + bw * 0.15, Math.min(y, base), bw * 0.7, Math.max(1, Math.abs(base - y)));
+      });
+      ctx.globalAlpha = 1;
+      line(ctx, bb.x, Y(ref), bb.x + bb.w, Y(ref), C.brass, 1.5, [6, 4]);
+      txt(ctx, mode === "ins" ? "expected $100" : "edge 2.7¢", bb.x + bb.w - 4, Y(ref) - 6, `500 11px ${MONO}`, C.brass, "right");
+      if (mode === "cas") line(ctx, bb.x, Y(0), bb.x + bb.w, Y(0), C.muted, 1);
+      ctx.strokeStyle = C.rule; ctx.strokeRect(bb.x + 0.5, bb.y + 0.5, bb.w - 1, bb.h - 1);
+      txt(ctx, `${unit}s 1–60 (seeded)`, bb.x + bb.w, bb.y + bb.h + 16, `400 12px ${BODY}`, C.muted, "right");
+    }
+    function sync() {
+      $("#poolL").textContent = mode === "ins" ? "Members in the pool" : "Bets per night";
+      $("#poolO").textContent = fmt(N());
+      $("#next4").textContent = mode === "ins" ? "Next year" : "Next night";
+    }
+    $("#pool").addEventListener("input", e => { size = +e.target.value; sync(); rebuild(); readout(); dirty = true; });
+    $$("[data-v4]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.v4; $$("[data-v4]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      sync(); rebuild(); readout(); dirty = true;
+    }));
+    const pb = $("#pause4");
+    function setPaused(p) { paused = p; pb.setAttribute("aria-pressed", String(p)); pb.textContent = p ? "Play" : "Pause"; }
+    pb.addEventListener("click", () => setPaused(!paused));
+    $("#next4").addEventListener("click", () => { setPaused(true); year = (year + 1) % YEARS; readout(); dirty = true; });
+    $("#seed4").addEventListener("click", () => { seed++; $("#seed4o").textContent = "seed " + seed; rebuild(); readout(); dirty = true; });
+    setPaused(paused); sync(); rebuild(); readout();
+    return { step, draw };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (scenes[n].enter) scenes[n].enter();
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty && $("#cv" + current)) { sc.draw(); }
+    dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

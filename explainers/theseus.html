@@ -1,0 +1,1666 @@
+<title>The Ship of Theseus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: a shipwright's draught on sea-chart paper. Grey-blue chart ground, navy ink, tarred seams.
+   Original timber is dark, worn and knotted; new timber is pale with straight grain. Every use is labelled.
+   One deliberate light look; the hull drawings depend on paper-and-ink contrast. */
+:root {
+  --paper: #e3e9ea;
+  --sheet: #f2f5f5;
+  --sheet-2: #d8e1e3;
+  --rule: #bccacf;
+  --rule-strong: #8a9ca4;
+  --ink: #17232c;
+  --muted: #4d5f69;
+  --accent: #1d4a72;
+  --accent-ink: #ffffff;
+  --signal: #a8321d;
+  --focus: #1d4a72;
+  --tar: #201c18;
+  --old-wood: #5a4430;
+  --old-grain: #2c2117;
+  --old-scratch: #8a6c4c;
+  --old-nail: #15110d;
+  --new-wood: #e6cc96;
+  --new-grain: #c39c60;
+  --new-nail: #94562a;
+  --bronze: #8c6a2e;
+  --sail: #d6d2c4;
+  --water: #9fbccb;
+  --water-line: #5f8ba3;
+  --ground: #b7aa92;
+  --chart-line: #c6d3d8;
+  --font-display: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* header */
+header { background: var(--paper); }
+header .wrap { padding-top: 22px; padding-bottom: 0; }
+.atlas { margin: 0 0 6px; font: 500 12px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 62px)/1 var(--font-display); letter-spacing: 0; }
+.tagline { margin: 0; color: var(--muted); max-width: 54ch; font-size: 17px; }
+
+/* chapter nav */
+nav.chapters { display: flex; overflow-x: auto; border-bottom: 2px solid var(--ink); margin-top: 14px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; min-height: 44px;
+  padding: 10px 14px; background: transparent; border: 0; border-bottom: 4px solid transparent;
+  color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 13px var(--font-mono); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+nav.chapters button:hover { color: var(--ink); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; padding-top: 18px; padding-bottom: 40px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage {
+  position: relative; min-width: 0; padding: 18px;
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(to right, var(--chart-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--chart-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  border: 1px solid var(--rule-strong);
+}
+@media (max-width: 640px) { .stage { padding: 12px 10px; } }
+.stage > section { display: flex; flex-direction: column; gap: 12px; }
+.stage-title { margin: 0; font: 400 28px/1.05 var(--font-display); }
+.stage-sub { margin: -6px 0 0; color: var(--muted); font-size: 14px; }
+.canvas-wrap { position: relative; width: 100%; }
+canvas { display: block; width: 100%; touch-action: manipulation; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink); align-items: center; }
+.legend span { display: inline-flex; gap: 8px; align-items: center; }
+.sw { display: inline-block; width: 30px; height: 14px; border: 1px solid var(--tar); flex: 0 0 auto; }
+.sw.old { background: repeating-linear-gradient(170deg, var(--old-wood) 0 3px, var(--old-grain) 3px 4px, var(--old-wood) 4px 7px); }
+.sw.new { background: repeating-linear-gradient(180deg, var(--new-wood) 0 3px, var(--new-grain) 3px 4px); }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.readout div { border: 1px solid var(--rule-strong); padding: 8px 10px; background: var(--sheet); }
+.readout b { display: block; font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; }
+.readout small { color: var(--muted); font-size: 12px; }
+
+/* brief panel */
+.brief { background: var(--sheet); border: 1px solid var(--rule-strong); border-top: 6px solid var(--tar); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.brief > div[data-ch] { display: flex; flex-direction: column; gap: 14px; }
+.brief h2 { margin: 0; font: 400 32px/1.05 var(--font-display); }
+.brief p { margin: 0; }
+.brief .kicker { margin-bottom: -10px; font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.brief .note { font-size: 14px; color: var(--muted); }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-strong); background: var(--sheet); color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle:hover { color: var(--ink); border-color: var(--ink); }
+.fulltoggle[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent); background: var(--accent); }
+.eli5 { border-left: 4px solid var(--accent); background: var(--sheet-2); padding: 10px 14px 12px; }
+.eli5-label { display: block; font: 500 12px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.brief .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { align-self: flex-start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-strong); background: transparent; color: var(--ink); font-size: 14px; }
+.more-toggle:hover { background: var(--sheet-2); }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.brief .more { display: flex; flex-direction: column; gap: 14px; }
+.brief h3 { margin: 6px 0 -4px; font: 400 21px var(--font-display); }
+.brief ul, .brief ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.callout { border-left: 4px solid var(--accent); padding: 10px 12px; background: var(--sheet-2); display: flex; flex-direction: column; gap: 8px; }
+.callout.ask { border-left-color: var(--signal); }
+.callout .q { font: 400 21px/1.2 var(--font-display); }
+
+/* controls */
+.btn {
+  min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); background: var(--sheet); color: var(--ink);
+  font-weight: 700; border-radius: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.btn:hover { background: var(--sheet-2); }
+.btn.primary { background: var(--ink); color: var(--sheet); }
+.btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.small { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.choice {
+  min-height: 48px; padding: 10px 12px; border: 2px solid var(--rule-strong); background: var(--sheet); text-align: left;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 0;
+}
+.choice small { color: var(--muted); font-size: 13px; }
+.choice:hover { border-color: var(--ink); }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--sheet)); box-shadow: inset 6px 0 0 var(--accent); }
+.lenses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lens-btn { min-height: 52px; padding: 8px 10px; border: 2px solid var(--rule-strong); background: var(--sheet); text-align: left; font-size: 14px; line-height: 1.25; border-radius: 0; }
+.lens-btn b { display: block; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.lens-btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
+.lens-btn[aria-pressed="true"] b { color: var(--sheet-2); }
+.fit { border: 2px dashed var(--accent); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.fit .tag { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.answers { list-style: none; padding: 0 !important; display: flex; flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; }
+.answers li { border: 1px solid var(--rule-strong); padding: 3px 8px; font: 500 13px var(--font-mono); background: var(--sheet); }
+.answers li.no { border-color: var(--signal); color: var(--signal); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.slider label { font-size: 14px; }
+.slider output { font: 500 14px var(--font-mono); text-align: right; }
+.slider input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 40px; accent-color: var(--accent); }
+.sources { font-size: 14px; }
+.timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--tar); display: flex; flex-direction: column; gap: 10px; background: var(--sheet); }
+.timeline li { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; padding: 4px 10px 4px 18px; position: relative; font-size: 15px; }
+.timeline li::before { content: ""; position: absolute; left: -7px; top: 10px; width: 12px; height: 12px; background: var(--old-wood); border: 2px solid var(--tar); }
+.timeline .mono { font-size: 13px; color: var(--accent); padding-top: 2px; }
+@media (max-width: 520px) { .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+.small-print { font-size: 14px; color: var(--muted); }
+.small-print li { color: var(--muted); }
+.log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 2px solid var(--ink); background: var(--sheet); }
+.log div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.log dt, .log .k { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-top: 3px; }
+@media (max-width: 520px) { .log div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+footer .wrap { padding-bottom: 28px; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Ship of Theseus</h1>
+      <p class="tagline">Replace every plank of a ship. Is it still the same ship? And what about you?</p>
+    </div>
+    <nav class="chapters" id="nav" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <div class="stage" id="stage">
+    <section data-stage="0">
+      <h2 class="stage-title">Athens kept a ship</h2>
+      <p class="stage-sub">The ship of Theseus, ashore and under repair, as Plutarch describes it.</p>
+      <div class="canvas-wrap"><canvas id="cv0" role="img" aria-label="An old ship on blocks by the sea below a hill with a temple. A few of its planks are new."></canvas></div>
+      <ol class="timeline" aria-label="Timeline">
+        <li><span class="mono">317 to 307 BCE</span><span>Demetrius of Phalerum governs Athens. Plutarch says the ship was still kept and repaired up to his time.</span></li>
+        <li><span class="mono">c. 100 CE</span><span>Plutarch records the ship, and the philosophers' dispute about it, in his <i>Life of Theseus</i>.</span></li>
+        <li><span class="mono">1655</span><span>Thomas Hobbes, in <i>De Corpore</i>, has the old planks rebuilt into a second ship.</span></li>
+        <li><span class="mono">1984</span><span>Derek Parfit's <i>Reasons and Persons</i> turns the puzzle on people, with teleporters.</span></li>
+        <li><span class="mono">2005</span><span>Kirsty Spalding and colleagues date the cells of the human body using carbon-14.</span></li>
+      </ol>
+    </section>
+
+    <section data-stage="1" hidden>
+      <h2 class="stage-title">The ship in dry dock</h2>
+      <p class="stage-sub">40 planks. Tap a dark plank to replace it.</p>
+      <div class="canvas-wrap"><canvas id="cv1" role="img" aria-label="Side view of a ship made of 40 planks"></canvas></div>
+      <div class="legend">
+        <span><i class="sw old"></i>Original plank: dark, worn, knotted</span>
+        <span><i class="sw new"></i>New plank: pale, straight grain</span>
+      </div>
+      <div class="readout">
+        <div><b id="r1Old">40</b><small>original planks on the ship</small></div>
+        <div><b id="r1New">0</b><small>new planks on the ship</small></div>
+        <div><b id="r1Pile">0</b><small>old planks set aside</small></div>
+      </div>
+    </section>
+
+    <section data-stage="2" hidden>
+      <h2 class="stage-title">Two ships</h2>
+      <p class="stage-sub">The repaired ship in the harbour, and a ship rebuilt from its old planks in the yard.</p>
+      <div class="canvas-wrap"><canvas id="cv2" role="img" aria-label="Two ships: the repaired ship in the harbour and the rebuilt ship in the yard"></canvas></div>
+      <div class="legend">
+        <span><i class="sw old"></i>Original plank</span>
+        <span><i class="sw new"></i>New plank</span>
+      </div>
+    </section>
+
+    <section data-stage="3" hidden>
+      <h2 class="stage-title" id="s3Title">Through one lens</h2>
+      <p class="stage-sub" id="s3Sub">Same ships, same history. Each lens reads it differently.</p>
+      <div class="canvas-wrap"><canvas id="cv3" role="img" aria-label="The two ships and their history, labelled by the selected view"></canvas></div>
+      <div class="legend">
+        <span><i class="sw old"></i>Original plank</span>
+        <span><i class="sw new"></i>New plank</span>
+      </div>
+    </section>
+
+    <section data-stage="4" hidden>
+      <h2 class="stage-title">You, over time</h2>
+      <p class="stage-sub">Each square is a cell in a tissue. Dark: there on day one. Pale: made since.</p>
+      <div class="canvas-wrap"><canvas id="cv4" role="img" aria-label="Tissues of the body, showing cells replaced over time"></canvas></div>
+      <div class="slider">
+        <label for="time">Time since day one</label>
+        <output id="timeOut" for="time">today</output>
+        <input type="range" id="time" min="0" max="8" step="1" value="0">
+      </div>
+      <div class="row"><button class="btn small" id="play" type="button">Play</button><span class="note small-print">Rates are rounded and illustrative. Real tissues vary between people and with age.</span></div>
+      <div class="canvas-wrap"><canvas id="cv4b" role="img" aria-label="The teleporter: a booth on Earth and a booth on Mars"></canvas></div>
+    </section>
+
+    <section data-stage="5" hidden>
+      <h2 class="stage-title">Your logbook</h2>
+      <p class="stage-sub">What you answered, and which view your answers sit closest to.</p>
+      <div class="canvas-wrap"><canvas id="cv5" role="img" aria-label="The two ships labelled by the view your answers fit best"></canvas></div>
+      <dl class="log" id="log"></dl>
+    </section>
+  </div>
+
+  <aside class="brief" id="brief" aria-live="polite">
+    <div data-ch="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, the people of Athens kept a famous old wooden ship. As its planks rotted, they swapped them for new ones, one at a time. People began to argue about whether it was still the same ship, and they have argued about it ever since.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Around 100 CE, Plutarch, a Greek writer living under Roman rule, was writing a life of Theseus, the legendary king of Athens. His problem was sorting old legend from history.</p>
+      <p>One relic stood out. The Athenians had kept the thirty-oared ship Theseus sailed home from Crete. As its timbers decayed, they took the old ones out and put in new, sound wood. Plutarch says they were still doing so in the time of Demetrius of Phalerum, centuries after the legend.</p>
+      <p>Plutarch notes that this made the ship a standard example for philosophers arguing about things that grow and change. Some said it stayed the same ship. Others said it did not. Nobody settled it.</p>
+      <p>The puzzle kept growing after him, as the timeline shows.</p>
+      <p>In this game you will replace a ship plank by plank, rebuild it, try four answers, and then turn the question on yourself.</p>
+      </div>
+      <div class="row"><button class="btn primary" type="button" data-go="1">Begin</button></div>
+    </div>
+
+    <div data-ch="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>Plank by plank</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Your ship has 40 wooden planks, and you swap them for new ones one at a time. Every so often you will be asked if it is still the same ship. Just answer with your first feeling.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Athens kept the ship that Theseus sailed home from Crete. As its timbers rotted, people swapped them for new ones. Plutarch says philosophers used it as a puzzle: was it still the same ship?</p>
+      <p>Your ship has 40 planks. Replace them one at a time. Now and then you will be asked a question. Answer with your gut.</p>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="replaceNext" type="button">Replace next plank</button>
+        <button class="btn" id="replaceFive" type="button">Replace 5</button>
+      </div>
+      <div class="callout ask" id="askBox" hidden>
+        <p class="mono" id="askAt"></p>
+        <p class="q">Is it still the same ship?</p>
+        <div class="row">
+          <button class="btn primary" id="ansYes" type="button">Yes, same ship</button>
+          <button class="btn" id="ansNo" type="button">No, a different ship</button>
+        </div>
+      </div>
+      <div id="ansWrap" hidden>
+        <h3>Your answers</h3>
+        <ul class="answers" id="answers"></ul>
+        <p id="flipNote"></p>
+      </div>
+      <div class="row" id="ch1Done" hidden>
+        <button class="btn primary" type="button" data-go="2">Next: the old planks</button>
+      </div>
+      <div class="row"><button class="btn small" id="reset1" type="button">Start over with a fresh ship</button></div>
+    </div>
+
+    <div data-ch="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>The rebuilt ship</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Someone kept every old plank you took off and fits them back together, in the same order, in a yard nearby. Now there are two ships: the repaired one that kept on sailing, and the rebuilt one made of the old wood. Which one is the ship of Theseus?</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Thomas Hobbes added a twist in 1655. Suppose someone kept every old plank as it came off, and in a yard nearby fitted them back together in the same order.</p>
+      </div>
+      <p id="ch2Auto" class="note" hidden>You had not finished the repairs, so the rest were done for you.</p>
+      <div class="row"><button class="btn primary" id="rebuild" type="button">Rebuild in the yard</button></div>
+      <div id="ch2Ask" hidden>
+        <div class="callout ask"><p class="q">Now there are two ships. Which one is the Ship of Theseus?</p></div>
+        <div class="choices" id="shipChoices" style="margin-top:10px">
+          <button class="choice" type="button" data-choice="repaired" aria-pressed="false"><span>The repaired ship in the harbour</span><small>It never stopped sailing</small></button>
+          <button class="choice" type="button" data-choice="rebuilt" aria-pressed="false"><span>The rebuilt ship in the yard</span><small>It is made of the original wood</small></button>
+          <button class="choice" type="button" data-choice="both" aria-pressed="false"><span>Both, in a way</span><small>Each has a claim</small></button>
+          <button class="choice" type="button" data-choice="depends" aria-pressed="false"><span>It depends what you mean</span><small>There is no hidden answer</small></button>
+        </div>
+      </div>
+      <div class="callout" id="commit" hidden>
+        <p class="kicker" style="margin:0">What your choice commits you to</p>
+        <p id="commitText"></p>
+      </div>
+      <div class="row" id="ch2Done" hidden><button class="btn primary" type="button" data-go="3">Next: four answers</button></div>
+    </div>
+
+    <div data-ch="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Four answers</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Thinkers have given four main answers to the ship puzzle. Each one gives a clear reply, and each one runs into trouble somewhere else. Switch between them and see which one fits the answers you gave.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Philosophers have argued about this for a long time. Here are four major answers. Each one gives a clear reply, and each one pays a price somewhere. Switch between them.</p>
+      </div>
+      <div class="lenses" id="lenses" role="group" aria-label="Views"></div>
+      <div class="callout">
+        <p class="kicker" style="margin:0" id="lensKicker"></p>
+        <p id="lensSays"></p>
+        <p><b>The cost:</b> <span id="lensCost"></span></p>
+        <p class="note" id="lensWho"></p>
+      </div>
+      <div class="fit" id="fitBox"></div>
+      <p class="note">None of these views has won. Each still has serious defenders.</p>
+      <div class="row"><button class="btn primary" type="button" data-go="4">Next: you are a ship too</button></div>
+    </div>
+
+    <div data-ch="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>You are a ship too</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Your body keeps swapping old cells for new ones, some within days and some hardly ever, so you are a mix of old and new, like the ship. Now picture a machine that scans you, destroys your body, and builds an exact copy of you on Mars, with all your memories. Would that copy be you?</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Your body swaps out many of its cells. The pace differs hugely between tissues. The lining of your gut renews in days. A red blood cell lasts about 120 days.</p>
+      <p>Other cells stay. Most neurons in the outer layer of your brain, the cerebral cortex, are about as old as you are. Spalding and colleagues found this by measuring carbon-14 that nuclear bomb tests left in the air, which ended up in cells made at the time.</p>
+      <p>Drag the slider. Even after decades, you are a mix of old and new.</p>
+      <h3>The teleporter</h3>
+      <p>Derek Parfit made the puzzle personal. A machine scans you on Earth, recording every cell, and destroys your body. On Mars, a second machine builds an exact copy from local matter. The copy wakes with your memories and plans.</p>
+      </div>
+      <div class="callout ask"><p class="q">Would you step in?</p>
+        <div class="row">
+          <button class="btn" type="button" data-step="yes" aria-pressed="false">Step in</button>
+          <button class="btn" type="button" data-step="no" aria-pressed="false">Refuse</button>
+        </div>
+      </div>
+      <p id="stepNote" hidden></p>
+      <div id="splitWrap" hidden>
+        <p>Now the machine on Earth fails to destroy you. You walk out on Earth. On Mars, the copy walks out too.</p>
+        <div class="callout ask"><p class="q">Which one is you?</p></div>
+        <div class="choices" style="margin-top:10px">
+          <button class="choice" type="button" data-split="earth" aria-pressed="false"><span>The one on Earth</span><small>Same body, never interrupted</small></button>
+          <button class="choice" type="button" data-split="mars" aria-pressed="false"><span>The one on Mars</span><small>The copy you planned to become</small></button>
+          <button class="choice" type="button" data-split="both" aria-pressed="false"><span>Both</span><small>Two people with one past</small></button>
+          <button class="choice" type="button" data-split="neither" aria-pressed="false"><span>The question has no answer</span><small>Every fact is already known</small></button>
+        </div>
+      </div>
+      <div class="callout" id="splitNote" hidden>
+        <p id="splitText"></p>
+        <p class="note">Parfit argued that in cases like this, identity is not what matters. What matters, he said, is being psychologically connected to who you were and will be.</p>
+      </div>
+      <div class="row" id="ch4Done" hidden><button class="btn primary" type="button" data-go="5">Next: what it means</button></div>
+    </div>
+
+    <div data-ch="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>"The same" can mean the same parts, the same shape and job, or the same unbroken story. Usually these go together, but the ship pulls them apart, and then you have to choose. People still disagree about which kind of "same" matters most.</p></div>
+      <button class="more-toggle" type="button" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <ul>
+        <li>"Same" can mean same parts, same shape and job, or same unbroken history. Usually these travel together, so you never notice.</li>
+        <li>The ship of Theseus pulls them apart. Then you have to pick, and every pick has a cost.</li>
+        <li>Your body is a slow version of the same puzzle, and the teleporter is a fast one.</li>
+        <li>Thinking about which kind of "same" you care about can matter more than finding the one true answer.</li>
+      </ul>
+      <h3>Small print</h3>
+      <ul class="small-print">
+        <li>These are thought experiments, not experiments. They test how our concepts behave, not how the world behaves.</li>
+        <li>The four views are simplified. Each has many versions, and some philosophers combine them.</li>
+        <li>The biology is simplified. Turnover rates on this page are rounded, they vary between people and with age, and some cells in a tissue may last much longer than others.</li>
+        <li>The "fit" is a simple tally of your answers. It describes them; it does not score them.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul class="sources">
+        <li>Plutarch, <i>Life of Theseus</i>, ch. 23. The original story of the preserved ship.</li>
+        <li>T. Hobbes, <i>De Corpore</i> (1655), Part II, ch. 11. The ship rebuilt from the old planks.</li>
+        <li>D. Parfit, <i>Reasons and Persons</i> (1984), Part III. Teleportation and branching.</li>
+        <li>D. Lewis, <i>On the Plurality of Worlds</i> (1986). Objects with temporal parts.</li>
+        <li>T. Sider, <i>Four-Dimensionalism</i> (2001). The stage view.</li>
+        <li>K. L. Spalding, R. D. Bhardwaj, B. A. Buchholz, H. Druid, J. Frisén, "Retrospective birth dating of cells in humans", <i>Cell</i> 122 (2005).</li>
+      </ul>
+      </div>
+      <div class="row"><button class="btn" type="button" id="resetAll">Clear my answers and start again</button></div>
+    </div>
+  </aside>
+</main>
+<footer><div class="wrap">A visual essay in The Deep Dive series. Nothing here says which view is right.</div></footer>
+
+<script id="logic">
+// Pure logic: no DOM. Ship state, plank replacement, the rebuilt ship, answers, lens fitting, cell turnover.
+const PLANK_COUNT = 40;
+const CHECKPOINTS = [1, 10, 20, 30, 40];
+
+// a fixed replacement order that wanders around the hull (17 is coprime with 40)
+function replacementOrder(n) {
+  const order = [];
+  for (let i = 0; i < n; i++) order.push((i * 17 + 3) % n);
+  return order;
+}
+
+function createShip(n) {
+  n = n || PLANK_COUNT;
+  const slots = [];
+  for (let i = 0; i < n; i++) slots.push({ id: 'old-' + i, original: true, seed: i });
+  return { n: n, slots: slots, yard: [], replaced: 0, history: [] };
+}
+
+function replacePlank(ship, slot) {
+  if (slot < 0 || slot >= ship.n) return ship;
+  const cur = ship.slots[slot];
+  if (!cur.original) return ship;
+  const k = ship.replaced;
+  const slots = ship.slots.slice();
+  slots[slot] = { id: 'new-' + k, original: false, seed: 1000 + slot * 7 + k, order: k + 1 };
+  return {
+    n: ship.n, slots: slots,
+    yard: ship.yard.concat([{ id: cur.id, original: true, seed: cur.seed, slot: slot }]),
+    replaced: k + 1,
+    history: ship.history.concat([slot])
+  };
+}
+
+function nextOriginalSlot(ship) {
+  const order = replacementOrder(ship.n);
+  for (let i = 0; i < order.length; i++) if (ship.slots[order[i]].original) return order[i];
+  return -1;
+}
+
+function replaceNext(ship) {
+  const s = nextOriginalSlot(ship);
+  return s < 0 ? ship : replacePlank(ship, s);
+}
+
+function replaceAll(ship) {
+  let s = ship;
+  while (nextOriginalSlot(s) >= 0) s = replaceNext(s);
+  return s;
+}
+
+function shipFromHistory(history, n) {
+  let s = createShip(n);
+  (history || []).forEach(function (slot) { s = replacePlank(s, slot); });
+  return s;
+}
+
+function originalCount(ship) { return ship.slots.filter(function (p) { return p.original; }).length; }
+function newCount(ship) { return ship.n - originalCount(ship); }
+
+// the old planks put back into their own slots in the yard
+function rebuiltShip(ship) {
+  const slots = [];
+  for (let i = 0; i < ship.n; i++) slots.push(null);
+  ship.yard.forEach(function (p) { slots[p.slot] = { id: p.id, original: true, seed: p.seed }; });
+  return { slots: slots, count: ship.yard.length, complete: ship.yard.length === ship.n };
+}
+
+function pendingCheckpoint(ship, answers) {
+  const c = ship.replaced;
+  if (CHECKPOINTS.indexOf(c) < 0) return null;
+  return (answers || []).some(function (a) { return a.at === c; }) ? null : c;
+}
+
+function stepsToNextCheckpoint(ship) {
+  for (let i = 0; i < CHECKPOINTS.length; i++) if (CHECKPOINTS[i] > ship.replaced) return CHECKPOINTS[i] - ship.replaced;
+  return Infinity;
+}
+
+function recordAnswer(answers, at, same) {
+  return (answers || []).filter(function (a) { return a.at !== at; })
+    .concat([{ at: at, same: !!same }])
+    .sort(function (a, b) { return a.at - b.at; });
+}
+
+function summarizeAnswers(answers) {
+  const s = (answers || []).slice().sort(function (a, b) { return a.at - b.at; });
+  if (!s.length) return { pattern: 'none', changes: 0, flip: null, count: 0 };
+  let changes = 0, flip = null;
+  for (let i = 1; i < s.length; i++) {
+    if (s[i].same !== s[i - 1].same) {
+      changes++;
+      if (!flip) flip = { from: s[i - 1].at, to: s[i].at, toSame: s[i].same };
+    }
+  }
+  let pattern;
+  if (changes === 0) pattern = s[0].same ? 'always-yes' : 'always-no';
+  else if (changes === 1 && flip.toSame === false) pattern = 'flip';
+  else pattern = 'mixed';
+  return { pattern: pattern, changes: changes, flip: flip, count: s.length };
+}
+
+const LENS_ORDER = ['form', 'matter', 'fourd', 'convention'];
+const LENSES = {
+  form: {
+    short: 'Form and function',
+    name: 'Continuity of form and function',
+    says: 'The ship in the harbour is the Ship of Theseus. It kept its shape, its job and its place, and it changed gradually without a break. Ships, rivers and bodies all survive a steady change of material.',
+    cost: 'The yard ship is made of every plank Theseus stood on, yet counts as a newcomer. And if gradual swaps keep the ship, you owe an answer to how fast a swap can go before it stops counting.',
+    who: 'This is close to how we usually talk about repaired things, and how the Athenians in Plutarch’s story treated their ship.',
+    harbour: 'Ship of Theseus', yard: 'A new ship of old wood'
+  },
+  matter: {
+    short: 'Same matter',
+    name: 'Same matter',
+    says: 'The yard ship is the Ship of Theseus. A thing is its stuff, and this is the very wood, in the very arrangement, that sailed from Crete.',
+    cost: 'The harbour ship stopped being Theseus’ ship at some point during the repairs, and there seems to be no plank where that happens. And while the planks lay in a pile, the ship was either scattered or did not exist at all.',
+    who: 'Hobbes took this reading seriously when he set up the puzzle, though he did not settle on it.',
+    harbour: 'A replacement ship', yard: 'Ship of Theseus'
+  },
+  fourd: {
+    short: 'Temporal parts',
+    name: 'Four-dimensionalism: temporal parts',
+    says: 'Things stretch through time as well as space, like a worm through space-time. Here two worms share their early stages: one follows the sailing ship, one follows the wood. Both are real, and the name was ambiguous all along.',
+    cost: 'You accept that objects have temporal parts at all, and that before the repairs two overlapping ship-worms sat in the same place, made of the same wood. Asked "how many ships are in the harbour?" on day one, you need a careful answer.',
+    who: 'Defended in different forms by David Lewis, who treats objects as made of temporal parts, and by Ted Sider, who says each ordinary ship is a single stage.',
+    harbour: 'Worm A: the sailing ship', yard: 'Worm B: the wood'
+  },
+  convention: {
+    short: 'No fact of the matter',
+    name: 'Conventionalism: it depends what we care about',
+    says: 'Once you know where every plank came from and where it went, nothing is left to discover. "Same ship" is a label. A sailor, a court and a museum curator can apply it differently, each for good reasons.',
+    cost: 'Identity starts to look like a choice. That is easy to accept for ships and much harder to accept for yourself, as chapter 4 shows.',
+    who: 'Hobbes himself suggested the answer depends on what the name is taken to track. Parfit took a related line about persons.',
+    harbour: 'Same, for sailing records', yard: 'Same, for relic hunters'
+  }
+};
+
+const CHOICE_LENS = { repaired: 'form', rebuilt: 'matter', both: 'fourd', depends: 'convention' };
+const STEP_LENS = { yes: 'form', no: 'matter' };
+const SPLIT_LENS = { earth: 'matter', mars: 'form', both: 'fourd', neither: 'convention' };
+
+// Tally answers against the four lenses. Returns { lens: key|null, scores, reasons }.
+function fitLens(input) {
+  input = input || {};
+  const scores = { form: 0, matter: 0, fourd: 0, convention: 0 };
+  const reasons = [];
+  const sum = summarizeAnswers(input.answers);
+  if (sum.pattern === 'always-yes') { scores.form += 2; reasons.push({ lens: 'form', text: 'You said "same ship" every time the planks changed.' }); }
+  else if (sum.pattern === 'always-no') { scores.matter += 2; reasons.push({ lens: 'matter', text: 'You said "different ship" from the first new plank.' }); }
+  else if (sum.pattern === 'flip') {
+    scores.matter += 1; scores.convention += 1;
+    reasons.push({ lens: 'matter', text: 'Your answer flipped between plank ' + sum.flip.from + ' and plank ' + sum.flip.to + ', so the wood counted for you.' });
+    reasons.push({ lens: 'convention', text: 'A cut-off somewhere in the middle suggests the line is a matter of degree.' });
+  } else if (sum.pattern === 'mixed') {
+    scores.convention += 2; reasons.push({ lens: 'convention', text: 'Your answers changed more than once, as if there were no sharp fact to track.' });
+  }
+  const c = CHOICE_LENS[input.shipChoice];
+  if (c) { scores[c] += 3; reasons.push({ lens: c, text: 'Your pick for the two ships: ' + LENSES[c].short.toLowerCase() + '.' }); }
+  const t = input.teleport || {};
+  if (STEP_LENS[t.step]) { scores[STEP_LENS[t.step]] += 1; reasons.push({ lens: STEP_LENS[t.step], text: t.step === 'yes' ? 'You would step into the teleporter.' : 'You would refuse the teleporter.' }); }
+  if (SPLIT_LENS[t.split]) { scores[SPLIT_LENS[t.split]] += 1; reasons.push({ lens: SPLIT_LENS[t.split], text: 'Your answer to the duplicate case.' }); }
+  const total = scores.form + scores.matter + scores.fourd + scores.convention;
+  if (total === 0) return { lens: null, scores: scores, reasons: reasons };
+  const max = Math.max(scores.form, scores.matter, scores.fourd, scores.convention);
+  const tied = LENS_ORDER.filter(function (k) { return scores[k] === max; });
+  let lens = tied[0];
+  if (tied.length > 1 && c && tied.indexOf(c) >= 0) lens = c;
+  return { lens: lens, scores: scores, reasons: reasons };
+}
+
+// deterministic hash to [0, 1)
+function hash01(n) {
+  let x = (n | 0) ^ 0x9e3779b9;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+
+// Illustrative turnover models, in days. 'exp': gradual random renewal with mean lifetime T.
+// 'life': cells live a fixed span, so a cohort is fully replaced after it. 'none': mostly kept for life.
+const TISSUES = [
+  { key: 'gut', name: 'Gut lining', rate: 'renews in a few days', model: { kind: 'exp', T: 4 } },
+  { key: 'skin', name: 'Skin, outer layer', rate: 'renews over weeks', model: { kind: 'exp', T: 40 } },
+  { key: 'rbc', name: 'Red blood cells', rate: 'each lasts about 120 days', model: { kind: 'life', L: 120 } },
+  { key: 'bone', name: 'Skeleton', rate: 'remodelled slowly, over years', model: { kind: 'exp', T: 3650 } },
+  { key: 'cortex', name: 'Cortex neurons', rate: 'mostly not replaced', model: { kind: 'none' } },
+  { key: 'lens', name: 'Eye lens, centre', rate: 'kept for life', model: { kind: 'none' } }
+];
+const TIME_STOPS = [
+  { d: 0, label: 'today' }, { d: 1, label: '1 day' }, { d: 7, label: '1 week' }, { d: 30, label: '1 month' },
+  { d: 120, label: '4 months' }, { d: 365, label: '1 year' }, { d: 1825, label: '5 years' },
+  { d: 3650, label: '10 years' }, { d: 10950, label: '30 years' }
+];
+
+function replacedFraction(tissue, days) {
+  const m = tissue.model;
+  if (m.kind === 'exp') return 1 - Math.exp(-days / m.T);
+  if (m.kind === 'life') return Math.min(1, days / m.L);
+  return 0;
+}
+
+function cellReplaced(tissueIndex, cellIndex, days) {
+  const f = replacedFraction(TISSUES[tissueIndex], days);
+  return hash01(tissueIndex * 1009 + cellIndex * 31 + 7) < f;
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CHAPTERS = ['Origins', 'Plank by plank', 'The rebuilt ship', 'Four answers', 'You are a ship too', 'What it means'];
+  const STORE = 'atlas-theseus-v1';
+
+  // ---------- state ----------
+  const S = {
+    ch: 0,
+    ship: createShip(PLANK_COUNT),
+    answers: [],
+    rebuilt: false,
+    autoFinished: false,
+    choice: null,
+    lens: 'form',
+    lensTouched: false,
+    teleport: { step: null, split: null },
+    timeIdx: 0,
+    hover: -1,
+    flash: {},
+    rebuildN: 0
+  };
+
+  function save() {
+    try {
+      window.localStorage.setItem(STORE, JSON.stringify({
+        history: S.ship.history, answers: S.answers, rebuilt: S.rebuilt, autoFinished: S.autoFinished,
+        choice: S.choice, teleport: S.teleport
+      }));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function load() {
+    try {
+      const raw = window.localStorage.getItem(STORE);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (Array.isArray(d.history)) S.ship = shipFromHistory(d.history.filter(function (x) { return x >= 0 && x < PLANK_COUNT; }), PLANK_COUNT);
+      if (Array.isArray(d.answers)) S.answers = d.answers.filter(function (a) { return a && typeof a.at === 'number'; });
+      S.rebuilt = !!d.rebuilt && S.ship.replaced === PLANK_COUNT;
+      S.rebuildN = S.rebuilt ? PLANK_COUNT : 0;
+      S.autoFinished = !!d.autoFinished;
+      if (CHOICE_LENS[d.choice]) S.choice = d.choice;
+      if (d.teleport) {
+        if (STEP_LENS[d.teleport.step]) S.teleport.step = d.teleport.step;
+        if (SPLIT_LENS[d.teleport.split]) S.teleport.split = d.teleport.split;
+      }
+    } catch (e) { /* ignore bad data */ }
+  }
+
+  // ---------- colours ----------
+  const C = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    ['paper', 'sheet', 'sheet-2', 'rule', 'rule-strong', 'ink', 'muted', 'accent', 'signal', 'tar', 'old-wood', 'old-grain', 'old-scratch', 'old-nail',
+      'new-wood', 'new-grain', 'new-nail', 'bronze', 'sail', 'water', 'water-line', 'ground'].forEach(function (k) {
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+  }
+  const FONT_MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const FONT_BODY = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
+  const FONT_DISPLAY = '"IM Fell English", "Iowan Old Style", Georgia, serif';
+
+  // ---------- canvas helpers ----------
+  function fit(cv, h) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.max(200, Math.floor(cv.parentElement.clientWidth));
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function wrapLines(ctx, text, maxW) {
+    const words = text.split(' ');
+    const lines = [];
+    let line = '';
+    words.forEach(function (wd) {
+      const t = line ? line + ' ' + wd : wd;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = wd; } else line = t;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function tag(ctx, x, y, text, opt) {
+    // a flag-like label box centred on x with its bottom at y
+    opt = opt || {};
+    const size = opt.size || 13;
+    ctx.font = '700 ' + size + 'px ' + FONT_BODY;
+    const maxW = opt.maxW || 220;
+    const lines = wrapLines(ctx, text, maxW - 16);
+    const tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
+    const bw = tw + 16, lh = size + 4, bh = lines.length * lh + 10;
+    let bx = x - bw / 2;
+    if (opt.minX != null) bx = Math.max(opt.minX, bx);
+    if (opt.maxX != null) bx = Math.min(opt.maxX - bw, bx);
+    const by = y - bh;
+    ctx.fillStyle = opt.bg || C.tar;
+    ctx.fillRect(bx, by, bw, bh);
+    if (opt.dashed) {
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = opt.fg || C.sheet; ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
+    }
+    ctx.fillStyle = opt.fg || C.sheet;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    lines.forEach(function (l, i) { ctx.fillText(l, bx + 8, by + 6 + i * lh); });
+    return { x: bx, y: by, w: bw, h: bh };
+  }
+
+  // ---------- ship geometry ----------
+  const HULL = { uS: 0.10, uE: 0.88, rows: 5, cols: 8, offs: [0, 0.42, -0.3, 0.22, -0.4] };
+  function topV(u) { const d = (u - 0.5) / 0.5; return 0.05 + 0.12 * (1 - d * d); }
+  function botV(u) { const d = Math.abs((u - 0.5) / 0.5); return 1 - 0.55 * Math.pow(d, 2.4); }
+  function strakeV(u, t) { return topV(u) + (botV(u) - topV(u)) * t; }
+  function bounds(r) {
+    const b = [HULL.uS];
+    for (let c = 1; c < HULL.cols; c++) b.push(HULL.uS + (HULL.uE - HULL.uS) * (c + HULL.offs[r]) / HULL.cols);
+    b.push(HULL.uE);
+    return b;
+  }
+  function mapper(box) {
+    const top = box.y + box.h * 0.36, hh = box.h * 0.54;
+    return function (u, v) { return [box.x + u * box.w, top + v * hh]; };
+  }
+  function plankGeom(box) {
+    const M = mapper(box);
+    const out = [];
+    for (let r = 0; r < HULL.rows; r++) {
+      const b = bounds(r);
+      for (let c = 0; c < HULL.cols; c++) {
+        const u0 = b[c], u1 = b[c + 1];
+        const pts = [];
+        const steps = 8;
+        for (let i = 0; i <= steps; i++) { const u = u0 + (u1 - u0) * i / steps; pts.push(M(u, strakeV(u, r / HULL.rows))); }
+        for (let i = steps; i >= 0; i--) { const u = u0 + (u1 - u0) * i / steps; pts.push(M(u, strakeV(u, (r + 1) / HULL.rows))); }
+        out.push({ r: r, u0: u0, u1: u1, pts: pts, M: M });
+      }
+    }
+    return out;
+  }
+  function pathPoly(ctx, pts) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+  }
+  function pointInPoly(x, y, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  function drawPlank(ctx, g, plank, scale) {
+    const M = g.M;
+    pathPoly(ctx, g.pts);
+    if (!plank) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = C['rule-strong']; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      return;
+    }
+    const seed = plank.seed;
+    const rnd = function (k) { return hash01(seed * 131 + k); };
+    ctx.save();
+    ctx.fillStyle = plank.original ? C['old-wood'] : C['new-wood'];
+    ctx.fill();
+    ctx.clip();
+    const line = function (f, wob, phase, lw, col) {
+      ctx.beginPath();
+      const n = 16;
+      for (let i = 0; i <= n; i++) {
+        const u = g.u0 + (g.u1 - g.u0) * i / n;
+        const v = strakeV(u, (g.r + f) / HULL.rows) + wob * Math.sin(phase + i * 0.9);
+        const p = M(u, v);
+        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      }
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    };
+    if (plank.original) {
+      // weathering: a darker wash on part of the plank
+      ctx.globalAlpha = 0.18 + 0.2 * rnd(1);
+      ctx.fillStyle = C['old-grain'];
+      const a = M(g.u0 + (g.u1 - g.u0) * rnd(2) * 0.6, strakeV(g.u0, g.r / HULL.rows));
+      ctx.fillRect(a[0], a[1] - 40, (g.u1 - g.u0) * 0.4 * (ctx.canvas.width), 200);
+      ctx.globalAlpha = 1;
+      for (let k = 0; k < 4; k++) line(0.15 + k * 0.22 + rnd(10 + k) * 0.06, 0.004 + 0.006 * rnd(20 + k), rnd(30 + k) * 6, Math.max(0.8, 1.3 * scale), C['old-grain']);
+      ctx.globalAlpha = 0.55;
+      for (let k = 0; k < 2; k++) line(0.3 + k * 0.4, 0.003, rnd(40 + k) * 6, Math.max(0.6, 0.8 * scale), C['old-scratch']);
+      ctx.globalAlpha = 1;
+      // a knot
+      const ku = g.u0 + (g.u1 - g.u0) * (0.25 + 0.5 * rnd(50));
+      const kp = M(ku, strakeV(ku, (g.r + 0.5) / HULL.rows));
+      ctx.beginPath(); ctx.ellipse(kp[0], kp[1], 4.5 * scale, 2.2 * scale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = C['old-grain']; ctx.fill();
+    } else {
+      for (let k = 0; k < 6; k++) line(0.12 + k * 0.155, 0, 0, Math.max(0.5, 0.8 * scale), C['new-grain']);
+    }
+    ctx.restore();
+    // nail heads at each end
+    const nail = plank.original ? C['old-nail'] : C['new-nail'];
+    [g.u0 + 0.008, g.u1 - 0.008].forEach(function (u) {
+      const p = M(u, strakeV(u, (g.r + 0.5) / HULL.rows));
+      ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1.1, 1.8 * scale), 0, Math.PI * 2);
+      ctx.fillStyle = nail; ctx.fill();
+    });
+  }
+
+  // draws one ship. planks: array of plank|null. opts: {floating, drydock, hover, flash, label}
+  function drawShip(ctx, box, planks, opts) {
+    opts = opts || {};
+    const M = mapper(box);
+    const scale = Math.max(0.55, Math.min(1.4, box.w / 700));
+    const geo = plankGeom(box);
+    // mast and furled sail
+    const mx = M(0.5, 0)[0];
+    const deckY = M(0.5, topV(0.5))[1];
+    const mastTop = box.y + box.h * 0.04;
+    ctx.fillStyle = C.tar;
+    ctx.fillRect(mx - 2.5 * scale, mastTop, 5 * scale, deckY - mastTop);
+    const yardY = box.y + box.h * 0.1;
+    ctx.fillRect(mx - box.w * 0.2, yardY - 2 * scale, box.w * 0.4, 4 * scale);
+    ctx.fillStyle = C.sail;
+    ctx.beginPath();
+    ctx.moveTo(mx - box.w * 0.19, yardY + 2 * scale);
+    ctx.quadraticCurveTo(mx, yardY + box.h * 0.07, mx + box.w * 0.19, yardY + 2 * scale);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C.tar; ctx.lineWidth = 1; ctx.stroke();
+    // rigging
+    ctx.beginPath();
+    ctx.moveTo(mx, mastTop + 4); ctx.lineTo(M(0.12, topV(0.12))[0], M(0.12, topV(0.12))[1]);
+    ctx.moveTo(mx, mastTop + 4); ctx.lineTo(M(0.86, topV(0.86))[0], M(0.86, topV(0.86))[1]);
+    ctx.strokeStyle = C.tar; ctx.lineWidth = Math.max(0.6, 0.8 * scale); ctx.stroke();
+
+    // bow (left) with a bronze ram
+    const pTop = M(HULL.uS, topV(HULL.uS)), pBot = M(HULL.uS, botV(HULL.uS));
+    ctx.beginPath();
+    ctx.moveTo(pTop[0], pTop[1]);
+    ctx.lineTo.apply(ctx, M(0.06, -0.06));
+    ctx.quadraticCurveTo.apply(ctx, M(0.035, -0.16).concat(M(0.05, -0.2)));
+    ctx.lineTo.apply(ctx, M(0.065, -0.17));
+    ctx.quadraticCurveTo.apply(ctx, M(0.07, 0.2).concat(M(0.045, 0.5)));
+    ctx.lineTo.apply(ctx, M(0.035, 0.62));
+    ctx.lineTo(pBot[0], pBot[1]);
+    ctx.closePath();
+    ctx.fillStyle = C.tar; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo.apply(ctx, M(0.045, 0.5));
+    ctx.lineTo.apply(ctx, M(0.0, 0.57));
+    ctx.lineTo.apply(ctx, M(0.045, 0.66));
+    ctx.closePath();
+    ctx.fillStyle = C.bronze; ctx.fill(); ctx.strokeStyle = C.tar; ctx.lineWidth = 1; ctx.stroke();
+    // stern (right) curling up
+    const sTop = M(HULL.uE, topV(HULL.uE)), sBot = M(HULL.uE, botV(HULL.uE));
+    ctx.beginPath();
+    ctx.moveTo(sTop[0], sTop[1]);
+    ctx.quadraticCurveTo.apply(ctx, M(0.95, 0.05).concat(M(0.965, -0.25)));
+    ctx.quadraticCurveTo.apply(ctx, M(0.97, -0.42).concat(M(0.935, -0.4)));
+    ctx.quadraticCurveTo.apply(ctx, M(0.92, -0.36).concat(M(0.94, -0.33)));
+    ctx.quadraticCurveTo.apply(ctx, M(0.95, -0.3).concat(M(0.948, -0.22)));
+    ctx.quadraticCurveTo.apply(ctx, M(0.94, 0.0).concat(M(0.91, 0.12)));
+    ctx.quadraticCurveTo.apply(ctx, M(0.93, 0.5).concat(M(0.9, 0.66)));
+    ctx.lineTo(sBot[0], sBot[1]);
+    ctx.closePath();
+    ctx.fillStyle = C.tar; ctx.fill();
+
+    // planks
+    geo.forEach(function (g, i) { drawPlank(ctx, g, planks[i], scale); });
+    // tarred seams
+    geo.forEach(function (g, i) {
+      if (!planks[i]) return;
+      pathPoly(ctx, g.pts); ctx.strokeStyle = C.tar; ctx.lineWidth = Math.max(0.8, 1.2 * scale); ctx.stroke();
+    });
+    // deck rail
+    ctx.beginPath();
+    for (let i = 0; i <= 30; i++) { const u = HULL.uS + (HULL.uE - HULL.uS) * i / 30; const p = M(u, topV(u) - 0.035); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+    ctx.strokeStyle = C.tar; ctx.lineWidth = Math.max(1.2, 2 * scale); ctx.stroke();
+    for (let i = 0; i <= 14; i++) {
+      const u = HULL.uS + (HULL.uE - HULL.uS) * i / 14; const a = M(u, topV(u) - 0.035), b = M(u, topV(u));
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = Math.max(0.8, 1.2 * scale); ctx.stroke();
+    }
+    // hover and flash outlines
+    if (opts.hover != null && opts.hover >= 0 && planks[opts.hover] && planks[opts.hover].original) {
+      pathPoly(ctx, geo[opts.hover].pts); ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.stroke();
+    }
+    if (opts.flash) {
+      const now = performance.now();
+      Object.keys(opts.flash).forEach(function (k) {
+        const age = now - opts.flash[k];
+        if (age < 900) {
+          pathPoly(ctx, geo[k].pts); ctx.globalAlpha = 1 - age / 900; ctx.strokeStyle = C.signal; ctx.lineWidth = 3.5; ctx.stroke(); ctx.globalAlpha = 1;
+        }
+      });
+    }
+    // dry dock blocks or water
+    const groundY = box.y + box.h * 0.97;
+    if (opts.drydock) {
+      [0.28, 0.5, 0.72].forEach(function (u) {
+        const p = M(u, botV(u));
+        ctx.fillStyle = C.tar;
+        ctx.fillRect(p[0] - 12 * scale, p[1] + 1, 24 * scale, groundY - p[1] - 1);
+      });
+      ctx.fillStyle = C.ground;
+      ctx.fillRect(box.x, groundY, box.w, Math.max(4, box.h * 0.03));
+      ctx.fillStyle = C.tar; ctx.fillRect(box.x, groundY, box.w, 1.5);
+    }
+    if (opts.floating) {
+      const wl = M(0, 0.8)[1];
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = C.water;
+      ctx.fillRect(box.x - 4, wl, box.w + 8, box.y + box.h - wl);
+      ctx.restore();
+      ctx.beginPath();
+      const amp = 2.5 * scale;
+      for (let x = box.x - 4; x <= box.x + box.w + 4; x += 6) { const y = wl + amp * Math.sin(x * 0.12); if (x === box.x - 4) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.strokeStyle = C['water-line']; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    return geo;
+  }
+
+  function drawPile(ctx, box, n) {
+    // old planks stacked in the yard
+    const scale = Math.max(0.55, Math.min(1.4, box.w / 700));
+    const groundY = box.y + box.h * 0.97;
+    const pw = box.w * 0.5, ph = 6 * scale;
+    const perRow = 10;
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(i / perRow), col = i % perRow;
+      const x = box.x + box.w * 0.25 + (row % 2 ? 6 : 0) + (col % 2) * 4;
+      const y = groundY - (row * perRow + col + 1) * (ph + 1);
+      ctx.fillStyle = C['old-wood']; ctx.fillRect(x, y, pw - (col % 3) * 6, ph);
+      ctx.strokeStyle = C.tar; ctx.lineWidth = 1; ctx.strokeRect(x, y, pw - (col % 3) * 6, ph);
+      ctx.fillStyle = C['old-grain']; ctx.fillRect(x + 4, y + ph / 2, pw * 0.6, 1);
+    }
+    ctx.fillStyle = C.ground;
+    ctx.fillRect(box.x, groundY, box.w, Math.max(4, box.h * 0.03));
+    ctx.fillStyle = C.tar; ctx.fillRect(box.x, groundY, box.w, 1.5);
+  }
+
+  function shipLabel(ctx, box, title, sub) {
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillStyle = C.ink; ctx.font = '400 ' + (box.w < 420 ? 19 : 22) + 'px ' + FONT_DISPLAY;
+    ctx.fillText(title, box.x, box.y - 46);
+    ctx.fillStyle = C.muted; ctx.font = '500 12px ' + FONT_MONO;
+    ctx.fillText(sub, box.x, box.y - 20);
+  }
+
+  // ---------- chapter 0 ----------
+  function draw0() {
+    const cv = $('cv0');
+    const w = cv.parentElement.clientWidth;
+    const h = Math.round(Math.max(230, Math.min(460, w * 0.5)));
+    const f = fit(cv, h);
+    const ctx = f.ctx;
+    // sea and a hill with a temple, drawn flat like a chart vignette
+    const seaY = h * 0.5;
+    ctx.fillStyle = C.water; ctx.globalAlpha = 0.45; ctx.fillRect(0, seaY, f.w, h - seaY); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C['water-line']; ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      for (let x = 0; x <= f.w; x += 6) { const y = seaY + 8 + k * 12 + 2 * Math.sin(x * 0.08 + k); if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = C['sheet-2'];
+    ctx.beginPath(); ctx.moveTo(f.w * 0.55, seaY); ctx.quadraticCurveTo(f.w * 0.78, h * 0.08, f.w, h * 0.16); ctx.lineTo(f.w, seaY); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C['rule-strong']; ctx.stroke();
+    const tx = f.w * 0.82, ty = h * 0.18, tw = Math.min(110, f.w * 0.16), th = tw * 0.42;
+    ctx.fillStyle = C.muted;
+    ctx.beginPath(); ctx.moveTo(tx - tw / 2 - 4, ty); ctx.lineTo(tx, ty - th * 0.45); ctx.lineTo(tx + tw / 2 + 4, ty); ctx.closePath(); ctx.fill();
+    ctx.fillRect(tx - tw / 2 - 4, ty, tw + 8, 3);
+    for (let i = 0; i < 6; i++) ctx.fillRect(tx - tw / 2 + i * (tw - 4) / 5, ty + 4, 4, th);
+    ctx.fillRect(tx - tw / 2 - 4, ty + th + 4, tw + 8, 3);
+    // the ship ashore, a few planks already renewed
+    const box = { x: 4, y: h * 0.08, w: f.w * 0.66, h: h * 0.9 };
+    ctx.fillStyle = C.ground; ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, seaY + 4); ctx.lineTo(box.w * 0.9, seaY + 4); ctx.quadraticCurveTo(box.w * 1.05, seaY + 30, box.w * 1.12, h); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    let ship = createShip(PLANK_COUNT);
+    for (let i = 0; i < 6; i++) ship = replaceNext(ship);
+    drawShip(ctx, box, ship.slots, { drydock: true });
+  }
+
+  // ---------- chapter 1 ----------
+  let geo1 = [];
+  function ship1Box(w, h) { return { x: 4, y: 6, w: w - 8, h: h - 10 }; }
+  function draw1() {
+    const cv = $('cv1');
+    const w = cv.parentElement.clientWidth;
+    const h = Math.round(Math.max(240, Math.min(520, w * 0.56)));
+    const f = fit(cv, h);
+    geo1 = drawShip(f.ctx, ship1Box(f.w, f.h), S.ship.slots, { drydock: true, hover: S.hover, flash: S.flash });
+    if (Object.keys(S.flash).some(function (k) { return performance.now() - S.flash[k] < 900; }) && !reduceMotion) {
+      requestAnimationFrame(draw1);
+    }
+  }
+  function ui1() {
+    const o = originalCount(S.ship);
+    $('r1Old').textContent = o;
+    $('r1New').textContent = PLANK_COUNT - o;
+    $('r1Pile').textContent = S.ship.yard.length;
+    $('cv1').setAttribute('aria-label', 'Side view of a ship: ' + o + ' original planks and ' + (PLANK_COUNT - o) + ' new planks');
+    const pend = pendingCheckpoint(S.ship, S.answers);
+    $('askBox').hidden = pend == null;
+    if (pend != null) $('askAt').textContent = 'You have replaced ' + pend + ' of ' + PLANK_COUNT + ' planks.';
+    const blocked = pend != null || o === 0;
+    $('replaceNext').disabled = blocked;
+    $('replaceFive').disabled = blocked;
+    const ul = $('answers');
+    ul.innerHTML = '';
+    S.answers.forEach(function (a) {
+      const li = document.createElement('li');
+      li.className = a.same ? 'yes' : 'no';
+      li.textContent = a.at + ' new: ' + (a.same ? 'same' : 'different');
+      ul.appendChild(li);
+    });
+    $('ansWrap').hidden = S.answers.length === 0;
+    const sum = summarizeAnswers(S.answers);
+    let note = '';
+    if (sum.pattern === 'always-yes') note = 'So far you have said it is the same ship every time.';
+    else if (sum.pattern === 'always-no') note = 'You said it was a different ship from the first new plank. One plank was enough for you.';
+    else if (sum.pattern === 'flip') note = 'Your answer flipped between ' + sum.flip.from + ' and ' + sum.flip.to + ' new planks. What was special about that stretch?';
+    else if (sum.pattern === 'mixed') note = 'Your answer changed more than once. That is worth noticing: the line may not be sharp.';
+    $('flipNote').textContent = note;
+    $('ch1Done').hidden = !(o === 0 && pend == null);
+  }
+  function doReplace(slot) {
+    if (pendingCheckpoint(S.ship, S.answers) != null) return;
+    const before = S.ship;
+    S.ship = slot == null ? replaceNext(S.ship) : replacePlank(S.ship, slot);
+    if (S.ship !== before) {
+      const s = S.ship.history[S.ship.history.length - 1];
+      S.flash = {}; S.flash[s] = performance.now();
+      S.rebuilt = false; S.rebuildN = 0;
+    }
+    save(); ui1(); draw1();
+  }
+  function bind1() {
+    $('replaceNext').addEventListener('click', function () { doReplace(null); });
+    $('replaceFive').addEventListener('click', function () {
+      const n = Math.min(5, stepsToNextCheckpoint(S.ship));
+      for (let i = 0; i < n; i++) {
+        if (pendingCheckpoint(S.ship, S.answers) != null) break;
+        S.ship = replaceNext(S.ship);
+      }
+      S.flash = {};
+      const now = performance.now();
+      S.ship.history.slice(-n).forEach(function (s) { S.flash[s] = now; });
+      S.rebuilt = false; S.rebuildN = 0;
+      save(); ui1(); draw1();
+    });
+    $('ansYes').addEventListener('click', function () { answer(true); });
+    $('ansNo').addEventListener('click', function () { answer(false); });
+    $('reset1').addEventListener('click', function () {
+      S.ship = createShip(PLANK_COUNT); S.answers = []; S.rebuilt = false; S.rebuildN = 0; S.autoFinished = false; S.flash = {};
+      save(); ui1(); draw1();
+      $('replaceNext').focus();
+    });
+    const cv = $('cv1');
+    function hit(ev) {
+      const r = cv.getBoundingClientRect();
+      const x = ev.clientX - r.left, y = ev.clientY - r.top;
+      for (let i = 0; i < geo1.length; i++) if (pointInPoly(x, y, geo1[i].pts)) return i;
+      return -1;
+    }
+    cv.addEventListener('pointermove', function (ev) {
+      const i = hit(ev);
+      const ok = i >= 0 && S.ship.slots[i].original && pendingCheckpoint(S.ship, S.answers) == null;
+      cv.style.cursor = ok ? 'pointer' : 'default';
+      const hv = ok ? i : -1;
+      if (hv !== S.hover) { S.hover = hv; draw1(); }
+    });
+    cv.addEventListener('pointerleave', function () { if (S.hover !== -1) { S.hover = -1; draw1(); } });
+    cv.addEventListener('click', function (ev) {
+      const i = hit(ev);
+      if (i >= 0 && S.ship.slots[i].original) doReplace(i);
+    });
+  }
+  function answer(same) {
+    const pend = pendingCheckpoint(S.ship, S.answers);
+    if (pend == null) return;
+    S.answers = recordAnswer(S.answers, pend, same);
+    save(); ui1();
+    if (originalCount(S.ship) === 0) { const b = document.querySelector('#ch1Done button'); if (b) b.focus(); }
+    else $('replaceNext').focus();
+  }
+
+  // ---------- two-ship scenes (chapters 2, 3, 5) ----------
+  function twoBoxes(w) {
+    const labelH = 54;
+    if (w >= 620) {
+      const gap = 24, bw = (w - gap) / 2, bh = Math.round(bw * 0.62);
+      return { h: labelH + bh + 8, a: { x: 0, y: labelH, w: bw, h: bh }, b: { x: bw + gap, y: labelH, w: bw, h: bh } };
+    }
+    const bw = w, bh = Math.round(bw * 0.6);
+    return { h: (labelH + bh) * 2 + 18, a: { x: 0, y: labelH, w: bw, h: bh }, b: { x: 0, y: labelH * 2 + bh + 18, w: bw, h: bh } };
+  }
+  function finishedShip() { return S.ship.replaced === PLANK_COUNT ? S.ship : replaceAll(S.ship); }
+
+  function drawTwo(ctx, L, opts) {
+    const ship = finishedShip();
+    const rb = rebuiltShip(ship);
+    // harbour backdrop
+    drawShip(ctx, L.a, ship.slots, { floating: true });
+    shipLabel(ctx, L.a, 'Harbour: the repaired ship', originalCount(ship) + ' original · ' + newCount(ship) + ' new planks');
+    const nPlaced = opts.rebuildN;
+    if (nPlaced <= 0) {
+      drawPile(ctx, L.b, PLANK_COUNT);
+      shipLabel(ctx, L.b, 'Yard: the old planks', PLANK_COUNT + ' original planks in a pile');
+    } else {
+      const order = ship.history;
+      const placed = {};
+      for (let i = 0; i < nPlaced && i < order.length; i++) placed[order[i]] = true;
+      const slots = rb.slots.map(function (p, i) { return placed[i] ? p : null; });
+      drawShip(ctx, L.b, slots, { drydock: true });
+      if (nPlaced < PLANK_COUNT) {
+        drawPileSmall(ctx, L.b, PLANK_COUNT - nPlaced);
+        shipLabel(ctx, L.b, 'Yard: rebuilding', nPlaced + ' of ' + PLANK_COUNT + ' original planks refitted');
+      } else {
+        shipLabel(ctx, L.b, 'Yard: the rebuilt ship', PLANK_COUNT + ' original · 0 new planks');
+      }
+    }
+    // tags
+    if (opts.tagA || opts.tagB) {
+      [[L.a, opts.tagA, opts.tagAStyle], [L.b, opts.tagB, opts.tagBStyle]].forEach(function (t) {
+        if (!t[1]) return;
+        const box = t[0];
+        const mx = box.x + box.w * 0.5;
+        const ty = box.y + box.h * 0.36 + box.h * 0.54 * 0.4;
+        tag(ctx, mx, ty, t[1], Object.assign({ maxW: Math.min(240, box.w * 0.7), minX: box.x, maxX: box.x + box.w, size: box.w < 420 ? 12 : 14 }, t[2] || {}));
+      });
+    }
+  }
+  function drawPileSmall(ctx, box, n) {
+    const scale = Math.max(0.55, Math.min(1.4, box.w / 700));
+    const groundY = box.y + box.h * 0.97;
+    for (let i = 0; i < n; i++) {
+      const x = box.x + box.w * 0.02 + (i % 2) * 3;
+      const y = groundY - (i + 1) * 4 * scale;
+      ctx.fillStyle = C['old-wood']; ctx.fillRect(x, y, box.w * 0.12, 3 * scale);
+    }
+  }
+
+  // ---------- chapter 2 ----------
+  let anim2 = null;
+  function draw2() {
+    const cv = $('cv2');
+    const w = cv.parentElement.clientWidth;
+    const L = twoBoxes(w);
+    const f = fit(cv, L.h);
+    const o = { rebuildN: S.rebuildN };
+    if (S.choice && S.rebuildN >= PLANK_COUNT) {
+      const lab = 'Your Ship of Theseus';
+      if (S.choice === 'repaired') o.tagA = lab;
+      else if (S.choice === 'rebuilt') o.tagB = lab;
+      else if (S.choice === 'both') { o.tagA = 'Yours, in a way'; o.tagB = 'Yours, in a way'; }
+      else { o.tagA = 'Depends what you ask'; o.tagB = 'Depends what you ask'; o.tagAStyle = { dashed: true }; o.tagBStyle = { dashed: true }; }
+    }
+    drawTwo(f.ctx, L, o);
+  }
+  const COMMIT = {
+    repaired: 'A ship can survive a complete change of material, as long as the change is gradual and it keeps its shape and job. So the yard ship, made of every original plank, is a newcomer that only looks old.',
+    rebuilt: 'The wood is what counts. So the harbour ship stopped being Theseus’ ship at some point during the repairs, and you owe an answer to when. And while the planks lay in a pile, the ship was scattered or did not exist.',
+    both: 'The name picks out two things. So "the Ship of Theseus" was ambiguous all along, even before anyone rebuilt anything, and you need a story about how one ship can become two.',
+    depends: 'The facts about the planks are all there is, and "same ship" is a label we choose. So a sailor, a court and a museum could answer differently and none of them would be wrong.'
+  };
+  function ui2() {
+    $('ch2Auto').hidden = !S.autoFinished;
+    $('rebuild').hidden = S.rebuildN >= PLANK_COUNT;
+    $('rebuild').disabled = !!anim2;
+    $('ch2Ask').hidden = S.rebuildN < PLANK_COUNT;
+    document.querySelectorAll('[data-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.choice === S.choice)); });
+    $('commit').hidden = !S.choice || S.rebuildN < PLANK_COUNT;
+    if (S.choice) $('commitText').textContent = COMMIT[S.choice];
+    $('ch2Done').hidden = !S.choice || S.rebuildN < PLANK_COUNT;
+  }
+  function enter2() {
+    if (S.ship.replaced < PLANK_COUNT) {
+      S.ship = replaceAll(S.ship);
+      S.autoFinished = true;
+      save();
+    }
+  }
+  function bind2() {
+    $('rebuild').addEventListener('click', function () {
+      if (anim2) return;
+      if (reduceMotion) { S.rebuildN = PLANK_COUNT; S.rebuilt = true; save(); ui2(); draw2(); $('shipChoices').querySelector('button').focus(); return; }
+      const t0 = performance.now(), dur = 2200;
+      $('rebuild').disabled = true;
+      anim2 = function tick() {
+        const k = Math.min(1, (performance.now() - t0) / dur);
+        S.rebuildN = Math.round(k * PLANK_COUNT);
+        draw2();
+        if (k < 1 && S.ch === 2) requestAnimationFrame(tick);
+        else { anim2 = null; S.rebuildN = PLANK_COUNT; S.rebuilt = true; save(); ui2(); draw2(); const b = $('shipChoices').querySelector('button'); if (b && S.ch === 2) b.focus(); }
+      };
+      requestAnimationFrame(anim2);
+    });
+    document.querySelectorAll('[data-choice]').forEach(function (b) {
+      b.addEventListener('click', function () { S.choice = b.dataset.choice; S.lensTouched = false; save(); ui2(); draw2(); });
+    });
+  }
+
+  // ---------- chapter 3 ----------
+  function drawHistory(ctx, x, y, w, h, lens) {
+    // a time line: top track the sailing ship, bottom track the wood
+    const x0 = x + 8, x1 = x + w - 8;
+    const tx = function (t) { return x0 + (x1 - x0) * t; };
+    const T1 = 0.22, T2 = 0.55, T3 = 0.72;
+    const yH = y + h * 0.3, yY = y + h * 0.7, band = Math.max(10, h * 0.11);
+    ctx.fillStyle = C.sheet; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = C['rule-strong']; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    // ticks
+    ctx.font = '500 11px ' + FONT_MONO; ctx.fillStyle = C.muted; ctx.textBaseline = 'alphabetic';
+    const ticks = [[0.02, 'sails home'], [T1, 'repairs start'], [T2, 'last plank'], [T3, 'rebuilt']];
+    ticks.forEach(function (t, i) {
+      const xx = tx(t[0]);
+      ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(xx, y + 18); ctx.lineTo(xx, y + h - 6); ctx.stroke();
+      if (w > 480 || i % 2 === 0) { ctx.textAlign = i === 0 ? 'left' : 'center'; ctx.fillText(t[1], xx, y + 14); }
+    });
+    ctx.textAlign = 'right'; ctx.fillText('time →', x1, y + h - 8);
+    // highlights first (behind)
+    const hl = function (pts, col, lw, dash) {
+      ctx.save(); ctx.beginPath();
+      pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = 0.28;
+      if (dash) ctx.setLineDash(dash);
+      ctx.stroke(); ctx.restore();
+    };
+    const harbourPath = [[tx(0.02), yH], [tx(1), yH]];
+    const woodPath = [[tx(0.02), yH], [tx(T1), yH], [tx((T1 + T2) / 2), (yH + yY) / 2], [tx(T3), yY], [tx(1), yY]];
+    if (lens === 'form') hl(harbourPath, C.accent, band + 14);
+    if (lens === 'matter') hl(woodPath, C.accent, band + 14);
+    if (lens === 'fourd') { hl(harbourPath, C.accent, band + 18); hl(woodPath, C.signal, band + 10); }
+    // harbour band: dark to pale across the repairs
+    const grd = ctx.createLinearGradient(tx(T1), 0, tx(T2), 0);
+    grd.addColorStop(0, C['old-wood']); grd.addColorStop(1, C['new-wood']);
+    ctx.fillStyle = grd;
+    ctx.fillRect(tx(0.02), yH - band / 2, tx(1) - tx(0.02), band);
+    ctx.strokeStyle = C.tar; ctx.lineWidth = 1; ctx.strokeRect(tx(0.02), yH - band / 2, tx(1) - tx(0.02), band);
+    // planks leaving one by one, lying in a pile, then gathered
+    for (let i = 0; i < 40; i++) {
+      const tLeave = T1 + (T2 - T1) * (i + 0.5) / 40;
+      const xa = tx(tLeave), ya = yH + band / 2 + 2;
+      const xb = tx(T3) - 4, yb = yY;
+      const jitter = (hash01(i * 13) - 0.5) * band * 0.9;
+      ctx.beginPath(); ctx.moveTo(xa, ya);
+      ctx.quadraticCurveTo(xa + (xb - xa) * 0.2, yb + jitter, xb, yb + jitter * 0.4);
+      ctx.strokeStyle = C['old-wood']; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = C['old-wood'];
+    ctx.fillRect(tx(T3), yY - band / 2, tx(1) - tx(T3), band);
+    ctx.strokeStyle = C.tar; ctx.strokeRect(tx(T3), yY - band / 2, tx(1) - tx(T3), band);
+    // track names
+    ctx.font = '700 12px ' + FONT_BODY; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = C.ink;
+    ctx.fillText('harbour ship', tx(T2) + 6, yH - band / 2 - 3);
+    ctx.textBaseline = 'top';
+    ctx.fillText('the old planks', tx(T3) + 6, yY + band / 2 + 3);
+    // lens notes
+    ctx.font = '500 11px ' + FONT_MONO; ctx.fillStyle = C.accent; ctx.textBaseline = 'top';
+    if (lens === 'fourd') {
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center';
+      ctx.fillText('shared stage', tx(T1 / 2 + 0.01), yH + band / 2 + 6);
+    } else if (lens === 'matter') {
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom'; ctx.fillText('scattered?', tx((T2 + T3) / 2), yY - band / 2 - 8);
+    } else if (lens === 'convention') {
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.font = '400 26px ' + FONT_DISPLAY; ctx.textBaseline = 'middle';
+      ctx.fillText('?', tx(0.62), (yH + yY) / 2);
+    }
+  }
+  function draw3() {
+    const cv = $('cv3');
+    const w = cv.parentElement.clientWidth;
+    const L = twoBoxes(w);
+    const histH = w < 620 ? 170 : 190;
+    const f = fit(cv, L.h + 16 + histH);
+    const lens = S.lens, D = LENSES[lens];
+    const o = { rebuildN: PLANK_COUNT, tagA: D.harbour, tagB: D.yard };
+    if (lens === 'fourd') { o.tagBStyle = { bg: C.signal }; o.tagAStyle = { bg: C.accent }; }
+    if (lens === 'convention') { o.tagAStyle = { dashed: true }; o.tagBStyle = { dashed: true }; }
+    if (lens === 'form') { o.tagAStyle = { bg: C.accent }; o.tagBStyle = { bg: C.muted }; }
+    if (lens === 'matter') { o.tagBStyle = { bg: C.accent }; o.tagAStyle = { bg: C.muted }; }
+    drawTwo(f.ctx, L, o);
+    drawHistory(f.ctx, 0, L.h + 16, f.w, histH, lens);
+    cv.setAttribute('aria-label', 'Through the lens of ' + D.name + ': the harbour ship is labelled "' + D.harbour + '" and the yard ship "' + D.yard + '".');
+  }
+  function fitInput() { return { answers: S.answers, shipChoice: S.choice, teleport: S.teleport }; }
+  function ui3() {
+    const box = $('lenses');
+    if (!box.children.length) {
+      LENS_ORDER.forEach(function (k, i) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'lens-btn'; b.dataset.lens = k;
+        b.innerHTML = '<b>' + String.fromCharCode(97 + i) + '</b>';
+        b.appendChild(document.createTextNode(LENSES[k].short));
+        b.addEventListener('click', function () { S.lens = k; S.lensTouched = true; ui3(); draw3(); });
+        box.appendChild(b);
+      });
+    }
+    box.querySelectorAll('.lens-btn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lens === S.lens)); });
+    const D = LENSES[S.lens];
+    $('lensKicker').textContent = D.name;
+    $('lensSays').textContent = D.says;
+    $('lensCost').textContent = D.cost;
+    $('lensWho').textContent = D.who;
+    $('s3Title').textContent = 'Through the lens of ' + D.short.toLowerCase();
+    const fitR = fitLens(fitInput());
+    const fb = $('fitBox');
+    fb.innerHTML = '';
+    const tg = document.createElement('p'); tg.className = 'tag'; tg.textContent = 'Your answers so far'; fb.appendChild(tg);
+    if (!fitR.lens) {
+      const p = document.createElement('p'); p.textContent = 'No answers yet. Answer the questions in chapters 1 and 2 and this box will show which view they sit closest to.'; fb.appendChild(p);
+    } else {
+      const p = document.createElement('p');
+      p.innerHTML = 'They sit closest to <b></b>.';
+      p.querySelector('b').textContent = LENSES[fitR.lens].short.toLowerCase();
+      fb.appendChild(p);
+      const ul = document.createElement('ul');
+      fitR.reasons.filter(function (r) { return r.lens === fitR.lens; }).forEach(function (r) { const li = document.createElement('li'); li.textContent = r.text; ul.appendChild(li); });
+      fb.appendChild(ul);
+      if (fitR.lens !== S.lens) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Show that lens';
+        b.addEventListener('click', function () { S.lens = fitR.lens; S.lensTouched = true; ui3(); draw3(); });
+        fb.appendChild(b);
+      }
+      const n = document.createElement('p'); n.className = 'note'; n.textContent = 'This describes your answers. It is not a score.'; fb.appendChild(n);
+    }
+  }
+  function enter3() {
+    if (!S.lensTouched) { const r = fitLens(fitInput()); S.lens = r.lens || 'form'; }
+  }
+
+  // ---------- chapter 4 ----------
+  function draw4() {
+    const cv = $('cv4');
+    const w = cv.parentElement.clientWidth;
+    const narrow = w < 560;
+    const cols = narrow ? 20 : 40;
+    const labelW = narrow ? 0 : 190;
+    const gridW = w - labelW;
+    const cell = Math.floor(gridW / cols);
+    const rowsPer = 40 / cols;
+    const rowH = narrow ? 34 + rowsPer * cell + 12 : Math.max(cell, 36) + 12;
+    const top = 40;
+    const h = top + TISSUES.length * rowH + 4;
+    const f = fit(cv, h);
+    const ctx = f.ctx;
+    const days = TIME_STOPS[S.timeIdx].d;
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.fillStyle = C.ink; ctx.font = '400 24px ' + FONT_DISPLAY;
+    ctx.fillText('After ' + (days === 0 ? 'no time at all' : TIME_STOPS[S.timeIdx].label), 0, 4);
+    TISSUES.forEach(function (t, ti) {
+      const y0 = top + ti * rowH;
+      let gy = y0, gx = labelW;
+      ctx.fillStyle = C.ink; ctx.font = '700 14px ' + FONT_BODY;
+      ctx.fillText(t.name, 0, y0 + (narrow ? 0 : 2));
+      ctx.fillStyle = C.muted; ctx.font = '400 12px ' + FONT_BODY;
+      if (narrow) { const nw = ctx.measureText(t.name).width; ctx.font = '700 14px ' + FONT_BODY; const nw2 = ctx.measureText(t.name).width; ctx.font = '400 12px ' + FONT_BODY; ctx.fillText(t.rate, nw2 + 8, y0 + 2); gy = y0 + 22; gx = 0; void nw; }
+      else ctx.fillText(t.rate, 0, y0 + 20);
+      let nNew = 0;
+      for (let i = 0; i < 40; i++) {
+        const rep = cellReplaced(ti, i, days);
+        if (rep) nNew++;
+        const cx = gx + (i % cols) * cell, cy = gy + Math.floor(i / cols) * cell;
+        const s = cell - 2;
+        ctx.fillStyle = rep ? C['new-wood'] : C['old-wood'];
+        ctx.fillRect(cx, cy, s, s);
+        ctx.strokeStyle = C.tar; ctx.lineWidth = 1; ctx.strokeRect(cx + 0.5, cy + 0.5, s - 1, s - 1);
+        if (!rep) { ctx.fillStyle = C['old-grain']; ctx.beginPath(); ctx.arc(cx + s / 2, cy + s / 2, Math.max(1, s * 0.16), 0, Math.PI * 2); ctx.fill(); }
+      }
+      void nNew;
+    });
+    cv.setAttribute('aria-label', 'After ' + TIME_STOPS[S.timeIdx].label + ': ' + TISSUES.map(function (t, ti) {
+      let n = 0; for (let i = 0; i < 40; i++) if (cellReplaced(ti, i, days)) n++; return t.name + ' ' + n + ' of 40 cells new';
+    }).join('; '));
+  }
+  function figureCells(ctx, cx, baseY, s, style) {
+    // a standing person drawn in blocks
+    const mask = ['..##..', '..##..', '.####.', '######', '#.##.#', '#.##.#', '..##..', '.#..#.', '.#..#.', '.#..#.'];
+    const w = mask[0].length;
+    for (let r = 0; r < mask.length; r++) for (let c = 0; c < w; c++) {
+      if (mask[r][c] !== '#') continue;
+      const x = cx + (c - w / 2) * s, y = baseY - (mask.length - r) * s;
+      if (style === 'gone') { ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = C['rule-strong']; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1); ctx.restore(); continue; }
+      ctx.fillStyle = style === 'old' ? C['old-wood'] : C['new-wood'];
+      ctx.fillRect(x, y, s - 1, s - 1);
+      ctx.strokeStyle = C.tar; ctx.lineWidth = 0.8; ctx.strokeRect(x + 0.5, y + 0.5, s - 2, s - 2);
+    }
+  }
+  function draw4b() {
+    const cv = $('cv4b');
+    const w = cv.parentElement.clientWidth;
+    const h = w < 560 ? 230 : 250;
+    const f = fit(cv, h);
+    const ctx = f.ctx;
+    ctx.fillStyle = C.sheet; ctx.fillRect(0, 0, f.w, f.h);
+    ctx.strokeStyle = C['rule-strong']; ctx.strokeRect(0.5, 0.5, f.w - 1, f.h - 1);
+    const bw = Math.min(150, f.w * 0.3), bh = h * 0.56;
+    const base = h - 46;
+    const booths = [{ x: f.w * 0.22, name: 'Earth' }, { x: f.w * 0.78, name: 'Mars' }];
+    booths.forEach(function (b) {
+      ctx.strokeStyle = C.tar; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b.x - bw / 2, base); ctx.lineTo(b.x - bw / 2, base - bh + bw / 2);
+      ctx.arc(b.x, base - bh + bw / 2, bw / 2, Math.PI, 0);
+      ctx.lineTo(b.x + bw / 2, base); ctx.stroke();
+      ctx.fillStyle = C.tar; ctx.fillRect(b.x - bw / 2 - 6, base, bw + 12, 5);
+      ctx.fillStyle = C.ink; ctx.font = '500 12px ' + FONT_MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(b.name.toUpperCase(), b.x, base + 10);
+    });
+    // signal
+    ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(booths[0].x + bw / 2 + 8, base - bh * 0.6); ctx.lineTo(booths[1].x - bw / 2 - 8, base - bh * 0.6); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = C.muted; ctx.font = '400 12px ' + FONT_BODY; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText('the scan', f.w / 2, base - bh * 0.6 - 6);
+    const s = Math.max(6, Math.min(11, bh / 12));
+    const t = S.teleport;
+    const phase = t.split ? 'split' : (t.step ? 'split-pending' : (S.teleShown ? 'scan' : 'start'));
+    let earth = 'old', mars = null, eTag = 'You, before', mTag = null;
+    if (phase === 'scan') { earth = 'gone'; mars = 'new'; eTag = 'Body destroyed'; mTag = 'Exact copy, new matter'; }
+    if (phase === 'split-pending' || phase === 'split') {
+      earth = 'old'; mars = 'new';
+      eTag = 'Original body'; mTag = 'Copy, new matter';
+      if (t.split === 'earth') eTag = 'You';
+      if (t.split === 'mars') mTag = 'You';
+      if (t.split === 'both') { eTag = 'You'; mTag = 'Also you'; }
+      if (t.split === 'neither') { eTag = 'You?'; mTag = 'You?'; }
+    }
+    figureCells(ctx, booths[0].x, base - 4, s, earth);
+    if (mars) figureCells(ctx, booths[1].x, base - 4, s, mars);
+    const tagY = base - bh - 6;
+    tag(ctx, booths[0].x, Math.max(30, tagY + 2), eTag, { size: 12, maxW: f.w * 0.42, minX: 2, maxX: f.w / 2 - 4, bg: t.split === 'neither' ? C.tar : (eTag.indexOf('You') === 0 ? C.accent : C.tar), dashed: t.split === 'neither' });
+    if (mTag) tag(ctx, booths[1].x, Math.max(30, tagY + 2), mTag, { size: 12, maxW: f.w * 0.42, minX: f.w / 2 + 4, maxX: f.w - 2, bg: t.split === 'neither' ? C.tar : ((mTag.indexOf('You') === 0 || mTag.indexOf('Also') === 0) ? C.accent : C.tar), dashed: t.split === 'neither' });
+    cv.setAttribute('aria-label', 'Teleporter. Earth booth: ' + eTag + '. Mars booth: ' + (mTag || 'empty') + '.');
+  }
+  const STEP_NOTE = {
+    yes: 'You would step in. So for you, what carries you forward is the pattern: memories, character, plans. The matter can be new. But notice: if the copy is you, nothing about it depended on the Earth body being destroyed.',
+    no: 'You would refuse. So for you, the copy is someone else who only thinks they are you, and stepping in means dying. But your own cells are swapped over time too, just more slowly. Is speed what makes the difference?'
+  };
+  const SPLIT_NOTE = {
+    earth: 'You chose the one with the unbroken body. Then in the first case, where Earth’s body was destroyed, the copy on Mars was never you either. Did you answer the first question the same way?',
+    mars: 'You chose the copy. But the person on Earth has the same memories and a continuous body. What makes the Mars one more you than the Earth one?',
+    both: 'You said both. But tomorrow they will live different lives, and two people cannot be one person. Perhaps both are continuations of you without either being identical to you.',
+    neither: 'You said the question has no answer. Every fact about bodies, scans and memories is already on the table. If so, maybe what you care about when you care about surviving is something other than identity.'
+  };
+  function ui4() {
+    $('timeOut').textContent = TIME_STOPS[S.timeIdx].label;
+    $('time').value = S.timeIdx;
+    $('time').setAttribute('aria-valuetext', TIME_STOPS[S.timeIdx].label);
+    document.querySelectorAll('[data-step]').forEach(function (b) {
+      const on = b.dataset.step === S.teleport.step;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('primary', on);
+    });
+    $('stepNote').hidden = !S.teleport.step;
+    if (S.teleport.step) $('stepNote').textContent = STEP_NOTE[S.teleport.step];
+    $('splitWrap').hidden = !S.teleport.step;
+    document.querySelectorAll('[data-split]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.split === S.teleport.split)); });
+    $('splitNote').hidden = !S.teleport.split;
+    if (S.teleport.split) $('splitText').textContent = SPLIT_NOTE[S.teleport.split];
+    $('ch4Done').hidden = !S.teleport.split;
+  }
+  let playing = null;
+  function bind4() {
+    $('time').addEventListener('input', function () { S.timeIdx = +$('time').value; ui4(); draw4(); });
+    $('play').addEventListener('click', function () {
+      if (playing) { clearInterval(playing); playing = null; $('play').textContent = 'Play'; return; }
+      if (S.timeIdx >= TIME_STOPS.length - 1) S.timeIdx = 0;
+      if (reduceMotion) { S.timeIdx = TIME_STOPS.length - 1; ui4(); draw4(); return; }
+      $('play').textContent = 'Pause';
+      ui4(); draw4();
+      playing = setInterval(function () {
+        if (S.timeIdx >= TIME_STOPS.length - 1 || S.ch !== 4) { clearInterval(playing); playing = null; $('play').textContent = 'Play'; return; }
+        S.timeIdx++; ui4(); draw4();
+      }, 900);
+    });
+    document.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () { S.teleport.step = b.dataset.step; save(); ui4(); draw4b(); });
+    });
+    document.querySelectorAll('[data-split]').forEach(function (b) {
+      b.addEventListener('click', function () { S.teleport.split = b.dataset.split; save(); ui4(); draw4b(); });
+    });
+  }
+
+  // ---------- chapter 5 ----------
+  function draw5() {
+    const cv = $('cv5');
+    const w = cv.parentElement.clientWidth;
+    const L = twoBoxes(w);
+    const f = fit(cv, L.h);
+    const r = fitLens(fitInput());
+    const o = { rebuildN: PLANK_COUNT };
+    if (r.lens) {
+      const D = LENSES[r.lens];
+      o.tagA = D.harbour; o.tagB = D.yard;
+      if (r.lens === 'convention') { o.tagAStyle = { dashed: true }; o.tagBStyle = { dashed: true }; }
+      if (r.lens === 'fourd') { o.tagAStyle = { bg: C.accent }; o.tagBStyle = { bg: C.signal }; }
+      if (r.lens === 'form') { o.tagAStyle = { bg: C.accent }; o.tagBStyle = { bg: C.muted }; }
+      if (r.lens === 'matter') { o.tagBStyle = { bg: C.accent }; o.tagAStyle = { bg: C.muted }; }
+    }
+    drawTwo(f.ctx, L, o);
+  }
+  function ui5() {
+    const r = fitLens(fitInput());
+    const sum = summarizeAnswers(S.answers);
+    const CH = { repaired: 'The repaired ship in the harbour', rebuilt: 'The rebuilt ship in the yard', both: 'Both, in a way', depends: 'It depends what you mean' };
+    const SP = { earth: 'The one on Earth', mars: 'The one on Mars', both: 'Both', neither: 'The question has no answer' };
+    let ans = 'Not answered';
+    if (sum.pattern === 'always-yes') ans = 'Same ship, every time (' + sum.count + ' answers)';
+    else if (sum.pattern === 'always-no') ans = 'Different ship, every time (' + sum.count + ' answers)';
+    else if (sum.pattern === 'flip') ans = 'Flipped to "different" between ' + sum.flip.from + ' and ' + sum.flip.to + ' new planks';
+    else if (sum.pattern === 'mixed') ans = 'Changed more than once (' + sum.changes + ' changes)';
+    const rows = [
+      ['Plank by plank', ans],
+      ['Two ships', S.choice ? CH[S.choice] : 'Not answered'],
+      ['Teleporter', S.teleport.step ? (S.teleport.step === 'yes' ? 'Would step in' : 'Would refuse') : 'Not answered'],
+      ['Duplicate', S.teleport.split ? SP[S.teleport.split] : 'Not answered'],
+      ['Closest view', r.lens ? LENSES[r.lens].name : 'No answers yet']
+    ];
+    const dl = $('log'); dl.innerHTML = '';
+    rows.forEach(function (rw) {
+      const d = document.createElement('div');
+      const dt = document.createElement('dt'); dt.textContent = rw[0];
+      const dd = document.createElement('dd'); dd.style.margin = '0'; dd.textContent = rw[1];
+      d.appendChild(dt); d.appendChild(dd); dl.appendChild(d);
+    });
+  }
+
+  // ---------- navigation ----------
+  function buildNav() {
+    const nav = $('nav');
+    CHAPTERS.forEach(function (t, i) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.ch = String(i);
+      b.innerHTML = '<span class="n">' + i + '</span><span></span>';
+      b.lastChild.textContent = t;
+      b.addEventListener('click', function () { go(i, true); });
+      nav.appendChild(b);
+    });
+  }
+  function drawCurrent() {
+    if (S.ch === 0) draw0();
+    if (S.ch === 1) draw1();
+    if (S.ch === 2) draw2();
+    if (S.ch === 3) draw3();
+    if (S.ch === 4) { draw4(); draw4b(); }
+    if (S.ch === 5) draw5();
+  }
+  function go(n, userAction) {
+    n = Math.max(0, Math.min(5, n | 0));
+    S.ch = n;
+    if (n === 2) enter2();
+    if (n === 3) { if (S.ship.replaced < PLANK_COUNT) enter2(); S.rebuildN = PLANK_COUNT; enter3(); }
+    if (n >= 4 && S.ship.replaced < PLANK_COUNT) { /* keep chapter 1 as left; scenes use a finished copy */ }
+    document.querySelectorAll('#nav button').forEach(function (b) { b.setAttribute('aria-current', String(+b.dataset.ch === n)); });
+    document.querySelectorAll('[data-stage]').forEach(function (s) { s.hidden = +s.dataset.stage !== n; });
+    document.querySelectorAll('#brief > [data-ch]').forEach(function (s) { s.hidden = +s.dataset.ch !== n; });
+    if (n === 1) ui1();
+    if (n === 2) ui2();
+    if (n === 3) ui3();
+    if (n === 4) ui4();
+    if (n === 5) ui5();
+    drawCurrent();
+    try { history.replaceState(null, '', '#ch' + n); } catch (e) { /* ignore */ }
+    if (userAction) {
+      const nb = document.querySelector('#nav button[data-ch="' + n + '"]');
+      if (nb) nb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (window.innerWidth < 980) { const t = document.getElementById('stage'); t.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+    }
+  }
+  function chapterFromHash() {
+    const m = /^#(?:ch)?([0-5])$/.exec(location.hash || '');
+    return m ? +m[1] : 0;
+  }
+
+/* ---------- "Simply put" toggles ---------- */
+(function () {
+  const KEY = "atlas-full-explanations";
+  const toggles = Array.prototype.slice.call(document.querySelectorAll(".more-toggle"));
+  const allBtn = document.getElementById("fullAll");
+  if (!allBtn) return;
+  function openMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  toggles.forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => openMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  function openAll(open, save) {
+    allBtn.setAttribute("aria-pressed", String(open));
+    allBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    toggles.forEach(b => openMore(b, open));
+    if (save) { try { window.localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* storage unavailable */ } }
+  }
+  allBtn.addEventListener("click", () => openAll(allBtn.getAttribute("aria-pressed") !== "true", true));
+  let saved = null; try { saved = window.localStorage.getItem(KEY); } catch (e) { /* storage unavailable */ }
+  openAll(saved === "1", false);
+})();
+
+  // ---------- init ----------
+  readColors();
+  load();
+  buildNav();
+  bind1(); bind2(); bind4();
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.go, true); }); });
+  $('resetAll').addEventListener('click', function () {
+    S.ship = createShip(PLANK_COUNT); S.answers = []; S.rebuilt = false; S.rebuildN = 0; S.autoFinished = false;
+    S.choice = null; S.teleport = { step: null, split: null }; S.lensTouched = false; S.timeIdx = 0; S.flash = {};
+    save(); go(1, true);
+  });
+  S.rebuildN = S.rebuilt ? PLANK_COUNT : 0;
+  go(chapterFromHash(), false);
+  window.addEventListener('hashchange', function () { const n = chapterFromHash(); if (n !== S.ch) go(n, false); });
+  let rt = null;
+  const ro = new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(drawCurrent, 60); });
+  ro.observe($('stage'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawCurrent);
+})();
+</script>

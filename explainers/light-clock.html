@@ -1,0 +1,1062 @@
+<title>The Light Clock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A blueprint of spacetime: deep drafting-blue paper, chalk lines, one dark look.
+   The resting clock / Earth twin is pale chalk; the moving clock / traveller is a darker amber,
+   so the two differ in lightness as well as hue, and both are always labelled. */
+:root {
+  --paper: #0d1c2e;
+  --paper-2: #12253b;
+  --paper-3: #183049;
+  --grid: #1f3a57;
+  --grid-2: #2a4a6b;
+  --line: #34587d;
+  --text: #e7eef5;
+  --muted: #9db2c7;
+  --rest: #f1f5f9;
+  --move: #d0852c;
+  --move-soft: rgba(208, 133, 44, 0.16);
+  --photon: #fff1a8;
+  --cone: #6fa8d6;
+  --cone-soft: rgba(111, 168, 214, 0.10);
+  --now: #b8c9ff;
+  --bad: #e88a7a;
+  --good: #9fd3a8;
+  --focus: #ffffff;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* header */
+header .wrap { padding-top: 22px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 14px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 24px; }
+.atlas { font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: -8px; }
+.toprow .atlas { margin: 0; }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle:hover { color: var(--text); border-color: var(--muted); }
+.fulltoggle[aria-pressed="true"] { color: var(--photon); border-color: var(--photon); }
+h1 { margin: 0; font: 700 clamp(34px, 5.4vw, 54px)/1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+h1 em { font-style: italic; font-weight: 500; }
+.tagline { margin: 0; color: var(--muted); max-width: 44ch; }
+h2, h3 { text-wrap: balance; }
+
+nav.chapters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 42px;
+  padding: 8px 12px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 3px; font-size: 14px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); }
+nav.chapters button:hover { color: var(--text); border-color: var(--muted); }
+nav.chapters button[aria-current="true"] { background: var(--paper-3); color: var(--text); border-color: var(--rest); }
+
+/* main layout */
+main .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; padding-bottom: 40px; align-items: start; }
+@media (max-width: 960px) { main .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+.stage {
+  position: relative; border: 1px solid var(--line); background-color: var(--paper-2);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: -1px -1px;
+}
+.stage canvas { display: block; width: 100%; height: clamp(340px, 66vh, 620px); }
+@media (max-width: 600px) { .stage canvas { height: clamp(340px, 56vh, 470px); } }
+.stagebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 12px; border-top: 1px solid var(--line); background: var(--paper); }
+.playbtn { min-width: 84px; }
+.stage .caption { margin: 0; font: 400 12px/1.35 var(--font-mono); color: var(--muted); }
+
+.panel { background: var(--paper-2); border: 1px solid var(--line); padding: 18px 18px 20px; min-width: 0; }
+.panel h2 { margin: 0 0 10px; font: 700 28px/1.1 var(--font-display); }
+.panel h2 .n { font: 500 13px var(--font-mono); color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 0.06em; }
+.panel h3 { margin: 18px 0 6px; font: 700 19px/1.2 var(--font-display); }
+.panel p { margin: 0 0 10px; }
+.panel ol, .panel ul { margin: 0 0 10px; padding-left: 1.3em; }
+.panel li { margin-bottom: 6px; }
+.small { font-size: 14px; color: var(--muted); }
+.eli5 { border-left: 3px solid var(--photon); background: var(--paper-3); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--photon); margin-bottom: 4px; }
+.panel .eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle:hover { border-color: var(--muted); }
+.more-toggle::before { content: "+ "; color: var(--photon); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 4px; }
+.mono { font-family: var(--font-mono); }
+
+.control { margin: 14px 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.control output { font: 500 15px var(--font-mono); color: var(--text); }
+input[type=range] { width: 100%; height: 40px; accent-color: var(--move); margin: 0; background: transparent; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.btn {
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--muted); background: var(--paper-3);
+  border-radius: 3px; font-size: 15px;
+}
+.btn:hover { border-color: var(--text); }
+.btn[aria-pressed="true"] { background: var(--text); color: var(--paper); border-color: var(--text); }
+
+.readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.ro { border: 1px solid var(--line); padding: 8px 10px; background: var(--paper); min-width: 0; }
+.ro .k { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ro .v { font: 500 20px/1.25 var(--font-mono); overflow-wrap: anywhere; }
+.ro.wide { grid-column: 1 / -1; }
+.sw { width: 12px; height: 12px; flex: 0 0 auto; display: inline-block; border: 1px solid var(--paper); }
+.sw.rest { background: var(--rest); }
+.sw.move { background: var(--move); }
+
+.deriv { counter-reset: s; list-style: none; padding: 0 !important; }
+.deriv li { counter-increment: s; position: relative; padding-left: 30px; }
+.deriv li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border: 1px solid var(--line); font: 500 12px/20px var(--font-mono); text-align: center; color: var(--muted); }
+.eq { font-family: var(--font-mono); font-size: 15px; white-space: nowrap; }
+.fig { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--paper); margin: 8px 0 4px; }
+canvas.fig { height: 170px; }
+
+.bars { margin: 10px 0; display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; }
+.bar .track { position: relative; height: 26px; border: 1px solid var(--line); background: var(--paper); }
+.bar .track .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--muted); left: 20%; }
+.bar .fill { position: absolute; top: 3px; bottom: 3px; }
+.bar .fill.neg { background: var(--move); }
+.bar .fill.pos { background: var(--cone); }
+.bar .fill.net { background: var(--rest); }
+.bar .val { position: absolute; top: 2px; font: 500 13px/20px var(--font-mono); white-space: nowrap; }
+
+.sources li { font-size: 14px; }
+.timeline { list-style: none; padding: 0 !important; margin: 12px 0 14px; border-left: 1px solid var(--line); }
+.timeline li { position: relative; padding-left: 16px; margin-bottom: 10px; font-size: 15px; }
+.timeline li::before { content: ""; position: absolute; left: -5px; top: 6px; width: 9px; height: 9px; background: var(--paper); border: 1px solid var(--muted); }
+.timeline li.key::before { background: var(--photon); border-color: var(--photon); }
+.timeline time { display: block; font: 500 13px/1.4 var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
+.begin { width: 100%; background: var(--text); color: var(--paper); border-color: var(--text); font-weight: 700; }
+.begin:hover { background: var(--rest); }
+.pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pager .btn { flex: 1 1 0; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button type="button" class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <div>
+        <h1>The Light <em>Clock</em></h1>
+      </div>
+      <p class="tagline">Build a clock out of light, set it moving, and watch time stretch.</p>
+    </div>
+    <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="stage" aria-label="Animation">
+      <canvas id="stage" role="img" aria-label="Light clock animation"></canvas>
+      <div class="stagebar"><p class="caption" id="caption"></p><button class="btn playbtn" id="play" type="button">Pause</button></div>
+    </section>
+
+    <section class="panel" aria-live="off">
+      <!-- 0 -->
+      <div data-ch="0">
+        <h2><span class="n">CHAPTER 0</span>Origins</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, scientists worked out that light always travels at one fixed speed. That seemed to break the usual rule that speeds add up. The way out turned out to be that time itself runs differently for things that move, and here you will build a clock out of light to see why.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>In the 1860s, James Clerk Maxwell's equations for electricity and magnetism predicted that light travels at one fixed speed. Fixed relative to what? By Newton's rules, speeds add: rush towards a beam and it should reach you faster. Most physicists assumed light was a wave in an invisible “ether”, so Earth's motion through it should show up as an ether wind.</p>
+          <p>In 1887, Albert Michelson and Edward Morley in Cleveland, Ohio, looked for that wind with a very sensitive instrument and found no sign of it. FitzGerald and Lorentz suggested that moving objects shrink just enough to hide it, and Poincaré also worked on the mathematics.</p>
+          <p>In 1905, Albert Einstein, then a technical expert at the patent office in Bern, took a bolder step: make the speed of light the same for everyone, as a principle. The price was that time itself depends on motion, an idea debated for years.</p>
+          <ol class="timeline">
+            <li><time>1860s</time>Maxwell's equations fix the speed of light.</li>
+            <li><time>1887</time>Michelson and Morley find no ether wind.</li>
+            <li><time>1889–1892</time>FitzGerald, then Lorentz, propose length contraction.</li>
+            <li class="key"><time>1905</time>Einstein, “On the Electrodynamics of Moving Bodies”.</li>
+            <li><time>1971</time>Hafele and Keating fly atomic clocks around the world.</li>
+          </ol>
+          <p>You'll build a light clock (a later teaching device, not Einstein's own picture), set it moving, and watch time stretch.</p>
+        </div>
+        <button class="btn begin" id="begin" type="button">Begin →</button>
+      </div>
+
+      <!-- 1 -->
+      <div data-ch="1" hidden>
+        <h2><span class="n">CHAPTER 1</span>A clock made of light</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture two mirrors facing each other, with a flash of light bouncing between them. Each trip up and back is one tick. Light always moves at the same speed, so every tick takes exactly the same time.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Two mirrors face each other. A pulse of light bounces between them. Each trip up and back is one tick.</p>
+          <p>Light always travels at the same speed, <i>c</i>, about 300,000 km every second. So every tick of this clock lasts exactly as long as the last.</p>
+        </div>
+        <div class="readouts">
+          <div class="ro wide"><div class="k"><span class="sw rest"></span>Ticks so far</div><div class="v" id="c1ticks">0</div></div>
+        </div>
+        <p class="small" id="c1real"></p>
+      </div>
+
+      <!-- 2 -->
+      <div data-ch="2" hidden>
+        <h2><span class="n">CHAPTER 2</span>Set it moving</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Now put the light clock on a fast train. Seen from the platform, the light has to zig-zag to keep up with the moving mirrors, so each trip is longer. Light cannot speed up to make up for it, so the moving clock ticks more slowly.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>A second, identical clock rides past you on a train. You stand on the platform and watch.</p>
+          <p>From where you stand, its light has to chase the moving mirror, so it travels along a slant. A slant is longer, and light is no faster for you. So each of its ticks takes longer.</p>
+          <h3>Why: one right triangle</h3>
+          <ol class="deriv">
+            <li>Half a tick on the resting clock takes <i>t</i>₀. The mirror gap is <span class="eq">d = c·t₀</span>.</li>
+            <li>From the platform, half a tick of the moving clock takes <i>t</i>. In that time the light goes <span class="eq">ct</span> along the slant while the clock slides <span class="eq">vt</span>.</li>
+            <li>Pythagoras: <span class="eq">(ct)² = (vt)² + (ct₀)²</span></li>
+            <li>Solve for <i>t</i>: <span class="eq">t = t₀ / √(1 − v²/c²) = γ·t₀</span></li>
+          </ol>
+          <p class="small">γ stays close to 1 until you get near light speed, then climbs without limit. Every kind of clock slows by this same γ, including atoms and heartbeats. If one kind didn't, a rider could compare two clocks and tell they were moving, and relativity says no experiment can do that.</p>
+          <p class="small">The rider sees <em>your</em> clock run slow by the same amount. Both views are correct. Chapter 3 shows how that works out.</p>
+        </div>
+        <div class="control">
+          <label for="v2">Speed of the moving clock <output id="v2o" for="v2">0.60 c</output></label>
+          <input type="range" id="v2" min="0" max="0.99" step="0.01" value="0.6">
+        </div>
+        <div class="readouts">
+          <div class="ro"><div class="k"><span class="sw rest"></span>Resting clock</div><div class="v" id="c2rest">0</div></div>
+          <div class="ro"><div class="k"><span class="sw move"></span>Moving clock</div><div class="v" id="c2move">0</div></div>
+        </div>
+        <svg class="fig" id="tri" viewBox="0 0 320 170" role="img" aria-label="The right triangle for the current speed"></svg>
+        <p id="c2gamma" class="mono"></p>
+        <canvas class="fig" id="gplot" role="img" aria-label="Graph of gamma against speed"></canvas>
+      </div>
+
+      <!-- 3 -->
+      <div data-ch="3" hidden>
+        <h2><span class="n">CHAPTER 3</span>Two twins</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>One twin stays home while the other flies to a nearby star and back, very fast. When they meet again, the traveller really is younger than the twin who stayed home. The difference comes from the traveller turning round to come back, while her twin stayed put the whole time.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>One twin stays on Earth. The other flies to Proxima Centauri, 4.24 light-years away, turns around at once and flies straight back.</p>
+          <h3>Reading the diagram</h3>
+          <p>Up is time, sideways is distance. Light covers one light-year per year, so it runs along the 45° lines. Nothing can travel flatter than those. Each dot on a line is one birthday.</p>
+          <h3>Why the traveller?</h3>
+          <p>During the cruise, each twin sees the other's clock run slow. What breaks the tie is that only the traveller changes frames. Her idea of “now on Earth” belongs to her frame, and at the turnaround it swings.</p>
+          <p id="c3jump"></p>
+          <p>Acceleration is not the cause. The turn could be as short as you like and the result would not change. The age difference comes from the shape of the two paths through spacetime: the bent path holds less time.</p>
+          <p class="small">Idealised: the speed-up, turn and slow-down are treated as instant, and the twins' ages count only the time of the trip.</p>
+        </div>
+        <div class="control">
+          <label for="v3">Cruising speed <output id="v3o" for="v3">0.80 c</output></label>
+          <input type="range" id="v3" min="0.4" max="0.99" step="0.01" value="0.8">
+        </div>
+        <div class="readouts">
+          <div class="ro"><div class="k"><span class="sw rest"></span>Earth twin ages</div><div class="v" id="c3earth">0</div></div>
+          <div class="ro"><div class="k"><span class="sw move"></span>Traveller ages</div><div class="v" id="c3trav">0</div></div>
+          <div class="ro wide"><div class="k">On return, the traveller is younger by</div><div class="v" id="c3diff">0</div></div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="c3replay" type="button">Replay trip</button>
+          <button class="btn" id="c3now" type="button" aria-pressed="false">Show the traveller's “now”</button>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div data-ch="4" hidden>
+        <h2><span class="n">CHAPTER 4</span>It's real</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>This is not just an idea on paper. Tiny particles made high in the sky should fall apart long before they reach the ground, yet plenty arrive, because their clocks run slow. The clocks on navigation satellites drift too, and are adjusted so that your map stays right.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <p>Cosmic rays hit the top of the air and make muons, about 15 km up. A muon at rest lives about 2.2 microseconds on average before it decays.</p>
+          <p>Detectors on the ground do catch plenty of muons. Bruno Rossi and David Hall counted them at different altitudes in 1941 and found the decay slowed by the amount relativity predicts.</p>
+          <p class="small">Idealised: here every muon starts at 15 km and moves at exactly the speed you set. Real muons are made at many heights and speeds.</p>
+          <p>GPS satellites orbit about 20,200 km up at about 3.9 km/s. Their clocks are compared with clocks on the ground.</p>
+          <p class="small">Simple estimate: Earth's rotation and the slight shape of the orbit are ignored. The clocks are set to run slightly slow before launch to cancel the gain.</p>
+        </div>
+        <h3>Muons from the sky</h3>
+        <div class="control">
+          <label for="v4">Muon speed <output id="v4o" for="v4">0.995 c</output></label>
+          <input type="range" id="v4" min="0.9" max="0.999" step="0.001" value="0.995">
+        </div>
+        <div class="readouts">
+          <div class="ro"><div class="k">Average distance, no dilation</div><div class="v" id="c4without"></div></div>
+          <div class="ro"><div class="k">Average distance, with dilation</div><div class="v" id="c4with"></div></div>
+          <div class="ro"><div class="k">Reach the ground, no dilation</div><div class="v" id="c4pw"></div></div>
+          <div class="ro"><div class="k">Reach the ground, with dilation</div><div class="v" id="c4pd"></div></div>
+        </div>
+        <h3>GPS keeps correcting for it</h3>
+        <div class="bars" id="gpsbars"></div>
+        <p id="gpstext"></p>
+      </div>
+
+      <!-- 5 -->
+      <div data-ch="5" hidden>
+        <h2><span class="n">CHAPTER 5</span>What it means</h2>
+        <div class="eli5"><span class="eli5-label">Simply put</span><p>Light moves at the same speed for everyone, and to keep it that way, time stretches for things that move. At everyday speeds the stretch is far too small to notice. But it is real, and it has been measured.</p></div>
+        <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
+        <div class="more" hidden>
+          <ul>
+            <li>Light's speed is the same for everyone. To keep it that way, time has to stretch.</li>
+            <li>A clock moving past you ticks slower by γ = 1/√(1 − v²/c²).</li>
+            <li id="c5plane"></li>
+            <li>Two observers moving past each other each see the other's clock run slow. They can both be right because they disagree about which distant events happen “at the same time”.</li>
+            <li>When two paths split and meet again, the one that changed frames holds less time. That difference is real and you can measure it.</li>
+          </ul>
+          <h3>Small print</h3>
+          <ul class="small">
+            <li>This is special relativity: flat spacetime, no gravity, and constant speeds except the twin's instant turnaround.</li>
+            <li>The light clock is an idealised thought experiment. Real atomic clocks work differently but slow by the same factor.</li>
+            <li>Gravity also changes clock rates. That is general relativity, which only appears here in the GPS numbers.</li>
+            <li>The animations run hugely slowed down so you can watch the light.</li>
+          </ul>
+          <h3>Sources</h3>
+          <ul class="sources">
+            <li>J. C. Maxwell, “A Dynamical Theory of the Electromagnetic Field”, <i>Philosophical Transactions of the Royal Society</i> (1865).</li>
+            <li>A. A. Michelson &amp; E. W. Morley, “On the Relative Motion of the Earth and the Luminiferous Ether”, <i>American Journal of Science</i> (1887).</li>
+            <li>A. Einstein, “On the Electrodynamics of Moving Bodies”, <i>Annalen der Physik</i> (1905).</li>
+            <li>B. Rossi &amp; D. B. Hall, “Variation of the Rate of Decay of Mesotrons with Momentum”, <i>Physical Review</i> (1941).</li>
+            <li>J. C. Hafele &amp; R. E. Keating, “Around-the-World Atomic Clocks”, <i>Science</i> (1972). Atomic clocks flown on airliners.</li>
+            <li>N. Ashby, “Relativity in the Global Positioning System”, <i>Living Reviews in Relativity</i> (2003).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pager">
+        <button class="btn" id="prev" type="button">← Back</button>
+        <button class="btn" id="next" type="button">Next →</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script id="logic">
+/* ---------- pure physics, no DOM ---------- */
+const C_KM_S = 299792.458;          // speed of light, km/s
+const GM_EARTH = 3.986004418e14;    // m^3/s^2
+const C_M_S = 299792458;
+const R_EARTH_M = 6.371e6;
+const R_GPS_M = 2.656175e7;         // GPS orbit radius
+const SECONDS_PER_DAY = 86400;
+const PROXIMA_LY = 4.24;
+const MUON_TAU_US = 2.2;            // mean lifetime at rest, microseconds
+const MUON_HEIGHT_KM = 15;
+
+function gamma(beta) {
+  if (!(beta >= 0 && beta < 1)) return NaN;
+  return 1 / Math.sqrt(1 - beta * beta);
+}
+
+/** Triangle for half a tick, mirror gap d = 1: vertical side 1, base vt, slant ct. */
+function lightClockTriangle(beta) {
+  const g = gamma(beta);
+  return { gap: 1, ct: g, vt: beta * g, gamma: g };
+}
+
+/** Triangle wave 0..1..0 with period 2 (photon height as a fraction of the mirror gap). */
+function tri(p) {
+  const m = ((p % 2) + 2) % 2;
+  return m <= 1 ? m : 2 - m;
+}
+
+function twinTrip(distLy, beta) {
+  const g = gamma(beta);
+  const earthYears = 2 * distLy / beta;
+  const travellerYears = earthYears / g;
+  return { gamma: g, earthYears, travellerYears, turnYear: distLy / beta, difference: earthYears - travellerYears };
+}
+
+/** Traveller's position (ly) at Earth-frame time t (years). */
+function travellerX(t, distLy, beta) {
+  const turn = distLy / beta;
+  if (t <= 0) return 0;
+  if (t <= turn) return beta * t;
+  if (t <= 2 * turn) return distLy - beta * (t - turn);
+  return 0;
+}
+
+/** Traveller's own elapsed time at Earth-frame time t. */
+function travellerAge(t, distLy, beta) {
+  const T = 2 * distLy / beta;
+  return Math.min(Math.max(t, 0), T) / gamma(beta);
+}
+
+/** Earth time (at x = 0) the traveller calls "now", at Earth-frame time t. */
+function travellerNowOnEarth(t, distLy, beta) {
+  const turn = distLy / beta;
+  const x = travellerX(t, distLy, beta);
+  if (t <= turn) return t - beta * x;     // outbound simultaneity: ct - beta x = const
+  return t + beta * x;                    // inbound: ct + beta x = const
+}
+
+function turnaroundJump(distLy, beta) {
+  const before = distLy * (1 - beta * beta) / beta;
+  const after = distLy / beta + beta * distLy;
+  return { before, after, jump: after - before };
+}
+
+function muon(beta, tauUs = MUON_TAU_US, heightKm = MUON_HEIGHT_KM) {
+  const g = gamma(beta);
+  const withoutKm = beta * C_KM_S * tauUs * 1e-6;
+  const withKm = withoutKm * g;
+  return {
+    gamma: g, withoutKm, withKm,
+    survivalWithout: Math.exp(-heightKm / withoutKm),
+    survivalWith: Math.exp(-heightKm / withKm),
+    flightUs: heightKm / (beta * C_KM_S) * 1e6,
+  };
+}
+
+/** First-order clock drift of a GPS satellite relative to a ground clock, microseconds per day. */
+function gpsDrift() {
+  const v = Math.sqrt(GM_EARTH / R_GPS_M);
+  const beta = v / C_M_S;
+  const special = -0.5 * beta * beta * SECONDS_PER_DAY * 1e6;
+  const general = GM_EARTH / (C_M_S * C_M_S) * (1 / R_EARTH_M - 1 / R_GPS_M) * SECONDS_PER_DAY * 1e6;
+  const net = special + general;
+  return { speedKmS: v / 1000, special, general, net, rangeKmPerDay: net * 1e-6 * C_KM_S };
+}
+
+/** Ticks per second of a light clock with mirror gap in metres. */
+function lightClockRate(gapM) { return C_M_S / (2 * gapM); }
+</script>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fullStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  function setMore(btn, open) {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+    const m = btn.nextElementSibling; if (m && m.classList.contains('more')) m.hidden = !open;
+  }
+  document.querySelectorAll('.more-toggle').forEach((b, i) => {
+    const id = 'more' + i; b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => setMore(b, b.getAttribute('aria-expanded') !== 'true'));
+  });
+  const fullBtn = $('fullAll');
+  function setAll(open, save) {
+    fullBtn.setAttribute('aria-pressed', String(open));
+    fullBtn.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+    document.querySelectorAll('.more-toggle').forEach((b) => setMore(b, open));
+    if (save) fullStore.set('atlas-full-explanations', open ? '1' : '0');
+  }
+  fullBtn.addEventListener('click', () => setAll(fullBtn.getAttribute('aria-pressed') !== 'true', true));
+  setAll(fullStore.get('atlas-full-explanations') === '1', false);
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COL = {};
+  ['--paper', '--paper-2', '--grid', '--grid-2', '--line', '--text', '--muted', '--rest', '--move', '--move-soft', '--photon', '--cone', '--cone-soft', '--now', '--bad', '--good']
+    .forEach((k) => { COL[k.slice(2)] = css(k); });
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const CHAPTERS = ['Origins', 'A clock made of light', 'Set it moving', 'Two twins', "It's real", 'What it means'];
+  const fmt = (x, d = 2) => x.toFixed(d);
+
+  /* ---------- state ---------- */
+  const S = {
+    ch: 1,
+    running: !reduce.matches,
+    c1: { t: 0 },
+    c2: { beta: 0.6, restP: 0, movP: 0, X: 0, t: 0, trail: [] },
+    c3: { beta: 0.8, t: 0, showNow: false, hold: 0 },
+    c4: { beta: 0.995, muons: [], spawn: 0, launched: 0, groundL: 0, groundR: 0, seed: 12345 },
+  };
+  const HALF = 1.2; // seconds of animation per half tick of a resting clock
+
+  /* ---------- canvas ---------- */
+  const cv = $('stage');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  function fit(canvas, c) {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [r.width, r.height];
+  }
+  const gcv = $('gplot');
+  const gctx = gcv.getContext('2d');
+  let GW = 0, GH = 0;
+  function resize() {
+    [W, H] = fit(cv, ctx);
+    if (!gcv.closest('[hidden]')) [GW, GH] = fit(gcv, gctx);
+    draw();
+  }
+  new ResizeObserver(resize).observe(cv);
+
+  function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+  function text(c, s, x, y, color, font, align = 'left', base = 'alphabetic') {
+    c.fillStyle = color; c.font = font; c.textAlign = align; c.textBaseline = base; c.fillText(s, x, y);
+  }
+  function photon(c, x, y, r = 6) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 3);
+    g.addColorStop(0, COL.photon); g.addColorStop(0.35, 'rgba(255,241,168,0.55)'); g.addColorStop(1, 'rgba(255,241,168,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(x, y, r * 0.6, 0, Math.PI * 2); c.fill();
+  }
+  /** Two mirrors, centred at cx, bottom mirror at yb, gap L. */
+  function mirrors(c, cx, yb, L, col, w) {
+    c.lineCap = 'butt';
+    for (const [y, dir] of [[yb, 1], [yb - L, -1]]) {
+      c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.45;
+      for (let x = cx - w / 2 + 4; x < cx + w / 2; x += 7) line(c, x, y + dir * 3, x - 5, y + dir * 9);
+      c.globalAlpha = 1; c.lineWidth = 4; line(c, cx - w / 2, y, cx + w / 2, y);
+    }
+    c.lineWidth = 1.5; c.globalAlpha = 0.35; c.setLineDash([3, 5]);
+    line(c, cx - w / 2, yb, cx - w / 2, yb - L); line(c, cx + w / 2, yb, cx + w / 2, yb - L);
+    c.setLineDash([]); c.globalAlpha = 1;
+  }
+
+  /* ---------- chapter 0: a schematic of the 1887 interferometer ---------- */
+  const S0 = { t: 0 };
+  const PERIOD0 = 6; // seconds per slow pulse
+  function step0(dt) { S0.t += dt; }
+  function mirrorAt(c, x, y, vertical, len, col) {
+    c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.45;
+    for (let k = -len / 2 + 4; k < len / 2; k += 7) {
+      if (vertical) line(c, x + 3, y + k, x + 9, y + k - 5); else line(c, x + k, y - 3, x + k - 5, y - 9);
+    }
+    c.globalAlpha = 1; c.lineWidth = 4;
+    if (vertical) line(c, x, y - len / 2, x, y + len / 2); else line(c, x - len / 2, y, x + len / 2, y);
+  }
+  function draw0() {
+    const small = W < 520;
+    const A = Math.max(90, Math.min(W * 0.32, (H - 150) / 1.75, 230));
+    const cx = W / 2 + A * 0.05, cy = 64 + A + (H - 64 - 1.75 * A) / 2 - 10;
+    const src = [cx - A, cy], m1 = [cx + A, cy], m2 = [cx, cy - A], det = [cx, cy + 0.7 * A];
+    // stone slab the apparatus rested on
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(13,28,46,0.55)';
+    const pad = 26;
+    ctx.beginPath(); ctx.rect(src[0] - pad, m2[1] - pad, 2 * A + 2 * pad, 1.7 * A + 2 * pad); ctx.fill(); ctx.stroke();
+    text(ctx, small ? 'stone slab' : 'stone slab, floating on mercury', src[0] - pad + 8, det[1] + pad - 8, COL.muted, `12px ${MONO}`, 'left', 'bottom');
+    // the expected ether wind (faint)
+    ctx.strokeStyle = COL.cone; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.2; ctx.setLineDash([5, 6]);
+    for (const dy of [-0.55, 0.35]) {
+      const y = cy + dy * A, x1 = src[0] - pad + 12, x2 = x1 + Math.min(110, A * 0.6);
+      line(ctx, x1, y, x2, y); ctx.setLineDash([]); line(ctx, x2, y, x2 - 6, y - 4); line(ctx, x2, y, x2 - 6, y + 4); ctx.setLineDash([5, 6]);
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    text(ctx, 'expected “ether wind”', src[0] - pad + 12, cy - 0.55 * A - 10, COL.cone, `12px ${BODY}`, 'left', 'bottom');
+    // beam paths, faint
+    ctx.strokeStyle = COL.photon; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.28;
+    line(ctx, src[0], src[1], m1[0], m1[1]); line(ctx, cx, cy, m2[0], m2[1]); line(ctx, cx, cy, det[0], det[1]);
+    ctx.globalAlpha = 1;
+    // parts
+    ctx.fillStyle = COL.rest; ctx.beginPath(); ctx.arc(src[0], src[1], 6, 0, Math.PI * 2); ctx.fill();
+    mirrorAt(ctx, m1[0], m1[1], true, 54, COL.rest);
+    mirrorAt(ctx, m2[0], m2[1], false, 54, COL.rest);
+    ctx.strokeStyle = COL.rest; ctx.lineWidth = 3; line(ctx, cx - 16, cy + 16, cx + 16, cy - 16);
+    ctx.lineWidth = 2; line(ctx, det[0] - 22, det[1], det[0] + 22, det[1]);
+    // one slow pulse: source -> splitter, splits along both arms, recombines, reaches the detector
+    const u = (S0.t % PERIOD0) / PERIOD0, total = 3.7 * A, s = u * total;
+    const pts = [];
+    if (s < A) pts.push([src[0] + s, cy]);
+    else if (s < 3 * A) {
+      const r = s - A, d = r < A ? r : 2 * A - r;
+      pts.push([cx + d, cy], [cx, cy - d]);
+    } else pts.push([cx, cy + (s - 3 * A)]);
+    for (const [x, y] of pts) photon(ctx, x, y, 5);
+    if (s > 3.55 * A) { ctx.globalAlpha = (s - 3.55 * A) / (0.15 * A); ctx.fillStyle = COL.photon; ctx.fillRect(det[0] - 20, det[1] + 3, 40, 3); ctx.globalAlpha = 1; }
+    // labels
+    const f = `${small ? 12 : 13}px ${BODY}`;
+    text(ctx, 'light source', src[0], src[1] + 16, COL.muted, f, 'center', 'top');
+    text(ctx, 'mirror', m1[0] - 10, m1[1] + 34, COL.muted, f, 'right', 'top');
+    text(ctx, 'mirror', m2[0] + 34, m2[1], COL.muted, f, 'left', 'middle');
+    text(ctx, small ? 'splitter' : 'half-silvered mirror', cx + 22, cy + 6, COL.muted, f, 'left', 'top');
+    if (small) text(ctx, 'no shift found', det[0] + 26, det[1], COL.text, `500 12px ${MONO}`, 'left', 'middle');
+    else text(ctx, 'detector: no shift found', det[0] + 30, det[1], COL.text, `500 13px ${MONO}`, 'left', 'middle');
+    text(ctx, 'Michelson–Morley, 1887', 16, 28, COL.text, `700 ${small ? 14 : 16}px ${BODY}`);
+    text(ctx, 'two beams race along arms at right angles', 16, 47, COL.muted, `${small ? 12 : 13}px ${BODY}`);
+  }
+
+  /* ---------- chapter 1 ---------- */
+  function step1(dt) { S.c1.t += dt; }
+  function draw1() {
+    const L = Math.min(H * 0.6, 340);
+    const cx = W / 2, yb = (H + L) / 2 + 6;
+    const p = S.c1.t / HALF;
+    const f = tri(p);
+    // fading trace of the recent path
+    ctx.strokeStyle = COL.photon; ctx.lineWidth = 2;
+    for (let i = 1; i <= 24; i++) {
+      const a = tri(p - i * 0.02), b = tri(p - (i - 1) * 0.02);
+      ctx.globalAlpha = 0.5 * (1 - i / 24);
+      line(ctx, cx, yb - a * L, cx, yb - b * L);
+    }
+    ctx.globalAlpha = 1;
+    mirrors(ctx, cx, yb, L, COL.rest, 120);
+    photon(ctx, cx, yb - f * L, 7);
+    // gap marker
+    const gx = cx + 96;
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1;
+    line(ctx, gx, yb, gx, yb - L); line(ctx, gx - 5, yb, gx + 5, yb); line(ctx, gx - 5, yb - L, gx + 5, yb - L);
+    text(ctx, W < 520 ? 'd' : 'mirror gap d', gx + 10, yb - L / 2, COL.muted, `13px ${MONO}`, 'left', 'middle');
+    const ticks = Math.floor(S.c1.t / (2 * HALF));
+    text(ctx, `${ticks} tick${ticks === 1 ? '' : 's'}`, cx, yb + 40, COL.rest, `500 18px ${MONO}`, 'center');
+    text(ctx, 'up and back = one tick', cx, yb - L - 22, COL.muted, `14px ${BODY}`, 'center');
+    $('c1ticks').textContent = ticks;
+  }
+
+  /* ---------- chapter 2 (and 5) ---------- */
+  function reset2() { Object.assign(S.c2, { restP: 0, movP: 0, X: 0, t: 0, trail: [] }); }
+  function geom2() {
+    const restW = Math.max(96, Math.min(200, W * 0.2));
+    const L = Math.min(H * 0.5, 280);
+    const yb = (H + L) / 2 + 18;
+    const x0 = restW + 50, trackW = W - restW - 20;
+    return { restW, L, yb, x0, trackW, clockW: Math.min(70, restW * 0.6) };
+  }
+  function step2(dt) {
+    const s = S.c2, g = gamma(s.beta);
+    const prevM = s.movP, prevX = s.X;
+    s.t += dt; s.restP += dt; s.movP += dt / g;
+    s.X += s.beta * dt / HALF; // in units of the mirror gap (photon speed = 1 gap per HALF)
+    const k0 = Math.floor(prevM / HALF), k1 = Math.floor(s.movP / HALF);
+    for (let k = k0 + 1; k <= k1; k++) {
+      const fr = (k * HALF - prevM) / (s.movP - prevM);
+      s.trail.push({ X: prevX + fr * (s.X - prevX), f: k % 2 ? 1 : 0, t: s.t - dt * (1 - fr), corner: true });
+    }
+    s.trail.push({ X: s.X, f: tri(s.movP / HALF), t: s.t });
+    const G = geom2();
+    const maxBack = (G.trackW * 0.9) / G.L;
+    while (s.trail.length > 2 && (s.X - s.trail[0].X > maxBack || s.t - s.trail[0].t > 4 * g * HALF + 1 || s.trail.length > 900)) s.trail.shift();
+  }
+  function draw2() {
+    const s = S.c2, G = geom2(), g = gamma(s.beta);
+    const { restW, L, yb, x0, trackW } = G;
+    // divider
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+    line(ctx, restW, 16, restW, H - 16); ctx.setLineDash([]);
+    // platform
+    ctx.strokeStyle = COL.grid2; ctx.lineWidth = 2; line(ctx, 0, yb + 16, W, yb + 16);
+    const small = W < 520;
+    text(ctx, 'Resting clock', restW / 2, 28, COL.rest, `700 ${small ? 13 : 15}px ${BODY}`, 'center');
+    text(ctx, 'next to you', restW / 2, 46, COL.muted, `${small ? 12 : 13}px ${BODY}`, 'center');
+    text(ctx, small ? 'Moving clock' : 'Moving clock, seen from the platform', restW + 16, 28, COL.move, `700 ${small ? 13 : 15}px ${BODY}`);
+    text(ctx, `v = ${fmt(s.beta)} c  →`, restW + 16, 46, COL.muted, `${small ? 12 : 13}px ${MONO}`);
+
+    // resting clock
+    const rcx = restW / 2;
+    mirrors(ctx, rcx, yb, L, COL.rest, G.clockW);
+    photon(ctx, rcx, yb - tri(s.restP / HALF) * L, 6);
+    text(ctx, `${Math.floor(s.restP / (2 * HALF))} ticks`, rcx, yb + 40, COL.rest, `500 15px ${MONO}`, 'center');
+
+    // moving clock (wraps around the track)
+    const sx = (X) => x0 - 30 + (((X * L) % trackW) + trackW) % trackW;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(restW + 1, 0, W - restW - 1, H); ctx.clip();
+    // trail
+    ctx.strokeStyle = COL.photon; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    let prev = null;
+    for (const p of s.trail) {
+      const x = sx(p.X), y = yb - p.f * L;
+      if (!prev || x < prev - 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      prev = x;
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    // triangle on the latest complete half tick
+    const corners = s.trail.filter((p) => p.corner);
+    if (s.beta >= 0.12 && corners.length >= 2) {
+      const A = corners[corners.length - 2], B = corners[corners.length - 1];
+      const ax = sx(A.X), bx = sx(B.X);
+      if (bx > ax + 24) {
+        const ay = yb - A.f * L, by = yb - B.f * L;
+        ctx.fillStyle = COL['move-soft'];
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, ay); ctx.lineTo(bx, by); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = COL.move; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+        line(ctx, ax, ay, bx, ay); line(ctx, bx, ay, bx, by); ctx.setLineDash([]);
+        const f = `500 14px ${MONO}`;
+        const up = ay > by ? 1 : -1;
+        text(ctx, 'vt', (ax + bx) / 2, ay + up * 18, COL.move, f, 'center', 'middle');
+        text(ctx, 'd = ct₀', bx + 8, (ay + by) / 2, COL.move, f, 'left', 'middle');
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        text(ctx, 'ct', mx - 14, my - up * 12, COL.photon, f, 'right', 'middle');
+      }
+    }
+    const mx = sx(s.X);
+    mirrors(ctx, mx, yb, L, COL.move, G.clockW);
+    photon(ctx, mx, yb - tri(s.movP / HALF) * L, 6);
+    ctx.restore();
+    const mt = Math.floor(s.movP / (2 * HALF));
+    text(ctx, `${mt} ticks`, Math.min(Math.max(mx, restW + 50), W - 50), yb + 40, COL.move, `500 15px ${MONO}`, 'center');
+    if (S.ch === 2) {
+      $('c2rest').textContent = Math.floor(s.restP / (2 * HALF));
+      $('c2move').textContent = mt;
+    }
+    if (s.beta > 0.9) text(ctx, 'At this speed the slant is very long: a tick takes many screen widths.', restW + 16, H - 14, COL.muted, `12px ${BODY}`);
+  }
+
+  function drawTriangle() {
+    const b = S.c2.beta, T = lightClockTriangle(b);
+    const svg = $('tri');
+    const boxW = 140, boxH = 120, ox = 110, oy = 145;
+    const sc = Math.min(boxH / T.gap, T.vt > 0 ? boxW / T.vt : Infinity);
+    const base = T.vt * sc, ht = T.gap * sc;
+    const rx = ox + base;
+    svg.innerHTML = `
+      <polygon points="${ox},${oy} ${rx},${oy} ${rx},${oy - ht}" fill="${COL['move-soft']}" stroke="none"/>
+      <line x1="${ox}" y1="${oy}" x2="${rx}" y2="${oy - ht}" stroke="${COL.photon}" stroke-width="2.5"/>
+      <line x1="${ox}" y1="${oy}" x2="${rx}" y2="${oy}" stroke="${COL.move}" stroke-width="2" stroke-dasharray="5 4"/>
+      <line x1="${rx}" y1="${oy}" x2="${rx}" y2="${oy - ht}" stroke="${COL.move}" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="${(ox + rx) / 2}" y="${oy + 18}" fill="${COL.move}" font-family='${MONO}' font-size="13" text-anchor="middle">vt = ${fmt(T.vt)} d</text>
+      <text x="${rx + 6}" y="${oy - ht / 2}" fill="${COL.move}" font-family='${MONO}' font-size="13" dominant-baseline="middle">d = ct₀</text>
+      <text x="${(ox + rx) / 2 - 8}" y="${oy - ht / 2 - 8}" fill="${COL.photon}" font-family='${MONO}' font-size="13" text-anchor="end">ct = ${fmt(T.ct)} d</text>`;
+    $('c2gamma').textContent = `γ = ${fmt(T.gamma, 3)} at v = ${fmt(b)}c. Each tick of the moving clock lasts ${fmt(T.gamma, 3)} of yours.`;
+  }
+
+  function drawGPlot() {
+    if (!GW) return;
+    const c = gctx, w = GW, h = GH, l = 34, r = 12, t = 10, bt = 26;
+    c.clearRect(0, 0, w, h);
+    const X = (v) => l + v * (w - l - r), Y = (g) => h - bt - (g - 1) / 7 * (h - t - bt);
+    c.strokeStyle = COL.grid2; c.lineWidth = 1;
+    for (let g = 1; g <= 8; g++) line(c, l, Y(g), w - r, Y(g));
+    for (let v = 0; v <= 1.001; v += 0.2) line(c, X(v), t, X(v), h - bt);
+    for (const g of [1, 4, 8]) text(c, String(g), l - 6, Y(g), COL.muted, `11px ${MONO}`, 'right', 'middle');
+    for (const v of [0, 0.5, 1]) text(c, v === 1 ? 'c' : v === 0 ? '0' : '0.5c', X(v), h - bt + 14, COL.muted, `11px ${MONO}`, 'center', 'middle');
+    text(c, 'γ', l + 6, t + 8, COL.muted, `12px ${MONO}`, 'left', 'middle');
+    c.setLineDash([3, 4]); c.strokeStyle = COL.muted; line(c, X(1), t, X(1), h - bt); c.setLineDash([]);
+    c.strokeStyle = COL.move; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const v = i / 400 * 0.9922; const gy = Y(Math.min(gamma(v), 8));
+      i ? c.lineTo(X(v), gy) : c.moveTo(X(v), gy);
+    }
+    c.stroke();
+    const b = S.c2.beta, gb = gamma(b);
+    c.fillStyle = COL.rest; c.beginPath(); c.arc(X(b), Y(gb), 5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = COL.paper; c.lineWidth = 2; c.stroke();
+  }
+
+  /* ---------- chapter 3 ---------- */
+  function step3(dt) {
+    const s = S.c3, trip = twinTrip(PROXIMA_LY, s.beta);
+    if (s.t < trip.earthYears) s.t = Math.min(trip.earthYears, s.t + dt * trip.earthYears / 9);
+  }
+  function draw3() {
+    const s = S.c3, D = PROXIMA_LY, trip = twinTrip(D, s.beta), T = trip.earthYears, g = trip.gamma;
+    const ml = 46, mr = 16, mt = 30, mb = 42;
+    const xMin = -1.2, xMax = D + 1.4, tMax = T * 1.06;
+    const sc = Math.min((W - ml - mr) / (xMax - xMin), (H - mt - mb) / tMax);
+    const plotW = (xMax - xMin) * sc;
+    const left = ml + Math.max(0, (W - ml - mr - plotW) / 2);
+    const X = (x) => left + (x - xMin) * sc, Y = (t) => H - mb - t * sc;
+    // grid
+    const stepT = tMax > 30 ? 5 : tMax > 14 ? 2 : 1;
+    ctx.strokeStyle = COL.grid2; ctx.lineWidth = 1;
+    for (let t = 0; t <= tMax; t += stepT) { line(ctx, X(xMin), Y(t), X(xMax), Y(t)); text(ctx, String(t), X(xMin) - 6, Y(t), COL.muted, `11px ${MONO}`, 'right', 'middle'); }
+    for (let x = Math.ceil(xMin); x <= xMax; x++) line(ctx, X(x), Y(0), X(x), Y(tMax));
+    for (const x of [0, 1, 2, 3]) text(ctx, String(x), X(x), Y(0) + 14, COL.muted, `11px ${MONO}`, 'center', 'middle');
+    text(ctx, 'distance from Earth (light-years) →', X(xMin), Y(0) + 32, COL.muted, `12px ${BODY}`, 'left', 'middle');
+    ctx.save(); ctx.translate(14, Y(tMax / 2)); ctx.rotate(-Math.PI / 2);
+    text(ctx, 'time, ct (years) →', 0, 0, COL.muted, `12px ${BODY}`, 'center', 'middle'); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(X(xMin), Y(tMax), plotW, tMax * sc); ctx.clip();
+    // light cones from departure and from the turnaround
+    const cone = (x0, t0, label) => {
+      const h = tMax - t0;
+      ctx.fillStyle = COL['cone-soft'];
+      ctx.beginPath(); ctx.moveTo(X(x0), Y(t0)); ctx.lineTo(X(x0 - h), Y(tMax)); ctx.lineTo(X(x0 + h), Y(tMax)); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = COL.cone; ctx.lineWidth = 1.2; ctx.setLineDash([6, 5]);
+      line(ctx, X(x0), Y(t0), X(x0 - h), Y(tMax)); line(ctx, X(x0), Y(t0), X(x0 + h), Y(tMax)); ctx.setLineDash([]);
+      if (label) text(ctx, label, X(x0 + 1.15), Y(t0 + 1.15) + 2, COL.cone, `12px ${BODY}`, 'left', 'top');
+    };
+    cone(0, 0, 'light, 45°');
+    // Proxima
+    ctx.strokeStyle = COL.muted; ctx.setLineDash([2, 5]); ctx.lineWidth = 1; line(ctx, X(D), Y(0), X(D), Y(tMax)); ctx.setLineDash([]);
+    // full paths, faint
+    ctx.globalAlpha = 0.3; ctx.lineWidth = 3;
+    ctx.strokeStyle = COL.rest; line(ctx, X(0), Y(0), X(0), Y(T));
+    ctx.strokeStyle = COL.move; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(D), Y(T / 2)); ctx.lineTo(X(0), Y(T)); ctx.stroke();
+    ctx.globalAlpha = 1;
+    // travelled so far
+    const t = s.t, tx = travellerX(t, D, s.beta);
+    ctx.strokeStyle = COL.rest; ctx.lineWidth = 3; line(ctx, X(0), Y(0), X(0), Y(t));
+    ctx.strokeStyle = COL.move; ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+    if (t > T / 2) ctx.lineTo(X(D), Y(T / 2));
+    ctx.lineTo(X(tx), Y(t)); ctx.stroke();
+    // birthdays
+    const dotEvery = T > 30 ? 5 : 1;
+    for (let k = dotEvery; k <= t + 1e-9; k += dotEvery) { ctx.fillStyle = COL.rest; ctx.beginPath(); ctx.arc(X(0), Y(k), 3.2, 0, Math.PI * 2); ctx.fill(); }
+    for (let k = dotEvery; k * g <= t + 1e-9; k += dotEvery) {
+      const tk = k * g, xk = travellerX(tk, D, s.beta);
+      ctx.fillStyle = COL.move; ctx.beginPath(); ctx.arc(X(xk), Y(tk), 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // the traveller's "now"
+    if (s.showNow && t > 0) {
+      const outbound = t <= T / 2;
+      const slope = outbound ? s.beta : -s.beta;
+      const te = travellerNowOnEarth(t, D, s.beta);
+      ctx.strokeStyle = COL.now; ctx.lineWidth = 1.5; ctx.setLineDash([8, 4]);
+      line(ctx, X(xMin), Y(te + slope * xMin), X(xMax), Y(te + slope * xMax)); ctx.setLineDash([]);
+      ctx.fillStyle = COL.now; ctx.beginPath(); ctx.arc(X(0), Y(te), 4, 0, Math.PI * 2); ctx.fill();
+      text(ctx, `her “now” on Earth: year ${fmt(te, 1)}`, X(0) + 8, Y(te) + 6, COL.now, `12px ${MONO}`, 'left', 'top');
+    }
+    ctx.restore();
+    // labels
+    text(ctx, 'Earth', X(0), Y(0) + 14, COL.rest, `700 12px ${BODY}`, 'center', 'middle');
+    text(ctx, 'Proxima', X(D), Y(0) + 14, COL.muted, `12px ${BODY}`, 'center', 'middle');
+    // markers
+    ctx.lineWidth = 2;
+    ctx.fillStyle = COL.rest; ctx.strokeStyle = COL.paper; ctx.beginPath(); ctx.arc(X(0), Y(t), 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COL.move; ctx.beginPath(); ctx.arc(X(tx), Y(t), 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const ea = t, ta = travellerAge(t, D, s.beta);
+    text(ctx, `Earth twin +${fmt(ea, 1)} y`, X(0) + 10, Y(t) - 10, COL.rest, `500 13px ${MONO}`, 'left', 'bottom');
+    text(ctx, `traveller +${fmt(ta, 1)} y`, X(tx) + 10, Y(t) + 10, COL.move, `500 13px ${MONO}`, 'left', 'top');
+    if (S.ch === 3) {
+      $('c3earth').textContent = `${fmt(ea)} y`;
+      $('c3trav').textContent = `${fmt(ta)} y`;
+      $('c3diff').textContent = t >= T - 1e-6 ? `${fmt(trip.difference)} years` : '…in flight';
+    }
+  }
+  function panel3() {
+    const s = S.c3, j = turnaroundJump(PROXIMA_LY, s.beta);
+    $('v3o').textContent = `${fmt(s.beta)} c`;
+    $('c3jump').textContent = `At ${fmt(s.beta)}c: just before the turn, she reckons Earth's clocks read ${fmt(j.before)} years. Just after it, she reckons they read ${fmt(j.after)} years. Her “now” on Earth jumps ${fmt(j.jump)} years in an instant. Switch on her “now” lines to see it.`;
+  }
+
+  /* ---------- chapter 4 ---------- */
+  function rand() { // small deterministic LCG for the animation's muon lifetimes
+    S.c4.seed = (S.c4.seed * 1664525 + 1013904223) >>> 0;
+    return (S.c4.seed + 0.5) / 4294967296;
+  }
+  function reset4() { Object.assign(S.c4, { muons: [], spawn: 0, launched: 0, groundL: 0, groundR: 0 }); }
+  function step4(dt) {
+    const s = S.c4, m = muon(s.beta), g = m.gamma;
+    const usPerSec = m.flightUs / 3.2;
+    const dus = dt * usPerSec;
+    s.spawn += dt;
+    while (s.spawn > 0.09) {
+      s.spawn -= 0.09;
+      s.muons.push({ x: rand(), tau: -MUON_TAU_US * Math.log(rand()), t: 0, gotL: false, gotR: false });
+      s.launched++;
+    }
+    for (const u of s.muons) {
+      u.t += dus;
+      const depth = s.beta * C_KM_S * u.t * 1e-6;
+      if (depth >= MUON_HEIGHT_KM) {
+        if (!u.gotL && s.beta * C_KM_S * u.tau * 1e-6 >= MUON_HEIGHT_KM) { u.gotL = true; s.groundL++; }
+        if (!u.gotR && s.beta * C_KM_S * u.tau * g * 1e-6 >= MUON_HEIGHT_KM) { u.gotR = true; s.groundR++; }
+      }
+    }
+    s.muons = s.muons.filter((u) => u.t < m.flightUs + 0.6 * usPerSec && (u.t < u.tau * g + 0.6 * usPerSec));
+  }
+  function draw4() {
+    const s = S.c4, m = muon(s.beta), g = m.gamma;
+    const top = 70, bottom = H - 50, colH = bottom - top;
+    const gap = 16, cw = (W - 32 - gap) / 2;
+    const cols = [{ x: 16, name: 'No time dilation', sub: 'what you would expect', dil: 1, mean: m.withoutKm, got: s.groundL, col: COL.muted },
+                  { x: 16 + cw + gap, name: 'With time dilation', sub: 'what really happens', dil: g, mean: m.withKm, got: s.groundR, col: COL.photon }];
+    const usPerSec = m.flightUs / 3.2;
+    const small = W < 520;
+    for (const c of cols) {
+      ctx.fillStyle = 'rgba(13,28,46,0.55)'; ctx.fillRect(c.x, top, cw, colH);
+      ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.strokeRect(c.x + 0.5, top + 0.5, cw - 1, colH - 1);
+      text(ctx, c.name, c.x + cw / 2, 26, COL.text, `700 ${small ? 13 : 15}px ${BODY}`, 'center');
+      text(ctx, c.sub, c.x + cw / 2, 44, COL.muted, `${small ? 12 : 13}px ${BODY}`, 'center');
+      // ground
+      ctx.fillStyle = COL.grid2; ctx.fillRect(c.x, bottom, cw, 6);
+      // mean distance
+      const my = top + Math.min(1, c.mean / MUON_HEIGHT_KM) * colH;
+      ctx.strokeStyle = COL.cone; ctx.setLineDash([5, 4]); line(ctx, c.x, my, c.x + cw, my); ctx.setLineDash([]);
+      text(ctx, `average: ${fmt(c.mean, c.mean < 10 ? 2 : 1)} km`, c.x + 6, my + 4, COL.cone, `12px ${MONO}`, 'left', 'top');
+      text(ctx, `reached ground: ${c.got} of ${s.launched}`, c.x + cw / 2, bottom + 26, c.got ? COL.good : COL.bad, `500 ${small ? 11 : 13}px ${MONO}`, 'center', 'middle');
+      ctx.save(); ctx.beginPath(); ctx.rect(c.x, top - 2, cw, colH + 10); ctx.clip();
+      for (const u of s.muons) {
+        const life = u.tau * c.dil;
+        const px = c.x + 10 + u.x * (cw - 20);
+        const alive = u.t < life;
+        const tt = Math.min(u.t, life);
+        const depth = s.beta * C_KM_S * tt * 1e-6;
+        if (depth >= MUON_HEIGHT_KM) {
+          const since = (u.t - m.flightUs) / usPerSec;
+          if (since < 0.6) { ctx.globalAlpha = 1 - since / 0.6; ctx.fillStyle = COL.good; ctx.beginPath(); ctx.arc(px, bottom - 3, 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+          continue;
+        }
+        const py = top + depth / MUON_HEIGHT_KM * colH;
+        if (alive) { ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill(); }
+        else {
+          const since = (u.t - life) / usPerSec;
+          if (since < 0.6) { ctx.globalAlpha = 1 - since / 0.6; ctx.strokeStyle = COL.bad; ctx.lineWidth = 1.5; line(ctx, px - 3, py - 3, px + 3, py + 3); line(ctx, px - 3, py + 3, px + 3, py - 3); ctx.globalAlpha = 1; }
+        }
+      }
+      ctx.restore();
+    }
+    text(ctx, '15 km', 16 + cw + gap / 2, top + 4, COL.muted, `11px ${MONO}`, 'center', 'top');
+    text(ctx, '0 km', 16 + cw + gap / 2, bottom, COL.muted, `11px ${MONO}`, 'center', 'bottom');
+  }
+  function oneIn(p) {
+    if (p > 0.5) return `${Math.round(p * 100)}%`;
+    const n = 1 / p;
+    if (n < 1000) return `1 in ${Math.round(n)}`;
+    const units = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']];
+    for (const [u, w] of units) if (n >= u) return `1 in ${Math.round(n / u)} ${w}`;
+    return `1 in ${Math.round(n)}`;
+  }
+  function panel4() {
+    const m = muon(S.c4.beta);
+    $('v4o').textContent = `${fmt(S.c4.beta, 3)} c`;
+    $('c4without').textContent = `${fmt(m.withoutKm)} km`;
+    $('c4with').textContent = `${fmt(m.withKm, 1)} km`;
+    $('c4pw').textContent = m.survivalWithout < 1e-15 ? 'none' : oneIn(m.survivalWithout);
+    $('c4pd').textContent = oneIn(m.survivalWith);
+  }
+  function gpsPanel() {
+    const d = gpsDrift();
+    const span = 60, zero = 20; // axis from -12 to +48 us/day mapped onto 0..100%
+    const pct = (v) => zero + v / span * 100 * (100 - zero) / 80;
+    const rows = [
+      ['Speed (SR)', d.special, 'neg'],
+      ['Height (GR)', d.general, 'pos'],
+      ['Net', d.net, 'net'],
+    ];
+    $('gpsbars').innerHTML = rows.map(([k, v, cls]) => {
+      const a = pct(Math.min(0, v)), b = pct(Math.max(0, v));
+      const lab = `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), 1)} μs/day`;
+      const valPos = v < 0 ? `left:${b + 1}%` : `left:${Math.min(b + 1, 60)}%`;
+      const inside = v > 0 && b > 62;
+      return `<div class="bar"><span>${k}</span><div class="track"><span class="zero"></span><span class="fill ${cls}" style="left:${a}%;width:${b - a}%"></span><span class="val" style="${inside ? `right:${100 - b + 2}%;color:${COL.paper}` : valPos}">${lab}</span></div></div>`;
+    }).join('');
+    $('gpstext').textContent = `Their speed makes their clocks lose about ${fmt(-d.special, 1)} μs a day. Sitting higher up, where gravity is weaker, makes them gain about ${fmt(d.general, 1)} μs a day. Net: about +${fmt(d.net, 1)} μs a day. Light travels about ${Math.round(d.rangeKmPerDay)} km in that time, so without the correction, positions would drift by kilometres within a day.`;
+  }
+
+  /* ---------- chapter 5 ---------- */
+  function panel5() {
+    const b = 250 / C_M_S; // an airliner at 900 km/h
+    $('c5plane').textContent = `At everyday speeds γ is very close to 1. On an airliner at 900 km/h it is 1 + ${(0.5 * b * b * 1e13).toFixed(1)} × 10⁻¹³, so you'd gain about ${(0.5 * b * b * 3600e9).toFixed(1)} nanoseconds per hour of flight.`;
+  }
+
+  /* ---------- loop ---------- */
+  const CAPTIONS = {
+    0: 'Schematic, not to scale. The real arms were folded with many mirrors.',
+    1: 'Shown hugely slowed down.',
+    2: 'Platform view. Shown hugely slowed down.',
+    3: 'Spacetime diagram, Earth frame. Same scale on both axes.',
+    4: 'Idealised: all muons start 15 km up at one speed.',
+    5: 'Your clock and the moving clock, side by side.',
+  };
+  function draw() {
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    if (S.ch === 0) draw0();
+    else if (S.ch === 1) draw1();
+    else if (S.ch === 2 || S.ch === 5) draw2();
+    else if (S.ch === 3) draw3();
+    else if (S.ch === 4) draw4();
+  }
+  function step(dt) {
+    if (S.ch === 0) step0(dt);
+    else if (S.ch === 1) step1(dt);
+    else if (S.ch === 2 || S.ch === 5) step2(dt);
+    else if (S.ch === 3) step3(dt);
+    else if (S.ch === 4) step4(dt);
+  }
+  let last = 0;
+  function frame(ts) {
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
+    last = ts;
+    if (S.running) step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- chapters & controls ---------- */
+  const nav = $('chapters');
+  CHAPTERS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.go = i;
+    b.innerHTML = `<span class="n">${i}</span>${name}`;
+    b.addEventListener('click', () => go(i));
+    nav.appendChild(b);
+  });
+  function setPlayLabel() {
+    const b = $('play');
+    b.textContent = S.running ? 'Pause' : 'Play';
+  }
+  function go(n) {
+    S.ch = n;
+    document.querySelectorAll('[data-ch]').forEach((el) => { el.hidden = Number(el.dataset.ch) !== n; });
+    nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', Number(b.dataset.go) === n ? 'true' : 'false'));
+    const lastCh = CHAPTERS.length - 1;
+    document.querySelector('.pager').hidden = n === 0;
+    $('prev').disabled = n === 1; $('next').disabled = n === lastCh;
+    $('prev').style.visibility = n === 1 ? 'hidden' : '';
+    $('next').style.visibility = n === lastCh ? 'hidden' : '';
+    $('caption').textContent = CAPTIONS[n];
+    cv.setAttribute('aria-label', ['Schematic of the Michelson–Morley interferometer: one light beam split along two arms at right angles and recombined', 'Light clock: a photon bouncing between two mirrors', 'A resting clock and a moving clock whose light traces a zig-zag', 'Spacetime diagram of the twins’ trip to Proxima Centauri', 'Muons falling through 15 km of air, with and without time dilation', 'Resting and moving light clocks'][n]);
+    if (n === 2 || n === 5) { if (n === 5 && S.c2.beta < 0.3) S.c2.beta = 0.8; reset2(); }
+    if (n === 2) { [GW, GH] = fit(gcv, gctx); drawTriangle(); drawGPlot(); }
+    if (n === 3) { S.c3.t = S.running ? 0 : twinTrip(PROXIMA_LY, S.c3.beta).earthYears; panel3(); }
+    if (n === 4) { reset4(); panel4(); }
+    if (n === 4 && !S.running) { for (let i = 0; i < 60; i++) step4(0.05); }
+    if (n === 5) panel5();
+    draw();
+  }
+  $('prev').addEventListener('click', () => go(Math.max(1, S.ch - 1)));
+  $('next').addEventListener('click', () => go(Math.min(CHAPTERS.length - 1, S.ch + 1)));
+  $('begin').addEventListener('click', () => go(1));
+  $('play').addEventListener('click', () => { S.running = !S.running; setPlayLabel(); });
+
+  $('v2').addEventListener('input', (e) => {
+    S.c2.beta = Number(e.target.value);
+    $('v2o').textContent = `${fmt(S.c2.beta)} c`;
+    reset2(); drawTriangle(); drawGPlot();
+  });
+  $('v3').addEventListener('input', (e) => {
+    S.c3.beta = Number(e.target.value);
+    S.c3.t = S.running ? 0 : twinTrip(PROXIMA_LY, S.c3.beta).earthYears;
+    panel3();
+  });
+  $('c3replay').addEventListener('click', () => {
+    S.c3.t = 0;
+    if (!S.running) { S.running = true; setPlayLabel(); }
+  });
+  $('c3now').addEventListener('click', (e) => {
+    S.c3.showNow = !S.c3.showNow;
+    e.currentTarget.setAttribute('aria-pressed', String(S.c3.showNow));
+  });
+  $('v4').addEventListener('input', (e) => {
+    S.c4.beta = Number(e.target.value);
+    reset4(); panel4();
+    if (!S.running) for (let i = 0; i < 60; i++) step4(0.05);
+  });
+  reduce.addEventListener?.('change', () => { S.running = !reduce.matches; setPlayLabel(); });
+
+  gpsPanel();
+  $('c1real').textContent = `With mirrors 1.5 m apart, a real light clock would tick about ${Math.round(lightClockRate(1.5) / 1e6)} million times a second. Here it is slowed right down so you can watch.`;
+  setPlayLabel();
+  // Always open on Origins; a hash such as #3 or #ch3 deep-links a chapter.
+  const fromHash = () => { const m = /^#(?:ch-?)?(\d)$/i.exec(location.hash); const v = m ? Number(m[1]) : NaN; return v >= 0 && v < CHAPTERS.length ? v : null; };
+  window.addEventListener('hashchange', () => { const v = fromHash(); if (v !== null) go(v); });
+  if (reduce.matches) { S.c1.t = HALF * 0.5; S0.t = PERIOD0 * 0.4; }
+  go(fromHash() ?? 0);
+  requestAnimationFrame(frame);
+})();
+</script>

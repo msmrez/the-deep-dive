@@ -1,0 +1,1274 @@
+<title>One Neuron</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A 1950s instrument rack: hammertone green enamel, steel, brass dial rims,
+   an amber indicator lamp (+1, "yes") and a cool dial blue (-1, "no"). Mistakes flash signal red. */
+:root {
+  --panel: #131b19;
+  --panel-2: #19231f;
+  --panel-3: #202c28;
+  --rule: #3b4b45;
+  --grid: #2a3833;
+  --text: #e8e7dc;
+  --muted: #a6aea2;
+  --amber: #f2aa3c;
+  --amber-2: #a8731f;
+  --blue: #82b6e8;
+  --blue-2: #426f9c;
+  --red: #ec6650;
+  --enamel: #ece6cf;
+  --brass: #c4a465;
+  --steel: #66756f;
+  --steel-2: #3f4b47;
+  --font-display: "Michroma", "Eurostile", "Microgramma", "Arial Black", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--panel); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding-bottom: 14px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(28px, 4.6vw, 52px)/1.1 var(--font-display); color: var(--enamel); letter-spacing: 0.04em; }
+h1 .lamp { display: inline-block; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0.4em var(--amber); vertical-align: 0.12em; margin-left: 0.3em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 17px; }
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--amber-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--steel); border-bottom-color: var(--panel-2); background: var(--panel-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--amber); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: var(--panel-2); border: 1px solid var(--rule); min-width: 0; }
+.cv { position: relative; min-width: 0; height: clamp(440px, 64vh, 610px); touch-action: manipulation; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cv.plane canvas { cursor: crosshair; }
+.s0 .cv { height: clamp(340px, 52vh, 500px); }
+@media (max-width: 620px) {
+  .cv { height: 610px; }
+  .s0 .cv { height: 330px; }
+  .s6 .cv { height: auto; }
+}
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--panel-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--amber-2); color: var(--amber); }
+.btn[aria-pressed="true"] { border-color: var(--amber); background: var(--panel); color: var(--amber); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 11px; font: 500 13px var(--font-mono); }
+.sw { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+.sw.a { background: var(--amber); border-radius: 50%; }
+.sw.b { background: var(--blue); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(220px, 100%); flex: 1 1 200px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--amber); background: transparent; }
+.hint { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--brass); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 18px/1.1 var(--font-display); color: var(--amber); margin-bottom: 5px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+  .timeline li b { font-size: 15px; }
+}
+
+.brief { background: var(--panel-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--amber); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 14px; font: 400 22px/1.3 var(--font-display); color: var(--enamel); letter-spacing: 0.02em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 15px/1.3 var(--font-display); margin: 18px 0 8px; color: var(--amber); letter-spacing: 0.03em; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--panel); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--amber); background: var(--panel); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--amber); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 13.5px/1.55 var(--font-mono); color: var(--text); background: var(--panel); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.readout .big { font: 400 20px/1.25 var(--font-display); color: var(--amber); display: block; margin-bottom: 4px; }
+.readout .ok { color: var(--amber); }
+.readout .bad { color: var(--red); }
+.readout .a { color: var(--amber); } .readout .b { color: var(--blue); }
+table.truth { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); margin-bottom: 12px; }
+table.truth th, table.truth td { padding: 5px 6px; border-bottom: 1px solid var(--grid); text-align: center; }
+table.truth th { color: var(--muted); font-weight: 500; }
+table.truth td.ok { color: var(--amber); }
+table.truth td.bad { color: var(--red); }
+
+/* chapter 6 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; min-height: clamp(420px, 60vh, 600px); }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 26px/1.2 var(--font-display); color: var(--amber); margin: 8px 0 6px; overflow-wrap: anywhere; }
+.ledger .entry .fig.blue { color: var(--blue); }
+.ledger .entry .fig.red { color: var(--red); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } .ledger .entry .fig { font-size: 22px; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>One Neuron<span class="lamp" aria-hidden="true"></span></h1>
+      <p class="tagline">Weighted votes, a threshold and one simple rule: watch a perceptron learn to draw a line, and find the puzzle it can never solve.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Weighted votes</button>
+      <button data-go="2"><span class="n">2</span>The learning rule</button>
+      <button data-go="3"><span class="n">3</span>Convergence</button>
+      <button data-go="4"><span class="n">4</span>XOR</button>
+      <button data-go="5"><span class="n">5</span>Two layers</button>
+      <button data-go="6"><span class="n">6</span>What it means</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="An instrument rack in the style of the Mark I Perceptron: a 20 by 20 grid of photocells lit by a shape, a bundle of patch wires, a bank of motor-driven dials that turn as it learns, and an indicator lamp."></canvas></div>
+      <ol class="timeline">
+        <li><b>1943</b>McCulloch and Pitts describe a nerve cell as a threshold unit.</li>
+        <li><b>1949</b>Hebb proposes that connections strengthen with use.</li>
+        <li><b>1958</b>Rosenblatt publishes the perceptron; the Navy demonstrates it to the press.</li>
+        <li><b>1962</b>Novikoff proves the learning rule always finishes when a line exists.</li>
+        <li><b>1969</b><span>Minsky and Papert publish <i>Perceptrons</i>, mapping what one layer cannot do.</span></li>
+        <li><b>1986</b>Rumelhart, Hinton and Williams popularise backpropagation for many layers.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv plane"><canvas id="cv1" role="img" aria-label="A plane of amber and blue points, the neuron's dividing line with its amber and blue sides shaded, and a diagram of the weighted votes for one point."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="w1">Weight on x <b id="w1o">0.60</b></label><input type="range" id="w1" min="-1.5" max="1.5" step="0.05" value="0.6"></div>
+        <div class="slider"><label for="w2">Weight on y <b id="w2o">0.20</b></label><input type="range" id="w2" min="-1.5" max="1.5" step="0.05" value="0.2"></div>
+        <div class="slider"><label for="bb">Bias <b id="bbo">&minus;0.10</b></label><input type="range" id="bb" min="-1.5" max="1.5" step="0.05" value="-0.1"></div>
+        <div class="grp" role="group" aria-label="Colour of new points">
+          <span class="lbl">Tap adds</span>
+          <button class="btn small" data-pick="1" aria-pressed="true"><span class="sw a"></span>amber</button>
+          <button class="btn small" data-pick="-1" aria-pressed="false"><span class="sw b"></span>blue</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" data-preset="1">Reset points</button>
+          <button class="btn small" data-clear="1">Clear</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv plane"><canvas id="cv2" role="img" aria-label="The perceptron checks the points one at a time. A ring marks the point being checked; on a mistake the old line stays as a ghost while the new line jumps."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Training">
+          <button class="btn primary" id="step2">Check next point</button>
+          <button class="btn" id="run2" aria-pressed="false">Run</button>
+          <button class="btn" id="fin2">Finish</button>
+          <button class="btn" id="zero2">Restart from zero</button>
+        </div>
+        <div class="grp" role="group" aria-label="Colour of new points">
+          <span class="lbl">Tap adds</span>
+          <button class="btn small" data-pick="1" aria-pressed="true"><span class="sw a"></span>amber</button>
+          <button class="btn small" data-pick="-1" aria-pressed="false"><span class="sw b"></span>blue</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" data-preset="2">Reset points</button>
+          <button class="btn small" data-clear="2">Clear</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A random set of points that a straight line can separate, the perceptron's current line, and a chart comparing its number of updates with Novikoff's upper bound."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Training">
+          <button class="btn primary" id="run3" aria-pressed="false">Run</button>
+          <button class="btn" id="fin3">Finish</button>
+          <button class="btn" id="new3">New set</button>
+          <span class="hint" id="seed3o">set 1</span>
+        </div>
+        <div class="slider"><label for="n3">Points <b id="n3o">60</b></label><input type="range" id="n3" min="10" max="200" step="10" value="60"></div>
+        <div class="slider"><label for="g3">Empty gap around the hidden line <b id="g3o">0.10</b></label><input type="range" id="g3" min="0.01" max="0.3" step="0.01" value="0.1"></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Four points at the corners of a square, amber on one diagonal and blue on the other. The perceptron's line keeps jumping and the mistakes per pass never reach zero."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Training">
+          <button class="btn primary" id="step4">Check next point</button>
+          <button class="btn" id="run4" aria-pressed="false">Run</button>
+          <button class="btn" id="many4">Run 1,000 passes</button>
+          <button class="btn" id="zero4">Restart</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="The XOR corners with two dividing lines from two hidden neurons, the amber region outside the stripe between them, and a diagram of the small two-layer network with its weights."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="t5">Hidden thresholds <b id="t5o">0.50</b></label><input type="range" id="t5" min="0.05" max="1.4" step="0.05" value="0.5"></div>
+        <div class="grp" role="group" aria-label="Show">
+          <span class="lbl">Show</span>
+          <button class="btn small" data-show5="a" aria-pressed="true">Unit A</button>
+          <button class="btn small" data-show5="b" aria-pressed="true">Unit B</button>
+        </div>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · Weighted votes</span><div class="fig">w₁x + w₂y + b &gt; 0</div><p>The whole neuron. Each input casts a weighted vote, the bias tips the balance, and the lamp lights if the total is above zero.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · The learning rule</span><div class="fig">w ← w + t·(x, y, 1)</div><p>On each mistake, add the point (or subtract it) to the weights. Right answers change nothing.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Convergence</span><div class="fig blue">updates ≤ (R/γ)²</div><p>If a line with a gap exists, the number of corrections has a ceiling, whatever order the points come in.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · XOR</span><div class="fig red">3 of 4, at best</div><p>No line gets all four corners right, so the rule never stops correcting.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">5 · Two layers</span><div class="fig">4 of 4</div><p>Two hidden units draw two lines; one more unit combines them. Learning such weights needed new methods.</p><button class="btn small" data-go="5">Revisit</button></div>
+        <div class="entry"><span class="no">The idea</span><div class="fig blue">learn from errors</div><p>Change the connections only when the answer is wrong, and only by as much as the input that caused it.</p><button class="btn small" data-go="0">Back to Origins</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A machine that changes its own wiring</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Your brain is made of tiny cells that pass signals to each other. Scientists built a very simple copy of one such cell as a machine. It could learn from its mistakes, a bit like a child who gets better at sorting toys each time someone says "not that box".</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1943 the neurophysiologist Warren McCulloch and the logician Walter Pitts described an idealised nerve cell: it adds up signals from its inputs and fires if the total passes a threshold. Networks of such units could compute logic, but a person had to set every connection by hand.</p>
+        <p>In 1949 the psychologist Donald Hebb proposed that learning happens when the connection between two cells that are active together grows stronger. That was a theory about brains, not a machine.</p>
+        <p>Frank Rosenblatt, a psychologist at the Cornell Aeronautical Laboratory in Buffalo, New York, brought the threads together. His 1957 report and 1958 paper described the perceptron, a unit whose connection strengths change by themselves whenever it answers wrongly. In July 1958 the US Navy, which funded the work, showed it to reporters, running as a program on an IBM 704 computer. The <i>New York Times</i> wrote that the Navy expected it to be "the embryo of an electronic computer" that would "walk, talk, see, write, reproduce itself and be conscious of its existence".</p>
+        <p>Rosenblatt's group then built the Mark I Perceptron in hardware. Its eye was a 20&nbsp;&times;&nbsp;20 grid of photocells, and its adjustable weights were dials turned by electric motors.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The unit</p>
+      <h2>A neuron as weighted votes</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture a judge who listens to two voters. Each voter's opinion counts for a little or a lot, for or against, and the judge adds it all up and says "yes" if the total is above zero. Move the sliders until every amber dot gets a yes and every blue dot gets a no.</p></div>
+      <div class="readout" id="r1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each dot has two inputs, its position <i>x</i> and <i>y</i>. The neuron multiplies each by a weight and adds a bias:</p>
+        <p><span class="math">score = w₁·x + w₂·y + b</span></p>
+        <p>If the score is above zero the lamp lights and the neuron answers amber (+1). Otherwise it answers blue (&minus;1). The diagram shows each vote for the dot you touched last: amber bars push toward yes, blue bars toward no.</p>
+        <p>The dots where the score is exactly zero form a straight line, the <b>decision boundary</b>. The two weights set its tilt and the bias slides it. The arrow shows which side is amber. Doubling all three numbers leaves the line where it is and only makes every score larger.</p>
+        <p>Tap the plane to add a dot of the chosen colour. Tap a dot to remove it. A red ring marks a dot on the wrong side.</p>
+        <p class="note">McCulloch and Pitts used units like this with fixed weights, set by a designer. Real neurons are far more complicated: they fire in timed spikes, and their inputs interact in ways a weighted sum leaves out.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the learning rule</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Rosenblatt's rule</p>
+      <h2>Learning one mistake at a time</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The machine starts with no opinion at all. It looks at the dots one by one. When it gets one wrong, it shifts its line a little toward fixing that dot and moves on. When it gets one right, it changes nothing.</p></div>
+      <div class="readout" id="r2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Write the correct answer for a dot as <i>t</i> = +1 (amber) or &minus;1 (blue). The neuron starts with every weight at zero and visits the dots in a fixed order. For each dot:</p>
+        <ul>
+          <li>If <span class="math">t·score &gt; 0</span>, the answer is right: do nothing.</li>
+          <li>Otherwise it is a mistake: <span class="math">w₁ += t·x, w₂ += t·y, b += t</span>.</li>
+        </ul>
+        <p>That update raises the dot's own <span class="math">t·score</span> by <span class="math">x² + y² + 1</span>, which is always positive. So the line always moves toward the dot it just got wrong, though one jump may not be enough, and it can push another dot to the wrong side.</p>
+        <p>One full pass through the dots is an <b>epoch</b>. Training stops after an epoch with no mistakes. <b>Finish</b> runs it to the end (or gives up after 1,000 passes).</p>
+        <p class="note">This is the textbook form of the rule. Rosenblatt's machines put a layer of fixed, randomly wired units between the photocells and the learning unit, and he studied several variants of the update.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: convergence</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · A guarantee</p>
+      <h2>It always finishes, when a line exists</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If some straight line can split the two colours, the machine is sure to find one. You can even work out in advance the most corrections it could need. The wider the empty gap between the colours, the fewer it needs.</p></div>
+      <div class="readout" id="r3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each set here is drawn at random from a fixed seed, with a hidden line and an empty gap around it, so a separating line is known to exist.</p>
+        <p>Treat each dot as the arrow <span class="math">(x, y, 1)</span>. Let <i>R</i> be the longest such arrow. Suppose some weight vector <i>u</i> of length 1 puts every dot on its correct side with a score of at least &gamma; (the <b>margin</b>). Albert Novikoff proved in 1962 that the perceptron then makes at most</p>
+        <p><span class="math">(R / γ)²</span> updates,</p>
+        <p>in any order. The idea: each update adds at least &gamma; to <span class="math">w·u</span>, so after <i>k</i> updates it is at least <i>k</i>&gamma;. Each update adds at most <i>R</i>² to <span class="math">|w|²</span>, so <span class="math">|w| ≤ R√k</span>. Since <span class="math">w·u ≤ |w|</span>, <i>k</i>&gamma; &le; <i>R</i>&radic;<i>k</i>, which gives <i>k</i> &le; (<i>R</i>/&gamma;)².</p>
+        <p>The dashed corridor on the stage is the widest gap this page's search found. Any valid &gamma; gives a true ceiling, so the bound shown holds even if a wider gap exists. Real runs usually land far below it. Shrink the gap slider and watch the ceiling climb.</p>
+        <p class="note">The bound counts updates, not passes. The perceptron stops at the first line that works, which is often close to some dots. Later methods look for the line with the widest gap.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: XOR</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · A limit</p>
+      <h2>XOR: no line works</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put amber dots in two opposite corners and blue dots in the other two. No single straight line can split them. The machine keeps moving its line round and round and never finishes.</p></div>
+      <div class="readout" id="r4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The pattern is <b>exclusive or</b> (XOR): amber when exactly one of "x is positive" and "y is positive" is true.</p>
+        <p>Why no line works: the two amber corners have scores <span class="math">½w₁ − ½w₂ + b</span> and <span class="math">−½w₁ + ½w₂ + b</span>, which add up to 2<i>b</i>. The two blue corners also add up to 2<i>b</i>. Amber needs both scores above zero, so 2<i>b</i> &gt; 0. Blue needs both at or below zero, so 2<i>b</i> &le; 0. Both cannot hold.</p>
+        <p>Starting from zero, the four updates in each pass cancel out exactly, so the weights come back to where they began and the same four lines repeat for ever.</p>
+        <h3>The book and the winter</h3>
+        <p>In 1969 Marvin Minsky and Seymour Papert published <i>Perceptrons</i>, a careful mathematical study of what single-layer perceptrons can compute. They showed that some properties of a picture, such as parity (an odd or even number of lit cells) and whether a shape is connected, cannot be computed by perceptrons whose units each see only a small part of the picture. XOR is the smallest case of parity. They doubted that adding layers would help much, while noting it was an open question.</p>
+        <p>Funding and interest in neural-network research fell during the 1970s, and the book is often blamed. Historians disagree about how much it caused. Other factors included early overpromising, the lack of a training method for several layers, Rosenblatt's death in 1971, and wider pressure on research budgets. Mikel Olazaran's 1996 study is a good starting point.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: two layers</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · More than one</p>
+      <h2>Two layers fix XOR</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One judge can only draw one straight line. Use two judges who each draw their own line, plus a third who says yes if either of them does. Together they fence off a stripe down the middle, and that solves the corners puzzle.</p></div>
+      <table class="truth" id="truth5" aria-label="What the network does at each corner"></table>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This network has three neurons of the same kind as before, with weights set by hand:</p>
+        <ul>
+          <li><b>Unit A</b> fires when <span class="math">x − y − t &gt; 0</span>.</li>
+          <li><b>Unit B</b> fires when <span class="math">y − x − t &gt; 0</span>.</li>
+          <li><b>Output</b> fires when <span class="math">A + B − 0.5 &gt; 0</span>, that is, when A or B fires.</li>
+        </ul>
+        <p>The blue corners have <span class="math">x − y = 0</span> and the amber ones <span class="math">±1</span>, so every <i>t</i> between 0 and 1 gets all four right. Push <i>t</i> past 1 and the stripe swallows the amber corners.</p>
+        <h3>Learning the weights</h3>
+        <p>Rosenblatt's rule says how to fix the output unit, but not how much blame each hidden unit deserves. The step from 0 to 1 gives no hint of which way to nudge. <b>Backpropagation</b> replaces the step with a smooth curve and uses the chain rule of calculus to pass the error back through the layers. Rumelhart, Hinton and Williams made it widely known in 1986. Its roots go back further, including Seppo Linnainmaa's 1970 method for computing derivatives and Paul Werbos's 1974 thesis.</p>
+        <p>Today's large networks stack many layers of units like these, with smooth activations in place of the step, and the biggest have billions of weights tuned by such gradient methods on large amounts of data. Each unit still computes a weighted sum and passes it through a simple function. This page shows nothing about how such networks behave at that scale.</p>
+      </div>
+      <button class="btn next" data-go="6">Next: what it means</button>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>One artificial neuron is a weighted vote with a cut-off. It can learn to draw a straight line between two groups, and it is sure to manage whenever such a line exists. Puzzles that need a bent or broken border take several neurons working together.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The perceptron joined two older ideas: a neuron as a threshold on a weighted sum (McCulloch and Pitts), and learning as a change in connection strength (Hebb). Rosenblatt's rule changes the weights only after a mistake. Novikoff showed it must finish when a separating line exists. Minsky and Papert mapped what one layer cannot compute. Multi-layer networks trained by backpropagation removed that limit, at the cost of a guarantee: gradient training has no simple promise like Novikoff's.</p>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>Inputs are two numbers, answers are &plusmn;1, the step size is 1, training starts from zero and visits the dots in the order you placed them.</li>
+          <li>The margin &gamma; in chapter 3 comes from a search, so the ceiling shown is valid but may be looser than the best possible.</li>
+          <li>Rosenblatt's perceptrons had a fixed random layer before the learning unit; this page shows the learning unit alone.</li>
+          <li>The two-layer network is set by hand, not trained.</li>
+          <li>Real neurons spike, adapt and interact chemically. A weighted sum is a cartoon of them.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>McCulloch, W. S. &amp; Pitts, W. (1943). A logical calculus of the ideas immanent in nervous activity. <i>Bulletin of Mathematical Biophysics</i> 5, 115&ndash;133.</li>
+          <li>Hebb, D. O. (1949). <i>The Organization of Behavior</i>. Wiley.</li>
+          <li>Rosenblatt, F. (1957). <i>The Perceptron: a perceiving and recognizing automaton</i>. Report 85-460-1, Cornell Aeronautical Laboratory.</li>
+          <li>Rosenblatt, F. (1958). The perceptron: a probabilistic model for information storage and organization in the brain. <i>Psychological Review</i> 65(6), 386&ndash;408.</li>
+          <li>"New Navy device learns by doing." <i>The New York Times</i>, July 1958.</li>
+          <li>Rosenblatt, F. (1962). <i>Principles of Neurodynamics</i>. Spartan Books.</li>
+          <li>Novikoff, A. B. J. (1962). On convergence proofs on perceptrons. <i>Symposium on the Mathematical Theory of Automata</i>, Polytechnic Institute of Brooklyn.</li>
+          <li>Minsky, M. &amp; Papert, S. (1969). <i>Perceptrons: An Introduction to Computational Geometry</i>. MIT Press.</li>
+          <li>Linnainmaa, S. (1970). Master's thesis, University of Helsinki, on the rounding error of algorithms (reverse-mode differentiation).</li>
+          <li>Werbos, P. (1974). <i>Beyond Regression</i>. PhD thesis, Harvard University.</li>
+          <li>Rumelhart, D. E., Hinton, G. E. &amp; Williams, R. J. (1986). Learning representations by back-propagating errors. <i>Nature</i> 323, 533&ndash;536.</li>
+          <li>Olazaran, M. (1996). A sociological study of the official history of the perceptrons controversy. <i>Social Studies of Science</i> 26(3), 611&ndash;659.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+<script id="logic">
+"use strict";
+/* Pure perceptron logic. No DOM, no Math.random, no time. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+/* A point is {x, y, label} with label +1 (amber) or -1 (blue). Weights are [w1, w2, b]. */
+function score(w, p) { return w[0] * p.x + w[1] * p.y + w[2]; }
+function classify(w, p) { return score(w, p) > 0 ? 1 : -1; }
+function errors(w, pts) { let n = 0; for (const p of pts) if (p.label * score(w, p) <= 0) n++; return n; }
+function norm3(w) { return Math.hypot(w[0], w[1], w[2]); }
+
+/* Rosenblatt's error-correction rule in its textbook form, learning rate 1:
+   visit the points in order; on a mistake (label * score <= 0) add label * (x, y, 1) to the weights.
+   Training ends after a full pass (epoch) with no mistakes. */
+function newTrainer(pts, w0) {
+  return { pts, w: (w0 || [0, 0, 0]).slice(), i: 0, epoch: 0, steps: 0, updates: 0,
+    epochMistakes: 0, perEpoch: [], converged: pts.length === 0 };
+}
+function trainerStep(T) {
+  if (T.converged || T.pts.length === 0) return null;
+  const p = T.pts[T.i];
+  const s = score(T.w, p);
+  const mistake = p.label * s <= 0;
+  const before = T.w.slice();
+  if (mistake) {
+    T.w[0] += p.label * p.x; T.w[1] += p.label * p.y; T.w[2] += p.label;
+    T.updates++; T.epochMistakes++;
+  }
+  const ev = { idx: T.i, p, s, mistake, before, after: T.w.slice(), epoch: T.epoch };
+  T.i++; T.steps++;
+  if (T.i >= T.pts.length) {
+    T.perEpoch.push(T.epochMistakes);
+    if (T.epochMistakes === 0) T.converged = true;
+    T.epochMistakes = 0; T.i = 0; T.epoch++;
+  }
+  return ev;
+}
+function train(pts, maxEpochs, w0) {
+  const T = newTrainer(pts, w0);
+  while (!T.converged && T.epoch < maxEpochs) trainerStep(T);
+  return T;
+}
+
+/* The largest distance from the origin among the inputs (x, y, 1). */
+function radius(pts) { let R = 0; for (const p of pts) R = Math.max(R, Math.hypot(p.x, p.y, 1)); return R; }
+/* Margin of a weight vector in (x, y, 1) space: min over points of label * (u . x) / |u|. */
+function marginOf(w, pts) {
+  const n = norm3(w); if (n === 0 || pts.length === 0) return 0;
+  let m = Infinity; for (const p of pts) m = Math.min(m, p.label * score(w, p) / n);
+  return m;
+}
+/* Deterministic search for a separating direction with a large margin (a valid lower bound on the best margin). */
+function bestSeparator(pts) {
+  let best = [0, 0, 1], bm = -Infinity;
+  const NT = 60, NP = 120;
+  for (let i = 0; i <= NT; i++) {
+    const th = Math.PI * i / NT;
+    for (let j = 0; j < NP; j++) {
+      const ph = 2 * Math.PI * j / NP;
+      const u = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+      const m = marginOf(u, pts);
+      if (m > bm) { bm = m; best = u; }
+    }
+  }
+  let step = 0.05;
+  while (step > 1e-5) {
+    let improved = false;
+    for (let k = 0; k < 3; k++) for (const d of [1, -1]) {
+      const u = best.slice(); u[k] += d * step;
+      const n = norm3(u); for (let q = 0; q < 3; q++) u[q] /= n;
+      const m = marginOf(u, pts);
+      if (m > bm + 1e-15) { bm = m; best = u; improved = true; }
+    }
+    if (!improved) step /= 2;
+  }
+  return { u: best, gamma: bm };
+}
+/* Most points any single line can put on the right side (search over directions). */
+function bestLineCorrect(pts) {
+  let best = 0;
+  const NT = 90, NP = 180;
+  for (let i = 0; i <= NT; i++) {
+    const th = Math.PI * i / NT;
+    for (let j = 0; j < NP; j++) {
+      const ph = 2 * Math.PI * j / NP;
+      const u = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+      const c = pts.length - errors(u, pts);
+      if (c > best) best = c;
+    }
+  }
+  return best;
+}
+/* Novikoff (1962): if some unit vector u separates the data with margin gamma > 0,
+   the perceptron makes at most (R / gamma)^2 updates, whatever the order. */
+function novikoffBound(R, gamma) { return gamma > 0 ? (R / gamma) * (R / gamma) : Infinity; }
+
+/* A seeded random set that a hidden line separates with a gap of at least `gap` on each side. */
+function makeSeparableSet(seed, n, gap) {
+  const r = mulberry32(seed * 7919 + 17);
+  const th = r() * 2 * Math.PI, c = (r() - 0.5) * 0.6;
+  const trueW = [Math.cos(th), Math.sin(th), c];
+  const pts = [];
+  let tries = 0;
+  while (pts.length < n && tries < 200000) {
+    tries++;
+    const x = Math.round((r() * 1.9 - 0.95) * 1000) / 1000, y = Math.round((r() * 1.9 - 0.95) * 1000) / 1000;
+    const d = trueW[0] * x + trueW[1] * y + c;
+    if (Math.abs(d) < gap) continue;
+    pts.push({ x, y, label: d > 0 ? 1 : -1 });
+  }
+  return { pts, trueW };
+}
+function convergenceReport(pts, trueW) {
+  const R = radius(pts);
+  const s = bestSeparator(pts);
+  let gamma = s.gamma, u = s.u;
+  if (trueW) { const g = marginOf(trueW, pts); if (g > gamma) { gamma = g; const n = norm3(trueW); u = trueW.map(v => v / n); } }
+  return { R, gamma, u, bound: novikoffBound(R, gamma) };
+}
+
+/* XOR on four corners. Coordinates are halves so the arithmetic is exact. */
+function xorPoints() {
+  return [
+    { x: -0.5, y: -0.5, label: -1 },
+    { x: 0.5, y: -0.5, label: 1 },
+    { x: 0.5, y: 0.5, label: -1 },
+    { x: -0.5, y: 0.5, label: 1 }
+  ];
+}
+/* Find when the weights at the start of an epoch first repeat an earlier epoch's (from then on training loops for ever). */
+function findCycle(pts, maxEpochs, w0) {
+  const T = newTrainer(pts, w0);
+  const seen = new Map();
+  while (T.epoch < maxEpochs && !T.converged) {
+    const key = T.w.join(",");
+    if (seen.has(key)) return { start: seen.get(key), period: T.epoch - seen.get(key), w: T.w.slice() };
+    seen.set(key, T.epoch);
+    const e0 = T.epoch; while (T.epoch === e0 && !T.converged) trainerStep(T);
+  }
+  return null;
+}
+
+/* A hand-set two-layer network for XOR.
+   Hidden unit A fires when x - y > t, hidden unit B when y - x > t; the output fires when A or B does. */
+const step01 = z => (z > 0 ? 1 : 0);
+function twoLayer(t) { return { hidden: [[1, -1, -t], [-1, 1, -t]], out: [1, 1, -0.5] }; }
+function forward(net, p) {
+  const h = net.hidden.map(w => step01(w[0] * p.x + w[1] * p.y + w[2]));
+  const o = step01(net.out[0] * h[0] + net.out[1] * h[1] + net.out[2]);
+  return { h, out: o, label: o ? 1 : -1 };
+}
+
+/* Chapter 1 and 2 starting points: separable, hand-placed. */
+const PRESET = [
+  { x: -0.72, y: 0.55, label: 1 }, { x: -0.3, y: 0.78, label: 1 }, { x: 0.12, y: 0.5, label: 1 },
+  { x: 0.55, y: 0.82, label: 1 }, { x: 0.78, y: 0.62, label: 1 }, { x: -0.78, y: 0.05, label: 1 },
+  { x: 0.32, y: 0.42, label: 1 },
+  { x: -0.6, y: -0.5, label: -1 }, { x: -0.1, y: -0.18, label: -1 }, { x: 0.3, y: -0.6, label: -1 },
+  { x: 0.7, y: -0.1, label: -1 }, { x: 0.86, y: 0.25, label: -1 }, { x: -0.35, y: -0.85, label: -1 }
+];
+const START_W = [0.6, 0.2, -0.1];
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["panel", "panel-2", "panel-3", "rule", "grid", "text", "muted", "amber", "amber-2", "blue", "blue-2", "red", "enamel", "brass", "steel", "steel-2"]
+    .forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Michroma", "Eurostile", sans-serif';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  let dirty = true;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace("-", "−");
+  const sgn2 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  function rgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+
+  /* Plane + side panel layout */
+  function split(w, h) {
+    if (w >= 620) {
+      const s = Math.min(h - 24, w * 0.6);
+      return { plane: { x: 14, y: (h - s) / 2, s }, side: { x: 14 + s + 22, y: 16, w: w - s - 50, h: h - 32 } };
+    }
+    const s = Math.min(w - 24, h * 0.62);
+    return { plane: { x: (w - s) / 2, y: 12, s }, side: { x: 12, y: 12 + s + 14, w: w - 24, h: h - s - 38 } };
+  }
+  const toPx = (P, x, y) => [P.x + (x + 1) / 2 * P.s, P.y + (1 - y) / 2 * P.s];
+  const fromPx = (P, px, py) => [(px - P.x) / P.s * 2 - 1, 1 - (py - P.y) / P.s * 2];
+  function clipLine(w) {
+    // points on the square [-1,1]^2 where w0 x + w1 y + w2 = 0
+    const out = [];
+    const [a, b, c] = w;
+    if (Math.abs(b) > 1e-12) for (const x of [-1, 1]) { const y = -(a * x + c) / b; if (y >= -1 - 1e-9 && y <= 1 + 1e-9) out.push([x, y]); }
+    if (Math.abs(a) > 1e-12) for (const y of [-1, 1]) { const x = -(b * y + c) / a; if (x > -1 + 1e-9 && x < 1 - 1e-9) out.push([x, y]); }
+    return out.length >= 2 ? [out[0], out[1]] : null;
+  }
+  function drawPlane(ctx, P, o) {
+    const { x: X, y: Y, s } = P;
+    ctx.fillStyle = C.panel; ctx.fillRect(X, Y, s, s);
+    // shading
+    if (o.cls) {
+      const N = 48, cs = s / N;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = -1 + (i + 0.5) * 2 / N, y = 1 - (j + 0.5) * 2 / N;
+        const c = o.cls(x, y);
+        if (c === 0) continue;
+        ctx.fillStyle = c > 0 ? rgba(C.amber, 0.13) : rgba(C.blue, 0.11);
+        ctx.fillRect(X + i * cs, Y + j * cs, cs + 0.6, cs + 0.6);
+      }
+    }
+    // grid
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    for (let k = -4; k <= 4; k++) {
+      const v = k / 4; const [gx] = toPx(P, v, 0); const [, gy] = toPx(P, 0, v);
+      ctx.globalAlpha = k === 0 ? 1 : 0.55;
+      ctx.beginPath(); ctx.moveTo(gx, Y); ctx.lineTo(gx, Y + s); ctx.moveTo(X, gy); ctx.lineTo(X + s, gy); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.rule; ctx.strokeRect(X + 0.5, Y + 0.5, s - 1, s - 1);
+    txt(ctx, "x", X + s - 6, toPx(P, 0, 0)[1] - 6, `500 11px ${MONO}`, C.muted, "right");
+    txt(ctx, "y", toPx(P, 0, 0)[0] + 6, Y + 14, `500 11px ${MONO}`, C.muted, "left");
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Y, s, s); ctx.clip();
+    // corridor
+    if (o.corridor) {
+      const u = o.corridor.u, g = o.corridor.gamma;
+      const n2 = Math.hypot(u[0], u[1]);
+      if (n2 > 1e-9) {
+        ctx.setLineDash([5, 5]); ctx.strokeStyle = rgba(C.enamel, 0.45); ctx.lineWidth = 1;
+        for (const d of [g, -g]) {
+          const L = clipLine([u[0], u[1], u[2] - d]);
+          if (L) { const a = toPx(P, ...L[0]), b = toPx(P, ...L[1]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+        }
+        ctx.setLineDash([]);
+      }
+    }
+    // extra lines (ghosts, history, hidden units)
+    for (const ln of (o.lines || [])) {
+      const L = clipLine(ln.w); if (!L) continue;
+      const a = toPx(P, ...L[0]), b = toPx(P, ...L[1]);
+      ctx.strokeStyle = ln.color; ctx.globalAlpha = ln.alpha == null ? 1 : ln.alpha; ctx.lineWidth = ln.width || 2;
+      ctx.setLineDash(ln.dash || []);
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (ln.label) {
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const lx = Math.min(X + s - 30, Math.max(X + 30, m[0] + 14)), ly = Math.min(Y + s - 10, Math.max(Y + 18, m[1] - 8));
+        ctx.font = `500 13px ${MONO}`; const tw = ctx.measureText(ln.label).width + 10;
+        ctx.fillStyle = C.panel; ctx.fillRect(lx - tw / 2, ly - 13, tw, 18);
+        txt(ctx, ln.label, lx, ly, `500 13px ${MONO}`, ln.color, "center");
+      }
+    }
+    // the neuron's line + arrow
+    if (o.w) {
+      const L = clipLine(o.w);
+      if (L) {
+        const a = toPx(P, ...L[0]), b = toPx(P, ...L[1]);
+        ctx.strokeStyle = C.enamel; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+        const n2 = o.w[0] * o.w[0] + o.w[1] * o.w[1];
+        const fx = -o.w[2] * o.w[0] / n2, fy = -o.w[2] * o.w[1] / n2;
+        let cx = fx, cy = fy;
+        if (Math.abs(cx) > 0.85 || Math.abs(cy) > 0.85) { cx = (L[0][0] + L[1][0]) / 2; cy = (L[0][1] + L[1][1]) / 2; }
+        const nn = Math.sqrt(n2), len = 0.22;
+        const p0 = toPx(P, cx, cy), p1 = toPx(P, cx + o.w[0] / nn * len, cy + o.w[1] / nn * len);
+        ctx.strokeStyle = C.amber; ctx.fillStyle = C.amber; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.stroke();
+        const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+        ctx.beginPath(); ctx.moveTo(...p1);
+        ctx.lineTo(p1[0] - 9 * Math.cos(ang - 0.45), p1[1] - 9 * Math.sin(ang - 0.45));
+        ctx.lineTo(p1[0] - 9 * Math.cos(ang + 0.45), p1[1] - 9 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // points
+    const r = Math.max(5.5, s * 0.016);
+    (o.pts || []).forEach((p, i) => {
+      const [px, py] = toPx(P, p.x, p.y);
+      const wrong = o.wrong ? o.wrong(p) : false;
+      if (wrong) { ctx.strokeStyle = C.red; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, r + 5, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = p.label > 0 ? C.amber : C.blue; ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5;
+      if (p.label > 0) { ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.stroke(); }
+      else { ctx.fillRect(px - r * 0.9, py - r * 0.9, r * 1.8, r * 1.8); ctx.strokeRect(px - r * 0.9, py - r * 0.9, r * 1.8, r * 1.8); }
+      if (o.focus === i) {
+        ctx.strokeStyle = o.focusColor || C.enamel; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, r + 9 + (o.pulse || 0) * 3, 0, 7); ctx.stroke();
+      }
+    });
+  }
+
+  /* The neuron diagram: three inputs, weighted votes, sum, threshold, lamp */
+  function drawNeuron(ctx, R, w, p, title) {
+    const { x: X, y: Y, w: W, h: H } = R;
+    if (W < 60 || H < 60) return;
+    txt(ctx, title, X, Y + 12, `500 11px ${MONO}`, C.muted, "left");
+    if (!p) { txt(ctx, "Add a point to see its votes.", X, Y + 40, `400 14px ${BODY}`, C.muted); return; }
+    const inputs = [["x", p.x, w[0]], ["y", p.y, w[1]], ["1", 1, w[2]]];
+    const top = Y + 30, rowH = Math.min(52, (H - 70) / 3.4);
+    const sumX = X + W * 0.62, sumY = top + rowH * 1.1, nodeR = Math.min(22, rowH * 0.45);
+    let total = 0;
+    const maxBar = W * 0.24;
+    inputs.forEach(([nm, v, wt], i) => {
+      const yy = top + i * rowH + rowH * 0.1;
+      const vote = v * wt; total += vote;
+      // input chip
+      ctx.fillStyle = C.panel3; ctx.fillRect(X, yy - 13, 56, 26);
+      txt(ctx, nm === "1" ? "bias 1" : `${nm} ${f2(v)}`, X + 28, yy, `500 11px ${MONO}`, C.text, "center", "middle");
+      // wire to sum
+      ctx.strokeStyle = wt >= 0 ? C.amber : C.blue; ctx.globalAlpha = 0.35 + Math.min(0.65, Math.abs(wt) / 1.5);
+      ctx.lineWidth = 1 + Math.min(6, Math.abs(wt) * 3);
+      ctx.beginPath(); ctx.moveTo(X + 56, yy); ctx.bezierCurveTo(X + W * 0.3, yy, sumX - nodeR * 2, sumY, sumX - nodeR, sumY); ctx.stroke();
+      ctx.globalAlpha = 1;
+      txt(ctx, `×${f2(wt)}`, X + 62, yy - 8, `500 11px ${MONO}`, C.muted, "left");
+      // vote bar
+      const bx = X + 62, by = yy + 4, bl = Math.min(maxBar, Math.abs(vote) / 1.5 * maxBar);
+      ctx.fillStyle = vote >= 0 ? C.amber : C.blue; ctx.globalAlpha = 0.85;
+      ctx.fillRect(bx, by, Math.max(1, bl), 6); ctx.globalAlpha = 1;
+      txt(ctx, sgn2(vote), bx + bl + 6, by + 7, `500 11px ${MONO}`, vote >= 0 ? C.amber : C.blue, "left");
+    });
+    // sum node
+    ctx.fillStyle = C.panel3; ctx.strokeStyle = C.steel; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(sumX, sumY, nodeR, 0, 7); ctx.fill(); ctx.stroke();
+    txt(ctx, "Σ", sumX, sumY + 1, `400 ${Math.round(nodeR)}px ${BODY}`, C.text, "center", "middle");
+    // lamp
+    const on = total > 0;
+    const lx = Math.min(X + W - nodeR - 4, sumX + nodeR * 3.4), ly = sumY;
+    ctx.strokeStyle = C.steel; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sumX + nodeR, sumY); ctx.lineTo(lx - nodeR, ly); ctx.stroke();
+    if (on) { const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, nodeR * 2.2); g.addColorStop(0, rgba(C.amber, 0.55)); g.addColorStop(1, rgba(C.amber, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, nodeR * 2.2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = on ? C.amber : C.steel2; ctx.strokeStyle = C.brass; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(lx, ly, nodeR * 0.8, 0, 7); ctx.fill(); ctx.stroke();
+    // result
+    const ry = top + rowH * 3 + 8;
+    txt(ctx, `score ${sgn2(total)}`, X, ry, `500 13px ${MONO}`, C.text, "left");
+    const correct = p.label * total > 0;
+    txt(ctx, `${on ? "lamp on: amber" : "lamp off: blue"}  ·  ${correct ? "right" : "wrong"}`, X, ry + 20, `500 13px ${MONO}`, correct ? C.amber : C.red, "left");
+  }
+
+  /* ---------- pointer → plane ---------- */
+  let pick = 1;
+  $$("[data-pick]").forEach(b => b.addEventListener("click", () => {
+    pick = +b.dataset.pick;
+    $$("[data-pick]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.pick === pick)));
+  }));
+  const layouts = {};
+  function planeClick(cvId, getPts, onChange) {
+    const cv = $(cvId);
+    cv.addEventListener("pointerdown", e => {
+      const L = layouts[cvId]; if (!L) return;
+      const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top;
+      const P = L.plane;
+      if (px < P.x || py < P.y || px > P.x + P.s || py > P.y + P.s) return;
+      const pts = getPts();
+      const hitR = Math.max(14, P.s * 0.03);
+      let hit = -1, best = Infinity;
+      pts.forEach((p, i) => { const q = toPx(P, p.x, p.y); const d = Math.hypot(q[0] - px, q[1] - py); if (d < hitR && d < best) { best = d; hit = i; } });
+      if (hit >= 0) { pts.splice(hit, 1); onChange(-1); }
+      else {
+        if (pts.length >= 60) return;
+        const [x, y] = fromPx(P, px, py);
+        pts.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, label: pick }); onChange(pts.length - 1);
+      }
+      dirty = true;
+    });
+  }
+  const clonePts = a => a.map(p => ({ ...p }));
+
+  /* ================= Chapter 0: the rack ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const shapes = [
+      (i, j) => { const d = Math.hypot(i - 9.5, j - 9.5); return d > 4.5 && d < 7.5; },               // ring
+      (i, j) => Math.abs(i - j) < 1.6 || Math.abs(i + j - 19) < 1.6,                                    // cross
+      (i, j) => j >= 4 && j <= 16 && Math.abs(i - 9.5) <= (j - 4) * 0.55,                               // triangle
+      (i, j) => (i >= 4 && i <= 15 && j >= 4 && j <= 15) && !(i >= 7 && i <= 12 && j >= 7 && j <= 12)  // square
+    ];
+    const rnd = mulberry32(1958);
+    const wires = Array.from({ length: 26 }, () => [rnd(), rnd(), rnd()]);
+    const knobs = Array.from({ length: 12 }, () => rnd() * 5 - 2.5);
+    return {
+      step(dt) { if (!reduceMotion) { t += dt; dirty = true; } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        // rack frame
+        const pad = Math.max(12, w * 0.025);
+        const fx = pad, fy = pad, fw = w - 2 * pad, fh = h - 2 * pad;
+        ctx.fillStyle = C.panel3; ctx.fillRect(fx, fy, fw, fh);
+        ctx.strokeStyle = C.steel; ctx.lineWidth = 2; ctx.strokeRect(fx + 1, fy + 1, fw - 2, fh - 2);
+        // hammertone speckle
+        ctx.fillStyle = "rgba(255,255,255,0.025)";
+        const sr = mulberry32(7);
+        for (let k = 0; k < 500; k++) ctx.fillRect(fx + sr() * fw, fy + sr() * fh, 2, 2);
+        // screws
+        ctx.fillStyle = C.steel;
+        for (const [sx, sy] of [[fx + 10, fy + 10], [fx + fw - 10, fy + 10], [fx + 10, fy + fh - 10], [fx + fw - 10, fy + fh - 10]]) { ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, 7); ctx.fill(); }
+        const phase = Math.floor(t / 3.2) % shapes.length;
+        const shape = shapes[phase];
+        const classA = phase % 2 === 0;
+        // photocell grid
+        const gs = Math.min(fh - 70, fw * 0.36);
+        const gx = fx + fw * 0.05, gy = fy + (fh - gs) / 2 - 6;
+        ctx.fillStyle = "#0c1110"; ctx.fillRect(gx - 6, gy - 6, gs + 12, gs + 12);
+        const cell = gs / 20;
+        const fade = reduceMotion ? 1 : Math.min(1, (t % 3.2) / 0.5);
+        for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) {
+          const lit = shape(i, j);
+          ctx.fillStyle = lit ? rgba(C.amber, 0.25 + 0.7 * fade) : "#1d2522";
+          ctx.beginPath(); ctx.arc(gx + (i + 0.5) * cell, gy + (j + 0.5) * cell, cell * 0.36, 0, 7); ctx.fill();
+        }
+        const nar = w < 600;
+        txt(ctx, nar ? "20×20 CELLS" : "20 × 20 PHOTOCELLS", gx, gy + gs + 24, `500 ${w < 500 ? 9 : 11}px ${MONO}`, C.muted);
+        // patch board
+        const pbx = gx + gs + fw * 0.07, pbw = fw * 0.13, pby = gy, pbh = gs;
+        ctx.fillStyle = "#0f1513"; ctx.fillRect(pbx, pby, pbw, pbh);
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 12; j++) { ctx.fillStyle = C.steel2; ctx.beginPath(); ctx.arc(pbx + (i + 0.5) * pbw / 4, pby + (j + 0.5) * pbh / 12, 2.2, 0, 7); ctx.fill(); }
+        // wires: grid → patch board → knobs
+        const kx0 = pbx + pbw + fw * 0.08, kw = fx + fw - kx0 - fw * 0.17;
+        const cols = 3, rows = 4;
+        const ks = Math.min(kw / cols, pbh / rows);
+        ctx.lineWidth = 1.2;
+        wires.forEach((wr, k) => {
+          const sx = gx + gs + 2, sy = gy + wr[0] * gs;
+          const mx = pbx + ((k % 4) + 0.5) * pbw / 4, my = pby + (Math.floor(wr[1] * 12) + 0.5) * pbh / 12;
+          const kk = Math.floor(wr[2] * 12), kxx = kx0 + (kk % cols + 0.5) * ks, kyy = pby + (Math.floor(kk / cols) + 0.5) * ks;
+          ctx.strokeStyle = k % 3 === 0 ? rgba(C.brass, 0.55) : k % 3 === 1 ? rgba(C.blue, 0.4) : rgba(C.enamel, 0.3);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + 30, sy, mx - 30, my, mx, my); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.bezierCurveTo(mx + 30, my, kxx - ks * 0.6, kyy, kxx - ks * 0.32, kyy); ctx.stroke();
+        });
+        txt(ctx, nar ? "WIRING" : "RANDOM WIRING", pbx, gy + gs + 24, `500 ${w < 500 ? 9 : 11}px ${MONO}`, C.muted);
+        // knobs (motor-driven dials)
+        knobs.forEach((k0, k) => {
+          const cx = kx0 + (k % cols + 0.5) * ks, cy = pby + (Math.floor(k / cols) + 0.5) * ks, rr = ks * 0.3;
+          const turn = reduceMotion ? 0 : Math.sin(t * 0.7 + k * 1.3) * 0.25 + (classA ? 0.15 : -0.15) * Math.min(1, (t % 3.2));
+          const ang = k0 + turn;
+          ctx.fillStyle = "#0f1513"; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.25, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.25, 0, 7); ctx.stroke();
+          for (let m = 0; m < 9; m++) { const a = -Math.PI * 1.25 + m * Math.PI * 1.5 / 8; ctx.strokeStyle = C.steel; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * rr * 1.35, cy + Math.sin(a) * rr * 1.35); ctx.lineTo(cx + Math.cos(a) * rr * 1.55, cy + Math.sin(a) * rr * 1.55); ctx.stroke(); }
+          ctx.fillStyle = C.steel2; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.enamel; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang - Math.PI / 2) * rr * 0.9, cy + Math.sin(ang - Math.PI / 2) * rr * 0.9); ctx.stroke();
+        });
+        txt(ctx, nar ? "WEIGHTS" : "MOTOR-DRIVEN WEIGHTS", kx0, gy + gs + 24, `500 ${w < 500 ? 9 : 11}px ${MONO}`, C.muted);
+        // response lamp
+        const lx = fx + fw - fw * 0.085, ly = gy + gs / 2, lr = Math.max(10, Math.min(24, fw * 0.03));
+        ctx.strokeStyle = C.steel; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(kx0 + cols * ks, ly); ctx.lineTo(lx - lr, ly); ctx.stroke();
+        const on = classA && (reduceMotion || (t % 3.2) > 0.9);
+        if (on) { const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, lr * 3); g.addColorStop(0, rgba(C.amber, 0.6)); g.addColorStop(1, rgba(C.amber, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, lr * 3, 0, 7); ctx.fill(); }
+        ctx.fillStyle = on ? C.amber : C.steel2; ctx.strokeStyle = C.brass; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.fill(); ctx.stroke();
+        txt(ctx, "LAMP", lx, gy + gs + 24, `500 ${w < 500 ? 9 : 11}px ${MONO}`, C.muted, "center");
+        // name plate
+        const plate = "MARK I PERCEPTRON · STYLE STUDY";
+        ctx.font = `400 ${w < 500 ? 9 : 12}px ${DISP}`;
+        const pw = ctx.measureText(plate).width + 20;
+        ctx.fillStyle = C.enamel; ctx.fillRect(fx + fw / 2 - pw / 2, fy + 12, pw, w < 500 ? 18 : 24);
+        txt(ctx, plate, fx + fw / 2, fy + 12 + (w < 500 ? 9 : 12), `400 ${w < 500 ? 9 : 12}px ${DISP}`, C.panel, "center", "middle");
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: weighted votes ================= */
+  const ch1 = (() => {
+    let pts = clonePts(PRESET), w = START_W.slice(), probe = 0;
+    const sl = [["#w1", "#w1o", 0], ["#w2", "#w2o", 1], ["#bb", "#bbo", 2]];
+    sl.forEach(([id, out, k]) => $(id).addEventListener("input", e => { w[k] = +e.target.value; $(out).textContent = f2(w[k]); dirty = true; update(); }));
+    function update() {
+      const e = errors(w, pts);
+      const p = pts[probe];
+      $("#r1").innerHTML = (pts.length === 0 ? `<span class="big">No points</span>Tap the plane to add some.` :
+        e === 0 ? `<span class="big">All ${pts.length} on the right side</span>` :
+        `<span class="big">${e} of ${pts.length} on the wrong side</span>`) +
+        `w₁ = ${f2(w[0])}, w₂ = ${f2(w[1])}, b = ${f2(w[2])}` +
+        (p ? `<br>Touched point (${f2(p.x)}, ${f2(p.y)}): score ${sgn2(score(w, p))}` : "");
+    }
+    planeClick("#cv1", () => pts, i => { probe = i >= 0 ? i : Math.min(probe, pts.length - 1); update(); });
+    $("[data-preset='1']").addEventListener("click", () => { pts = clonePts(PRESET); probe = 0; dirty = true; update(); });
+    $("[data-clear='1']").addEventListener("click", () => { pts = []; probe = -1; dirty = true; update(); });
+    update();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w: W, h } = fit($("#cv1"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, h);
+        const L = split(W, h); layouts["#cv1"] = L;
+        drawPlane(ctx, L.plane, { pts, w, cls: (x, y) => (w[0] * x + w[1] * y + w[2] > 0 ? 1 : -1), wrong: p => p.label * score(w, p) <= 0, focus: probe });
+        drawNeuron(ctx, L.side, w, pts[probe], "VOTES FOR THE TOUCHED POINT");
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the learning rule ================= */
+  const ch2 = (() => {
+    let pts = clonePts(PRESET), T = newTrainer(pts), last = null, anim = null, running = false, acc = 0, pulse = 0;
+    const runBtn = $("#run2");
+    function setRun(on) { running = on; runBtn.setAttribute("aria-pressed", String(on)); runBtn.textContent = on ? "Pause" : "Run"; }
+    function restart(keepW) { const w0 = keepW ? T.w : null; T = newTrainer(pts, w0); last = null; anim = null; update(); dirty = true; }
+    function doStep() {
+      if (T.converged) { setRun(false); update(); return; }
+      const ev = trainerStep(T); last = ev;
+      if (ev && ev.mistake && !reduceMotion) anim = { from: ev.before, to: ev.after, k: 0 };
+      update(); dirty = true;
+    }
+    function update() {
+      const r = $("#r2");
+      const status = `pass ${T.epoch + (T.converged ? 0 : 1)} · updates ${T.updates}`;
+      if (pts.length === 0) { r.innerHTML = `<span class="big">No points</span>Tap the plane to add some.`; return; }
+      if (T.converged) { r.innerHTML = `<span class="big">Done: a clean pass</span>${T.updates} updates in ${T.epoch} passes.<br>w = (${f2(T.w[0])}, ${f2(T.w[1])}, ${f2(T.w[2])})`; return; }
+      if (!last) { r.innerHTML = `<span class="big">Ready</span>Weights start at zero, so every point scores 0 and counts as a mistake.<br>${status}`; return; }
+      const p = last.p, t = p.label;
+      const col = t > 0 ? `<span class="a">amber</span>` : `<span class="b">blue</span>`;
+      r.innerHTML = last.mistake
+        ? `<span class="big bad">Mistake</span>Point ${last.idx + 1} (${f2(p.x)}, ${f2(p.y)}) is ${col}, scored ${sgn2(last.s)}.<br>` +
+          `w ${t > 0 ? "+" : "−"}= (${f2(p.x)}, ${f2(p.y)}, 1)<br>(${f2(last.before[0])}, ${f2(last.before[1])}, ${f2(last.before[2])}) → (${f2(last.after[0])}, ${f2(last.after[1])}, ${f2(last.after[2])})<br>${status}`
+        : `<span class="big ok">Right</span>Point ${last.idx + 1} (${f2(p.x)}, ${f2(p.y)}) is ${col}, scored ${sgn2(last.s)}. No change.<br>${status}`;
+    }
+    planeClick("#cv2", () => pts, () => restart(true));
+    $("#step2").addEventListener("click", () => { setRun(false); doStep(); });
+    runBtn.addEventListener("click", () => { if (T.converged) restart(false); setRun(!running); });
+    $("#fin2").addEventListener("click", () => { setRun(false); anim = null; let guard = 0; while (!T.converged && T.epoch < 1000 && guard++ < 1e6) last = trainerStep(T) || last; update(); dirty = true; });
+    $("#zero2").addEventListener("click", () => { setRun(false); restart(false); });
+    $("[data-preset='2']").addEventListener("click", () => { setRun(false); pts = clonePts(PRESET); restart(false); });
+    $("[data-clear='2']").addEventListener("click", () => { setRun(false); pts = []; restart(false); });
+    update();
+    return {
+      stop() { setRun(false); },
+      step(dt) {
+        if (anim) { anim.k += dt / 0.55; if (anim.k >= 1) anim = null; dirty = true; }
+        if (!reduceMotion) { pulse = (pulse + dt * 3) % (2 * Math.PI); if (last) dirty = true; }
+        if (running) { acc += dt; if (acc > 0.6 && !anim) { acc = 0; doStep(); } }
+      },
+      draw() {
+        const { ctx, w: W, h } = fit($("#cv2"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, h);
+        const L = split(W, h); layouts["#cv2"] = L;
+        const wd = anim ? [0, 1, 2].map(k => lerp(anim.from[k], anim.to[k], ease(anim.k))) : T.w;
+        const hasLine = Math.hypot(wd[0], wd[1]) > 1e-9;
+        const lines = [];
+        if (last && last.mistake && Math.hypot(last.before[0], last.before[1]) > 1e-9) lines.push({ w: last.before, color: C.enamel, alpha: 0.35, dash: [6, 6], width: 2 });
+        drawPlane(ctx, L.plane, {
+          pts, w: hasLine ? wd : null, lines,
+          cls: hasLine ? (x, y) => (wd[0] * x + wd[1] * y + wd[2] > 0 ? 1 : -1) : null,
+          wrong: hasLine || T.updates ? p => p.label * score(T.w, p) <= 0 : null,
+          focus: last ? last.idx : (pts.length ? 0 : -1), focusColor: last && last.mistake ? C.red : C.enamel, pulse: Math.sin(pulse)
+        });
+        if (!hasLine) txt(ctx, "no line yet: all weights are zero", L.plane.x + L.plane.s / 2, L.plane.y + 22, `500 12px ${MONO}`, C.muted, "center");
+        const p = last ? last.p : pts[0];
+        drawNeuron(ctx, L.side, last ? last.before : T.w, p, last ? `POINT ${last.idx + 1}, WEIGHTS BEFORE THE CHECK` : "THE NEXT POINT");
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: convergence ================= */
+  const ch3 = (() => {
+    let seed = 1, n = 60, gap = 0.1, set, T, rep, running = false, acc = 0;
+    const runBtn = $("#run3");
+    function setRun(on) { running = on; runBtn.setAttribute("aria-pressed", String(on)); runBtn.textContent = on ? "Pause" : "Run"; }
+    function make() {
+      set = makeSeparableSet(seed, n, gap);
+      T = newTrainer(set.pts);
+      rep = convergenceReport(set.pts, set.trueW);
+      $("#seed3o").textContent = "set " + seed;
+      update(); dirty = true;
+    }
+    function update() {
+      const b = rep.bound;
+      $("#r3").innerHTML = `<span class="big">${T.updates} updates${T.converged ? ", done" : ""}</span>` +
+        `ceiling (R/γ)² = ${b < 1e6 ? Math.floor(b).toLocaleString("en-US") : b.toExponential(2)}<br>` +
+        `R = ${rep.R.toFixed(3)}, γ = ${rep.gamma.toFixed(4)}<br>` +
+        `passes ${T.epoch}${T.converged ? " (the last one clean)" : ""} · points ${set.pts.length}`;
+    }
+    $("#n3").addEventListener("input", e => { n = +e.target.value; $("#n3o").textContent = n; setRun(false); make(); });
+    $("#g3").addEventListener("input", e => { gap = +e.target.value; $("#g3o").textContent = gap.toFixed(2); setRun(false); make(); });
+    $("#new3").addEventListener("click", () => { seed++; setRun(false); make(); });
+    runBtn.addEventListener("click", () => { if (T.converged) { T = newTrainer(set.pts); } setRun(!running); });
+    $("#fin3").addEventListener("click", () => { setRun(false); while (!T.converged && T.epoch < 100000) trainerStep(T); update(); dirty = true; });
+    make();
+    return {
+      stop() { setRun(false); },
+      step(dt) {
+        if (!running) return;
+        acc += dt;
+        const per = 0.05; let k = 0;
+        while (acc > per && k < 50) { acc -= per; k++; trainerStep(T); if (T.converged) { setRun(false); break; } }
+        update(); dirty = true;
+      },
+      draw() {
+        const { ctx, w: W, h } = fit($("#cv3"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, h);
+        const L = split(W, h);
+        const has = Math.hypot(T.w[0], T.w[1]) > 1e-9;
+        drawPlane(ctx, L.plane, { pts: set.pts, w: has ? T.w : null, corridor: { u: rep.u, gamma: rep.gamma },
+          cls: has ? (x, y) => (T.w[0] * x + T.w[1] * y + T.w[2] > 0 ? 1 : -1) : null, wrong: has ? p => p.label * score(T.w, p) <= 0 : null });
+        // side: log bar chart
+        const S = L.side; if (S.w < 80) return;
+        txt(ctx, "UPDATES AGAINST THE CEILING (LOG SCALE)", S.x, S.y + 12, `500 11px ${MONO}`, C.muted);
+        const top = Math.max(1, Math.ceil(Math.log10(Math.max(10, rep.bound * 1.05))));
+        const bx = S.x, bw = S.w - 10, by = S.y + 30;
+        const xOf = v => bx + Math.log10(Math.max(1, v)) / top * bw;
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let d = 0; d <= top; d++) { const x = bx + d / top * bw; ctx.beginPath(); ctx.moveTo(x, by); ctx.lineTo(x, by + 76); ctx.stroke(); txt(ctx, d === 0 ? "1" : "10" + (d === 1 ? "" : "^" + d), x, by + 90, `500 10px ${MONO}`, C.muted, d === 0 ? "left" : d === top ? "right" : "center"); }
+        ctx.fillStyle = C.blue; ctx.fillRect(bx, by + 6, Math.max(2, xOf(rep.bound) - bx), 22);
+        txt(ctx, "ceiling", bx + 6, by + 21, `500 12px ${MONO}`, C.panel);
+        ctx.fillStyle = C.amber; ctx.fillRect(bx, by + 40, Math.max(2, xOf(T.updates) - bx), 22);
+        { const ux = xOf(T.updates) - bx, lab = `updates ${T.updates}`;
+          if (ux > 120) txt(ctx, lab, bx + 6, by + 55, `500 12px ${MONO}`, C.panel);
+          else txt(ctx, lab, bx + Math.max(2, ux) + 6, by + 55, `500 12px ${MONO}`, C.amber); }
+        // mistakes per pass
+        const my = by + 120, mh = S.y + S.h - my - 30;
+        if (mh < 40) return;
+        txt(ctx, "MISTAKES IN EACH PASS", S.x, my, `500 11px ${MONO}`, C.muted);
+        const pe = T.perEpoch.concat(T.converged ? [] : [T.epochMistakes]);
+        const maxM = Math.max(1, ...pe), nb = Math.max(8, pe.length), bwid = (S.w - 10) / nb;
+        pe.forEach((m, i) => {
+          const hh = m / maxM * mh;
+          ctx.fillStyle = m === 0 ? C.amber : C.red; ctx.globalAlpha = (!T.converged && i === pe.length - 1) ? 0.5 : 0.85;
+          ctx.fillRect(S.x + i * bwid + 1, my + 12 + mh - Math.max(2, hh), Math.max(1, bwid - 2), Math.max(2, hh));
+          ctx.globalAlpha = 1;
+        });
+        txt(ctx, `max ${maxM}`, S.x + S.w - 10, my, `500 10px ${MONO}`, C.muted, "right");
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: XOR ================= */
+  const ch4 = (() => {
+    const pts = xorPoints();
+    let T = newTrainer(pts), last = null, hist = [], running = false, acc = 0, anim = null;
+    const cyc = findCycle(pts, 1000);
+    const bestC = bestLineCorrect(pts);
+    const runBtn = $("#run4");
+    function setRun(on) { running = on; runBtn.setAttribute("aria-pressed", String(on)); runBtn.textContent = on ? "Pause" : "Run"; }
+    function doStep() {
+      const ev = trainerStep(T); last = ev;
+      if (ev.mistake) { hist.push(ev.after.slice()); if (hist.length > 8) hist.shift(); if (!reduceMotion) anim = { from: ev.before, to: ev.after, k: 0 }; }
+      update(); dirty = true;
+    }
+    function update() {
+      const clean = T.perEpoch.filter(m => m === 0).length;
+      $("#r4").innerHTML = `<span class="big">${T.epoch} ${T.epoch === 1 ? "pass" : "passes"}, ${clean} clean</span>` +
+        `updates ${T.updates} · w = (${f2(T.w[0])}, ${f2(T.w[1])}, ${f2(T.w[2])})<br>` +
+        `Best any single line can do: ${bestC} of 4.<br>` +
+        (cyc ? `The weights at the start of pass ${cyc.start + cyc.period + 1} equal those at the start of pass ${cyc.start + 1}, so the same lines repeat for ever.` : "");
+    }
+    $("#step4").addEventListener("click", () => { setRun(false); doStep(); });
+    runBtn.addEventListener("click", () => setRun(!running));
+    $("#many4").addEventListener("click", () => { setRun(false); anim = null; const e0 = T.epoch; while (T.epoch < e0 + 1000) last = trainerStep(T); update(); dirty = true; });
+    $("#zero4").addEventListener("click", () => { setRun(false); T = newTrainer(pts); last = null; hist = []; anim = null; update(); dirty = true; });
+    update();
+    return {
+      stop() { setRun(false); },
+      step(dt) {
+        if (anim) { anim.k += dt / 0.4; if (anim.k >= 1) anim = null; dirty = true; }
+        if (running) { acc += dt; if (acc > 0.45 && !anim) { acc = 0; doStep(); } }
+      },
+      draw() {
+        const { ctx, w: W, h } = fit($("#cv4"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, h);
+        const L = split(W, h);
+        const wd = anim ? [0, 1, 2].map(k => lerp(anim.from[k], anim.to[k], ease(anim.k))) : T.w;
+        const has = Math.hypot(wd[0], wd[1]) > 1e-9;
+        const lines = hist.slice(0, -1).map((hw, i) => ({ w: hw, color: C.enamel, alpha: 0.12 + i * 0.03, width: 1.5 }));
+        drawPlane(ctx, L.plane, { pts, w: has ? wd : null, lines,
+          cls: has ? (x, y) => (wd[0] * x + wd[1] * y + wd[2] > 0 ? 1 : -1) : (x, y) => (wd[2] > 0 ? 1 : -1),
+          wrong: p => p.label * score(T.w, p) <= 0, focus: last ? last.idx : 0, focusColor: last && last.mistake ? C.red : C.enamel });
+        if (!has) txt(ctx, Math.abs(wd[2]) < 1e-9 ? "all weights zero: no line" : "only the bias is set: no line, one colour everywhere", L.plane.x + L.plane.s / 2, L.plane.y + 22, `500 12px ${MONO}`, C.muted, "center");
+        const S = L.side; if (S.w < 80) return;
+        txt(ctx, "MISTAKES IN EACH PASS", S.x, S.y + 12, `500 11px ${MONO}`, C.muted);
+        const pe = T.perEpoch.slice(-40);
+        const ch = Math.min(140, S.h * 0.45), cy = S.y + 26;
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let m = 0; m <= 4; m++) { const yy = cy + ch - m / 4 * ch; ctx.beginPath(); ctx.moveTo(S.x + 20, yy); ctx.lineTo(S.x + S.w - 6, yy); ctx.stroke(); txt(ctx, String(m), S.x + 12, yy + 4, `500 10px ${MONO}`, C.muted, "right"); }
+        const bw = (S.w - 30) / 40;
+        pe.forEach((m, i) => { ctx.fillStyle = m === 0 ? C.amber : C.red; ctx.fillRect(S.x + 22 + i * bw, cy + ch - m / 4 * ch, Math.max(1, bw - 2), m / 4 * ch); });
+        txt(ctx, "zero line: never reached", S.x + 22, cy + ch + 18, `500 11px ${MONO}`, C.red);
+        // weights trace
+        const ty = cy + ch + 46;
+        if (S.y + S.h - ty > 60) {
+          txt(ctx, "THE LAST FOUR LINES (ONE PASS)", S.x, ty, `500 11px ${MONO}`, C.muted);
+          const box = Math.min((S.w - 30) / 4, S.y + S.h - ty - 20);
+          hist.slice(-4).forEach((hw, i) => {
+            const P = { x: S.x + i * (box + 8), y: ty + 10, s: box };
+            ctx.fillStyle = C.panel; ctx.fillRect(P.x, P.y, box, box);
+            ctx.save(); ctx.beginPath(); ctx.rect(P.x, P.y, box, box); ctx.clip();
+            const Lc = clipLine(hw); if (Lc) { ctx.strokeStyle = C.enamel; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...toPx(P, ...Lc[0])); ctx.lineTo(...toPx(P, ...Lc[1])); ctx.stroke(); }
+            ctx.restore();
+            pts.forEach(p => { const [px, py] = toPx(P, p.x, p.y); ctx.fillStyle = p.label > 0 ? C.amber : C.blue; ctx.fillRect(px - 2.5, py - 2.5, 5, 5); });
+            ctx.strokeStyle = C.rule; ctx.strokeRect(P.x + 0.5, P.y + 0.5, box - 1, box - 1);
+          });
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: two layers ================= */
+  const ch5 = (() => {
+    const pts = xorPoints();
+    let t = 0.5, showA = true, showB = true;
+    $("#t5").addEventListener("input", e => { t = +e.target.value; $("#t5o").textContent = t.toFixed(2); update(); dirty = true; });
+    $$("[data-show5]").forEach(b => b.addEventListener("click", () => {
+      const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on));
+      if (b.dataset.show5 === "a") showA = on; else showB = on; dirty = true;
+    }));
+    function update() {
+      const net = twoLayer(t);
+      let rows = `<thead><tr><th>x</th><th>y</th><th>target</th><th>A</th><th>B</th><th>output</th></tr></thead><tbody>`;
+      let ok = 0;
+      for (const p of pts) {
+        const f = forward(net, p); const good = f.label === p.label; if (good) ok++;
+        rows += `<tr><td>${f2(p.x)}</td><td>${f2(p.y)}</td><td>${p.label > 0 ? "amber" : "blue"}</td><td>${f.h[0]}</td><td>${f.h[1]}</td><td class="${good ? "ok" : "bad"}">${f.label > 0 ? "amber" : "blue"}</td></tr>`;
+      }
+      rows += `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:6px;color:var(--muted)">${ok} of 4 right with t = ${t.toFixed(2)}</caption>`;
+      $("#truth5").innerHTML = rows;
+    }
+    update();
+    function drawNet(ctx, S, net) {
+      if (S.w < 80 || S.h < 120) return;
+      txt(ctx, "THE NETWORK (WEIGHTS SET BY HAND)", S.x, S.y + 12, `500 11px ${MONO}`, C.muted);
+      const top = S.y + 34, hh = Math.min(S.h - 50, 260);
+      const xIn = S.x + 24, xH = S.x + S.w * 0.5, xO = S.x + S.w - 30;
+      const yIn = [top + hh * 0.22, top + hh * 0.78], yH = [top + hh * 0.18, top + hh * 0.82], yO = top + hh * 0.5;
+      const r = Math.min(20, hh * 0.09);
+      const edge = (x1, y1, x2, y2, wt, lab, labT) => {
+        ctx.strokeStyle = wt >= 0 ? C.amber : C.blue; ctx.lineWidth = 1 + Math.abs(wt) * 2; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1;
+        const mx = lerp(x1, x2, labT), my = lerp(y1, y2, labT);
+        ctx.fillStyle = C.panel2; ctx.fillRect(mx - 18, my - 9, 36, 17);
+        txt(ctx, lab, mx, my, `500 11px ${MONO}`, wt >= 0 ? C.amber : C.blue, "center", "middle");
+      };
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) edge(xIn + r, yIn[i], xH - r, yH[j], net.hidden[j][i], (net.hidden[j][i] > 0 ? "+" : "−") + "1", 0.24);
+      for (let j = 0; j < 2; j++) edge(xH + r, yH[j], xO - r, yO, 1, "+1", 0.5);
+      const node = (x, y, lab, sub, col) => {
+        ctx.fillStyle = C.panel3; ctx.strokeStyle = col || C.steel; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+        txt(ctx, lab, x, y + 1, `500 12px ${MONO}`, C.text, "center", "middle");
+        if (sub) txt(ctx, sub, x, y + r + 14, `500 10px ${MONO}`, C.muted, "center");
+      };
+      node(xIn, yIn[0], "x"); node(xIn, yIn[1], "y");
+      node(xH, yH[0], "A", `bias −${t.toFixed(2)}`, C.brass); node(xH, yH[1], "B", `bias −${t.toFixed(2)}`, C.brass);
+      node(xO, yO, "out", "bias −0.5", C.amber);
+    }
+    return {
+      step() {},
+      draw() {
+        const { ctx, w: W, h } = fit($("#cv5"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, h);
+        const L = split(W, h);
+        const net = twoLayer(t);
+        const lines = [];
+        if (showA) lines.push({ w: net.hidden[0], color: C.brass, dash: [8, 5], width: 2.5, label: "unit A" });
+        if (showB) lines.push({ w: net.hidden[1], color: C.brass, dash: [2, 5], width: 2.5, label: "unit B" });
+        drawPlane(ctx, L.plane, { pts, lines, cls: (x, y) => forward(net, { x, y }).label, wrong: p => forward(net, p).label !== p.label });
+        drawNet(ctx, L.side, net);
+      }
+    };
+  })();
+
+  const ch6 = { step() {}, draw() {} };
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5, ch6];
+  const COUNT = scenes.length;
+
+  /* ---------- navigation ---------- */
+  let current = 0;
+  function show(n, focusNav) {
+    scenes.forEach((s, i) => { if (i !== n && s.stop) s.stop(); });
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const n = +b.dataset.go;
+    const inNav = !!b.closest("nav.chapters");
+    show(n, false);
+    if (!inNav) { const s = document.querySelector("nav.chapters"); s.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" }); }
+    try { history.replaceState(null, "", "#chapter-" + n); } catch (e) { /* ignore */ }
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-6])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty) { dirty = false; sc.draw(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

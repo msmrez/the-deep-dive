@@ -1,0 +1,1317 @@
+<title>Fixing Mistakes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Stardos+Stencil:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A relay rack at Bell Telephone Laboratories, late 1940s:
+   grey-green enamel panels, punched paper tape, brass terminals and indicator lamps.
+   Check bits are lamp amber, data bits are paper tape, a failed check is a red lamp, a passed one green. */
+:root {
+  --panel: #111918;
+  --panel-2: #172120;
+  --panel-3: #202d2b;
+  --rule: #3a4b48;
+  --grid: #283634;
+  --text: #e7e9e0;
+  --muted: #a3b3ad;
+  --tape: #eadfb0;
+  --tape-2: #bdb183;
+  --lamp: #f2a83e;
+  --lamp-2: #a87428;
+  --ok: #7fd08c;
+  --ok-2: #3f7a49;
+  --bad: #f0604f;
+  --bad-2: #8f3328;
+  --c1: #f2a83e;
+  --c2: #6fb8d8;
+  --c4: #d99069;
+  --brass: #b89a5a;
+  --enamel: #2f4340;
+  --font-display: "Stardos Stencil", "Stencil Std", "Impact", "Arial Narrow Bold", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--panel); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 700 clamp(40px, 6.4vw, 72px)/1 var(--font-display); color: var(--tape); letter-spacing: 0.02em; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--lamp-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--lamp-2); border-bottom-color: var(--panel-2); background: var(--panel-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; touch-action: manipulation; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(380px, 54vh, 520px); }
+.s2 .cv { height: clamp(420px, 58vh, 560px); }
+.s3 .cv { height: clamp(340px, 46vh, 440px); }
+.s4 .cv { height: clamp(460px, 62vh, 600px); }
+.s5 .cv { height: clamp(440px, 60vh, 560px); }
+@media (max-width: 700px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 470px; }
+  .s2 .cv { height: 400px; }
+  .s3 .cv { height: 400px; }
+  .s4 .cv { height: 470px; }
+  .s5 .cv { height: 690px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--panel-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--lamp); color: var(--lamp); }
+.btn[aria-pressed="true"] { border-color: var(--lamp); background: var(--panel); color: var(--lamp); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--lamp); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+.status { flex: 1 1 100%; margin: 0; font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--panel); border: 1px solid var(--grid); padding: 8px 12px; }
+.status .ok { color: var(--ok); } .status .bad { color: var(--bad); } .status .amb { color: var(--lamp); }
+
+/* rows of bit buttons */
+.bitrow { display: flex; flex-wrap: wrap; gap: 4px; }
+.bit {
+  min-width: 40px; min-height: 48px; padding: 2px 4px 4px; border: 1px solid var(--rule); background: var(--panel-3);
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 0;
+}
+.bit .v { font: 500 18px/1 var(--font-mono); color: var(--tape); }
+.bit .p { font: 500 10px/1 var(--font-mono); color: var(--muted); margin-top: 3px; }
+.bit.chk .v { color: var(--lamp); }
+.bit.chk { border-color: var(--lamp-2); }
+.bit.flipped { border-color: var(--bad); background: #2a1715; box-shadow: inset 0 0 0 1px var(--bad); }
+.bit.flipped .v { color: var(--bad); }
+.bit.msg { min-height: 42px; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--lamp-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 22px/1 var(--font-display); color: var(--lamp); margin-bottom: 4px; letter-spacing: 0.03em; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--panel-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--lamp); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 700 32px/1.05 var(--font-display); letter-spacing: 0.01em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--lamp); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--panel); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--lamp); background: var(--panel); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lamp); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--lamp); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+
+/* chapter 6: memory word and uses */
+.uses { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.memhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.memhead h3 { margin: 0; font: 700 22px/1.1 var(--font-display); color: var(--tape); }
+.memgrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+@media (max-width: 700px) { .memgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.memgrid .bit { min-width: 0; min-height: 40px; }
+.memgrid .bit .v { font-size: 15px; }
+.memgrid .bit .p { font-size: 9px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--grid); }
+@media (max-width: 700px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card { padding: 14px 14px 16px 0; border-bottom: 1px solid var(--grid); display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: start; }
+.card:nth-child(2n) { padding-left: 14px; border-left: 1px solid var(--grid); }
+@media (max-width: 700px) { .card:nth-child(2n) { padding-left: 0; border-left: 0; } }
+.card svg { width: 48px; height: 48px; }
+.card h4 { margin: 0 0 4px; font: 700 18px/1.15 var(--font-display); color: var(--lamp); letter-spacing: 0.02em; }
+.card p { margin: 0; font-size: 15px; line-height: 1.45; }
+
+/* chapter 7 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 700 38px/1.05 var(--font-display); color: var(--lamp); margin: 6px 0 4px; }
+.ledger .entry .fig.ok { color: var(--ok); } .ledger .entry .fig.tape { color: var(--tape); } .ledger .entry .fig.bad { color: var(--bad); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Fixing Mistakes</h1>
+      <p class="tagline">Flip a bit on its way down the wire and watch a few clever check bits find it and put it back.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The noisy channel</button>
+      <button data-go="2"><span class="n">2</span>Say it three times</button>
+      <button data-go="3"><span class="n">3</span>Parity</button>
+      <button data-go="4"><span class="n">4</span>Hamming(7,4)</button>
+      <button data-go="5"><span class="n">5</span>Distance</button>
+      <button data-go="6"><span class="n">6</span>Where it's used</button>
+      <button data-go="7"><span class="n">7</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A relay computer at night: racks of clicking relays and amber lamps, with punched paper tape running through a reader. Now and then a check fails, a red lamp lights, the tape stops and the job is dropped."></canvas></div>
+      <ol class="timeline">
+        <li><b>1946</b>Richard Hamming joins Bell Telephone Laboratories.</li>
+        <li><b>1948</b>Claude Shannon publishes "A Mathematical Theory of Communication".</li>
+        <li><b>1949</b>Marcel Golay publishes a short note with new correcting codes.</li>
+        <li><b>1950</b>Hamming publishes "Error Detecting and Error Correcting Codes".</li>
+        <li><b>1960</b>Irving Reed and Gustave Solomon publish their polynomial codes.</li>
+        <li><b>1994</b>Denso Wave creates the QR code, built on Reed&ndash;Solomon.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A picture made of 384 bits travels down a wire. Noise flips some bits on the way, and the received picture shows them as red specks."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="p1">Noise: chance each bit flips <b id="p1o">5%</b></label><input type="range" id="p1" min="0" max="20" step="0.5" value="5"></div>
+        <div class="grp">
+          <button class="btn primary" id="send1">Send again</button>
+          <button class="btn small" id="mark1" aria-pressed="true">Mark errors</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+        <p class="status" id="stat1" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Left: the picture sent once through the noisy wire. Right: the same picture with every bit sent three times and decided by majority vote. Below: one bit and its three copies up close."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="p2">Noise <b id="p2o">5%</b></label><input type="range" id="p2" min="0" max="20" step="0.5" value="5"></div>
+        <div class="grp"><button class="btn primary" id="send2">Send again</button><span class="seed" id="seed2o">seed 1</span></div>
+        <div class="grp" role="group" aria-label="One bit up close">
+          <span class="lbl">Up close</span>
+          <button class="btn small" id="v2bit">Send a 1</button>
+          <button class="btn small" data-copy="0">Flip copy 1</button>
+          <button class="btn small" data-copy="1">Flip copy 2</button>
+          <button class="btn small" data-copy="2">Flip copy 3</button>
+        </div>
+        <p class="status" id="stat2" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Four message bits and one parity bit on paper tape, sent and received. A lamp shows whether the received bits still have an even number of ones."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Received bits">
+          <span class="lbl">In transit: tap to flip</span>
+          <div class="bitrow" id="row3"></div>
+        </div>
+        <div class="grp"><button class="btn" id="new3">New message</button><button class="btn" id="reset3">Clear flips</button></div>
+        <p class="status" id="stat3" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Three overlapping circles. Each of the seven bits sits in a different region. Each circle must hold an even number of ones; the circles that fail spell out the wrong bit's position in binary."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Message">
+          <span class="lbl">Message</span>
+          <div class="bitrow" id="msg4"></div>
+        </div>
+        <div class="grp" role="group" aria-label="Codeword in transit">
+          <span class="lbl">In transit: tap to flip</span>
+          <div class="bitrow" id="row4"></div>
+        </div>
+        <div class="grp">
+          <button class="btn primary" id="fix4">Repair</button>
+          <button class="btn" id="reset4">Clear flips</button>
+          <button class="btn small" id="ext4" aria-pressed="false">Extra whole-word check</button>
+        </div>
+        <p class="status" id="stat4" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Left: a table of the distance between every pair of the 16 codewords. Right: all 128 seven-bit words, each labelled with the codeword it is closest to."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Codeword A">
+          <span class="lbl" style="color:var(--lamp)">A</span>
+          <button class="btn small" id="a5m" aria-label="Previous codeword A">&minus;</button>
+          <span class="seed" id="a5o" style="min-width:10ch;text-align:center"></span>
+          <button class="btn small" id="a5p" aria-label="Next codeword A">+</button>
+        </div>
+        <div class="grp" role="group" aria-label="Codeword B">
+          <span class="lbl" style="color:var(--c2)">B</span>
+          <button class="btn small" id="b5m" aria-label="Previous codeword B">&minus;</button>
+          <span class="seed" id="b5o" style="min-width:10ch;text-align:center"></span>
+          <button class="btn small" id="b5p" aria-label="Next codeword B">+</button>
+        </div>
+        <p class="status" id="stat5" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="uses">
+        <div class="memhead">
+          <h3>A memory word with 8 check bits</h3>
+          <div class="grp" style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small" id="new6">New word</button>
+            <button class="btn small" id="clr6">Clear flips</button>
+            <button class="btn small primary" id="fix6">Repair</button>
+          </div>
+        </div>
+        <div class="memgrid" id="mem6" role="group" aria-label="72 stored bits; tap to flip"></div>
+        <p class="status" id="stat6" aria-live="polite"></p>
+        <div class="cards">
+          <div class="card">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" fill="none" stroke="var(--tape)" stroke-width="2"/><rect x="7" y="7" width="11" height="11" fill="var(--tape)"/><rect x="30" y="7" width="11" height="11" fill="var(--tape)"/><rect x="7" y="30" width="11" height="11" fill="var(--tape)"/><rect x="24" y="24" width="5" height="5" fill="var(--tape)"/><rect x="33" y="33" width="5" height="5" fill="var(--tape)"/><rect x="24" y="35" width="5" height="5" fill="var(--tape)"/><rect x="35" y="24" width="5" height="5" fill="var(--lamp)"/></svg>
+            <div><h4>QR codes</h4><p>A QR code stores its message with Reed&ndash;Solomon check symbols. It works on whole bytes, so a smudge or a small logo that wipes out a patch can still be read. The highest of its four levels can rebuild about 30% of the codewords.</p></div>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="20" fill="none" stroke="var(--tape)" stroke-width="2"/><rect x="9" y="19" width="6" height="10" fill="var(--tape)"/><rect x="18" y="19" width="6" height="10" fill="var(--tape)"/><rect x="27" y="19" width="6" height="10" fill="var(--tape)"/><rect x="36" y="19" width="4" height="10" fill="var(--lamp)"/><path d="M8 34v6M14 34v6M20 34v6M26 34v6M32 34v6M38 34v6" stroke="var(--brass)" stroke-width="2"/></svg>
+            <div><h4>ECC memory</h4><p>Server memory usually stores each 64 bits of data with 8 check bits, using a code from Hamming's family with an extra overall check. It fixes any single flipped bit and flags any two, like the grid above.</p></div>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--tape)" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="none" stroke="var(--tape)" stroke-width="2"/><path d="M30 10 L40 22" stroke="var(--bad)" stroke-width="2"/></svg>
+            <div><h4>CDs and DVDs</h4><p>Discs use Reed&ndash;Solomon codes with the data spread out (interleaved), so a scratch hits a few bytes in many blocks instead of many bytes in one, and each block can repair its share.</p></div>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40 A30 30 0 0 1 38 10" fill="none" stroke="var(--tape)" stroke-width="2"/><path d="M8 32 A22 22 0 0 1 30 10" fill="none" stroke="var(--tape-2)" stroke-width="2"/><circle cx="40" cy="8" r="4" fill="var(--lamp)"/></svg>
+            <div><h4>Deep space</h4><p>A probe's signal arrives at Earth extremely weak. NASA missions such as the Voyager probes use strong codes, including Reed&ndash;Solomon codes combined with other kinds, so pictures survive the trip.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 7 -->
+    <div class="scene s7" data-scene="7" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Bay 1 · The noisy channel</span><div class="fig bad">p</div><p>Every wire, disc and radio link flips some bits. The receiver cannot tell which by looking at the bits alone.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Bay 2 · Repetition</span><div class="fig tape">3&times; the bits</div><p>Saying everything three times and voting fixes any single flip in a group, at three times the cost.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Bay 3 · Parity</span><div class="fig">+1 bit</div><p>One check bit notices a single flip. It cannot say where, and two flips cancel out.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Bay 4 · Hamming(7,4)</span><div class="fig ok">101 = 5</div><p>Three overlapping checks guard four bits. The checks that fail spell out the position of the wrong bit.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Bay 5 · Distance</span><div class="fig">d = 3</div><p>Any two codewords differ in at least three places. 16 spheres of 8 words fill all 128 words exactly.</p><button class="btn small" data-go="5">Revisit</button></div>
+        <div class="entry"><span class="no">Bay 6 · In use</span><div class="fig tape">64 + 8</div><p>Memory, discs, QR codes and space probes all carry extra bits so they can repair themselves.</p><button class="btn small" data-go="6">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A wasted weekend</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An early computer could tell when one of its numbers had gone wrong, but all it could do was give up. A scientist named Richard Hamming got fed up with coming back to unfinished work. He found a way to add a few extra bits so the machine could point to the broken bit and fix it by itself.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1946 Richard Hamming joined Bell Telephone Laboratories. Its computers were built from telephone relays and fed by punched paper tape. They checked their own work: numbers were stored in codes with a simple rule, and if a group of bits broke the rule the machine knew a relay had misfired. All it could do then was stop.</p>
+        <p>On weekdays operators restarted it. Hamming only got machine time at weekends, when nobody was there, so after an error the machine dropped his job and moved to the next one. More than once he came back on Monday to nothing.</p>
+        <p>His frustration became a question: if the machine can detect an error, why can't it find where the error is and correct it? He designed codes that do exactly that and published them in 1950.</p>
+        <p>Engineers had long assumed that the only way to beat noise was to send more power or repeat yourself, paying more for every gain. In 1948 Claude Shannon, also at Bell Labs, proved that every noisy channel has a capacity: below that rate, clever codes can make errors as rare as you like. Hamming's codes were among the first practical steps.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The problem</p>
+      <h2>The noisy channel</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A picture is sent as a long row of 0s and 1s. On the way, a crackle on the line can turn a few 0s into 1s or 1s into 0s. The person receiving it has no idea which ones changed.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The picture is 24 by 16 squares, one bit each: 384 bits. They go down the wire one at a time. The slider sets the chance that noise flips any single bit, independently of all the others. Engineers call this a binary symmetric channel.</p>
+        <p>The red squares are the bits that arrived wrong. You can see them because this page knows what was sent. The receiver only has the right-hand picture, and a stray white dot looks just as real as a correct one. Tap the received picture to flip bits yourself.</p>
+        <p>At 5% noise, about 19 of the 384 bits arrive wrong on average. For a picture that is a speckle. For a bank balance or a program it can be a disaster. The rest of this page is about adding extra bits so the receiver can find and undo the flips.</p>
+        <p class="note">The noise is a seeded pseudo-random generator, so the same seed always flips the same bits. Real channels often flip bits in bursts; this one flips them independently.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: say it three times</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Repetition code</p>
+      <h2>Say it three times</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Send every bit three times. If one copy gets changed, the other two still agree, so you go with the two. It works, but now everything takes three times as long to send.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The repetition code sends 0 as 000 and 1 as 111. The receiver takes a majority vote of each group of three. One flip in a group is outvoted. Two flips in the same group win the vote and the bit comes out wrong. Try it in the up-close panel.</p>
+        <p>If each bit flips with chance <i>p</i>, a voted bit is wrong only when two or three copies flip: <span class="math">3p²(1&minus;p) + p³</span>. At 5% noise that is about 0.7%, seven times better.</p>
+        <p>The price is the <b>rate</b>: only one bit in three carries information. Five copies would do better still at a rate of one in five, and so on. Before Shannon, many engineers assumed this trade was unavoidable: more reliability always costs proportionally more bandwidth. The next chapters show how to get protection much more cheaply.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: parity</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Detecting</p>
+      <h2>One check bit</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Add one extra bit so the number of 1s is always even. If a 1s count arrives odd, you know something broke. You just can't tell which bit it was, and if two bits break the count looks fine again.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The sender counts the 1s in the four message bits. If the count is odd it sets the check bit to 1, otherwise 0. Now every word sent has an even number of 1s. This is <b>even parity</b>.</p>
+        <p>Any single flip makes the count odd, so the lamp goes red. Every one of the five bits could be the culprit, so all the receiver can do is ask for the word again. That is what the relay machines did, and why they stopped.</p>
+        <p>Flip a second bit and the count is even again. The lamp turns green even though the word is wrong. Parity catches any odd number of flips and misses any even number.</p>
+        <p>The cost is low: one extra bit for four, or for forty. Hamming's idea was to use several parity checks over different overlapping groups of bits.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: Hamming(7,4)</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Correcting</p>
+      <h2>Three circles</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Put the bits in three overlapping circles and make each circle hold an even number of 1s. When one bit flips, only the circles it sits in go wrong. Each bit sits in a different mix of circles, so the wrong circles point straight at the broken bit.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Number the seven positions 1 to 7. Positions 1, 2 and 4 hold check bits; 3, 5, 6 and 7 hold your four message bits. Check 1 covers every position whose binary number has a 1 in the ones place (1, 3, 5, 7). Check 2 covers the twos place (2, 3, 6, 7). Check 4 covers the fours place (4, 5, 6, 7). Each check bit is set so its circle has an even number of 1s.</p>
+        <p>Flip the bit at position 5, binary 101. It lies in circles 4 and 1, so exactly those fail. Read the failed checks as binary, fours then twos then ones, and you get 101 = 5. That works for every position, because each position has its own binary number. If no check fails, the word is taken as correct.</p>
+        <p>Seven bits carry four bits of message: a rate of 4/7, against 1/3 for repetition, and it still fixes any single flip.</p>
+        <p>Now flip two bits. The checks still point somewhere, at a third bit, and the repair makes things worse. Turn on the <b>extra whole-word check</b>: one more parity bit over all seven. A single flip upsets it; a double flip does not. So the decoder can tell the two cases apart: it fixes one flip and reports two as uncorrectable. This is called SECDED, single error correction and double error detection.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: distance</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Geometry</p>
+      <h2>Distance and spheres</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Every allowed word is at least three changes away from every other allowed word. So if one bit changes, the word you get is still closest to the one that was sent, and you can snap back to it. Each allowed word owns its own little neighbourhood, and the neighbourhoods cover everything with no gaps.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The <b>Hamming distance</b> between two words is the number of positions where they differ. Hamming introduced it in his 1950 paper and treated codewords as points on the corners of a cube in many dimensions. Seven bits give a 7-dimensional cube with 128 corners; 16 of them are codewords.</p>
+        <p>The table on the left lists the distance between every pair of codewords. The only values are 0, 3, 4 and 7. The smallest gap, the <b>minimum distance</b>, is 3.</p>
+        <p>Around each codeword draw a sphere of radius 1: the word itself and its 7 one-flip neighbours, 8 words in all. Two spheres never overlap, because their centres are 3 apart. And 16 &times; 8 = 128, so the spheres cover every 7-bit word exactly once. The grid on the right shows it: every word is labelled with the one codeword it is nearest to, and each label appears exactly 8 times. A code like this is called <b>perfect</b>.</p>
+        <p>With distance 3 you can either correct one flip, or detect up to two, but you cannot do both on the same word: two flips can land you in another codeword's sphere. Adding the whole-word check raises the minimum distance to 4, which is enough to correct one and detect two at once.</p>
+      </div>
+      <button class="btn next" data-go="6">Next: where it's used</button>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6 · In the world</p>
+      <h2>Where it's used</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Computer memory, music discs, the square codes you scan with a phone and messages from space probes all carry extra check bits. Small mistakes get fixed quietly before you ever see them.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The grid is a 72-bit memory word built the same way as chapter 4, scaled up: check bits sit at positions 1, 2, 4, 8, 16, 32 and 64, and position 0 is the whole-word check. That leaves 64 positions for data. Flip one bit and the checks spell out its position in binary. Flip two and the decoder reports a double error.</p>
+        <p>Real memory chips use codes of this size and strength, often a variant laid out to make the circuits faster. The idea is the same.</p>
+        <p>Hamming codes fix scattered single flips. Discs and QR codes face scratches and smudges that wipe out many neighbouring bits at once, so they use Reed&ndash;Solomon codes, which work on whole bytes and can repair several bad bytes per block. Modern phones and Wi-Fi use newer codes, such as LDPC and turbo codes, that come close to Shannon's limit.</p>
+      </div>
+      <button class="btn next" data-go="7">Next: what it means</button>
+    </section>
+    <!-- 7 -->
+    <section class="brief" data-brief="7" hidden>
+      <p class="kicker">Chapter 7 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You can't stop every mistake on the way, but you can plan for them. Add a few well-chosen extra bits, and the receiver can find and fix the mistakes by itself. That quiet repair work happens all around you, all the time.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Noise is unavoidable. Without extra structure the receiver cannot tell a flipped bit from a true one.</li>
+          <li>Repetition corrects by brute force and costs a lot of bandwidth.</li>
+          <li>A single parity bit is cheap and only detects.</li>
+          <li>Hamming arranged several parity checks so that the pattern of failures names the bad position. Three check bits protect four data bits against any single flip.</li>
+          <li>Distance explains it all: keep codewords far apart and a few flips still leave you nearest the right one.</li>
+          <li>Shannon showed that with good enough codes errors can be made as rare as you like, at any rate below the channel's capacity.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">The noisy channel here flips each bit independently with a fixed chance and uses a seeded pseudo-random generator, so a seed always gives the same flips. Real channels have bursts, erasures and analogue noise. The decoders here trust the code completely: when there are more flips than the code can handle they may "repair" the wrong bit, as chapter 4 shows. The 72-bit memory word follows the textbook layout; real memory controllers use their own layouts and add other protection. The QR, disc and space descriptions are simplified.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>R. W. Hamming, "Error Detecting and Error Correcting Codes", <i>Bell System Technical Journal</i> 29 (1950), 147&ndash;160.</li>
+          <li>C. E. Shannon, "A Mathematical Theory of Communication", <i>Bell System Technical Journal</i> 27 (1948).</li>
+          <li>M. J. E. Golay, "Notes on Digital Coding", <i>Proceedings of the IRE</i> 37 (1949), 657.</li>
+          <li>I. S. Reed and G. Solomon, "Polynomial Codes over Certain Finite Fields", <i>Journal of SIAM</i> 8 (1960).</li>
+          <li>T. M. Thompson, <i>From Error-Correcting Codes through Sphere Packings to Simple Groups</i>, Mathematical Association of America, 1983 (includes Hamming's account of the weekend runs).</li>
+          <li>R. W. Hamming, <i>The Art of Doing Science and Engineering</i>, 1997.</li>
+          <li>ISO/IEC 18004, the QR code standard.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic: no DOM. Bits are arrays of 0/1. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* Binary symmetric channel: each bit flips independently with chance p. One draw per bit. */
+function noisyChannel(bits, p, seed) {
+  const r = mulberry32(seed);
+  const out = bits.slice(), flips = [];
+  for (let i = 0; i < bits.length; i++) if (r() < p) { out[i] ^= 1; flips.push(i); }
+  return { out, flips };
+}
+const PIC_W = 24, PIC_H = 16;
+/* A ringed planet, 24 x 16 bits ("#" = 1). */
+const PLANET_ROWS = [
+  "........................",
+  "..#...............#.....",
+  ".........######.........",
+  ".......##########.......",
+  "......############......",
+  "...##.############.##...",
+  ".##..##############..##.",
+  "##...##############...##",
+  ".##..................##.",
+  "..####################..",
+  "......############......",
+  ".......##########.......",
+  ".........######.........",
+  "...#....................",
+  "...................#....",
+  "........................"
+];
+function planetBitmap() { const b = []; for (const r of PLANET_ROWS) for (const ch of r) b.push(ch === "#" ? 1 : 0); return b; }
+/* ---- repetition ---- */
+function majority(a, b, c) { return (a & b) | (a & c) | (b & c); }
+function rep3Encode(bits) { const o = []; for (const x of bits) o.push(x, x, x); return o; }
+function rep3Decode(bits) { const o = []; for (let i = 0; i + 2 < bits.length; i += 3) o.push(majority(bits[i], bits[i + 1], bits[i + 2])); return o; }
+function rep3ErrorRate(p) { return 3 * p * p * (1 - p) + p * p * p; }
+/* ---- parity ---- */
+function parityOf(bits) { let s = 0; for (const x of bits) s ^= x; return s; }
+function parityEncode(data) { return data.concat([parityOf(data)]); }
+function parityOK(word) { return parityOf(word) === 0; }
+/* ---- Hamming(7,4). Index i holds position i+1. Data at positions 3,5,6,7; checks at 1,2,4. ---- */
+function msgBits(m) { return [(m >> 3) & 1, (m >> 2) & 1, (m >> 1) & 1, m & 1]; }
+function encode74(d) {
+  const c = [0, 0, d[0], 0, d[1], d[2], d[3]];
+  c[0] = c[2] ^ c[4] ^ c[6];
+  c[1] = c[2] ^ c[5] ^ c[6];
+  c[3] = c[4] ^ c[5] ^ c[6];
+  return c;
+}
+/* Which positions each check covers. */
+const COVER = { 1: [1, 3, 5, 7], 2: [2, 3, 6, 7], 4: [4, 5, 6, 7] };
+function checks74(r) {
+  const f = k => COVER[k].reduce((s, pos) => s ^ r[pos - 1], 0);
+  return { c1: f(1), c2: f(2), c4: f(4) };
+}
+function syndrome74(r) { const c = checks74(r); return c.c1 + 2 * c.c2 + 4 * c.c4; }
+function data74(c) { return [c[2], c[4], c[5], c[6]]; }
+function decode74(r) {
+  const s = syndrome74(r);
+  const fixed = r.slice();
+  if (s) fixed[s - 1] ^= 1;
+  return { syndrome: s, fixed, data: data74(fixed) };
+}
+/* ---- Extended Hamming (SECDED), any data length. Array index = position; index 0 is the whole-word check. ---- */
+function hammingParams(k) { let r = 0; while ((1 << r) < k + r + 1) r++; return { n: k + r, r }; }
+function isPow2(i) { return i > 0 && (i & (i - 1)) === 0; }
+function encodeSECDED(data) {
+  const { n } = hammingParams(data.length);
+  const w = new Array(n + 1).fill(0);
+  let j = 0;
+  for (let i = 1; i <= n; i++) if (!isPow2(i)) w[i] = data[j++];
+  let s = 0;
+  for (let i = 1; i <= n; i++) if (w[i]) s ^= i;
+  for (let b = 1; b <= n; b <<= 1) if (s & b) w[b] = 1;
+  let P = 0;
+  for (let i = 1; i <= n; i++) P ^= w[i];
+  w[0] = P;
+  return w;
+}
+function syndromeOf(w) { let s = 0; for (let i = 1; i < w.length; i++) if (w[i]) s ^= i; return s; }
+function dataOf(w) { const d = []; for (let i = 1; i < w.length; i++) if (!isPow2(i)) d.push(w[i]); return d; }
+function decodeSECDED(w) {
+  const n = w.length - 1;
+  const s = syndromeOf(w);
+  const P = parityOf(w);
+  const fixed = w.slice();
+  if (s === 0 && P === 0) return { status: "ok", pos: -1, syndrome: s, overall: P, fixed, data: dataOf(fixed) };
+  if (P === 1) {
+    if (s <= n) { fixed[s] ^= 1; return { status: "corrected", pos: s, syndrome: s, overall: P, fixed, data: dataOf(fixed) }; }
+    return { status: "uncorrectable", pos: -1, syndrome: s, overall: P, fixed, data: dataOf(fixed) };
+  }
+  return { status: "double", pos: -1, syndrome: s, overall: P, fixed, data: dataOf(fixed) };
+}
+/* ---- distance ---- */
+function hamDist(a, b) { let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; }
+function bitsToInt(b) { let v = 0; for (const x of b) v = v * 2 + x; return v; }
+function intToBits(v, n) { const b = []; for (let i = n - 1; i >= 0; i--) b.push((v >> i) & 1); return b; }
+function codewords74() { const o = []; for (let m = 0; m < 16; m++) o.push(encode74(msgBits(m))); return o; }
+function distanceTable() { const cw = codewords74(); return cw.map(a => cw.map(b => hamDist(a, b))); }
+function minDistance(words) { let m = Infinity; for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) m = Math.min(m, hamDist(words[i], words[j])); return m; }
+/* Index of the nearest codeword and its distance; ties broken by lowest index (none occur for this code). */
+function nearestCodeword(word) {
+  const cw = codewords74();
+  let best = 0, bd = Infinity, ties = 0;
+  cw.forEach((c, i) => { const d = hamDist(c, word); if (d < bd) { bd = d; best = i; ties = 0; } else if (d === bd) ties++; });
+  return { index: best, dist: bd, ties };
+}
+function sphereMap() { const o = []; for (let v = 0; v < 128; v++) o.push(nearestCodeword(intToBits(v, 7)).index); return o; }
+/* A deterministic 64-bit data word for the memory demo. */
+function memoryData(seed) { const r = mulberry32(seed * 7919 + 13); const d = []; for (let i = 0; i < 64; i++) d.push(r() < 0.5 ? 1 : 0); return d; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["panel", "panel-2", "panel-3", "rule", "grid", "text", "muted", "tape", "tape-2", "lamp", "lamp-2", "ok", "ok-2", "bad", "bad-2", "c1", "c2", "c4", "brass", "enamel"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Stardos Stencil", Impact, sans-serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function fitFont(ctx, text, maxW, size, fam, weight) {
+    let s = size; ctx.font = `${weight || 400} ${s}px ${fam}`;
+    while (s > 8 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = `${weight || 400} ${s}px ${fam}`; }
+    return ctx.font;
+  }
+  function lamp(ctx, x, y, r, col, on) {
+    if (on) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6); g.addColorStop(0, col + "88"); g.addColorStop(1, col + "00"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 7); ctx.fill(); }
+    ctx.fillStyle = on ? col : "#1d2726"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  const pct = v => (v * 100).toFixed(v < 0.01 && v > 0 ? 2 : 1).replace(/\.0$/, "") + "%";
+  /* canvas tap targets */
+  const hits = {};
+  $$("canvas").forEach(cv => {
+    const id = cv.id;
+    cv.addEventListener("pointerup", e => {
+      const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
+      const list = hits[id] || [];
+      for (let i = list.length - 1; i >= 0; i--) { const h = list[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { h.fn(); break; } }
+    });
+  });
+  function drawPicture(ctx, bits, truth, x0, y0, ps, opts) {
+    opts = opts || {};
+    ctx.fillStyle = C.panel; ctx.fillRect(x0 - 4, y0 - 4, PIC_W * ps + 8, PIC_H * ps + 8);
+    for (let i = 0; i < PIC_W * PIC_H; i++) {
+      const x = x0 + (i % PIC_W) * ps, y = y0 + Math.floor(i / PIC_W) * ps;
+      if (opts.upto !== undefined && i >= opts.upto) { ctx.fillStyle = C.grid; ctx.fillRect(x + ps / 2 - 1, y + ps / 2 - 1, 2, 2); continue; }
+      const wrong = truth && bits[i] !== truth[i];
+      const g = ps > 6 ? 1 : 0;
+      if (wrong && opts.mark) {
+        if (bits[i]) { ctx.fillStyle = C.bad; ctx.fillRect(x + g, y + g, ps - g, ps - g); }
+        else { ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(1, ps / 6); ctx.strokeRect(x + 1.5, y + 1.5, ps - 2, ps - 2); }
+      } else if (bits[i]) { ctx.fillStyle = C.tape; ctx.fillRect(x + g, y + g, ps - g, ps - g); }
+    }
+  }
+
+  /* ================= Chapter 0: the relay room ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const h32 = n => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return (n ^ (n >>> 16)) >>> 0; };
+    let tapePos = 0;
+    return {
+      step(dt) { if (reduceMotion) return; t += dt; const cyc = t % 9; if (cyc < 6) tapePos += dt * 46; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const cyc = reduceMotion ? 7 : t % 9;
+        const err = cyc >= 6;
+        // wall
+        const wg = ctx.createLinearGradient(0, 0, 0, h); wg.addColorStop(0, "#0d1413"); wg.addColorStop(1, "#16201f");
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, w, h);
+        // floor
+        const fy = h * 0.86; ctx.fillStyle = "#0a0f0e"; ctx.fillRect(0, fy, w, h - fy);
+        // racks
+        const nR = w > 700 ? 4 : 2;
+        const rackW = Math.min(170, (w - 40) / nR - 14), gap = 14;
+        const totalW = nR * rackW + (nR - 1) * gap;
+        const rx0 = (w - totalW) / 2, ry0 = h * 0.06, rackH = h * 0.44;
+        for (let k = 0; k < nR; k++) {
+          const x = rx0 + k * (rackW + gap);
+          ctx.fillStyle = C.enamel; ctx.fillRect(x, ry0, rackW, rackH);
+          ctx.strokeStyle = "#3d5652"; ctx.lineWidth = 2; ctx.strokeRect(x, ry0, rackW, rackH);
+          // relay rows
+          const rows = 7, cols = 6;
+          const cw = (rackW - 16) / cols, rh = (rackH - 40) / rows;
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const cx = x + 8 + c * cw, cy = ry0 + 30 + r * rh;
+            ctx.fillStyle = "#1a2422"; ctx.fillRect(cx + 2, cy + 2, cw - 4, rh - 6);
+            ctx.fillStyle = "#6b4a2c"; ctx.fillRect(cx + cw * 0.3, cy + 5, cw * 0.4, rh * 0.45); // coil
+            const flip = (h32(k * 997 + r * 31 + c * 7 + Math.floor(t * 6)) & 3) === 0 && !err;
+            ctx.strokeStyle = C.brass; ctx.lineWidth = 1.5; ctx.beginPath();
+            ctx.moveTo(cx + 4, cy + rh - 8); ctx.lineTo(cx + cw - 5, cy + rh - (flip ? 13 : 8)); ctx.stroke();
+          }
+          // lamp strip
+          for (let i = 0; i < 6; i++) {
+            const on = !err && (h32(k * 13 + i * 101 + Math.floor(t * 3)) & 1) === 1;
+            lamp(ctx, x + 14 + i * (rackW - 28) / 5, ry0 + 15, 4, C.lamp, on);
+          }
+        }
+        // error lamp and placard
+        const ex = w - 30, ey = ry0 + 14;
+        lamp(ctx, Math.min(ex, rx0 + totalW + 22 > w - 20 ? w - 24 : rx0 + totalW + 22), ey + 8, 8, C.bad, err && Math.floor(t * 4) % 2 === 0);
+        // tape reader desk
+        const dy = h * 0.68;
+        ctx.fillStyle = "#3a2c1c"; ctx.fillRect(w * 0.04, dy, w * 0.92, h * 0.07);
+        ctx.fillStyle = "#2a1f14"; ctx.fillRect(w * 0.04, dy + h * 0.07, w * 0.92, 6);
+        // reels
+        const reelR = Math.min(34, h * 0.08);
+        const lx = w * 0.12, rxx = w * 0.88, reelY = dy - reelR - 6;
+        [lx, rxx].forEach((cx, i) => {
+          ctx.fillStyle = "#2b3836"; ctx.beginPath(); ctx.arc(cx, reelY, reelR, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = C.tape2; ctx.beginPath(); ctx.arc(cx, reelY, reelR * (i ? 0.55 + 0.0 : 0.8), 0, 7); ctx.fill();
+          ctx.save(); ctx.translate(cx, reelY); ctx.rotate(tapePos / (reelR * 0.7));
+          ctx.strokeStyle = "#2b3836"; ctx.lineWidth = 3;
+          for (let s = 0; s < 3; s++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(reelR * 0.5, 0); ctx.stroke(); }
+          ctx.restore();
+        });
+        // tape band
+        const ty = reelY - 12, th = 24;
+        ctx.fillStyle = C.tape; ctx.fillRect(lx, ty, rxx - lx, th);
+        const holeGap = 11;
+        const off = tapePos % holeGap;
+        const firstCol = Math.floor(tapePos / holeGap);
+        ctx.fillStyle = "#0d1413";
+        for (let i = 0; (lx + i * holeGap - off) < rxx; i++) {
+          const x = rxx - (i * holeGap - off);
+          if (x < lx + 4 || x > rxx - 4) continue;
+          const code = h32(firstCol - i + 100000);
+          ctx.beginPath(); ctx.arc(x, ty + th / 2, 1.3, 0, 7); ctx.fill(); // sprocket
+          for (let b = 0; b < 4; b++) if ((code >> b) & 1) { const yy = ty + 4 + b * 5.3 + (b >= 2 ? 2.5 : 0); ctx.beginPath(); ctx.arc(x, yy, 2.1, 0, 7); ctx.fill(); }
+        }
+        // reader head
+        const hx = w * 0.5;
+        ctx.fillStyle = "#26302f"; ctx.fillRect(hx - 22, ty - 14, 44, th + 28);
+        ctx.strokeStyle = err ? C.bad : C.brass; ctx.lineWidth = 2; ctx.strokeRect(hx - 22, ty - 14, 44, th + 28);
+        // weekend card
+        const cardW = Math.min(150, w * 0.32);
+        ctx.fillStyle = C.tape; ctx.fillRect(w * 0.06, h * 0.765, cardW, 30);
+        ctx.font = fitFont(ctx, "SATURDAY · NO OPERATOR", cardW - 12, 12, MONO, 500);
+        ctx.fillStyle = "#2a2418"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("SATURDAY · NO OPERATOR", w * 0.06 + 6, h * 0.765 + 15);
+        // status line
+        const msg = err ? "CHECK FAILED · JOB DROPPED · NEXT JOB" : "RUNNING · CHECKS PASSING";
+        ctx.font = fitFont(ctx, msg, w * 0.5, 14, MONO, 500);
+        ctx.fillStyle = err ? C.bad : C.ok; ctx.textAlign = "right"; ctx.fillText(msg, w * 0.94, h * 0.79);
+        ctx.font = fitFont(ctx, "Bell Telephone Laboratories, late 1940s", w * 0.9, 13, MONO, 400);
+        ctx.fillStyle = C.muted; ctx.textAlign = "center"; ctx.fillText("Bell Telephone Laboratories, late 1940s", w / 2, h * 0.93);
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: the noisy channel ================= */
+  const PIC = planetBitmap();
+  const N = PIC.length;
+  const ch1 = (() => {
+    const st = { p: 0.05, seed: 1, recv: null, prog: 0, mark: true, sent: null };
+    const TRAIL = 26;
+    function send() {
+      const r = noisyChannel(PIC, st.p, st.seed);
+      st.recv = r.out; st.prog = reduceMotion ? N + TRAIL : 0; status();
+    }
+    function status() {
+      const wrong = st.recv.reduce((s, b, i) => s + (b !== PIC[i] ? 1 : 0), 0);
+      $("#stat1").innerHTML = `Bits sent: ${N}. Arrived wrong: <span class="bad">${wrong}</span> (${pct(wrong / N)}). Expected at this noise: about ${Math.round(st.p * N)}.`;
+    }
+    $("#p1").addEventListener("input", e => { st.p = +e.target.value / 100; $("#p1o").textContent = e.target.value + "%"; send(); });
+    $("#send1").addEventListener("click", () => { st.seed++; $("#seed1o").textContent = "seed " + st.seed; send(); });
+    $("#mark1").addEventListener("click", e => { st.mark = !st.mark; e.currentTarget.setAttribute("aria-pressed", String(st.mark)); });
+    send();
+    return {
+      step(dt) { if (st.prog < N + TRAIL) st.prog = Math.min(N + TRAIL, st.prog + dt * 170); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 640, pad = 18;
+        let ps, ax, ay, bx, by, wire;
+        if (wide) {
+          const boxW = (w - 2 * pad) * 0.36;
+          ps = Math.floor(Math.min(boxW / PIC_W, (h - 90) / PIC_H));
+          const iw = PIC_W * ps, ih = PIC_H * ps;
+          ax = pad + (boxW - iw) / 2; ay = (h - ih) / 2 + 8;
+          bx = w - pad - boxW + (boxW - iw) / 2; by = ay;
+          wire = [ax + iw + 14, ay + ih / 2, bx - 14, ay + ih / 2];
+        } else {
+          ps = Math.floor(Math.min((w - 2 * pad) / PIC_W, (h - 150) / 2 / PIC_H));
+          const iw = PIC_W * ps, ih = PIC_H * ps;
+          ax = (w - iw) / 2; ay = 34; bx = ax; by = h - ih - 14;
+          wire = [w / 2, ay + ih + 12, w / 2, by - 30];
+        }
+        const iw = PIC_W * ps, ih = PIC_H * ps;
+        txt(ctx, "SENT", ax, ay - 12, `500 12px ${MONO}`, C.muted);
+        txt(ctx, "RECEIVED", bx, by - 12, `500 12px ${MONO}`, C.muted);
+        drawPicture(ctx, PIC, null, ax, ay, ps);
+        const upto = Math.max(0, Math.floor(st.prog - TRAIL));
+        drawPicture(ctx, st.recv, PIC, bx, by, ps, { mark: st.mark, upto });
+        // wire
+        const [x1, y1, x2, y2] = wire;
+        ctx.strokeStyle = C.brass; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        // noise zone
+        ctx.strokeStyle = "rgba(240,96,79,0.55)"; ctx.lineWidth = 1.5; ctx.beginPath();
+        const along = wide ? [1, 0] : [0, 1], perp = wide ? [0, 1] : [1, 0];
+        for (let i = -6; i <= 6; i++) {
+          const a = i * 4, o = (i % 2 ? 1 : -1) * (4 + st.p * 80);
+          const X = mx + along[0] * a + perp[0] * o, Y = my + along[1] * a + perp[1] * o;
+          i === -6 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+        }
+        ctx.stroke();
+        txt(ctx, "noise " + Math.round(st.p * 1000) / 10 + "%", wide ? mx : mx + 16, wide ? my + 34 + st.p * 80 : my, `500 12px ${MONO}`, C.bad, wide ? "center" : "left", "middle");
+        // moving bits
+        const L = Math.hypot(x2 - x1, y2 - y1), sq = 9;
+        for (let i = Math.max(0, Math.floor(st.prog) - TRAIL); i < Math.min(N, st.prog); i++) {
+          const f = (st.prog - i) / TRAIL; if (f < 0 || f > 1) continue;
+          const X = x1 + (x2 - x1) * f, Y = y1 + (y2 - y1) * f;
+          const flipped = st.recv[i] !== PIC[i];
+          const v = f > 0.5 ? st.recv[i] : PIC[i];
+          ctx.fillStyle = f > 0.5 && flipped ? C.bad : v ? C.tape : C.panel3;
+          ctx.fillRect(X - sq / 2, Y - sq / 2, sq, sq);
+          ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(X - sq / 2, Y - sq / 2, sq, sq);
+          if (flipped && f > 0.42 && f < 0.62) { lamp(ctx, mx, my, 3, C.bad, true); }
+        }
+        if (L < 0) return;
+        // tap to flip received
+        hits.cv1 = [];
+        if (upto >= N) for (let i = 0; i < N; i++) {
+          const x = bx + (i % PIC_W) * ps, y = by + Math.floor(i / PIC_W) * ps;
+          hits.cv1.push({ x, y, w: ps, h: ps, fn: () => { st.recv[i] ^= 1; status(); } });
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: repetition ================= */
+  const ch2 = (() => {
+    const st = { p: 0.05, seed: 1, raw: null, rep: null, bit: 1, copies: [1, 1, 1] };
+    function send() {
+      st.raw = noisyChannel(PIC, st.p, st.seed).out;
+      const rx = noisyChannel(rep3Encode(PIC), st.p, st.seed + 104729).out;
+      st.rx3 = rx; st.rep = rep3Decode(rx); status();
+    }
+    function status() {
+      const e1 = st.raw.reduce((s, b, i) => s + (b !== PIC[i]), 0), e3 = st.rep.reduce((s, b, i) => s + (b !== PIC[i]), 0);
+      const v = majority(...st.copies), ok = v === st.bit;
+      $("#stat2").innerHTML = `Sent once: ${N} bits, <span class="bad">${e1}</span> wrong. Sent three times: ${3 * N} bits, <span class="${e3 ? "bad" : "ok"}">${e3}</span> wrong after voting. ` +
+        `Chance a bit ends up wrong: ${pct(st.p)} once, ${pct(rep3ErrorRate(st.p))} voted.<br>Up close: copies ${st.copies.join(" ")} vote <span class="${ok ? "ok" : "bad"}">${v}</span>${ok ? ", correct" : ", wrong: two flips outvoted the truth"}.`;
+    }
+    $("#p2").addEventListener("input", e => { st.p = +e.target.value / 100; $("#p2o").textContent = e.target.value + "%"; send(); });
+    $("#send2").addEventListener("click", () => { st.seed++; $("#seed2o").textContent = "seed " + st.seed; send(); });
+    $("#v2bit").addEventListener("click", e => { st.bit ^= 1; st.copies = [st.bit, st.bit, st.bit]; e.currentTarget.textContent = "Send a " + (st.bit ^ 1); status(); });
+    function flipCopy(k) { st.copies[k] ^= 1; status(); }
+    $$("[data-copy]").forEach(b => b.addEventListener("click", () => flipCopy(+b.dataset.copy)));
+    $("#v2bit").textContent = "Send a 0";
+    send();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        const pad = 16, topH = h * 0.6;
+        const colW = (w - 3 * pad) / 2;
+        const ps = Math.floor(Math.min(colW / PIC_W, (topH - 50) / PIC_H));
+        const iw = PIC_W * ps, ih = PIC_H * ps;
+        const ax = pad + (colW - iw) / 2, bx = 2 * pad + colW + (colW - iw) / 2, y0 = 40;
+        const e1 = st.raw.reduce((s, b, i) => s + (b !== PIC[i]), 0), e3 = st.rep.reduce((s, b, i) => s + (b !== PIC[i]), 0);
+        ctx.font = fitFont(ctx, "SENT ONCE · " + e1 + " WRONG", colW, 12, MONO, 500);
+        txt(ctx, "SENT ONCE · " + e1 + " WRONG", ax, y0 - 12, ctx.font, C.muted);
+        ctx.font = fitFont(ctx, "SENT 3× + VOTE · " + e3 + " WRONG", colW, 12, MONO, 500);
+        txt(ctx, "SENT 3× + VOTE · " + e3 + " WRONG", bx, y0 - 12, ctx.font, C.muted);
+        drawPicture(ctx, st.raw, PIC, ax, y0, ps, { mark: true });
+        drawPicture(ctx, st.rep, PIC, bx, y0, ps, { mark: true });
+        // cost bars
+        const by = y0 + ih + 14, bw = iw;
+        ctx.fillStyle = C.lamp2; ctx.fillRect(ax, by, bw / 3, 6);
+        ctx.fillStyle = C.lamp2; ctx.fillRect(bx, by, bw, 6);
+        ctx.font = fitFont(ctx, N + " bits on the wire", bw, 11, MONO, 400);
+        txt(ctx, N + " bits on the wire", ax, by + 20, ctx.font, C.muted);
+        ctx.font = fitFont(ctx, 3 * N + " bits on the wire", bw, 11, MONO, 400);
+        txt(ctx, 3 * N + " bits on the wire", bx, by + 20, ctx.font, C.muted);
+        // up close
+        const uy = by + 36;
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad, uy - 4); ctx.lineTo(w - pad, uy - 4); ctx.stroke();
+        txt(ctx, "ONE BIT UP CLOSE · TAP A COPY TO FLIP IT", pad, uy + 14, `500 11px ${MONO}`, C.muted);
+        const cell = Math.min(64, (w - 2 * pad) / 7.4, (h - uy - 64));
+        const cy = uy + 30 + (h - uy - 30 - cell) / 2;
+        const xs = [pad, pad + cell * 1.6, pad + cell * 2.75, pad + cell * 3.9, pad + cell * 5.6];
+        hits.cv2 = [];
+        const box = (x, v, ring, lab) => {
+          ctx.fillStyle = v ? C.tape : C.panel3; ctx.fillRect(x, cy, cell, cell);
+          ctx.strokeStyle = ring || C.rule; ctx.lineWidth = ring ? 3 : 1; ctx.strokeRect(x, cy, cell, cell);
+          txt(ctx, String(v), x + cell / 2, cy + cell / 2 + 1, `500 ${Math.round(cell * 0.5)}px ${MONO}`, v ? C.panel : C.tape, "center", "middle");
+          if (lab) { ctx.font = fitFont(ctx, lab, cell * 1.4, 11, MONO, 400); ctx.fillStyle = C.muted; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(lab, x + cell / 2, cy + cell + 6); }
+        };
+        box(xs[0], st.bit, null, "sent");
+        for (let k = 0; k < 3; k++) {
+          const x = xs[1] + k * cell * 1.15;
+          box(x, st.copies[k], st.copies[k] !== st.bit ? C.bad : null, "copy " + (k + 1));
+          hits.cv2.push({ x, y: cy, w: cell, h: cell, fn: () => flipCopy(k) });
+        }
+        const v = majority(...st.copies);
+        box(xs[4], v, v === st.bit ? C.ok : C.bad, "vote");
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5;
+        const arrow = (x1, x2) => { const y = cy + cell / 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2 - 6, y - 5); ctx.moveTo(x2, y); ctx.lineTo(x2 - 6, y + 5); ctx.stroke(); };
+        arrow(xs[0] + cell + 4, xs[1] - 6);
+        arrow(xs[1] + cell * 3.3 + 4, xs[4] - 6);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: parity ================= */
+  const ch3 = (() => {
+    const st = { m: 11, sent: null, recv: null };
+    const row = $("#row3");
+    function setMsg() { st.sent = parityEncode(msgBits(st.m)); st.recv = st.sent.slice(); render(); }
+    function render() {
+      row.innerHTML = "";
+      st.recv.forEach((b, i) => {
+        const btn = document.createElement("button");
+        btn.className = "bit" + (i === 4 ? " chk" : "") + (b !== st.sent[i] ? " flipped" : "");
+        btn.setAttribute("aria-label", (i === 4 ? "Check bit" : "Message bit " + (i + 1)) + ", now " + b + (b !== st.sent[i] ? ", flipped" : "") + ". Flip it.");
+        btn.innerHTML = `<span class="v">${b}</span><span class="p">${i === 4 ? "chk" : "m" + (i + 1)}</span>`;
+        btn.addEventListener("click", () => { flip(i); row.children[i].focus(); });
+        row.appendChild(btn);
+      });
+      const nf = st.recv.reduce((s, b, i) => s + (b !== st.sent[i]), 0);
+      const ok = parityOK(st.recv);
+      const ones = st.recv.reduce((a, b) => a + b, 0);
+      $("#stat3").innerHTML = `Received ${ones} ones: ${ok ? '<span class="ok">even, check passes</span>' : '<span class="bad">odd, check fails</span>'}. ` +
+        (nf === 0 ? "No flips." : ok ? `<span class="amb">But ${nf} bits were flipped. Parity missed them.</span>` : `${nf} flipped. The receiver knows something is wrong, but not where.`);
+    }
+    function flip(i) { st.recv[i] ^= 1; render(); }
+    $("#new3").addEventListener("click", () => { st.m = (st.m * 7 + 3) % 16; setMsg(); });
+    $("#reset3").addEventListener("click", () => { st.recv = st.sent.slice(); render(); });
+    setMsg();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 640, pad = 18;
+        const tapeW = wide ? Math.min(520, w * 0.62) : w - 2 * pad;
+        const cell = tapeW / 5;
+        const tx = pad + (wide ? 10 : 0);
+        const rows = [["SENT", st.sent, 46], ["RECEIVED", st.recv, wide ? h * 0.52 : 46 + cell + 70]];
+        const ok = parityOK(st.recv);
+        hits.cv3 = [];
+        rows.forEach(([lab, bits, y], ri) => {
+          txt(ctx, lab, tx, y - 12, `500 12px ${MONO}`, C.muted);
+          ctx.fillStyle = C.tape; ctx.fillRect(tx, y, tapeW, cell * 0.9);
+          for (let i = 0; i < 5; i++) {
+            const x = tx + i * cell, cx = x + cell / 2, cy = y + cell * 0.36;
+            if (i === 4) { ctx.fillStyle = "rgba(242,168,62,0.35)"; ctx.fillRect(x, y, cell, cell * 0.9); }
+            ctx.strokeStyle = "rgba(40,36,20,0.25)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + cell * 0.9); ctx.stroke();
+            const r = cell * 0.17;
+            if (bits[i]) { ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); }
+            else { ctx.strokeStyle = "rgba(40,36,20,0.35)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+            txt(ctx, String(bits[i]), cx, y + cell * 0.74, `500 ${Math.round(cell * 0.2)}px ${MONO}`, "#2a2418", "center", "middle");
+            if (ri === 1) {
+              if (bits[i] !== st.sent[i]) { ctx.strokeStyle = C.bad; ctx.lineWidth = 3; ctx.strokeRect(x + 2, y + 2, cell - 4, cell * 0.9 - 4); }
+              if (!ok) txt(ctx, "?", cx, y + cell * 0.9 + 18, `700 ${Math.round(Math.min(26, cell * 0.3))}px ${DISP}`, C.bad, "center", "middle");
+              hits.cv3.push({ x, y, w: cell, h: cell * 0.9, fn: () => flip(i) });
+            }
+            if (ri === 0) txt(ctx, i === 4 ? "check" : "m" + (i + 1), cx, y + cell * 0.9 + 14, `400 11px ${MONO}`, i === 4 ? C.lamp : C.muted, "center", "middle");
+          }
+        });
+        // lamp
+        const lx = wide ? tx + tapeW + (w - tx - tapeW) / 2 : w / 2 - 70, ly = wide ? h * 0.42 : h - 40;
+        lamp(ctx, lx, ly, wide ? 22 : 14, ok ? C.ok : C.bad, true);
+        const label = ok ? "EVEN · PASS" : "ODD · FAIL";
+        txt(ctx, label, wide ? lx : lx + 28, wide ? ly + 48 : ly, `500 14px ${MONO}`, ok ? C.ok : C.bad, wide ? "center" : "left", "middle");
+        if (!ok) {
+          const s = "an error, somewhere";
+          ctx.font = fitFont(ctx, s, wide ? (w - tx - tapeW) - 10 : w - 2 * pad, 13, BODY, 400);
+          txt(ctx, s, wide ? lx : w / 2, wide ? ly + 70 : ly - 26, ctx.font, C.muted, "center", "middle");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: Hamming(7,4) ================= */
+  const ch4 = (() => {
+    const st = { m: 0b1011, ext: false, sent: null, recv: null, fixedAt: null };
+    const msgRow = $("#msg4"), row = $("#row4");
+    // full 8-bit form: index 0 overall, 1..7 positions
+    function encode() { const c = encode74(msgBits(st.m)); st.sent = [parityOf(c)].concat(c); st.recv = st.sent.slice(); st.fixedAt = null; render(); }
+    function word7() { return st.recv.slice(1); }
+    function analyse() {
+      const c = checks74(word7()), s = syndrome74(word7());
+      if (!st.ext) return { c, s };
+      const d = decodeSECDED(st.recv);
+      return { c, s, d };
+    }
+    function render() {
+      msgRow.innerHTML = "";
+      msgBits(st.m).forEach((b, i) => {
+        const btn = document.createElement("button");
+        btn.className = "bit msg"; btn.setAttribute("aria-label", "Message bit " + (i + 1) + ", " + b + ". Change it and re-encode.");
+        btn.innerHTML = `<span class="v">${b}</span><span class="p">m${i + 1}</span>`;
+        btn.addEventListener("click", () => { st.m ^= 1 << (3 - i); encode(); msgRow.children[i].focus(); });
+        msgRow.appendChild(btn);
+      });
+      row.innerHTML = "";
+      const from = st.ext ? 0 : 1;
+      for (let pos = from; pos <= 7; pos++) {
+        const b = st.recv[pos], chk = pos === 0 || isPow2(pos);
+        const btn = document.createElement("button");
+        btn.className = "bit" + (chk ? " chk" : "") + (b !== st.sent[pos] ? " flipped" : "");
+        btn.setAttribute("aria-label", "Position " + pos + (chk ? ", check bit" : ", message bit") + ", now " + b + (b !== st.sent[pos] ? ", flipped" : "") + ". Flip it.");
+        btn.innerHTML = `<span class="v">${b}</span><span class="p">${pos === 0 ? "all" : pos.toString(2).padStart(3, "0")}</span>`;
+        btn.addEventListener("click", () => { flip(pos); row.children[pos - from].focus(); });
+        row.appendChild(btn);
+      }
+      const a = analyse();
+      const nf = st.recv.reduce((s, b, i) => s + (b !== st.sent[i] && (st.ext || i > 0)), 0);
+      const bin = `${a.c.c4}${a.c.c2}${a.c.c1}`;
+      let html = `Checks 4, 2, 1 read <b>${bin}</b>`;
+      if (!st.ext) {
+        if (a.s === 0) html += nf ? `: all pass. <span class="bad">But ${nf} bits are flipped and the code cannot see it.</span>` : st.fixedAt ? `: all pass. <span class="ok">Repaired position ${st.fixedAt}.</span>` : `: all pass. <span class="ok">No error.</span>`;
+        else {
+          html += ` = position <span class="amb">${a.s}</span>. `;
+          html += nf === 1 && st.recv[a.s] !== st.sent[a.s] ? `<span class="ok">That is the flipped bit.</span> Press Repair.` : `<span class="bad">With ${nf} flips that points at the wrong bit; a repair will make it worse.</span>`;
+        }
+      } else {
+        const d = a.d;
+        html += `, whole-word check <b>${d.overall ? "fails" : "passes"}</b>. `;
+        if (d.status === "ok") html += nf ? `<span class="bad">${nf} flips slipped through unseen.</span>` : st.fixedAt !== null ? `<span class="ok">Repaired position ${st.fixedAt}.</span>` : `<span class="ok">No error.</span>`;
+        else if (d.status === "corrected") html += `Single error at position <span class="amb">${d.pos}</span>. ` + (nf === 1 && st.recv[d.pos] !== st.sent[d.pos] ? `<span class="ok">Correct.</span> Press Repair.` : `<span class="bad">With ${nf} flips that diagnosis is wrong.</span>`);
+        else html += `<span class="bad">Two errors detected.</span> They can't be located, so the word must be sent again.` + (nf !== 2 ? ` (${nf} flips are actually present.)` : "");
+      }
+      $("#stat4").innerHTML = html;
+      $("#fix4").disabled = st.ext ? a.d.status !== "corrected" : a.s === 0;
+    }
+    function flip(pos) { st.recv[pos] ^= 1; st.fixedAt = null; render(); }
+    $("#fix4").addEventListener("click", () => {
+      const a = analyse();
+      if (st.ext) { if (a.d.status === "corrected") { st.recv = a.d.fixed; st.fixedAt = a.d.pos; } }
+      else if (a.s) { st.recv[a.s] ^= 1; st.fixedAt = a.s; }
+      render();
+    });
+    $("#reset4").addEventListener("click", () => { st.recv = st.sent.slice(); st.fixedAt = null; render(); });
+    $("#ext4").addEventListener("click", e => { st.ext = !st.ext; e.currentTarget.setAttribute("aria-pressed", String(st.ext)); st.recv[0] = st.sent[0]; render(); });
+    encode();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        const stripH = w < 640 ? 108 : 92;
+        const vh = h - stripH - 10;
+        const s = Math.min((w - 20) / 3.1, (vh - 10) / 2.85);
+        const cx = w / 2, cy = 10 + vh / 2 - 0.145 * s;
+        const cen = { 1: [cx - s / 2, cy - s * 0.289], 2: [cx + s / 2, cy - s * 0.289], 4: [cx, cy + s * 0.577] };
+        const R = s * 0.95;
+        const a = analyse();
+        const fail = { 1: a.c.c1, 2: a.c.c2, 4: a.c.c4 };
+        const col = { 1: C.c1, 2: C.c2, 4: C.c4 };
+        [1, 2, 4].forEach(k => {
+          const [x, y] = cen[k];
+          ctx.fillStyle = fail[k] ? "rgba(240,96,79,0.13)" : "rgba(255,255,255,0.025)";
+          ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+        });
+        [1, 2, 4].forEach(k => {
+          const [x, y] = cen[k];
+          ctx.strokeStyle = fail[k] ? C.bad : col[k]; ctx.lineWidth = fail[k] ? 3.5 : 2;
+          ctx.setLineDash(fail[k] ? [8, 5] : []); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        });
+        // circle labels
+        const lab = { 1: [12, 18], 2: [w - 12, 18], 4: [12, vh - 30] };
+        const fs = Math.max(11, Math.min(14, s * 0.1));
+        [1, 2, 4].forEach(k => {
+          const [x, y] = lab[k];
+          const align = k === 1 ? "left" : k === 2 ? "right" : "left";
+          const s1 = "CHECK " + k;
+          txt(ctx, s1, x, y, `700 ${fs + 3}px ${DISP}`, fail[k] ? C.bad : col[k], align, "middle");
+          txt(ctx, fail[k] ? "odd · fails" : "even · ok", x, y + fs + 4, `500 ${fs - 1}px ${MONO}`, fail[k] ? C.bad : C.muted, align, "middle");
+        });
+        // bit positions
+        const G = [cx, cy];
+        const unit = (p, q) => { const dx = p[0] - q[0], dy = p[1] - q[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+        const at = {};
+        [1, 2, 4].forEach(k => { const u = unit(cen[k], G); at[k] = [G[0] + u[0] * s * 0.98, G[1] + u[1] * s * 0.98]; });
+        [[3, 1, 2], [5, 1, 4], [6, 2, 4]].forEach(([p, i, j]) => {
+          const m = [(cen[i][0] + cen[j][0]) / 2, (cen[i][1] + cen[j][1]) / 2]; const u = unit(m, G);
+          at[p] = [m[0] + u[0] * s * 0.42, m[1] + u[1] * s * 0.42];
+        });
+        at[7] = [cx, cy];
+        const br = s * 0.17;
+        hits.cv4 = [];
+        const drawBit = (pos, x, y) => {
+          const b = st.recv[pos], flipped = b !== st.sent[pos], chk = pos === 0 || isPow2(pos);
+          const blamed = st.ext ? (a.d.status === "corrected" && a.d.pos === pos) : a.s === pos;
+          ctx.fillStyle = b ? C.tape : C.panel; ctx.beginPath(); ctx.arc(x, y, br, 0, 7); ctx.fill();
+          ctx.strokeStyle = flipped ? C.bad : chk ? C.lamp : C.tape2; ctx.lineWidth = flipped ? 4 : 2; ctx.stroke();
+          if (blamed) { ctx.strokeStyle = C.lamp; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, br + 7, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+          if (st.fixedAt === pos) { ctx.strokeStyle = C.ok; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, br + 5, 0, 7); ctx.stroke(); }
+          txt(ctx, String(b), x, y + 1, `500 ${Math.round(br * 1.05)}px ${MONO}`, b ? C.panel : C.tape, "center", "middle");
+          const tag = pos === 0 ? "all" : pos + " · " + pos.toString(2).padStart(3, "0");
+          txt(ctx, tag, x, y + br + 14, `500 ${Math.max(10, Math.round(br * 0.42))}px ${MONO}`, chk ? C.lamp : C.muted, "center", "middle");
+          hits.cv4.push({ x: x - br - 4, y: y - br - 4, w: 2 * br + 8, h: 2 * br + 8, fn: () => flip(pos) });
+        };
+        for (let pos = 1; pos <= 7; pos++) drawBit(pos, at[pos][0], at[pos][1]);
+        if (st.ext) {
+          const x = w < 640 ? w - br - 14 : cx - s * 1.28 + br, y = w < 640 ? cy + s * 1.05 : cy + s * 1.15;
+          drawBit(0, x, y);
+          txt(ctx, "WHOLE WORD", x, y - br - 10, `500 10px ${MONO}`, a.d.overall ? C.bad : C.muted, "center", "middle");
+        }
+        // syndrome strip
+        const sy = h - stripH;
+        ctx.fillStyle = C.panel; ctx.fillRect(0, sy, w, stripH);
+        ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+        const narrow = w < 640;
+        const lampR = 9, step = narrow ? 58 : 74;
+        const x0 = narrow ? 30 : Math.max(30, w / 2 - 250);
+        const ly = sy + (narrow ? 34 : stripH / 2 - 6);
+        [4, 2, 1].forEach((k, i) => {
+          const x = x0 + i * step;
+          lamp(ctx, x, ly, lampR, fail[k] ? C.bad : C.ok, true);
+          txt(ctx, String(fail[k]), x, ly + 1, `500 12px ${MONO}`, C.panel, "center", "middle");
+          txt(ctx, "check " + k, x, ly + 24, `500 11px ${MONO}`, C.muted, "center", "middle");
+        });
+        const rx = narrow ? 18 : x0 + 3 * step;
+        const ry = narrow ? sy + 82 : ly;
+        let res;
+        if (a.s === 0) res = "binary 000 → no position: all checks pass";
+        else res = `binary ${a.c.c4}${a.c.c2}${a.c.c1} → position ${a.s}`;
+        if (st.ext && a.d.status === "double") res = `binary ${a.c.c4}${a.c.c2}${a.c.c1}, whole word passes → two errors, position unknown`;
+        else if (st.ext && a.d.overall) res += " · whole word fails → one error";
+        ctx.font = fitFont(ctx, res, w - rx - 14, narrow ? 15 : 19, MONO, 500);
+        ctx.fillStyle = a.s === 0 && (!st.ext || a.d.status === "ok") ? C.ok : C.lamp; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(res, rx, ry);
+      }
+    };
+  })();
+
+  /* ================= Chapter 5: distance ================= */
+  const ch5 = (() => {
+    const CW = codewords74(), TABLE = distanceTable(), SPH = sphereMap();
+    const CWI = CW.map(bitsToInt);
+    const st = { A: 11, B: 6 };
+    const hex = i => i.toString(16).toUpperCase();
+    function render() {
+      $("#a5o").textContent = "no. " + hex(st.A) + " · " + CW[st.A].join("");
+      $("#b5o").textContent = "no. " + hex(st.B) + " · " + CW[st.B].join("");
+      const d = TABLE[st.A][st.B];
+      const diff = []; CW[st.A].forEach((b, i) => { if (b !== CW[st.B][i]) diff.push(i + 1); });
+      $("#stat5").innerHTML = `A = codeword ${hex(st.A)} (message ${msgBits(st.A).join("")}), B = codeword ${hex(st.B)} (message ${msgBits(st.B).join("")}). ` +
+        (d === 0 ? "Same word: distance 0." : `Distance <span class="amb">${d}</span>: they differ at position${d > 1 ? "s" : ""} ${diff.join(", ")}.`) +
+        ` Smallest distance between any two codewords: <b>${minDistance(CW)}</b>.`;
+    }
+    const step = (k, dlt) => { st[k] = (st[k] + dlt + 16) % 16; render(); };
+    $("#a5m").addEventListener("click", () => step("A", -1)); $("#a5p").addEventListener("click", () => step("A", 1));
+    $("#b5m").addEventListener("click", () => step("B", -1)); $("#b5p").addEventListener("click", () => step("B", 1));
+    render();
+    const dcol = d => d === 0 ? C.panel : d === 3 ? "#7a5a26" : d === 4 ? "#2f5566" : "#5e5a44";
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv5"));
+        ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 760, pad = 16;
+        hits.cv5 = [];
+        // table
+        const tW = wide ? Math.min((w - 3 * pad) * 0.46, h - 70) : w - 2 * pad;
+        const tc = Math.floor(tW / 17);
+        const tx = pad, ty = 34;
+        txt(ctx, "DISTANCE BETWEEN CODEWORDS", tx, 20, `500 11px ${MONO}`, C.muted);
+        const fsz = Math.max(9, Math.min(13, tc * 0.5));
+        for (let i = 0; i < 16; i++) {
+          txt(ctx, hex(i), tx + (i + 1.5) * tc, ty + tc / 2, `500 ${fsz}px ${MONO}`, i === st.B ? C.c2 : C.muted, "center", "middle");
+          txt(ctx, hex(i), tx + tc / 2, ty + (i + 1.5) * tc, `500 ${fsz}px ${MONO}`, i === st.A ? C.lamp : C.muted, "center", "middle");
+        }
+        for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+          const x = tx + (j + 1) * tc, y = ty + (i + 1) * tc, d = TABLE[i][j];
+          ctx.fillStyle = dcol(d); ctx.fillRect(x + 0.5, y + 0.5, tc - 1, tc - 1);
+          if (i === st.A || j === st.B) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(x, y, tc, tc); }
+          if (tc >= 15) txt(ctx, String(d), x + tc / 2, y + tc / 2 + 1, `500 ${fsz}px ${MONO}`, d === 0 ? C.muted : C.text, "center", "middle");
+          hits.cv5.push({ x, y, w: tc, h: tc, fn: () => { st.A = i; st.B = j; render(); } });
+        }
+        { const x = tx + (st.B + 1) * tc, y = ty + (st.A + 1) * tc; ctx.strokeStyle = C.lamp; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, tc, tc); }
+        // legend
+        const ly = ty + 17 * tc + 18;
+        let lx = tx;
+        [[3, "3"], [4, "4"], [7, "7"]].forEach(([d, s]) => { ctx.fillStyle = dcol(d); ctx.fillRect(lx, ly - 7, 14, 14); txt(ctx, "distance " + s, lx + 20, ly, `400 12px ${MONO}`, C.muted, "left", "middle"); lx += 112; });
+        // sphere grid
+        const gx = wide ? tx + 17 * tc + 2 * pad : pad;
+        const gy = wide ? ty : ly + 40;
+        const gW = wide ? w - gx - pad : w - 2 * pad;
+        const gc = Math.floor(Math.min(gW / 16, (h - gy - 50) / 8));
+        txt(ctx, "ALL 128 WORDS · LABEL = NEAREST CODEWORD", gx, gy - 14, `500 11px ${MONO}`, C.muted);
+        let countA = 0;
+        for (let v = 0; v < 128; v++) {
+          const r = v >> 4, c = v & 15, x = gx + c * gc, y = gy + r * gc;
+          const owner = SPH[v], isCW = CWI[owner] === v;
+          const inA = owner === st.A, inB = owner === st.B;
+          if (inA) countA++;
+          ctx.fillStyle = inA ? (isCW ? C.lamp : "rgba(242,168,62,0.35)") : inB ? (isCW ? C.c2 : "rgba(111,184,216,0.32)") : isCW ? C.tape2 : C.panel;
+          ctx.fillRect(x + 1, y + 1, gc - 2, gc - 2);
+          txt(ctx, hex(owner), x + gc / 2, y + gc / 2 + 1, `${isCW ? 700 : 400} ${Math.max(9, Math.round(gc * 0.45))}px ${MONO}`, isCW ? C.panel : inA || inB ? C.text : C.muted, "center", "middle");
+          hits.cv5.push({ x, y, w: gc, h: gc, fn: () => { st.A = owner; render(); } });
+        }
+        const note = `Sphere of A: ${countA} words (A and its 7 neighbours). 16 × 8 = 128: no gaps, no overlaps.`;
+        ctx.font = fitFont(ctx, note, gW, 13, BODY, 400);
+        txt(ctx, note, gx, gy + 8 * gc + 22, ctx.font, C.text);
+        txt(ctx, "row = first 3 bits, column = last 4", gx, gy + 8 * gc + 40, `400 11px ${MONO}`, C.muted);
+      }
+    };
+  })();
+
+  /* ================= Chapter 6: memory word ================= */
+  const ch6 = (() => {
+    const st = { seed: 1, sent: null, recv: null, fixedAt: null };
+    const grid = $("#mem6");
+    function newWord() { st.sent = encodeSECDED(memoryData(st.seed)); st.recv = st.sent.slice(); st.fixedAt = null; build(); }
+    function build() {
+      grid.innerHTML = "";
+      for (let pos = 0; pos < st.sent.length; pos++) {
+        const b = document.createElement("button");
+        b.addEventListener("click", () => { st.recv[pos] ^= 1; st.fixedAt = null; render(); });
+        grid.appendChild(b);
+      }
+      render();
+    }
+    function render() {
+      Array.from(grid.children).forEach((b, pos) => {
+        const v = st.recv[pos], chk = pos === 0 || isPow2(pos), fl = v !== st.sent[pos];
+        b.className = "bit" + (chk ? " chk" : "") + (fl ? " flipped" : "");
+        b.style.boxShadow = st.fixedAt === pos ? "inset 0 0 0 2px " + C.ok : "";
+        b.innerHTML = `<span class="v">${v}</span><span class="p">${pos}</span>`;
+        b.setAttribute("aria-label", "Position " + pos + (chk ? ", check bit" : "") + ", " + v + (fl ? ", flipped" : ""));
+      });
+      const d = decodeSECDED(st.recv);
+      const nf = st.recv.reduce((s, b, i) => s + (b !== st.sent[i]), 0);
+      let html = `64 data bits + 8 check bits. Syndrome <b>${d.syndrome}</b> (binary ${d.syndrome.toString(2).padStart(7, "0")}), whole-word check ${d.overall ? '<span class="bad">fails</span>' : "passes"}. `;
+      if (d.status === "ok") html += nf ? `<span class="bad">${nf} flips went unseen.</span>` : st.fixedAt !== null ? `<span class="ok">Repaired position ${st.fixedAt}.</span>` : '<span class="ok">No error.</span> Tap any bit to flip it.';
+      else if (d.status === "corrected") html += `Single error at position <span class="amb">${d.pos}</span>.` + (nf === 1 ? " Press Repair." : ` <span class="bad">(${nf} flips: the diagnosis is wrong.)</span>`);
+      else if (d.status === "double") html += '<span class="bad">Two errors detected.</span> Memory reports it instead of guessing.';
+      else html += '<span class="bad">Errors detected beyond what this code can locate.</span>';
+      $("#stat6").innerHTML = html;
+      $("#fix6").disabled = d.status !== "corrected";
+    }
+    $("#new6").addEventListener("click", () => { st.seed++; newWord(); });
+    $("#clr6").addEventListener("click", () => { st.recv = st.sent.slice(); st.fixedAt = null; render(); });
+    $("#fix6").addEventListener("click", () => { const d = decodeSECDED(st.recv); if (d.status === "corrected") { st.recv = d.fixed; st.fixedAt = d.pos; } render(); });
+    newWord();
+    return { step() {}, draw() {} };
+  })();
+  const ch7 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5, ch6, ch7];
+  const COUNT = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-7])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

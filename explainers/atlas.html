@@ -1,0 +1,407 @@
+<title>The Deep Dive</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a printed atlas index. Fields are regions with their own map colour; every idea is
+   one line in the index, with its status and, once built, a way in. */
+:root {
+  --paper: #edf1f2;
+  --paper-2: #e2e8ea;
+  --ink: #142027;
+  --muted: #52636c;
+  --rule: #c5d0d5;
+  --link: #1f5a85;
+  --built: #1f6b4e;
+  --building: #8a5a12;
+  --f-math: #2c5f9e;
+  --f-prob: #1c7a74;
+  --f-comp: #8a6514;
+  --f-phys: #5a4aa8;
+  --f-life: #3d7a2a;
+  --f-mind: #8f3f6e;
+  --f-soc: #a24b2a;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10181c; --paper-2: #17232a; --ink: #e2e9ec; --muted: #9aacb4; --rule: #2a3a43; --link: #8cc0e8;
+    --built: #82d0aa; --building: #e7b86a;
+    --f-math: #86b2ea; --f-prob: #6fcfc5; --f-comp: #e2be6c; --f-phys: #b3a6f2; --f-life: #9bd47f; --f-mind: #e69ac5; --f-soc: #f0a07e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10181c; --paper-2: #17232a; --ink: #e2e9ec; --muted: #9aacb4; --rule: #2a3a43; --link: #8cc0e8;
+  --built: #82d0aa; --building: #e7b86a;
+  --f-math: #86b2ea; --f-prob: #6fcfc5; --f-comp: #e2be6c; --f-phys: #b3a6f2; --f-life: #9bd47f; --f-mind: #e69ac5; --f-soc: #f0a07e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--font-body); }
+a { color: var(--link); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.wrap {
+  max-width: 1180px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 36px;
+}
+.eyebrow { font: 500 12px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 6px 0 0; font: 700 clamp(40px, 7vw, 72px)/1 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: end; }
+@media (max-width: 820px) { .intro { grid-template-columns: minmax(0, 1fr); } }
+.intro p { margin: 0; max-width: 62ch; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 400 14px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tally b { color: var(--ink); font-weight: 500; font-size: 22px; display: block; font-family: var(--font-display); }
+
+h2 { margin: 0; font: 700 26px/1.2 var(--font-display); text-wrap: balance; }
+.plan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+@media (max-width: 900px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .plan { grid-template-columns: minmax(0, 1fr); } }
+.batch { padding: 14px 16px 16px 0; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
+.batch h3 { margin: 0; font: 700 17px var(--font-display); display: flex; align-items: baseline; gap: 10px; }
+.batch h3 span { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.batch ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.batch li { display: flex; gap: 8px; align-items: baseline; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters button {
+  min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--rule); background: transparent;
+  color: var(--ink); font: 400 14px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.filters .sep { width: 1px; height: 24px; background: var(--rule); margin: 0 4px; }
+.search { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); font: inherit; width: min(260px, 100%); }
+.swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--c); display: inline-block; }
+
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--c); }
+.field-head .count { font: 400 13px var(--font-mono); color: var(--muted); }
+.entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+@media (max-width: 820px) { .entries { grid-template-columns: minmax(0, 1fr); } }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: start; min-width: 0; }
+.entry h4 { margin: 0; font: 700 17px/1.3 var(--font-display); }
+.entry .idea { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.entry .play { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--muted); }
+.status { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; padding-top: 4px; display: inline-flex; align-items: center; gap: 6px; }
+.status.built { color: var(--built); }
+.status.building { color: var(--building); }
+.status.planned { color: var(--muted); }
+.status.covered { color: var(--muted); }
+.status.covered i { background: linear-gradient(0deg, currentColor 50%, transparent 50%); }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; border: 1.5px solid currentColor; }
+.status.built i { background: currentColor; }
+.status.building i { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.go { display: inline-flex; align-items: center; min-height: 36px; margin-top: 6px; padding: 0 14px; border-radius: 18px; background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700; font-size: 14px; width: max-content; }
+.empty { color: var(--muted); }
+footer { color: var(--muted); font-size: 14px; max-width: 70ch; display: flex; flex-direction: column; gap: 8px; }
+footer p { margin: 0; }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="eyebrow">A series of playable ideas</div>
+      <h1>The Deep Dive</h1>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <p>Each entry is a small visual game about one big idea from mathematics, physics, life, mind or society. You learn it by doing something to it: turning a dial, breaking a rule, running it again with one thing changed.</p>
+      <div class="tally" id="tally"></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="planHead" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="planHead">Build order</h2>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <section aria-labelledby="indexHead" style="display:flex;flex-direction:column;gap:18px">
+    <h2 id="indexHead">The index</h2>
+    <div class="filters" id="filters"></div>
+    <div id="index" style="display:flex;flex-direction:column;gap:30px"></div>
+  </section>
+
+  <footer>
+    <p>Every game follows the same rules. It opens with Origins: who first had the idea, when, and the question they were trying to answer. Then it lets you play with the idea itself, says plainly what its model leaves out, and cites real sources. Approximations are named as approximations.</p>
+    <p>Links open each game in a new tab.</p>
+  </footer>
+</div>
+
+<script>
+const FIELDS = {
+  math: { name: 'Mathematics', c: '--f-math' },
+  prob: { name: 'Chance & evidence', c: '--f-prob' },
+  comp: { name: 'Computation & information', c: '--f-comp' },
+  phys: { name: 'Physics', c: '--f-phys' },
+  life: { name: 'Life & complexity', c: '--f-life' },
+  mind: { name: 'Mind, logic & philosophy', c: '--f-mind' },
+  soc: { name: 'Society & economics', c: '--f-soc' },
+};
+
+// s: built | building | planned | covered (taught inside another game; in = its title). b: batch number for anything not yet built.
+const IDEAS = [
+  // ---- built ----
+  { f: 'comp', t: 'The Unwritten', d: 'A deterministic world from one tiny rule (Conway’s Life), where you rewind, change the past and compare futures.', p: 'Poke cells, branch timelines, wall off regions, follow gliders.', s: 'built', url: 'https://claude.ai/artifact/PB8XLd8CCPVNFA5mgNFPm4' },
+  { f: 'comp', t: 'The Endless Tape', d: 'What a Turing machine is, and what “Turing complete” really means.', p: 'Fill in rule cards, then watch one sealed card run your programs from the tape.', s: 'built', url: 'https://claude.ai/artifact/ViVbjFDUPBBFUMrWkoZXwV' },
+
+  // ---- batch 1 ----
+  { f: 'math', t: 'Circles All the Way Down', d: 'Fourier series: any drawing is a sum of spinning circles.', p: 'Draw a shape and watch chained circles redraw it.', s: 'built', b: 1, url: 'https://claude.ai/artifact/9i3SamXztA1Wk78N9tVEkz' },
+  { f: 'phys', t: 'The Butterfly', d: 'Chaos: a fully determined world can still be unpredictable.', p: 'Start two pendulums a billionth apart and watch them part.', s: 'built', b: 1, url: 'https://claude.ai/artifact/6Kt8AZEA5XzX4x6V29P8GR' },
+  { f: 'phys', t: 'The Light Clock', d: 'Special relativity: moving clocks tick slower, and why.', p: 'Speed up a clock made of light, send a twin to Proxima Centauri.', s: 'built', b: 1, url: 'https://claude.ai/artifact/UM2vrbuPSeJQrvUowJuarC' },
+  { f: 'soc', t: 'The Trust Tournament', d: 'How cooperation can evolve among selfish players.', p: 'Play the prisoner’s dilemma, run a tournament, evolve a population.', s: 'built', b: 1, url: 'https://claude.ai/artifact/CmYVUNPZmJPdErwnQNDwk5' },
+  { f: 'prob', t: 'The Positive Test', d: 'Bayes’ theorem and why a positive result can still mean “probably not”.', p: 'Sort 1,000 people by test result and turn the dials.', s: 'built', b: 1, url: 'https://claude.ai/artifact/3CoyEVnAEBA21r8HSfP78S' },
+
+  // ---- batch 2 ----
+  { f: 'mind', t: 'Zeno’s Race', d: 'Infinitely many steps can add up to a finite distance.', p: 'Race Achilles against the tortoise and stack the halves.', s: 'built', b: 2, url: 'https://claude.ai/artifact/GDezsriuczMB2FtAqARmY4' },
+  { f: 'mind', t: 'The Ship of Theseus', d: 'Identity: is it still the same ship once every plank is replaced?', p: 'Swap parts one by one, rebuild the old ship, decide which is “real”.', s: 'built', b: 2, url: 'https://claude.ai/artifact/FYFEx84DNX6XE9Q8L2y95F' },
+  { f: 'mind', t: 'Behind the Veil', d: 'Rawls’ veil of ignorance: design a fair society without knowing your place in it.', p: 'Set the rules, then get dropped into a random life.', s: 'built', b: 2, url: 'https://claude.ai/artifact/U7ja9jQ7mUCgPHDNFHgw27' },
+  { f: 'mind', t: 'The Chinese Room', d: 'Can following rules ever amount to understanding?', p: 'Answer messages by rulebook alone, then argue about what you knew.', s: 'built', b: 2, url: 'https://claude.ai/artifact/4HJZJrrDUQvcvNKr3HvNwJ' },
+  { f: 'phys', t: 'Two Slits', d: 'Quantum interference, one particle at a time.', p: 'Fire single particles and watch the pattern build; then look at which slit.', s: 'built', b: 2, url: 'https://claude.ai/artifact/LjPjq3DnxRxHLFkeHZDcuh' },
+  { f: 'life', t: 'Survival of the Fit Enough', d: 'Natural selection without a designer.', p: 'Hunt moths on lichen and soot, then watch a population adapt.', s: 'built', b: 2, url: 'https://claude.ai/artifact/Krx9jbUinywMRrc56shN3t' },
+
+  // ---- batch 3 ----
+  { f: 'prob', t: 'Three Doors', d: 'The Monty Hall problem.', p: 'Play a thousand games in a second and count the wins.', s: 'built', b: 3, url: 'https://claude.ai/artifact/KZEn5GHDhYTFnKWgWXaQuB' },
+  { f: 'prob', t: 'The Bean Machine', d: 'The central limit theorem: why bell curves are everywhere.', p: 'Drop balls through pegs, then sum any strange distribution.', s: 'built', b: 3, url: 'https://claude.ai/artifact/NyAfvSWmU4eBTHdtro4VtC' },
+  { f: 'math', t: 'Hilbert’s Hotel', d: 'Some infinities are bigger than others (Cantor).', p: 'Fit infinitely many new guests, then try the diagonal argument.', s: 'built', b: 3, url: 'https://claude.ai/artifact/Qaibar1ShCbxrVn8KvD4iz' },
+  { f: 'life', t: 'Outbreak', d: 'Epidemics, R₀ and herd immunity (the SIR model).', p: 'Tune contact and vaccination and flatten the curve.', s: 'built', b: 3, url: 'https://claude.ai/artifact/6utPkPwSTvTac9iLPDsP6V' },
+  { f: 'phys', t: 'The Arrow of Time', d: 'Entropy: why gas spreads out and never un-spreads.', p: 'Lift a divider, run time backwards, count the arrangements.', s: 'built', b: 3, url: 'https://claude.ai/artifact/Dce1b8dzTuw2dHxaCuZJKP' },
+  { f: 'phys', t: 'Falling Around', d: 'Orbits and Kepler’s laws.', p: 'Throw a satellite faster and faster until it misses the ground.', s: 'built', b: 3, url: 'https://claude.ai/artifact/1euLxEJw6eTxLuZj3mL1C5' },
+
+  // ---- batch 4 ----
+  { f: 'mind', t: 'This Sentence Is Unprovable', d: 'Gödel’s incompleteness theorems.', p: 'Build a statement that talks about its own provability.', s: 'built', b: 4, url: 'https://claude.ai/artifact/EPcw1XbDor6NPhH8DgM8Rt' },
+  { f: 'math', t: 'The Mandelbrot Coast', d: 'Fractals and infinite detail from z → z² + c.', p: 'Zoom forever and find copies of the whole.', s: 'built', b: 4, url: 'https://claude.ai/artifact/LePF9B9Mwwxp4sptnP1UP6' },
+  { f: 'life', t: 'How the Leopard Got Its Spots', d: 'Turing patterns: reaction–diffusion.', p: 'Paint chemicals and watch spots and stripes appear.', s: 'built', b: 4, url: 'https://claude.ai/artifact/Dr4EkDXPmpvGHPgdRj385B' },
+  { f: 'phys', t: 'The Magnet Melts', d: 'Phase transitions in the Ising model.', p: 'Heat a grid of tiny magnets past the critical point.', s: 'built', b: 4, url: 'https://claude.ai/artifact/S1Qd5cTefES6U3rFMupjZQ' },
+  { f: 'soc', t: 'No Perfect Vote', d: 'Condorcet’s paradox and Arrow’s impossibility theorem.', p: 'Run elections with different rules and the same voters.', s: 'built', b: 4, url: 'https://claude.ai/artifact/DsfRwMMrJevwTTEsE4kzD5' },
+  { f: 'soc', t: 'The Road That Slowed Everyone', d: 'Braess’s paradox: adding a road can make traffic worse.', p: 'Add a shortcut and watch selfish drivers lose time.', s: 'built', b: 4, url: 'https://claude.ai/artifact/3Pimai5G3FqGrzh6iTv4gU' },
+
+  // ---- later: mathematics ----
+  { f: 'math', t: 'Euler’s Jewel', d: 'e^{iπ} + 1 = 0 as a rotation.', p: 'Walk around the unit circle in tiny compounding steps.', s: 'built', b: 10, url: 'https://claude.ai/artifact/Mo3WL8gVSAx1mhQsaqWed5' },
+  { f: 'math', t: 'The Prime Spiral', d: 'Patterns and gaps in the primes (Ulam spiral, sieve).', p: 'Sieve numbers and wind them into a spiral.', s: 'built', b: 7, url: 'https://claude.ai/artifact/Y3LWsrk2qQZwrKzgac9Zys' },
+  { f: 'math', t: 'Collatz Falls', d: 'A simple rule nobody can prove always ends.', p: 'Launch numbers and watch their hailstone paths.', s: 'built', b: 5, url: 'https://claude.ai/artifact/YLKFomHCPxi32QPhjtRGEw' },
+  { f: 'math', t: 'The Coastline Paradox', d: 'Fractal dimension: a coast has no fixed length.', p: 'Measure with shorter and shorter rulers.', s: 'covered', in: 'The Mandelbrot Coast', url: 'https://claude.ai/artifact/LePF9B9Mwwxp4sptnP1UP6' },
+  { f: 'math', t: 'Seven Bridges', d: 'Graph theory begins: Euler and Königsberg.', p: 'Try to cross every bridge once, then see why you can’t.', s: 'built', b: 6, url: 'https://claude.ai/artifact/8zsCS6zvpJes71RGVXdejs' },
+  { f: 'math', t: 'Four Colours', d: 'The four colour theorem.', p: 'Colour maps so no neighbours match; try to need five.', s: 'built', b: 11, url: 'https://claude.ai/artifact/4KwfJLX8riv6k56R3sfF8s' },
+  { f: 'math', t: 'Proof Without Words', d: 'Pythagoras by rearranging squares.', p: 'Slide pieces until the areas speak for themselves.', s: 'built', b: 16, url: 'https://claude.ai/artifact/87oCuovm2QdVqFZHM2FP3u' },
+  { f: 'math', t: 'Triangles on a Ball', d: 'Non-Euclidean geometry: angles that sum to more than 180°.', p: 'Draw triangles on a sphere and in hyperbolic space.', s: 'built', b: 12, url: 'https://claude.ai/artifact/Bnb6hfyu4SCJMpkhR86eRH' },
+  { f: 'math', t: 'The Zoom', d: 'Calculus: a derivative is what you see when you zoom in forever.', p: 'Zoom on a curve until it turns straight.', s: 'built', b: 15, url: 'https://claude.ai/artifact/SaZRVPLhFmfbeUPsYcdSkn' },
+  { f: 'math', t: 'Slices of Area', d: 'Integration as adding thinner and thinner strips.', p: 'Cut the area under a curve into strips.', s: 'built', b: 16, url: 'https://claude.ai/artifact/JzX4ZNKdtgaKwK6U1trnaS' },
+  { f: 'math', t: 'Sunflower Seeds', d: 'The golden angle and phyllotaxis.', p: 'Change the turning angle by a hair and watch spirals break.', s: 'built', b: 13, url: 'https://claude.ai/artifact/9YZCyrYQvi9dBqKj9v5Bcb' },
+  { f: 'math', t: 'Seventeen Wallpapers', d: 'Symmetry groups: only 17 ways to repeat a pattern on a plane.', p: 'Draw a motif and switch symmetry groups.', s: 'built', b: 15, url: 'https://claude.ai/artifact/LLgNY9gikELQSX4fUm1G7D' },
+  { f: 'math', t: 'Bend the Grid', d: 'Matrices are transformations of space.', p: 'Drag basis vectors and watch the grid follow.', s: 'built', b: 9, url: 'https://claude.ai/artifact/TMKCpXYEvcCWuoyHE6aHnQ' },
+  { f: 'math', t: 'Turn and Stretch', d: 'Complex numbers: multiplying rotates and scales.', p: 'Multiply points and watch the plane spin.', s: 'built', b: 16, url: 'https://claude.ai/artifact/E81vjSu4TwRXtUn1btE2mN' },
+  { f: 'math', t: 'Tiles That Never Repeat', d: 'Penrose tilings and the 2023 “hat” einstein tile.', p: 'Lay tiles that cover the plane without ever repeating.', s: 'built', b: 14, url: 'https://claude.ai/artifact/WZtNocw2A45HvgPJ8JePJF' },
+  { f: 'math', t: 'Untie It', d: 'Knot theory: when is a tangle really a knot?', p: 'Pull strands with Reidemeister moves.', s: 'built', b: 16, url: 'https://claude.ai/artifact/VGEdG1sqnGPZUNTD1MheMH' },
+  { f: 'math', t: 'Bigger Infinities', d: 'Cantor’s diagonal: some infinities are larger than others.', p: 'Try to list every endless decimal and watch the diagonal escape.', s: 'built', b: 17, url: 'https://claude.ai/artifact/6GTQ3eC7diHZSU3zJp1aop' },
+  { f: 'math', t: 'The Fourth Dimension', d: 'Seeing a tesseract through slices, shadows and unfoldings.', p: 'Rotate a hypercube and pass it through our flat world.', s: 'built', b: 19, url: 'https://claude.ai/artifact/SNJAVXa58SCVLwr774xdDt' },
+  { f: 'math', t: 'Counting Dots', d: 'Pick’s theorem: a polygon’s area from the dots it touches.', p: 'Stretch a rubber band over a pegboard and count.', s: 'built', b: 20, url: 'https://claude.ai/artifact/PjmgmyW9cXPtW7FyXd3N3Z' },
+  { f: 'math', t: 'One-Sided Surfaces', d: 'The Möbius strip, the Klein bottle and what topology counts.', p: 'Cut, glue and walk along strips that have only one side.', s: 'built', b: 21, url: 'https://claude.ai/artifact/JFQiKhDP2eiqiLhPard4XN' },
+  { f: 'math', t: 'The Crumpled Map', d: 'Brouwer’s fixed-point theorem: some point never moves.', p: 'Crumple a map onto itself and find the spot that stays put.', s: 'built', b: 25, url: 'https://claude.ai/artifact/1uvc21GDhbrTs7eJPeCeqS' },
+
+  // ---- later: chance & evidence ----
+  { f: 'prob', t: 'Twenty-Three People', d: 'The birthday paradox.', p: 'Fill a room and watch shared birthdays appear sooner than you expect.', s: 'built', b: 8, url: 'https://claude.ai/artifact/1pTvC6769YQGWUNYsnga1U' },
+  { f: 'prob', t: 'Needles and Pi', d: 'Buffon’s needle: estimating π by dropping sticks.', p: 'Drop thousands of needles.', s: 'built', b: 11, url: 'https://claude.ai/artifact/KBw12K69FRvga7ECh5xhqF' },
+  { f: 'prob', t: 'The Drunkard’s Walk', d: 'Random walks and gambler’s ruin.', p: 'Bet repeatedly against the house and watch who survives.', s: 'built', b: 12, url: 'https://claude.ai/artifact/TNDRtrXN5ZyjQev4t697RW' },
+  { f: 'prob', t: 'Simpson’s Reversal', d: 'A trend that flips when you split the data.', p: 'Group and ungroup the same results.', s: 'built', b: 8, url: 'https://claude.ai/artifact/GibmWFijTXr5hruiZY7RKg' },
+  { f: 'prob', t: 'Back to Average', d: 'Regression to the mean.', p: 'Reward and punish random performers and fool yourself.', s: 'built', b: 14, url: 'https://claude.ai/artifact/Dbvy1RRMByJTbfJpYLqRSr' },
+  { f: 'prob', t: 'First Digits', d: 'Benford’s law: why so many numbers start with 1.', p: 'Grow numbers and count leading digits.', s: 'built', b: 13, url: 'https://claude.ai/artifact/K77RLjDfBHDiiPzEawLFVj' },
+  { f: 'prob', t: 'The Law of Large Numbers', d: 'Why averages settle down.', p: 'Flip coins until the wobble fades.', s: 'built', b: 16, url: 'https://claude.ai/artifact/NHWncELd15GTxkcvryYWtg' },
+  { f: 'prob', t: 'When to Stop', d: 'Optimal stopping: the secretary problem and the 37% rule.', p: 'Interview candidates one by one and choose when to commit.', s: 'built', b: 18, url: 'https://claude.ai/artifact/E2VZmnEj9s7L2KYxaQCxzQ' },
+  { f: 'prob', t: 'How Much to Bet', d: 'The Kelly criterion: sizing bets to grow fastest without ruin.', p: 'Bet on a biased coin with different fractions of your money.', s: 'built', b: 20, url: 'https://claude.ai/artifact/9JGeijvVhUab7KiHkobE7Z' },
+  { f: 'prob', t: 'Fake Coin Flips', d: 'Why people can’t fake randomness: runs and streaks.', p: 'Type a fake sequence of flips and see whether the detector catches you.', s: 'built', b: 21, url: 'https://claude.ai/artifact/CPq9HfKJbeL2rxa5Q7rgCR' },
+  { f: 'prob', t: 'Collect Them All', d: 'The coupon collector: why the last sticker takes forever.', p: 'Open packs until the album is full and watch the wait for the last few grow.', s: 'built', b: 22, url: 'https://claude.ai/artifact/Crpkc3oHKbkF2JYuQLLTmz' },
+  { f: 'prob', t: 'The Gambler’s Ruin', d: 'Why a fair game still ends with the smaller player broke.', p: 'Bet against a bigger bankroll and watch who goes bust first.', s: 'built', b: 23, url: 'https://claude.ai/artifact/4Eo1Zf86anNirM9uBbvpAV' },
+  { f: 'prob', t: 'The Random Chord', d: 'Bertrand’s paradox: ‘at random’ needs a method.', p: 'Draw random chords three ways and get three different answers.', s: 'built', b: 24, url: 'https://claude.ai/artifact/4bky2Gw7dp9PJAnd2rvbyi' },
+  { f: 'prob', t: 'The Infinite Coin Game', d: 'The St Petersburg paradox: an infinite expected prize nobody would pay much for.', p: 'Play the doubling game and see what you would really pay.', s: 'built', b: 25, url: 'https://claude.ai/artifact/BzSbHxkBH3e2KdQfqkoLy9' },
+
+  // ---- later: computation & information ----
+  { f: 'comp', t: 'Rule 110', d: 'A one-line cellular automaton that is Turing complete.', p: 'Choose any of the 256 rules and watch.', s: 'covered', in: 'The Endless Tape', url: 'https://claude.ai/artifact/ViVbjFDUPBBFUMrWkoZXwV' },
+  { f: 'comp', t: 'The Halting Machine', d: 'Why no program can predict every program.', p: 'Feed the halting checker to itself.', s: 'covered', in: 'The Endless Tape', url: 'https://claude.ai/artifact/ViVbjFDUPBBFUMrWkoZXwV' },
+  { f: 'comp', t: 'Easy to Check, Hard to Solve', d: 'P versus NP.', p: 'Verify a solution instantly, then try to find one.', s: 'built', b: 10, url: 'https://claude.ai/artifact/Skpmt9LPCNXMoJiCmR61N9' },
+  { f: 'comp', t: 'The Travelling Salesman', d: 'Why some problems explode in size.', p: 'Add one city at a time and watch the routes multiply.', s: 'built', b: 13, url: 'https://claude.ai/artifact/RMqw1m4XD7VXo51TNouNob' },
+  { f: 'comp', t: 'Surprise', d: 'Shannon entropy: information as surprise.', p: 'Compress messages and see which ones resist.', s: 'built', b: 12, url: 'https://claude.ai/artifact/Nm75pF4WwnJTY8bP4NgnRk' },
+  { f: 'comp', t: 'Mixing Paint', d: 'Public-key cryptography (Diffie–Hellman).', p: 'Agree on a secret colour in public.', s: 'built', b: 15, url: 'https://claude.ai/artifact/3Nh7a7jbYDpWnsqHJw52jz' },
+  { f: 'comp', t: 'Fixing Mistakes', d: 'Error-correcting codes (Hamming).', p: 'Flip a bit in transit and watch the code repair it.', s: 'built', b: 14, url: 'https://claude.ai/artifact/FovQNcW8jU2Koyxotc3pgK' },
+  { f: 'comp', t: 'Downhill', d: 'Gradient descent: how machines learn by rolling downhill.', p: 'Drop a ball on a loss landscape.', s: 'built', b: 11, url: 'https://claude.ai/artifact/MScJaDgPgwr9bHGVigtpKe' },
+  { f: 'comp', t: 'One Neuron', d: 'The perceptron learning to draw a line.', p: 'Place points and watch it learn.', s: 'built', b: 15, url: 'https://claude.ai/artifact/PGroirWTwUzmndeQhALQnx' },
+  { f: 'comp', t: 'Sorting Things Out', d: 'How different sorting algorithms think.', p: 'Race algorithms on the same shuffled deck.', s: 'built', b: 9, url: 'https://claude.ai/artifact/Jdh9aKHpTuYJwY7F5nvJMH' },
+  { f: 'comp', t: 'Take the Last Stone', d: 'Nim: winning a game with binary arithmetic.', p: 'Play Nim against a perfect opponent and learn its secret.', s: 'built', b: 18, url: 'https://claude.ai/artifact/Q4mML3mpCrY3bkviqE2K7Y' },
+  { f: 'comp', t: 'Twenty Questions', d: 'Binary search: halving your way to any answer.', p: 'Guess a number, then a word, with as few questions as possible.', s: 'built', b: 21, url: 'https://claude.ai/artifact/KdY2XYPbFXaQiGMXAbrp4h' },
+  { f: 'comp', t: 'The Shortest Way', d: 'Dijkstra’s algorithm: finding the shortest route through a map.', p: 'Build a road map and watch the search spread out like a ripple.', s: 'built', b: 22, url: 'https://claude.ai/artifact/V2T7TvbhFbAdVcC4QUaKLa' },
+  { f: 'comp', t: 'Squeezing Messages', d: 'Huffman coding: short codes for common letters.', p: 'Build a code tree for a message and watch it shrink.', s: 'built', b: 23, url: 'https://claude.ai/artifact/Gh9AoFZC5rDAtziSwUhjWt' },
+  { f: 'comp', t: 'Lost in the Maze', d: 'How to build a maze and how to escape one.', p: 'Grow mazes and race wall-followers, Trémaux and breadth-first search.', s: 'built', b: 24, url: 'https://claude.ai/artifact/9NYLNnKeDKAMCUxnQqvx6q' },
+  { f: 'comp', t: 'The Imitation Game', d: 'Turing’s test: can a machine pass for a person?', p: 'Judge a conversation and learn what the test does and doesn’t show.', s: 'built', b: 25, url: 'https://claude.ai/artifact/Pfo2VYXCnqcSaFJBaK8EuT' },
+
+  // ---- later: physics ----
+  { f: 'phys', t: 'Three Bodies', d: 'The three-body problem.', p: 'Place three stars and watch order collapse.', s: 'built', b: 7, url: 'https://claude.ai/artifact/4XWSVgwrLwbpmHHXd32NpQ' },
+  { f: 'phys', t: 'The Train and the Lightning', d: 'Relativity of simultaneity.', p: 'Strike both ends of a train and ask who saw it first.', s: 'built', b: 12, url: 'https://claude.ai/artifact/Awx5TayF58Kab6JaXAwnp6' },
+  { f: 'phys', t: 'Bent Light', d: 'General relativity: gravity as curved spacetime.', p: 'Roll light past a black hole.', s: 'built', b: 10, url: 'https://claude.ai/artifact/45qxyMg611kzCnfB11sNGn' },
+  { f: 'phys', t: 'Through the Wall', d: 'Quantum tunnelling.', p: 'Send wave packets at barriers of different heights.', s: 'built', b: 5, url: 'https://claude.ai/artifact/W6y55GMBQtznnqBkDtDsSv' },
+  { f: 'phys', t: 'Spooky Dice', d: 'Entanglement and Bell’s theorem (the CHSH game).', p: 'Beat 75% with classical strategies, then go quantum.', s: 'built', b: 6, url: 'https://claude.ai/artifact/AaAYf3sazE9rVxREdABPfE' },
+  { f: 'phys', t: 'Maxwell’s Demon', d: 'Can a tiny sorter beat the second law?', p: 'Open and close a door for fast molecules; pay for the memory.', s: 'built', b: 6, url: 'https://claude.ai/artifact/AUvkAbcATv5X1Y4bnQric9' },
+  { f: 'phys', t: 'Making Waves', d: 'Interference, standing waves and resonance.', p: 'Drop stones in a pond and tune a string.', s: 'built', b: 11, url: 'https://claude.ai/artifact/8EH6HvUM1nCACrvpfy1jY9' },
+  { f: 'phys', t: 'The Passing Siren', d: 'The Doppler effect.', p: 'Drive a sound source past a listener.', s: 'built', b: 13, url: 'https://claude.ai/artifact/UwLsECzCyCf7z3RPJkLywQ' },
+  { f: 'phys', t: 'Bending Light', d: 'Refraction, lenses and rainbows.', p: 'Steer rays through glass and water drops.', s: 'built', b: 14, url: 'https://claude.ai/artifact/MMUW5BedZFXtHMbF8dVFBt' },
+  { f: 'phys', t: 'Half-Life', d: 'Radioactive decay is random, yet perfectly predictable in bulk.', p: 'Watch atoms flip one by one, then by the million.', s: 'built', b: 7, url: 'https://claude.ai/artifact/3q86sxdy8B5suoc3m55VPk' },
+  { f: 'phys', t: 'The Raisin Loaf', d: 'Hubble’s law: an expanding universe has no centre.', p: 'Bake the loaf and measure from any raisin.', s: 'built', b: 9, url: 'https://claude.ai/artifact/E7WRvjY7tS2d4E4h1t2bDu' },
+  { f: 'phys', t: 'Powers of Ten', d: 'The scale of the universe.', p: 'Zoom from a proton to the observable universe.', s: 'built', b: 15, url: 'https://claude.ai/artifact/R6s55knbXFVSkW9FBd8EJc' },
+  { f: 'phys', t: 'Foucault’s Pendulum', d: 'Proof that the Earth turns.', p: 'Swing a pendulum at any latitude.', s: 'built', b: 8, url: 'https://claude.ai/artifact/SesK3gpvKAeRpTx2bKfqfp' },
+  { f: 'phys', t: 'The Heat Engine', d: 'Carnot’s limit: why no engine turns all its heat into work.', p: 'Run a piston between a hot and a cold tank and chase the efficiency limit.', s: 'built', b: 17, url: 'https://claude.ai/artifact/97QzJSwj32497hqCWjJmZz' },
+  { f: 'phys', t: 'The Speed of Light', d: 'Rømer’s eclipses of Io and later measurements of c.', p: 'Time Jupiter’s moon and watch the eclipses run late.', s: 'built', b: 18, url: 'https://claude.ai/artifact/NkJewV35cj9JSLgPZSNVoh' },
+  { f: 'phys', t: 'Why the Sky Is Blue', d: 'Rayleigh scattering: short waves bounce more.', p: 'Shine sunlight through air and watch sunsets redden.', s: 'built', b: 19, url: 'https://claude.ai/artifact/WGRS25XQLMDvea9vRMNmxs' },
+  { f: 'phys', t: 'Glowing Hot', d: 'Black-body radiation and Planck’s quantum.', p: 'Heat an object and watch its colour climb from red to white.', s: 'built', b: 19, url: 'https://claude.ai/artifact/LNBCpbQLh3uXY8zSqYsHBZ' },
+  { f: 'phys', t: 'Two Tides a Day', d: 'Why the Moon raises tides on both sides of Earth.', p: 'Pull a watery Earth with the Moon and the Sun.', s: 'built', b: 20, url: 'https://claude.ai/artifact/QYQh79uKNSCn5qHyPvnjF6' },
+  { f: 'phys', t: 'Eureka', d: 'Archimedes’ principle: why things float or sink.', p: 'Load boats and drop objects into water, oil and mercury.', s: 'built', b: 21, url: 'https://claude.ai/artifact/CFW5VjQFxPaFkDHTzxBci9' },
+  { f: 'phys', t: 'The Fastest Slide', d: 'The brachistochrone: the quickest path is not the straight line.', p: 'Draw ramps and race balls down them against the cycloid.', s: 'built', b: 22, url: 'https://claude.ai/artifact/UpZ7HvEzowAvNMQg3JCd4a' },
+  { f: 'phys', t: 'Fireflies in Step', d: 'The Kuramoto model: how many clocks fall into sync.', p: 'Couple flashing fireflies and metronomes until they lock together.', s: 'built', b: 23, url: 'https://claude.ai/artifact/R4YtAac53BcLuujH8Z8MC2' },
+  { f: 'phys', t: 'Schrödinger’s Cat', d: 'Superposition, measurement and a famous thought experiment.', p: 'Seal the box, wait, and see what each interpretation says is inside.', s: 'built', b: 24, url: 'https://claude.ai/artifact/AD3DcXQ4KA75igXjqXcxxe' },
+  { f: 'phys', t: 'Push at the Right Time', d: 'Resonance: small pushes, big swings.', p: 'Push a swing, shake a bridge and tune a glass to its own note.', s: 'built', b: 25, url: 'https://claude.ai/artifact/VFkobcXn7CCTJtwqJp2Uko' },
+
+  // ---- later: life & complexity ----
+  { f: 'life', t: 'Foxes and Rabbits', d: 'Predator–prey cycles (Lotka–Volterra).', p: 'Tune births and hunts and ride the cycles.', s: 'built', b: 7, url: 'https://claude.ai/artifact/7PQXFVR5cVEgtwChuTJNWs' },
+  { f: 'life', t: 'The Flock', d: 'Emergence: three local rules make a flock (boids).', p: 'Adjust separation, alignment, cohesion.', s: 'built', b: 5, url: 'https://claude.ai/artifact/G83Y6o94Crt4HgdR5HjU5N' },
+  { f: 'life', t: 'Ant Roads', d: 'Stigmergy: ants find shortest paths with pheromones.', p: 'Move the food and watch trails reroute.', s: 'built', b: 9, url: 'https://claude.ai/artifact/B3G9EiiESSgZGs9rNdoiox' },
+  { f: 'life', t: 'The Sandpile', d: 'Self-organised criticality and avalanches.', p: 'Drop grains one at a time.', s: 'built', b: 6, url: 'https://claude.ai/artifact/WhfCd6qWEKTb2YrPnu2bgS' },
+  { f: 'life', t: 'Six Handshakes', d: 'Small-world networks.', p: 'Rewire a few links and watch distances collapse.', s: 'built', b: 11, url: 'https://claude.ai/artifact/SDPG4NC4PdVoVXTsC4oHzT' },
+  { f: 'life', t: 'Drift', d: 'Genetic drift: chance can beat selection in small populations.', p: 'Shrink the population and watch genes vanish.', s: 'built', b: 8, url: 'https://claude.ai/artifact/7nhDmacmSFvqyqvLUA8G5z' },
+  { f: 'life', t: 'Hamilton’s Rule', d: 'Why altruism toward relatives can evolve.', p: 'Help family at a cost and track the genes.', s: 'built', b: 10, url: 'https://claude.ai/artifact/LoWYx8L3k8bwhscLoVxJGm' },
+  { f: 'life', t: 'The Code of Life', d: 'The genetic code: DNA letters read in threes to build proteins.', p: 'Translate a gene, then mutate it and see which changes matter.', s: 'built', b: 17, url: 'https://claude.ai/artifact/MDujxuSnyEdc1xoEAQjmZB' },
+  { f: 'life', t: 'Mendel’s Peas', d: 'Heredity: dominant and recessive factors and 3:1 ratios.', p: 'Cross pea plants and predict the next generation.', s: 'built', b: 18, url: 'https://claude.ai/artifact/SeQsiVTi2PZ8Egray6234G' },
+  { f: 'life', t: 'Why Mice Die Young', d: 'Scaling laws: metabolism grows as mass to the ¾.', p: 'Scale an animal up and see what heart, bones and lifespan must do.', s: 'built', b: 19, url: 'https://claude.ai/artifact/B7EkhyxHpoLRimA1fpADeM' },
+  { f: 'life', t: 'Wolves Change Rivers', d: 'Trophic cascades: what happens when a top predator returns.', p: 'Add or remove predators from a food web.', s: 'built', b: 20, url: 'https://claude.ai/artifact/FnbyPb7DqihsoLCsQdmHSj' },
+  { f: 'life', t: 'Evolving Resistance', d: 'Antibiotic resistance as evolution you can watch.', p: 'Dose a bacterial population and see survivors take over.', s: 'built', b: 21, url: 'https://claude.ai/artifact/SC2XnWqesFpG25KbQGkoHv' },
+  { f: 'life', t: 'Islands of Life', d: 'Island biogeography: why big, near islands hold more species.', p: 'Move and resize islands and watch arrivals and extinctions balance.', s: 'built', b: 22, url: 'https://claude.ai/artifact/Uw8pkE9RxqRBE22GY9qHfB' },
+  { f: 'life', t: 'The Red Queen', d: 'Arms races between hosts and parasites.', p: 'Evolve hosts and parasites and see them run just to stay in place.', s: 'built', b: 23, url: 'https://claude.ai/artifact/BSnhZ8212bCoLzZYdzRzzo' },
+  { f: 'life', t: 'The Eye, Step by Step', d: 'How a complex eye can evolve in small improvements.', p: 'Start with a light-sensitive patch and evolve a camera eye.', s: 'built', b: 24, url: 'https://claude.ai/artifact/HcN4ie1WBNn1c72J3MdpLU' },
+  { f: 'life', t: 'Copycats', d: 'Mimicry: harmless species that look dangerous, and dangerous ones that look alike.', p: 'Evolve prey patterns against a predator that learns.', s: 'built', b: 25, url: 'https://claude.ai/artifact/E4gdDWrzGQMk5TbEWa8JA6' },
+
+  // ---- later: mind, logic & philosophy ----
+  { f: 'mind', t: 'The Heap', d: 'The sorites paradox: when does sand become a heap?', p: 'Remove grains one at a time and draw a line.', s: 'built', b: 7, url: 'https://claude.ai/artifact/HEwLECnuDsmhgh4H93KnMr' },
+  { f: 'mind', t: 'This Statement Is False', d: 'The liar paradox and self-reference.', p: 'Assign truth values and watch them flicker.', s: 'covered', in: 'This Sentence Is Unprovable', url: 'https://claude.ai/artifact/EPcw1XbDor6NPhH8DgM8Rt' },
+  { f: 'mind', t: 'Newcomb’s Boxes', d: 'Decision theory’s great split: one box or two?', p: 'Face a predictor with a perfect record.', s: 'built', b: 5, url: 'https://claude.ai/artifact/3BCPuxKSbBhPgqprQF8Esf' },
+  { f: 'mind', t: 'The Trolley', d: 'Ethical frameworks compared, without a right answer handed to you.', p: 'Make choices and see which principles you follow.', s: 'built', b: 5, url: 'https://claude.ai/artifact/5KyejLzAftwVnB7TGSU9jg' },
+  { f: 'mind', t: 'Plato’s Cave', d: 'Perception: shadows of a richer world.', p: 'Guess 3D objects from their shadows.', s: 'built', b: 10, url: 'https://claude.ai/artifact/3YyFse98PV7TgebgiVboAv' },
+  { f: 'mind', t: 'Laplace’s Demon', d: 'Determinism, prediction and free will.', p: 'Try to predict a world you know perfectly.', s: 'built', b: 9, url: 'https://claude.ai/artifact/7LndjpDUyRuLNk3c92KUd6' },
+  { f: 'mind', t: 'The Simulation Argument', d: 'Bostrom’s trilemma.', p: 'Set the assumptions and follow the logic.', s: 'built', b: 14, url: 'https://claude.ai/artifact/CBb2oUg5vzW83oXSigypiV' },
+  { f: 'mind', t: 'Sleeping Beauty', d: 'Halfers versus thirders on a coin you can’t remember.', p: 'Wake up many times and bet.', s: 'built', b: 6, url: 'https://claude.ai/artifact/TDbUTFbwkhL5TTZyPiupq5' },
+  { f: 'mind', t: 'All Ravens Are Black', d: 'Hempel’s paradox and the problem of induction.', p: 'Collect evidence and ask what it confirms.', s: 'built', b: 12, url: 'https://claude.ai/artifact/VCGq6hohP8fFU8aVfQWQrQ' },
+  { f: 'mind', t: 'The 2-4-6 Game', d: 'Falsification and confirmation bias (Wason, Popper).', p: 'Guess the hidden rule by testing triples.', s: 'built', b: 8, url: 'https://claude.ai/artifact/AVsMUwLXHCbMmwimwnqfSG' },
+  { f: 'mind', t: 'Four Cards', d: 'The Wason selection task: logic under pressure.', p: 'Turn only the cards that can prove a rule wrong.', s: 'built', b: 13, url: 'https://claude.ai/artifact/NoSBheZw5SuoHSRJVkMA4y' },
+  { f: 'mind', t: 'Occam’s Razor', d: 'Why simpler explanations generalise (overfitting).', p: 'Fit curves to noisy data and test on new points.', s: 'built', b: 15, url: 'https://claude.ai/artifact/9Q3bTxoCUZxfVLGJVyS2e4' },
+  { f: 'mind', t: 'Pascal’s Bets', d: 'Expected value, the St Petersburg paradox and risk.', p: 'Play a game with infinite expected payout.', s: 'built', b: 11, url: 'https://claude.ai/artifact/J47FueCS89pZdCWdZ5T4an' },
+  { f: 'mind', t: 'The Experience Machine', d: 'Nozick’s thought experiment: is a perfect simulated life enough?', p: 'Decide whether to plug in, and see which assumptions drive your answer.', s: 'built', b: 17, url: 'https://claude.ai/artifact/72ozMg8FEXbovcUNcEWFgp' },
+  { f: 'mind', t: 'The Teleporter', d: 'Personal identity: is the copy you?', p: 'Step into the machine under different rules and decide who survives.', s: 'built', b: 18, url: 'https://claude.ai/artifact/PDCK6uGfNCjYYHhqWsYEuL' },
+  { f: 'mind', t: 'Lucky Knowledge', d: 'The Gettier problem: is justified true belief enough?', p: 'Judge cases where someone is right by luck.', s: 'built', b: 19, url: 'https://claude.ai/artifact/XfKn29zHJKXR8g3mAS7p2j' },
+  { f: 'mind', t: 'Moral Luck', d: 'Should luck change how much blame we deserve?', p: 'Judge two careless drivers whose outcomes differ by chance.', s: 'built', b: 20, url: 'https://claude.ai/artifact/9reLPbqW5JVwVEW8Sfe94h' },
+  { f: 'mind', t: 'Mary’s Room', d: 'The knowledge argument: does seeing red teach you something new?', p: 'Follow Mary from her black-and-white room to her first sight of colour.', s: 'built', b: 22, url: 'https://claude.ai/artifact/9fhSfSeLFzFeDDYvJhn28z' },
+  { f: 'mind', t: 'Molyneux’s Question', d: 'Would a blind person, given sight, know a cube from a sphere?', p: 'Feel shapes, then see them, and follow the 1688 question to modern experiments.', s: 'built', b: 23, url: 'https://claude.ai/artifact/58XoEh4irP6NsyWPYas8KG' },
+  { f: 'mind', t: 'Libet’s Clock', d: 'Does the brain decide before you do?', p: 'Watch the clock, press when you feel the urge, and see the readiness signal.', s: 'built', b: 24, url: 'https://claude.ai/artifact/P4zfnA3aqaGRmDoVdedddt' },
+
+  // ---- later: society & economics ----
+  { f: 'soc', t: 'The Commons', d: 'The tragedy of the commons, and Ostrom’s ways out.', p: 'Graze a shared field with other herders.', s: 'built', b: 6, url: 'https://claude.ai/artifact/Cdx3RL46uC76eViKR7QuPz' },
+  { f: 'soc', t: 'The Yard Sale', d: 'How random fair trades produce extreme inequality.', p: 'Run a market of equal traders and watch wealth pile up.', s: 'built', b: 8, url: 'https://claude.ai/artifact/HrVKoucyR2J98o9GqMz72q' },
+  { f: 'soc', t: 'Two-Thirds of the Average', d: 'The Keynesian beauty contest and levels of reasoning.', p: 'Guess what others will guess.', s: 'built', b: 10, url: 'https://claude.ai/artifact/Bens2GDbLyPiyP9eqsq5Rh' },
+  { f: 'soc', t: 'Honest Bids', d: 'Auctions: why second-price auctions reward telling the truth.', p: 'Bid against rivals under different rules.', s: 'built', b: 12, url: 'https://claude.ai/artifact/7QaN8bdHd94WcSS1srajna' },
+  { f: 'soc', t: 'Phantom Jams', d: 'Traffic waves that appear with no cause.', p: 'Put cars on a ring road and tap one brake.', s: 'built', b: 9, url: 'https://claude.ai/artifact/HpKFMZZD8Kr9kzVJiBLAXX' },
+  { f: 'soc', t: 'Neighbours', d: 'Schelling’s segregation model: mild preferences, strong patterns.', p: 'Set how many neighbours like you everyone wants.', s: 'built', b: 5, url: 'https://claude.ai/artifact/6Y3U7x3dZrSvVa5CG6wK9J' },
+  { f: 'soc', t: 'Supply Meets Demand', d: 'How prices settle.', p: 'Run a market of buyers and sellers.', s: 'built', b: 13, url: 'https://claude.ai/artifact/6u6KswT1VW1HHb7wbixNYN' },
+  { f: 'soc', t: 'Fair Shares', d: 'Fair division: cut-and-choose and envy-free cake cutting.', p: 'Divide a cake among people who value it differently.', s: 'built', b: 14, url: 'https://claude.ai/artifact/45kze5thn7WiWaBubceira' },
+  { f: 'soc', t: 'Stable Matches', d: 'Gale–Shapley: matching without anyone wanting to swap.', p: 'Run proposals and look for blocking pairs.', s: 'built', b: 7, url: 'https://claude.ai/artifact/BTBd8bkZkNtSLhv4mA8H7V' },
+  { f: 'soc', t: 'Interest on Interest', d: 'Compound growth, the rule of 72 and how Bernoulli found e.', p: 'Grow savings and debts, compounding yearly, monthly and continuously.', s: 'built', b: 17, url: 'https://claude.ai/artifact/AQyn6rKRhv56K3ECpDVjNr' },
+  { f: 'soc', t: 'Too Much Money', d: 'Inflation and the quantity of money.', p: 'Run a small island economy and print more money.', s: 'built', b: 18, url: 'https://claude.ai/artifact/MEzKSuQHSCL45z72GiTGtd' },
+  { f: 'soc', t: 'Too Many Owners', d: 'The tragedy of the anticommons: when blocking rights waste resources.', p: 'Assemble a project that needs every owner’s permission.', s: 'built', b: 19, url: 'https://claude.ai/artifact/HxULiGcbbA5NFJ9ZaUPZ9Y' },
+  { f: 'soc', t: 'Tipping Points', d: 'Granovetter’s threshold model of riots and fads.', p: 'Set each person’s threshold and watch a crowd tip or not.', s: 'built', b: 20, url: 'https://claude.ai/artifact/T5oiDzFZphGWF94JaxNYdg' },
+  { f: 'soc', t: 'Who Holds the Power', d: 'Voting power: why seats are not the same as influence.', p: 'Change a council’s votes and see who can swing decisions.', s: 'built', b: 21, url: 'https://claude.ai/artifact/FDg4nCQrzKxPe8ngcMCJ7n' },
+  { f: 'soc', t: 'Wisdom of Crowds', d: 'Condorcet’s jury theorem and averaging guesses.', p: 'Add jurors and guessers and see when a crowd beats its best member, and when it doesn’t.', s: 'built', b: 22, url: 'https://claude.ai/artifact/PN1apfiMSpEikXo1roB38U' },
+  { f: 'soc', t: 'When a Measure Becomes a Target', d: 'Goodhart’s law: targets bend the numbers they track.', p: 'Set a target for a team and watch the metric drift from the goal.', s: 'built', b: 23, url: 'https://claude.ai/artifact/Sfv8HXH1wpCRae2HRwdCcB' },
+  { f: 'soc', t: 'Waiting in Line', d: 'Queueing theory: why queues explode near full capacity.', p: 'Run a shop’s tills and watch the wait as customers arrive faster.', s: 'built', b: 24, url: 'https://claude.ai/artifact/6S3ZkjnPCXU1QsuvNvuLbT' },
+  { f: 'soc', t: 'The Popularity Snowball', d: 'Preferential attachment: why hits and hubs run away.', p: 'Release songs and watch early luck snowball into a chart.', s: 'built', b: 25, url: 'https://claude.ai/artifact/CswhdPWYDQZmojjbqNApRr' },
+];
+
+const BATCHES = [
+  { n: 1, label: 'playable' },
+  { n: 2, label: 'playable' },
+  { n: 3, label: 'playable' },
+  { n: 4, label: 'playable' },
+  { n: 5, label: 'playable' },
+  { n: 6, label: 'playable' },
+  { n: 7, label: 'playable' },
+  { n: 8, label: 'playable' },
+  { n: 9, label: 'playable' },
+  { n: 10, label: 'playable' },
+  { n: 11, label: 'playable' },
+  { n: 12, label: 'playable' },
+  { n: 13, label: 'playable' },
+  { n: 14, label: 'playable' },
+  { n: 15, label: 'playable' },
+  { n: 16, label: 'playable' },
+  { n: 17, label: 'playable' },
+  { n: 18, label: 'playable' },
+  { n: 19, label: 'playable' },
+  { n: 20, label: 'playable' },
+  { n: 21, label: 'playable' },
+  { n: 22, label: 'playable' },
+  { n: 23, label: 'playable' },
+  { n: 24, label: 'playable' },
+  { n: 25, label: 'playable' },
+];
+
+const state = { field: 'all', status: 'all', q: '' };
+try { const saved = JSON.parse(localStorage.getItem('atlas.filters') || 'null'); if (saved) Object.assign(state, saved); } catch { /* fine */ }
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATUS = { built: 'Playable', building: 'Being built', planned: 'Planned', covered: 'Inside another game' };
+
+function renderTally() {
+  const n = (s) => IDEAS.filter((i) => i.s === s).length;
+  $('tally').innerHTML = `<span><b>${n('built')}</b>playable</span><span><b>${n('building')}</b>being built</span>${n('planned') ? `<span><b>${n('planned')}</b>planned</span>` : ''}<span><b>${n('covered')}</b>inside other games</span><span><b>${Object.keys(FIELDS).length}</b>fields</span>`;
+}
+
+function renderPlan() {
+  $('plan').innerHTML = BATCHES.map((b) => {
+    const items = IDEAS.filter((i) => i.b === b.n);
+    return `<div class="batch"><h3>Batch ${b.n} <span>${esc(b.label)}</span></h3><ul>${items.map((i) =>
+      `<li><span class="swatch" style="--c:var(${FIELDS[i.f].c})" aria-hidden="true"></span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.t)}</a>` : esc(i.t)}</li>`).join('')}</ul></div>`;
+  }).join('') + (IDEAS.some((i) => i.s === 'planned' && !i.b) ? `<div class="batch"><h3>After that <span>${IDEAS.filter((i) => i.s === 'planned' && !i.b).length} more</span></h3><ul><li>Everything else in the index, roughly field by field, alternating so no field waits too long.</li></ul></div>` : `<div class="batch"><h3>Inside other games <span>${IDEAS.filter((i) => i.s === 'covered').length}</span></h3><ul>${IDEAS.filter((i) => i.s === 'covered').map((i) => `<li><span class="swatch" style="--c:var(${FIELDS[i.f].c})" aria-hidden="true"></span><span>${esc(i.t)}: see <a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.in)}</a></span></li>`).join('')}</ul></div>`);
+}
+
+function renderFilters() {
+  const f = $('filters');
+  const chip = (kind, val, label, color) => `<button type="button" data-kind="${kind}" data-val="${val}" aria-pressed="${state[kind] === val}">${color ? `<span class="swatch" style="--c:var(${color})" aria-hidden="true"></span>` : ''}${esc(label)}</button>`;
+  f.innerHTML = chip('field', 'all', 'All fields') + Object.entries(FIELDS).map(([k, v]) => chip('field', k, v.name, v.c)).join('') +
+    '<span class="sep" aria-hidden="true"></span>' + chip('status', 'all', 'Any status') + chip('status', 'built', 'Playable') + chip('status', 'building', 'Being built') +
+    `<span class="sep" aria-hidden="true"></span><label class="eyebrow" for="q" style="position:absolute;left:-9999px">Search</label><input id="q" class="search" type="search" placeholder="Search ideas" value="${esc(state.q)}">`;
+  f.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state[b.dataset.kind] = b.dataset.val; save(); renderFilters(); renderIndex(); }));
+  $('q').addEventListener('input', (e) => { state.q = e.target.value; save(); renderIndex(); });
+}
+
+function save() { try { localStorage.setItem('atlas.filters', JSON.stringify(state)); } catch { /* fine */ } }
+
+function renderIndex() {
+  const q = state.q.trim().toLowerCase();
+  const order = { built: 0, building: 1, planned: 2, covered: 3 };
+  const html = Object.entries(FIELDS).filter(([k]) => state.field === 'all' || state.field === k).map(([k, F]) => {
+    const items = IDEAS.filter((i) => i.f === k)
+      .filter((i) => state.status === 'all' || i.s === state.status)
+      .filter((i) => !q || (i.t + ' ' + i.d + ' ' + i.p).toLowerCase().includes(q))
+      .sort((a, b) => order[a.s] - order[b.s] || (a.b || 9) - (b.b || 9));
+    if (!items.length) return '';
+    return `<section class="field" style="--c:var(${F.c})"><div class="field-head"><h2>${esc(F.name)}</h2><span class="count">${items.length}</span></div><div class="entries">${items.map(entry).join('')}</div></section>`;
+  }).join('');
+  $('index').innerHTML = html || '<p class="empty">Nothing matches. Try another field or clear the search.</p>';
+}
+
+function entry(i) {
+  const when = i.s === 'planned' && i.b ? ` · batch ${i.b}` : '';
+  return `<article class="entry"><h4>${esc(i.t)}</h4><span class="status ${i.s}"><i aria-hidden="true"></i>${STATUS[i.s]}${when}</span>
+    <p class="idea">${esc(i.d)}</p><p class="play">You: ${esc(i.p)}</p>
+    ${i.url ? `<a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">Play ${esc(i.in || i.t)} →</a>` : ''}</article>`;
+}
+
+renderTally(); renderPlan(); renderFilters(); renderIndex();
+</script>

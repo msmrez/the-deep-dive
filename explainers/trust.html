@@ -1,0 +1,1421 @@
+<title>The Trust Tournament</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Look: a referee's scoresheet. Ruled ledger paper, pencil and ink, a scoreboard face for headings.
+   Light by day, a slate scoring board by night. Cooperate is a filled dot, defect is a cross. */
+:root {
+  --paper: #eef1ec;
+  --sheet: #f9fbf8;
+  --sheet-2: #e3e9e3;
+  --rule: #c6d0c8;
+  --rule-strong: #9aa79e;
+  --ink: #16202a;
+  --muted: #56636c;
+  --accent: #1d4f8c;
+  --accent-ink: #ffffff;
+  --coop: #1c7556;
+  --defect: #c2410c;
+  --mark: #b8860b;
+  --heat-lo: #f4f6f1;
+  --heat-hi: #1d4f8c;
+  --focus: #1d4f8c;
+  /* strategy colours: each one sits on its own lightness step, and every use carries a name */
+  --s-alld: hsl(0 62% 27%);
+  --s-grudger: hsl(270 32% 35%);
+  --s-tft: hsl(214 62% 42%);
+  --s-prober: hsl(28 72% 45%);
+  --s-tf2t: hsl(188 60% 40%);
+  --s-random: hsl(45 10% 60%);
+  --s-pavlov: hsl(322 50% 68%);
+  --s-gtft: hsl(150 42% 72%);
+  --s-allc: hsl(80 60% 85%);
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10171c;
+    --sheet: #172128;
+    --sheet-2: #1f2b33;
+    --rule: #2c3a43;
+    --rule-strong: #4b5c66;
+    --ink: #e5ebe7;
+    --muted: #9aaab2;
+    --accent: #8fb8ec;
+    --accent-ink: #0d1620;
+    --coop: #5fcf9f;
+    --defect: #ff8a57;
+    --mark: #e7c15a;
+    --heat-lo: #1a242b;
+    --heat-hi: #7fb0ee;
+    --focus: #8fb8ec;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* header */
+header .wrap { padding-top: 22px; padding-bottom: 10px; }
+.atlas { margin: 0 0 6px; font: 500 12px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+h1 { margin: 0; font: 800 clamp(38px, 6vw, 60px)/0.95 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; }
+
+/* chapter nav */
+nav.chapters { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid var(--ink); margin-top: 14px; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; min-height: 44px;
+  padding: 10px 14px; background: transparent; border: 0; border-bottom: 4px solid transparent;
+  color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 13px var(--font-mono); }
+nav.chapters button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+nav.chapters button:hover { color: var(--ink); }
+
+/* main layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 22px; padding-top: 18px; padding-bottom: 40px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage {
+  background: var(--sheet); border: 1px solid var(--rule-strong);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+  background-position: 0 14px; min-height: 520px; padding: 18px; position: relative; min-width: 0;
+}
+.stage::before { /* the red margin line of a scoresheet */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 44px; width: 1px; background: var(--defect); opacity: 0.35; pointer-events: none;
+}
+@media (max-width: 640px) { .stage { padding: 14px 12px; min-height: 0; } .stage::before { left: 22px; } }
+.stage > section { position: relative; display: flex; flex-direction: column; gap: 16px; }
+.stage-title { margin: 0; font: 800 26px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.stage-sub { margin: -10px 0 0; color: var(--muted); font-size: 14px; }
+.box { background: var(--sheet); border: 1px solid var(--rule-strong); padding: 14px; }
+.scroll-x { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+.brief { background: var(--sheet); border: 1px solid var(--rule-strong); border-top: 6px solid var(--ink); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.brief h2 { margin: 0; font: 800 30px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.brief p { margin: 0; }
+.brief > div[data-ch] { display: flex; flex-direction: column; gap: 14px; }
+.brief .kicker { margin-bottom: -10px; }
+.brief .kicker { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.brief .note { font-size: 14px; color: var(--muted); }
+.brief h3 { margin: 6px 0 -4px; font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+.brief ul, .brief ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.callout { border-left: 4px solid var(--accent); padding: 8px 12px; background: var(--sheet-2); }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toprow .atlas { margin: 0; }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-strong); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.fulltoggle:hover { background: var(--sheet-2); }
+.fulltoggle[aria-pressed="true"] { color: var(--accent); border-color: var(--mark); }
+.eli5 { border-left: 4px solid var(--mark); background: var(--sheet-2); padding: 10px 14px 12px; }
+.eli5-label { display: block; font: 500 12px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { align-self: flex-start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.more-toggle:hover { background: var(--sheet-2); }
+.more-toggle::before { content: "+ "; color: var(--accent); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--rule-strong); padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+/* controls */
+.btn {
+  min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); background: var(--sheet); color: var(--ink);
+  font-weight: 700; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:hover { background: var(--sheet-2); }
+.btn.primary { background: var(--ink); color: var(--sheet); }
+.btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.small { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seedbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--rule-strong); font-size: 14px; }
+.seedbar label { color: var(--muted); }
+.seedbar input { width: 110px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--rule-strong); background: var(--paper); font-family: var(--font-mono); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.slider label { font-size: 14px; }
+.slider output { font: 500 14px var(--font-mono); min-width: 4ch; text-align: right; }
+.slider input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 40px; accent-color: var(--accent); }
+.mix { display: grid; grid-template-columns: 1fr; gap: 0; }
+.mix .slider { grid-template-columns: auto 1fr auto; }
+.mix .slider input[type=range] { grid-column: auto; min-height: 36px; }
+.mix .slider label { display: flex; align-items: center; gap: 6px; width: 8.5em; }
+
+/* symbols and chips */
+.chip { display: inline-block; width: 12px; height: 12px; flex: 0 0 auto; border: 1px solid var(--ink); vertical-align: -1px; }
+.tok { display: inline-block; width: 18px; height: 18px; vertical-align: middle; }
+.tok svg { display: block; width: 100%; height: 100%; }
+.legend-cd { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); align-items: center; }
+.legend-cd span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* chapter 0: origins */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.timeline li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 2px 14px; padding: 8px 0; border-bottom: 1px dashed var(--rule); position: relative; }
+.timeline li:last-child { border-bottom: 0; }
+.timeline time { font: 500 14px var(--font-mono); color: var(--accent); }
+.timeline b { font-weight: 700; }
+.timeline p { margin: 0; font-size: 15px; }
+@media (max-width: 520px) { .timeline li { grid-template-columns: minmax(0, 1fr); } }
+
+/* chapter 1: the table */
+.duel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .duel { grid-template-columns: minmax(0, 1fr); } }
+.payoff { border-collapse: collapse; font-size: 14px; width: 100%; }
+.payoff th, .payoff td { border: 1px solid var(--rule-strong); padding: 8px; text-align: center; }
+.payoff th { font-weight: 700; background: var(--sheet-2); }
+.payoff td { font: 500 18px var(--font-mono); height: 58px; }
+.payoff td small { display: block; font: 400 11px var(--font-body); color: var(--muted); }
+.payoff td.hit { outline: 3px solid var(--mark); outline-offset: -3px; background: color-mix(in srgb, var(--mark) 14%, var(--sheet)); }
+.ledger { border-collapse: collapse; width: 100%; min-width: 330px; table-layout: fixed; }
+.ledger th, .ledger td { border-bottom: 1px solid var(--rule); padding: 4px 2px; text-align: center; height: 34px; }
+.ledger th:first-child, .ledger td:first-child { text-align: left; width: 64px; font-size: 13px; color: var(--muted); font-weight: 400; }
+.ledger thead th { font: 500 12px var(--font-mono); color: var(--muted); }
+.ledger td.cur { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ledger td.pts { font: 500 13px var(--font-mono); }
+@media (max-width: 520px) { .ledger th:first-child, .ledger td:first-child { width: 46px; font-size: 12px; } .ledger { min-width: 0; } .ledger td.total, .ledger th.total { width: 34px !important; } }
+.ledger td.total, .ledger th.total { width: 46px; font: 700 15px var(--font-mono); border-left: 2px solid var(--ink); }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.move-btn { min-height: 64px; font-size: 18px; flex-direction: column; gap: 2px; }
+.move-btn kbd { font: 400 12px var(--font-mono); opacity: 0.75; }
+.move-btn .tok { width: 26px; height: 26px; }
+.status { font-weight: 700; min-height: 1.5em; margin: 0; }
+.reveal { border: 2px solid var(--ink); background: var(--sheet); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.reveal .who { font: 800 28px/1 var(--font-display); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.reveal .who .chip { width: 18px; height: 18px; }
+.history { list-style: none; padding: 0 !important; font-size: 14px; }
+.history li { display: flex; gap: 8px; align-items: center; border-bottom: 1px dashed var(--rule); padding: 4px 0; }
+.history li .sc { margin-left: auto; font-family: var(--font-mono); }
+
+/* chapter 2: matrix and leaderboard */
+.matrix { border-collapse: collapse; font: 500 12px var(--font-mono); }
+.matrix th { font-weight: 500; color: var(--muted); padding: 4px; white-space: nowrap; }
+.matrix thead th { height: 84px; vertical-align: bottom; }
+.matrix thead th span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
+.matrix tbody th { text-align: left; color: var(--ink); font: 400 13px var(--font-body); padding-right: 8px; }
+.matrix tbody th .chip { margin-right: 6px; }
+.matrix td { padding: 0; border: 1px solid var(--sheet); }
+.matrix td button { width: 52px; height: 40px; border: 0; padding: 0; font: 500 12px var(--font-mono); display: block; }
+.matrix td button[aria-pressed="true"] { outline: 3px solid var(--mark); outline-offset: -3px; }
+.matrix td.self button { background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(127,127,127,0.18) 5px 6px); }
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.board li { display: grid; grid-template-columns: 2ch minmax(0, 9em) minmax(0, 1fr) 4ch 7ch; gap: 8px; align-items: center; font-size: 14px; min-height: 30px; }
+.board li.hl { font-weight: 700; }
+.board .rk { font-family: var(--font-mono); color: var(--muted); }
+.board .nm { display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .bar { height: 14px; background: var(--sheet-2); position: relative; }
+.board .bar i { position: absolute; inset: 0 auto 0 0; border-right: 1px solid var(--ink); }
+.board .v, .board .rec { font: 500 13px var(--font-mono); text-align: right; }
+.board-head { font: 500 11px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+@media (max-width: 520px) { .board li { grid-template-columns: 2ch minmax(0, 1fr) 36px 4ch 6ch; gap: 5px; font-size: 13px; } }
+.two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.strip { display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 8px; align-items: center; font-size: 13px; }
+.strip .cells { display: flex; flex-wrap: wrap; gap: 2px; }
+.strip .cells .tok { width: 14px; height: 14px; }
+.strip .nm.head { white-space: normal; display: block; }
+.strip .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 5px; align-items: center; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggle { min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule-strong); background: var(--paper); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; border-radius: 2px; }
+.toggle[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; opacity: 0.75; }
+.toggle[aria-pressed="false"] .chip { opacity: 0.35; }
+
+/* chapter 3 */
+.canvas-wrap { position: relative; width: 100%; }
+canvas { display: block; width: 100%; }
+.gen-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gen-row input[type=range] { flex: 1 1 160px; min-height: 40px; accent-color: var(--accent); }
+.counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.counts span { display: inline-flex; gap: 5px; align-items: center; }
+.counts b { font-family: var(--font-mono); font-weight: 500; }
+.counts .zero { color: var(--muted); opacity: 0.6; }
+
+/* chapter 4 */
+.ladder { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.rung { border: 1px solid var(--rule-strong); background: var(--sheet); min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 2px; }
+.rung .rn { font: 500 11px var(--font-mono); color: var(--muted); }
+.rung .pair { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.rung .q { color: var(--muted); font: 500 16px var(--font-mono); }
+.rung.settled { background: color-mix(in srgb, var(--defect) 10%, var(--sheet)); border-color: var(--defect); }
+.rung.edge { outline: 3px solid var(--mark); outline-offset: -3px; }
+.verdict { font: 800 24px/1.05 var(--font-display); text-transform: uppercase; margin: 0; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.readout div { border: 1px solid var(--rule-strong); padding: 8px 10px; background: var(--sheet); }
+.readout b { display: block; font: 500 20px var(--font-mono); }
+.readout small { color: var(--muted); font-size: 12px; }
+
+/* chapter 5 */
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .rules { grid-template-columns: minmax(0, 1fr); } }
+.rule-card { border: 1px solid var(--rule-strong); background: var(--sheet); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.rule-card h3 { margin: 0; font: 800 20px/1.05 var(--font-display); text-transform: uppercase; }
+.rule-card p { margin: 0; font-size: 14px; }
+.hobbes { border-top: 2px solid var(--ink); padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .hobbes { grid-template-columns: minmax(0, 1fr); } }
+.hobbes h3 { margin: 0 0 4px; font: 800 20px var(--font-display); text-transform: uppercase; }
+.hobbes p { margin: 0; font-size: 15px; }
+.sources { font-size: 14px; }
+.sources li { padding-left: 2px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+footer .wrap { padding-bottom: 28px; font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" type="button" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Trust Tournament</h1>
+      <p class="tagline">Selfish players, repeated games, and how cooperation can win anyway.</p>
+    </div>
+    <nav class="chapters" id="nav" aria-label="Chapters"></nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <div class="stage" id="stage">
+
+    <!-- 0 -->
+    <section data-ch="0" aria-label="Origins">
+      <h2 class="stage-title">Santa Monica · January 1950</h2>
+      <p class="stage-sub">An empty table, two sealed choices.</p>
+      <div class="box">
+        <div class="canvas-wrap"><canvas id="t0Scene" role="img" aria-label="An empty table under a lamp at night, with two chairs facing each other and a sealed card in front of each: a dot for cooperate, a cross for defect."></canvas></div>
+      </div>
+      <div class="box">
+        <ol class="timeline" aria-label="Timeline">
+          <li><time datetime="1651">1651</time><p><b>Hobbes, <i>Leviathan</i>.</b> Without a common power, life is a war of everyone against everyone.</p></li>
+          <li><time datetime="1950-01">Jan 1950</time><p><b>Flood and Dresher, RAND.</b> Two players play the game 100 times and cooperate far more than predicted.</p></li>
+          <li><time datetime="1950">1950</time><p><b>Tucker, Stanford.</b> A talk tells it as a story about two prisoners, and the name sticks.</p></li>
+          <li><time datetime="1980">1980</time><p><b>Axelrod's tournaments.</b> Computer programs play each other, round after round.</p></li>
+          <li><time datetime="1984">1984</time><p><b><i>The Evolution of Cooperation</i>.</b> Axelrod's book on what the tournaments showed.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 1 -->
+    <section data-ch="1" aria-label="One table" hidden>
+      <h2 class="stage-title">Table 1 · 10 rounds</h2>
+      <p class="stage-sub" id="t1Sub">You against a hidden strategy.</p>
+      <div class="duel">
+        <div class="box">
+          <table class="payoff" aria-label="Points per round">
+            <thead><tr><th scope="col">You ↓ · Them →</th><th scope="col">Cooperate</th><th scope="col">Defect</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Cooperate</th><td id="pCC">3 · 3<small>you · them</small></td><td id="pCD">0 · 5<small>you · them</small></td></tr>
+              <tr><th scope="row">Defect</th><td id="pDC">5 · 0<small>you · them</small></td><td id="pDD">1 · 1<small>you · them</small></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="moves-area" style="display:flex;flex-direction:column;gap:10px">
+          <p class="status" id="t1Status" aria-live="polite"></p>
+          <div class="moves" id="t1Moves">
+            <button class="btn move-btn" id="bCoop" type="button"><span class="tok" data-tok="C"></span>Cooperate <kbd>C</kbd></button>
+            <button class="btn move-btn" id="bDefect" type="button"><span class="tok" data-tok="D"></span>Defect <kbd>D</kbd></button>
+          </div>
+          <div class="reveal" id="t1Reveal" hidden aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="box scroll-x" tabindex="0" aria-label="Ledger">
+        <table class="ledger" id="t1Ledger"></table>
+      </div>
+      <div class="legend-cd"><span><span class="tok" data-tok="C"></span>cooperate</span><span><span class="tok" data-tok="D"></span>defect</span><span>Points are shown under each round.</span></div>
+    </section>
+
+    <!-- 2 -->
+    <section data-ch="2" aria-label="The tournament" hidden>
+      <h2 class="stage-title">Round robin · 200 rounds a match</h2>
+      <p class="stage-sub" id="t2Sub"></p>
+      <div class="two">
+        <div class="box">
+          <p style="margin:0 0 8px;font-size:14px"><b>Score matrix.</b> Each cell is what the row strategy scored against the column strategy. Darker means more points. Select a cell to see the match.</p>
+          <div class="scroll-x" tabindex="0" aria-label="Score matrix"><table class="matrix" id="t2Matrix"></table></div>
+        </div>
+        <div class="box">
+          <p style="margin:0 0 8px;font-size:14px"><b>Leaderboard.</b> Average score per match, and head-to-head record (wins, ties, losses).</p>
+          <ol class="board" id="t2Board"></ol>
+        </div>
+      </div>
+      <div class="box" id="t2Detail" aria-live="polite"></div>
+    </section>
+
+    <!-- 3 -->
+    <section data-ch="3" aria-label="Evolution" hidden>
+      <h2 class="stage-title">100 players · generations</h2>
+      <p class="stage-sub" id="t3Sub"></p>
+      <div class="box">
+        <div class="canvas-wrap"><canvas id="t3River" role="img" aria-label="Share of each strategy over generations"></canvas></div>
+        <div class="gen-row" style="margin-top:8px">
+          <button class="btn small primary" id="t3Play" type="button">Play</button>
+          <label for="t3Gen" class="mono" style="font-size:13px">Gen <output id="t3GenOut">0</output></label>
+          <input type="range" id="t3Gen" min="0" max="60" value="60" aria-label="Generation">
+        </div>
+        <div class="counts" id="t3Counts" aria-live="polite" style="margin-top:6px"></div>
+      </div>
+      <div class="box">
+        <p style="margin:0 0 8px;font-size:14px"><b>Sample matches with these settings.</b> A ringed move is a mistake: the player meant the opposite.</p>
+        <div class="strip" id="t3Strips"></div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section data-ch="4" aria-label="The shadow of the future" hidden>
+      <h2 class="stage-title">If you know the last round</h2>
+      <p class="stage-sub">Two players who both reason perfectly, 10 rounds, end announced.</p>
+      <div class="box" style="display:flex;flex-direction:column;gap:10px">
+        <div class="ladder" id="t4Ladder" aria-label="Rounds 1 to 10"></div>
+        <p id="t4Step" style="margin:0" aria-live="polite"></p>
+        <div class="row">
+          <button class="btn small primary" id="t4Back" type="button">Reason back one round</button>
+          <button class="btn small" id="t4Reset" type="button">Start over</button>
+        </div>
+      </div>
+      <h2 class="stage-title" style="margin-top:6px">If the end is uncertain</h2>
+      <p class="stage-sub">After every round the match continues with probability w.</p>
+      <div class="box" style="display:flex;flex-direction:column;gap:10px">
+        <p class="verdict" id="t4Verdict" aria-live="polite"></p>
+        <div class="canvas-wrap"><canvas id="t4Chart" role="img" aria-label="Average points per round against w"></canvas></div>
+        <div class="readout" id="t4Readout"></div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section data-ch="5" aria-label="What it means" hidden>
+      <h2 class="stage-title">What the scoresheets say</h2>
+      <p class="stage-sub">Axelrod's four suggestions from The Evolution of Cooperation, with a match from this page for each.</p>
+      <div class="rules" id="t5Rules"></div>
+      <div class="hobbes">
+        <div>
+          <h3>Hobbes, 1651</h3>
+          <p>Without a common power to keep everyone in awe, Hobbes wrote, the life of man is "solitary, poor, nasty, brutish, and short" (spelling modernized). His fix was a sovereign strong enough to punish cheats.</p>
+        </div>
+        <div>
+          <h3>Axelrod, 1984</h3>
+          <p>In a repeated game the other player can punish you next round, so part of the sovereign's job is done by the future. Cooperation can start and spread with no one in charge, if players meet often enough and the future matters enough.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="brief" id="brief">
+
+    <div data-ch="0">
+      <p class="kicker">Chapter 0</p>
+      <h2>Origins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Two players each choose: help the other, or grab more for yourself. If both are selfish, both end up worse off than if both had helped. Scientists in 1950 were surprised that real people playing again and again often chose to help.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In January 1950, at the RAND Corporation in Santa Monica, the mathematicians Merrill Flood and Melvin Dresher were studying game theory for Cold War strategy and nuclear deterrence, where rivals must decide whether to trust each other. Their question: would real people play the way the new theory said they should?</p>
+      <p>John Nash's equilibrium, from the same year, predicted that both players defect. In their experiment the players often cooperated instead. Nash replied that 100 rounds with the same partner is one long game, not 100 separate ones. That difference is what this page is about.</p>
+      <p>Later in 1950 Albert Tucker gave the game its prison story and its name. The worry is older: Thomas Hobbes, writing through the English Civil War, argued that without a common power people fall into a war of all against all.</p>
+      <p>You will play the game yourself, then run a tournament and watch strategies evolve.</p>
+      </div>
+      <div class="row"><button class="btn primary" id="t0Begin" type="button">Begin</button></div>
+    </div>
+
+    <div data-ch="1" hidden>
+      <p class="kicker">Chapter 1</p>
+      <h2>One table</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>You and another player pick at the same time: cooperate or defect. In a single round, defecting always gets you more, but if you both defect you each get less than if you had both cooperated. Play ten rounds against the same opponent, who remembers what you did.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Each round you and the other player choose at the same time: <b>cooperate</b> or <b>defect</b>. Look at the grid. Whatever they do, defecting earns you more this round. If you both reason that way, you each get 1 where you could have had 3.</p>
+      <p>That is the prisoner's dilemma. Now play it 10 times against the same opponent, who remembers what you did. Use the buttons or press <kbd>C</kbd> and <kbd>D</kbd>.</p>
+      </div>
+      <h3>Opponents so far</h3>
+      <ul class="history" id="t1History"><li class="note">None yet. Finish a game to reveal who you played.</li></ul>
+      <p class="note">Every opponent here is one of the strategies in the next chapter. The 10% forgiveness and the coin flips come from the seed below, so the same seed gives the same opponents.</p>
+    </div>
+
+    <div data-ch="2" hidden>
+      <p class="kicker">Chapter 2</p>
+      <h2>The tournament</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Computer programs, each with its own rule for playing, played every other program many times. In a famous contest, a tiny rule did best: be nice first, then copy whatever the other player did last time. Choose who enters and see who wins.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>In 1980 the political scientist Robert Axelrod invited experts to submit computer programs to play this game. Every program met every other one, and a copy of itself, for 200 rounds a match. The first tournament had 14 entries. The second had 62.</p>
+      <p>The winner both times was the shortest program: <b>Tit for Tat</b>, sent in by Anatol Rapoport. Cooperate first, then copy what the other player did last.</p>
+      </div>
+      <div class="callout" id="t2Callout"></div>
+      <h3>Who enters</h3>
+      <div class="toggles" id="t2Toggles"></div>
+      <p class="note">This is a small field of 9 classic strategies, not Axelrod's actual entries. Change the field and the winner can change. Random, Generous Tit for Tat and the seed are the only sources of chance.</p>
+    </div>
+
+    <div data-ch="3" hidden>
+      <p class="kicker">Chapter 3</p>
+      <h2>Evolution</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now there is a crowd of 100 players. After each round of games, the worst scorers are swapped for copies of the best. Watch which ways of playing spread through the crowd and which ones disappear.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Now the strategies are players in a population of 100. Each generation everyone plays everyone else once. The 5 lowest scorers are replaced by copies of the 5 highest. Good strategies spread; bad ones die out.</p>
+      </div>
+      <div class="row" id="t3Presets" role="group" aria-label="Presets"></div>
+      <p class="note" id="t3PresetNote"></p>
+      <div class="slider"><label for="t3Rounds">Rounds per match</label><output id="t3RoundsOut"></output><input type="range" id="t3Rounds" min="2" max="50" step="1"></div>
+      <div class="slider"><label for="t3Noise">Mistake rate (each move flips with this chance)</label><output id="t3NoiseOut"></output><input type="range" id="t3Noise" min="0" max="20" step="1"></div>
+      <h3>Starting mix</h3>
+      <div class="mix" id="t3Mix"></div>
+      <p class="note">Simplifications: every player of one strategy gets that strategy's average score each generation, and ties are broken by the seed. With mistakes on, each pairing's score is averaged over 10 sample matches.</p>
+    </div>
+
+    <div data-ch="4" hidden>
+      <p class="kicker">Chapter 4</p>
+      <h2>The shadow of the future</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Being nice pays when you might meet the same player again. If everyone knows which round is the last, there is no reason to be nice then, and trust falls apart from the end backwards. When nobody knows when the game will end, cooperating can keep paying.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <p>Cooperation in the earlier chapters rests on one thing: you might meet again. Take that away in the last round and it falls apart. Step backwards from round 10 in the first panel to watch it unravel.</p>
+      <p>Real matches rarely come with a known end. Suppose that after each round there is a chance <b>w</b> of another one. Picture a crowd of Tit for Tat players. Can one Always Defect player do better among them?</p>
+      </div>
+      <div class="slider"><label for="t4W">Chance of another round, w</label><output id="t4WOut"></output><input type="range" id="t4W" min="0" max="0.95" step="0.01"></div>
+      <div class="callout">With these payoffs Always Defect cannot invade when <span class="mono">w ≥ (T − R) / (T − P) = (5 − 3) / (5 − 1) = 0.5</span>. T is the temptation (5), R the reward (3), P the punishment (1).</div>
+      <p class="note">Axelrod's first tournament used a fixed 200 rounds. For the second, he made the length uncertain, so no program could plan for a last round. The chart shows expected points per round, worked out exactly rather than simulated.</p>
+    </div>
+
+    <div data-ch="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If you only meet once, being selfish pays. If you may meet again and again, being kind but standing up for yourself can do better, and a little forgiveness helps when mistakes happen. This is a simple model, not a full picture of how people behave.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+      <ul>
+        <li>One-off, the dilemma has a clear answer: defect.</li>
+        <li>Repeated with an uncertain end, you can reward and punish, and cooperating can pay.</li>
+        <li>Tit for Tat won Axelrod's tournaments without beating anyone. It did well because it got others to cooperate with it.</li>
+        <li>When mistakes happen, plain reciprocity turns into feuds. A little forgiveness (Generous Tit for Tat) or a rule like Win-Stay Lose-Shift recovers.</li>
+        <li>If the future matters too little (w below 0.5 here), defectors take over.</li>
+      </ul>
+      <h3>Small print</h3>
+      <ul>
+        <li>This is a model. It does not prove anything about how people behave, and real people care about fairness, reputation and much else.</li>
+        <li>Results depend on the payoffs, the match length, the mistake rate and who else is in the population. Change any of them and a different strategy can win.</li>
+        <li>No strategy is best against every population. Tit for Tat is not evolutionarily stable in the strict sense: Always Cooperate can drift in alongside it, and then defectors can exploit them.</li>
+        <li>The evolution here is a simple copy-the-best rule with a small population, so chance and the seed matter.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li>R. Axelrod, <i>The Evolution of Cooperation</i>. Basic Books, 1984.</li>
+        <li>R. Axelrod and W. D. Hamilton, "The Evolution of Cooperation". <i>Science</i> 211 (1981).</li>
+        <li>M. Nowak and K. Sigmund, "A strategy of win-stay, lose-shift that outperforms tit-for-tat in the Prisoner's Dilemma game". <i>Nature</i> 364 (1993).</li>
+        <li>T. Hobbes, <i>Leviathan</i>, 1651.</li>
+        <li>J. F. Nash, "Equilibrium points in n-person games". <i>Proceedings of the National Academy of Sciences</i> 36 (1950).</li>
+        <li>M. M. Flood, "Some Experimental Games". RAND Corporation Research Memorandum RM-789, 1952.</li>
+        <li>W. Poundstone, <i>Prisoner's Dilemma</i>. Doubleday, 1992. A history of the game, RAND and the Cold War.</li>
+        <li>N. Case, <i>The Evolution of Trust</i>, 2017. An interactive guide to the same ideas, and an inspiration for this page.</li>
+      </ol>
+      </div>
+    </div>
+
+    <div class="seedbar" id="seedbar">
+      <label for="seedIn">Seed</label>
+      <input id="seedIn" type="number" inputmode="numeric" min="1" max="999999" aria-describedby="seedHelp">
+      <button class="btn small" id="seedNew" type="button">New seed</button>
+      <span id="seedHelp" class="note" style="flex-basis:100%">Same seed, same results.</span>
+    </div>
+  </aside>
+</main>
+<footer><div class="wrap">Payoffs throughout: both cooperate 3 each, both defect 1 each, a defector against a cooperator 5 and 0.</div></footer>
+<script id="logic">
+/* ---------- pure logic: no DOM. Payoffs, strategies, matches, tournaments, evolution ---------- */
+const PAY = { R: 3, S: 0, T: 5, P: 1 }; // Axelrod's payoffs: Reward, Sucker, Temptation, Punishment
+const C = 'C', D = 'D';
+
+function payoff(a, b) {
+  if (a === C && b === C) return [PAY.R, PAY.R];
+  if (a === D && b === D) return [PAY.P, PAY.P];
+  if (a === D) return [PAY.T, PAY.S];
+  return [PAY.S, PAY.T];
+}
+
+/* mulberry32: small seeded PRNG, returns floats in [0, 1) */
+function makeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mixSeed(seed, salt) { // derive a sub-seed deterministically
+  let h = (seed ^ Math.imul(salt + 1, 0x9E3779B1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/* A strategy sees its own past moves and the opponent's (actual moves, after any mistakes). */
+const STRATS = [
+  { id: 'allc', name: 'Always Cooperate', short: 'AllC',
+    desc: 'Cooperates every round, whatever you do.',
+    move: () => C },
+  { id: 'alld', name: 'Always Defect', short: 'AllD',
+    desc: 'Defects every round, whatever you do.',
+    move: () => D },
+  { id: 'tft', name: 'Tit for Tat', short: 'TFT',
+    desc: 'Cooperates first, then copies your previous move.',
+    move: (me, op) => op.length === 0 ? C : op[op.length - 1] },
+  { id: 'grudger', name: 'Grudger', short: 'Grudger',
+    desc: 'Cooperates until you defect once, then defects forever.',
+    move: (me, op) => op.indexOf(D) >= 0 ? D : C },
+  { id: 'random', name: 'Random', short: 'Random',
+    desc: 'Flips a fair (seeded) coin every round.',
+    move: (me, op, rng) => rng() < 0.5 ? C : D },
+  { id: 'tf2t', name: 'Tit for Two Tats', short: 'TF2T',
+    desc: 'Defects only after you defect twice in a row.',
+    move: (me, op) => op.length >= 2 && op[op.length - 1] === D && op[op.length - 2] === D ? D : C },
+  { id: 'pavlov', name: 'Win-Stay Lose-Shift', short: 'Pavlov',
+    desc: 'Repeats its last move after scoring 3 or 5; switches after scoring 0 or 1.',
+    move: (me, op) => {
+      if (me.length === 0) return C;
+      const [pts] = payoff(me[me.length - 1], op[op.length - 1]);
+      const last = me[me.length - 1];
+      return pts >= PAY.R ? last : (last === C ? D : C);
+    } },
+  { id: 'gtft', name: 'Generous Tit for Tat', short: 'GTFT',
+    desc: 'Like Tit for Tat, but forgives 10% of your defections (seeded).',
+    move: (me, op, rng) => {
+      if (op.length === 0) return C;
+      if (op[op.length - 1] === C) return C;
+      return rng() < 0.1 ? C : D;
+    } },
+  { id: 'prober', name: 'Prober', short: 'Prober',
+    desc: 'Opens C, D, C, C. If you never hit back in those rounds, it defects forever; otherwise it plays Tit for Tat.',
+    move: (me, op) => {
+      const open = [C, D, C, C];
+      const n = me.length;
+      if (n < 4) return open[n];
+      if (op.slice(0, 4).indexOf(D) >= 0) return op[n - 1];
+      return D;
+    } },
+];
+const STRAT_IDS = STRATS.map(s => s.id);
+const BY_ID = Object.fromEntries(STRATS.map(s => [s.id, s]));
+
+/* One match. noise = probability that each intended move is flipped (a mistake). */
+function playMatch(idA, idB, rounds, rng, noise) {
+  noise = noise || 0;
+  const A = BY_ID[idA], B = BY_ID[idB];
+  const a = [], b = [], fa = [], fb = [];
+  let sa = 0, sb = 0;
+  for (let r = 0; r < rounds; r++) {
+    let ma = A.move(a, b, rng);
+    let mb = B.move(b, a, rng);
+    let xa = false, xb = false;
+    if (noise > 0) {
+      if (rng() < noise) { ma = ma === C ? D : C; xa = true; }
+      if (rng() < noise) { mb = mb === C ? D : C; xb = true; }
+    }
+    const [pa, pb] = payoff(ma, mb);
+    a.push(ma); b.push(mb); fa.push(xa); fb.push(xb); sa += pa; sb += pb;
+  }
+  return { a, b, fa, fb, sa, sb };
+}
+
+/* Round robin, as in Axelrod: every pair meets once, and each strategy also meets a copy of itself.
+   M[i][j] = what strategy i scored against strategy j. */
+function tournament(ids, rounds, seed, noise) {
+  const rng = makeRng(seed);
+  const n = ids.length;
+  const M = ids.map(() => ids.map(() => 0));
+  const log = {};
+  const wins = ids.map(() => 0), ties = ids.map(() => 0), losses = ids.map(() => 0);
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+      const m = playMatch(ids[i], ids[j], rounds, rng, noise);
+      log[i + ',' + j] = m;
+      if (i === j) { M[i][i] = (m.sa + m.sb) / 2; continue; }
+      M[i][j] = m.sa; M[j][i] = m.sb;
+      if (m.sa > m.sb) { wins[i]++; losses[j]++; }
+      else if (m.sa < m.sb) { wins[j]++; losses[i]++; }
+      else { ties[i]++; ties[j]++; }
+    }
+  }
+  const totals = M.map(row => row.reduce((s, x) => s + x, 0));
+  const avg = totals.map(t => t / n);
+  const order = ids.map((_, i) => i).sort((x, y) => totals[y] - totals[x] || x - y);
+  return { ids: ids.slice(), M, totals, avg, wins, ties, losses, order, rounds, log };
+}
+
+/* Largest-remainder apportionment: turn weights into whole counts summing to total. */
+function apportion(weights, total) {
+  const sum = weights.reduce((s, w) => s + w, 0);
+  if (sum <= 0) return weights.map(() => 0);
+  const raw = weights.map(w => w / sum * total);
+  const out = raw.map(Math.floor);
+  let left = total - out.reduce((s, x) => s + x, 0);
+  const rem = raw.map((x, i) => [x - Math.floor(x), i]).sort((p, q) => q[0] - p[0] || p[1] - q[1]);
+  for (let k = 0; k < rem.length && left > 0; k++) { out[rem[k][1]]++; left--; }
+  return out;
+}
+
+/* Average match scores between the strategies present, estimated from `reps` matches per pair. */
+function scoreMatrix(ids, rounds, noise, rng, reps) {
+  const n = ids.length;
+  const M = ids.map(() => ids.map(() => 0));
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) {
+    let si = 0, sj = 0;
+    for (let k = 0; k < reps; k++) {
+      const m = playMatch(ids[i], ids[j], rounds, rng, noise);
+      si += m.sa; sj += m.sb;
+    }
+    if (i === j) M[i][i] = (si + sj) / (2 * reps);
+    else { M[i][j] = si / reps; M[j][i] = sj / reps; }
+  }
+  return M;
+}
+
+/* One generation. Everyone plays everyone else once. Simplification: every player of a strategy
+   gets that strategy's average score. Then the `swap` lowest scorers are replaced by copies of the
+   `swap` highest. Ties are broken by the seeded rng so no strategy is favoured by list order. */
+function evolveStep(counts, rounds, noise, rng, swap) {
+  swap = swap || 5;
+  const ids = STRAT_IDS.filter(id => counts[id] > 0);
+  const M = scoreMatrix(ids, rounds, noise, rng, noise > 0 ? 10 : 1);
+  const score = {};
+  ids.forEach((id, i) => {
+    let s = 0;
+    ids.forEach((jd, j) => { s += (counts[jd] - (i === j ? 1 : 0)) * M[i][j]; });
+    score[id] = s;
+  });
+  const next = Object.assign({}, counts);
+  const vals = ids.map(id => score[id]);
+  if (ids.length < 2 || Math.max(...vals) - Math.min(...vals) < 1e-9) return { counts: next, score, changed: false };
+  const players = [];
+  ids.forEach(id => { for (let k = 0; k < counts[id]; k++) players.push({ id, s: score[id], t: rng() }); });
+  players.sort((p, q) => q.s - p.s || p.t - q.t);
+  const top = players.slice(0, swap), bottom = players.slice(players.length - swap);
+  bottom.forEach(p => { next[p.id]--; });
+  top.forEach(p => { next[p.id]++; });
+  return { counts: next, score, changed: true };
+}
+
+function runEvolution(start, rounds, noise, seed, gens, swap) {
+  const rng = makeRng(seed);
+  const history = [Object.assign({}, start)];
+  let cur = Object.assign({}, start);
+  for (let g = 0; g < gens; g++) {
+    cur = evolveStep(cur, rounds, noise, rng, swap).counts;
+    history.push(cur);
+  }
+  return history;
+}
+
+function emptyCounts() { return Object.fromEntries(STRAT_IDS.map(id => [id, 0])); }
+
+/* Shadow of the future: the match continues after each round with probability w.
+   Per-round averages (total expected score times (1 - w)) for one Tit for Tat player:
+   - meeting another Tit for Tat: R every round.
+   - an Always Defect player meeting Tit for Tat: T once, then P: (1-w)T + wP. */
+function shadow(w) {
+  return {
+    tftVsTft: PAY.R,
+    alldVsTft: (1 - w) * PAY.T + w * PAY.P,
+    expectedRounds: 1 / (1 - w),
+    totalTft: PAY.R / (1 - w),
+    totalAlld: PAY.T + w * PAY.P / (1 - w),
+  };
+}
+const W_THRESHOLD = (PAY.T - PAY.R) / (PAY.T - PAY.P); // 0.5 for these payoffs
+
+/* Backward induction with a known last round: after k steps of reasoning, the last k rounds are
+   settled as mutual defection, and the round before them becomes "the last round that matters". */
+function unravel(rounds, k) {
+  const out = [];
+  for (let r = 0; r < rounds; r++) out.push(r >= rounds - k ? D : null);
+  return out;
+}
+
+/* The moves of match i vs j from i's point of view. */
+function matchFrom(t, i, j) {
+  if (i <= j) { const m = t.log[i + ',' + j]; return { a: m.a, b: m.b, sa: i === j ? m.sa : t.M[i][j], sb: i === j ? m.sb : t.M[j][i] }; }
+  const m = t.log[j + ',' + i]; return { a: m.b, b: m.a, sa: t.M[i][j], sb: t.M[j][i] };
+}
+function shuffled(list, rng) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+  return out;
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const CHAPTERS = ['Origins', 'One table', 'The tournament', 'Evolution', 'Shadow of the future', 'What it means'];
+  /* lightness of each strategy colour, used to pick readable label ink on top of it */
+  const LIGHT = { alld: 27, grudger: 35, tft: 42, prober: 45, tf2t: 40, random: 60, pavlov: 68, gtft: 72, allc: 85 };
+
+  const store = {
+    get(k) { try { return window.localStorage.getItem('atlas-trust-' + k); } catch (e) { return null; } },
+    set(k, v) { try { window.localStorage.setItem('atlas-trust-' + k, String(v)); } catch (e) { /* storage unavailable */ } },
+  };
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function sColor(id) { return cssVar('--s-' + id); }
+  function chip(id) { return '<span class="chip" style="background:var(--s-' + id + ')" aria-hidden="true"></span>'; }
+  function tokSVG(m, mistake) {
+    const ring = mistake ? '<circle cx="10" cy="10" r="9" fill="none" stroke="var(--mark)" stroke-width="2"/>' : '';
+    if (m === 'C') return '<span class="tok" role="img" aria-label="cooperate' + (mistake ? ' (mistake)' : '') + '"><svg viewBox="0 0 20 20">' + ring + '<circle cx="10" cy="10" r="5.5" fill="var(--coop)"/></svg></span>';
+    if (m === 'D') return '<span class="tok" role="img" aria-label="defect' + (mistake ? ' (mistake)' : '') + '"><svg viewBox="0 0 20 20">' + ring + '<path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="var(--defect)" stroke-width="3" stroke-linecap="square"/></svg></span>';
+    return '<span class="tok" aria-hidden="true"></span>';
+  }
+  function fillToks(root) {
+    root.querySelectorAll('[data-tok]').forEach(el => { el.outerHTML = tokSVG(el.getAttribute('data-tok')); });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* canvas sized to its box at device pixel ratio */
+  function prepCanvas(cv, h) {
+    const w = Math.max(200, cv.parentElement.clientWidth);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  /* ---------------- state ---------------- */
+  let seed = parseInt(store.get('seed'), 10);
+  if (!(seed > 0 && seed < 1e6)) seed = 1980;
+  /* every visit opens on Origins; a #hash (#origins, #0 to #5, #ch2) can deep-link a chapter */
+  function chapterFromHash() {
+    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    if (h === 'origins') return 0;
+    const m = /^(?:ch|chapter-?)?([0-5])$/.exec(h);
+    return m ? +m[1] : null;
+  }
+  let chapter = chapterFromHash();
+  if (chapter === null) chapter = 0;
+
+  /* ---------------- nav ---------------- */
+  const nav = $('nav');
+  CHAPTERS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">' + i + '</span>' + name;
+    b.addEventListener('click', () => setChapter(i, true));
+    nav.appendChild(b);
+  });
+  function setChapter(n, focus) {
+    chapter = n;
+    [...nav.children].forEach((b, i) => b.setAttribute('aria-current', i === n ? 'true' : 'false'));
+    document.querySelectorAll('[data-ch]').forEach(el => { el.hidden = el.getAttribute('data-ch') !== String(n); });
+    $('seedbar').hidden = n < 1 || n > 3;
+    stopPlay();
+    renderChapter();
+    if (focus) nav.children[n].focus();
+  }
+  function renderChapter() {
+    if (chapter === 0) renderT0();
+    else if (chapter === 1) renderT1();
+    else if (chapter === 2) renderT2();
+    else if (chapter === 3) renderT3();
+    else if (chapter === 4) renderT4();
+    else renderT5();
+  }
+
+  /* ---------------- seed ---------------- */
+  const seedIn = $('seedIn');
+  function setSeed(s) {
+    seed = s; store.set('seed', s); seedIn.value = s;
+    t1Reset(); computeT2(); computeT3(); delete $('t5Rules').dataset.done; renderChapter();
+  }
+  seedIn.addEventListener('change', () => {
+    const v = parseInt(seedIn.value, 10);
+    if (v >= 1 && v <= 999999) setSeed(v); else seedIn.value = seed;
+  });
+  $('seedNew').addEventListener('click', () => setSeed(1 + (mixSeed(seed, 7) % 999999)));
+
+  /* ================= Chapter 0: origins ================= */
+  $('t0Begin').addEventListener('click', () => setChapter(1, true));
+  /* A still scene, no people: a night window, a hanging lamp, an empty table, two chairs and a sealed card each. */
+  function renderT0() {
+    const cv = $('t0Scene');
+    const { ctx, w, h } = prepCanvas(cv, Math.round(Math.min(280, Math.max(150, cv.parentElement.clientWidth * 280 / 600))));
+    const ink = cssVar('--ink'), sheet = cssVar('--sheet'), sheet2 = cssVar('--sheet-2'), rule = cssVar('--rule'), ruleS = cssVar('--rule-strong');
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = sheet; ctx.fillRect(0, 0, w, h);
+    // scene drawn in a 600 x 280 frame, scaled to fit and centred
+    const k = Math.min(w / 600, h / 280);
+    ctx.save();
+    ctx.translate((w - 600 * k) / 2, (h - 280 * k) / 2);
+    ctx.scale(k, k);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    // floor line
+    ctx.strokeStyle = ruleS; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-200, 246); ctx.lineTo(800, 246); ctx.stroke();
+    // window with a night sky
+    ctx.fillStyle = sheet2; ctx.fillRect(420, 30, 120, 96);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(420, 30, 120, 96);
+    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(480, 30); ctx.lineTo(480, 126); ctx.moveTo(420, 78); ctx.lineTo(540, 78); ctx.stroke();
+    ctx.fillStyle = cssVar('--mark');
+    ctx.beginPath(); ctx.arc(512, 54, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sheet2; ctx.beginPath(); ctx.arc(518, 50, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ruleS;
+    [[438, 46], [458, 62], [446, 100], [500, 104], [526, 96], [466, 40]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, Math.PI * 2); ctx.fill(); });
+    // lamp cord, shade and light cone
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(300, 0); ctx.lineTo(300, 60); ctx.stroke();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = cssVar('--mark');
+    ctx.beginPath(); ctx.moveTo(284, 78); ctx.lineTo(316, 78); ctx.lineTo(420, 176); ctx.lineTo(180, 176); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.moveTo(288, 60); ctx.lineTo(312, 60); ctx.lineTo(326, 80); ctx.lineTo(274, 80); ctx.closePath(); ctx.fill();
+    // chairs, facing each other
+    const chair = (x0, dir) => {
+      ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0, 116); ctx.lineTo(x0, 246);               // back post and rear leg
+      ctx.moveTo(x0, 192); ctx.lineTo(x0 + dir * 46, 192);     // seat
+      ctx.moveTo(x0 + dir * 46, 192); ctx.lineTo(x0 + dir * 46, 246); // front leg
+      ctx.moveTo(x0, 136); ctx.lineTo(x0 + dir * 10, 136);     // back rail
+      ctx.stroke();
+    };
+    chair(130, 1); chair(470, -1);
+    // table
+    ctx.fillStyle = sheet2; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+    ctx.fillRect(196, 176, 208, 10); ctx.strokeRect(196, 176, 208, 10);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(214, 186); ctx.lineTo(214, 246); ctx.moveTo(386, 186); ctx.lineTo(386, 246); ctx.stroke();
+    // a ruled scoresheet between the players
+    ctx.fillStyle = sheet; ctx.strokeStyle = ruleS; ctx.lineWidth = 1;
+    ctx.fillRect(278, 160, 44, 16); ctx.strokeRect(278.5, 160.5, 44, 16);
+    ctx.strokeStyle = rule; ctx.beginPath(); ctx.moveTo(282, 166); ctx.lineTo(318, 166); ctx.moveTo(282, 171); ctx.lineTo(318, 171); ctx.stroke();
+    // two sealed cards: what each side might choose
+    const card = (cx, sym) => {
+      ctx.fillStyle = sheet; ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+      ctx.fillRect(cx - 14, 146, 28, 30); ctx.strokeRect(cx - 14, 146, 28, 30);
+      if (sym === 'C') { ctx.fillStyle = cssVar('--coop'); ctx.beginPath(); ctx.arc(cx, 161, 6, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.strokeStyle = cssVar('--defect'); ctx.lineWidth = 3; ctx.lineCap = 'square'; ctx.beginPath(); ctx.moveTo(cx - 5, 156); ctx.lineTo(cx + 5, 166); ctx.moveTo(cx + 5, 156); ctx.lineTo(cx - 5, 166); ctx.stroke(); ctx.lineCap = 'round'; }
+    };
+    card(234, 'C'); card(366, 'D');
+    ctx.restore();
+  }
+
+  /* ================= Chapter 1: one table ================= */
+  const t1 = { game: 0, order: [], you: [], them: [], rng: null, done: false, results: [] };
+  function t1Reset() {
+    t1.order = shuffled(STRAT_IDS, makeRng(mixSeed(seed, 101)));
+    t1.game = 0; t1.results = [];
+    t1Start();
+  }
+  function t1Start() {
+    t1.opp = t1.order[t1.game % t1.order.length];
+    t1.rng = makeRng(mixSeed(seed, 200 + t1.game));
+    t1.you = []; t1.them = []; t1.done = false;
+  }
+  function t1Play(m) {
+    if (t1.done || chapter !== 1) return;
+    const theirs = BY_ID[t1.opp].move(t1.them, t1.you, t1.rng); // decided from history only
+    t1.you.push(m); t1.them.push(theirs);
+    if (t1.you.length >= 10) {
+      t1.done = true;
+      const s = t1Scores();
+      t1.results.push({ id: t1.opp, you: s.you, them: s.them });
+    }
+    renderT1();
+    if (t1.done) $('t1Next') && $('t1Next').focus();
+  }
+  function t1Scores() {
+    let you = 0, them = 0;
+    t1.you.forEach((m, i) => { const [a, b] = payoff(m, t1.them[i]); you += a; them += b; });
+    return { you, them };
+  }
+  function renderT1() {
+    const n = t1.you.length;
+    const s = t1Scores();
+    $('t1Sub').textContent = 'Game ' + (t1.game + 1) + '. You against a hidden strategy.';
+    // ledger
+    let h = '<thead><tr><th scope="col"><span class="sr">Player</span></th>';
+    for (let r = 1; r <= 10; r++) h += '<th scope="col">' + r + '</th>';
+    h += '<th scope="col" class="total">Σ</th></tr></thead><tbody>';
+    const rowFor = (label, moves, other, idx) => {
+      let row = '<tr><th scope="row">' + label + '</th>';
+      for (let r = 0; r < 10; r++) row += '<td' + (r === n && !t1.done ? ' class="cur"' : '') + '>' + (r < moves.length ? tokSVG(moves[r]) : '') + '</td>';
+      return row + '<td class="total">' + (idx === 0 ? s.you : s.them) + '</td></tr>';
+    };
+    const ptsRow = (label, idx) => {
+      let row = '<tr><th scope="row">' + label + '</th>';
+      for (let r = 0; r < 10; r++) row += '<td class="pts">' + (r < n ? payoff(t1.you[r], t1.them[r])[idx] : '') + '</td>';
+      return row + '<td class="total"></td></tr>';
+    };
+    h += rowFor('You', t1.you, t1.them, 0) + ptsRow('pts', 0) + rowFor(t1.done ? BY_ID[t1.opp].short : 'Them', t1.them, t1.you, 1) + ptsRow('pts', 1);
+    $('t1Ledger').innerHTML = h + '</tbody>';
+    // payoff highlight
+    ['CC', 'CD', 'DC', 'DD'].forEach(k => $('p' + k).classList.remove('hit'));
+    if (n > 0) $('p' + t1.you[n - 1] + t1.them[n - 1]).classList.add('hit');
+    // status
+    const st = $('t1Status');
+    if (n === 0) st.textContent = 'Round 1 of 10. Your move.';
+    else if (!t1.done) st.textContent = 'Round ' + (n + 1) + ' of 10. Last round: you ' + word(t1.you[n - 1]) + ', they ' + word(t1.them[n - 1]) + '.';
+    else st.textContent = 'Game over. You ' + s.you + ', them ' + s.them + '.';
+    $('bCoop').disabled = t1.done; $('bDefect').disabled = t1.done;
+    $('t1Moves').hidden = t1.done;
+    const rv = $('t1Reveal');
+    if (t1.done) {
+      const o = BY_ID[t1.opp];
+      rv.hidden = false;
+      rv.innerHTML = '<div class="note">You were playing</div><div class="who">' + chip(o.id) + esc(o.name) + '</div><p style="margin:0">' + esc(o.desc) + '</p>' +
+        '<p style="margin:0" class="note">' + t1Comment(s) + '</p>' +
+        '<div class="row"><button class="btn primary" id="t1Next" type="button">Play the next opponent</button></div>';
+      $('t1Next').addEventListener('click', () => { t1.game++; t1Start(); renderT1(); $('bCoop').focus(); });
+    } else { rv.hidden = true; rv.innerHTML = ''; }
+    // history
+    const hl = $('t1History');
+    if (!t1.results.length) hl.innerHTML = '<li class="note">None yet. Finish a game to reveal who you played.</li>';
+    else hl.innerHTML = t1.results.map((r, i) => '<li><span class="mono note">' + (i + 1) + '</span>' + chip(r.id) + esc(BY_ID[r.id].name) + '<span class="sc">' + r.you + ' : ' + r.them + '</span></li>').join('');
+  }
+  function word(m) { return m === 'C' ? 'cooperated' : 'defected'; }
+  function t1Comment(s) {
+    const best = 30;
+    if (s.you > s.them) return 'You outscored them. Ask whether you scored well, too: two steady cooperators get 30 each.';
+    if (s.you === best && s.them === best) return 'You both cooperated throughout: 30 each, the most two players can make together.';
+    if (s.you === s.them) return 'A tie. Two steady cooperators would have scored 30 each.';
+    return 'They outscored you this time. In the next chapter you will see that beating your opponent and scoring well are different goals.';
+  }
+  $('bCoop').addEventListener('click', () => t1Play('C'));
+  $('bDefect').addEventListener('click', () => t1Play('D'));
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    if (chapter === 1 && k === 'c') { e.preventDefault(); t1Play('C'); }
+    else if (chapter === 1 && k === 'd') { e.preventDefault(); t1Play('D'); }
+  });
+
+  /* ================= Chapter 2: the tournament ================= */
+  const t2 = { on: new Set(STRAT_IDS), res: null, sel: null };
+  function computeT2() {
+    const ids = STRAT_IDS.filter(id => t2.on.has(id));
+    t2.res = ids.length >= 2 ? tournament(ids, 200, mixSeed(seed, 250), 0) : null;
+    if (t2.res) {
+      const tft = t2.res.ids.indexOf('tft'), alld = t2.res.ids.indexOf('alld');
+      t2.sel = tft >= 0 && alld >= 0 ? [tft, alld] : [t2.res.order[0], t2.res.order[1]];
+    } else t2.sel = null;
+  }
+  const toggles = $('t2Toggles');
+  STRATS.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toggle'; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = chip(s.id) + esc(s.name);
+    b.addEventListener('click', () => {
+      if (t2.on.has(s.id)) { if (t2.on.size <= 2) return; t2.on.delete(s.id); } else t2.on.add(s.id);
+      b.setAttribute('aria-pressed', t2.on.has(s.id) ? 'true' : 'false');
+      computeT2(); renderT2();
+    });
+    toggles.appendChild(b);
+  });
+  function heat(v, max) {
+    const lo = hexRgb(cssVar('--heat-lo')), hi = hexRgb(cssVar('--heat-hi'));
+    const t = Math.max(0, Math.min(1, v / max));
+    const c = lo.map((x, i) => Math.round(x + (hi[i] - x) * t));
+    const dark = document.documentElement && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const ink = dark ? (t > 0.55 ? '#0d1620' : '#e5ebe7') : (t > 0.5 ? '#ffffff' : '#16202a');
+    return { bg: 'rgb(' + c.join(',') + ')', ink };
+  }
+  function hexRgb(h) {
+    h = h.replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  }
+  function renderT2() {
+    const r = t2.res;
+    if (!r) return;
+    const ord = r.order;
+    $('t2Sub').textContent = r.ids.length + ' strategies, ' + (r.ids.length * (r.ids.length + 1) / 2) + ' matches including self-play.';
+    let h = '<thead><tr><th scope="col"><span class="sr">Row scored against column</span></th>';
+    ord.forEach(j => { h += '<th scope="col"><span>' + esc(BY_ID[r.ids[j]].short) + '</span></th>'; });
+    h += '</tr></thead><tbody>';
+    ord.forEach(i => {
+      h += '<tr><th scope="row">' + chip(r.ids[i]) + esc(BY_ID[r.ids[i]].name) + '</th>';
+      ord.forEach(j => {
+        const v = r.M[i][j];
+        const c = heat(v, 1000);
+        const pressed = t2.sel && t2.sel[0] === i && t2.sel[1] === j;
+        h += '<td' + (i === j ? ' class="self"' : '') + '><button type="button" data-i="' + i + '" data-j="' + j + '" aria-pressed="' + pressed + '" style="background-color:' + c.bg + ';color:' + c.ink + '" aria-label="' + esc(BY_ID[r.ids[i]].name) + ' scored ' + Math.round(v) + ' against ' + esc(BY_ID[r.ids[j]].name) + '">' + Math.round(v) + '</button></td>';
+      });
+      h += '</tr>';
+    });
+    const mt = $('t2Matrix');
+    mt.innerHTML = h + '</tbody>';
+    mt.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      t2.sel = [+b.dataset.i, +b.dataset.j];
+      mt.querySelectorAll('button[aria-pressed="true"]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      renderT2Detail();
+    }));
+    // leaderboard
+    const maxAvg = Math.max(...r.avg);
+    let lb = '<li class="board-head" aria-hidden="true"><span>#</span><span>Strategy</span><span></span><span style="text-align:right">avg</span><span style="text-align:right">W-T-L</span></li>';
+    ord.forEach((i, k) => {
+      const id = r.ids[i];
+      lb += '<li' + (id === 'tft' ? ' class="hl"' : '') + '><span class="rk">' + (k + 1) + '</span><span class="nm">' + chip(id) + esc(BY_ID[id].name) + '</span>' +
+        '<span class="bar" aria-hidden="true"><i style="width:' + (r.avg[i] / maxAvg * 100).toFixed(1) + '%;background:' + sColor(id) + '"></i></span>' +
+        '<span class="v">' + Math.round(r.avg[i]) + '</span><span class="rec">' + r.wins[i] + '-' + r.ties[i] + '-' + r.losses[i] + '</span></li>';
+    });
+    $('t2Board').innerHTML = lb;
+    // callout
+    const ti = r.ids.indexOf('tft');
+    const co = $('t2Callout');
+    if (ti < 0) co.innerHTML = 'Tit for Tat is not entered. Add it back to see where it lands.';
+    else {
+      const rank = ord.indexOf(ti) + 1;
+      co.innerHTML = '<b>In this field Tit for Tat ranks ' + ordinal(rank) + ' with ' + r.wins[ti] + ' head-to-head wins.</b> ' +
+        'It can never score more than its opponent in a match: it never defects first, and it only defects back as often as it was defected on. It does well by getting others to cooperate with it.';
+    }
+    renderT2Detail();
+  }
+  function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+  function renderT2Detail() {
+    const r = t2.res, el = $('t2Detail');
+    if (!r || !t2.sel) { el.innerHTML = ''; return; }
+    const [i, j] = t2.sel;
+    const m = matchFrom(r, i, j);
+    const A = BY_ID[r.ids[i]], B = BY_ID[r.ids[j]];
+    const N = 40;
+    const cells = (mv) => mv.slice(0, N).map(x => tokSVG(x)).join('');
+    el.innerHTML = '<p style="margin:0 0 8px;font-size:14px"><b>' + esc(A.name) + ' vs ' + esc(B.name) + (i === j ? ' (a copy of itself)' : '') + '.</b> First ' + N + ' of 200 rounds. Final score ' + Math.round(m.sa) + ' : ' + Math.round(m.sb) + '.</p>' +
+      '<div class="strip"><span class="nm">' + chip(A.id) + esc(A.short) + '</span><span class="cells">' + cells(m.a) + '</span>' +
+      '<span class="nm">' + chip(B.id) + esc(B.short) + '</span><span class="cells">' + cells(m.b) + '</span></div>';
+  }
+
+  /* ================= Chapter 3: evolution ================= */
+  const PRESETS = [
+    { name: 'Three strategies', mix: { allc: 1, alld: 1, tft: 1 }, rounds: 10, noise: 0,
+      note: 'Equal thirds, no mistakes. Always Defect feeds on the cooperators first, then runs out of victims.' },
+    { name: 'Add mistakes', mix: { alld: 1, tft: 1, pavlov: 1, gtft: 1 }, rounds: 20, noise: 5,
+      note: '5% of moves flip by accident. Watch Tit for Tat stumble into feuds while the forgiving strategies take over.' },
+    { name: 'Everyone', mix: Object.fromEntries(STRAT_IDS.map(id => [id, 1])), rounds: 20, noise: 0,
+      note: 'All nine, no mistakes. Then try raising the mistake rate.' },
+  ];
+  const GENS = 60;
+  const t3 = { mix: {}, rounds: 10, noise: 0, hist: null, shown: GENS, timer: null, preset: 0 };
+  function applyPreset(k) {
+    const p = PRESETS[k];
+    t3.preset = k;
+    STRAT_IDS.forEach(id => { t3.mix[id] = (p.mix[id] || 0) * 5; });
+    t3.rounds = p.rounds; t3.noise = p.noise;
+    syncT3Controls();
+  }
+  const presetsEl = $('t3Presets');
+  PRESETS.forEach((p, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small'; b.textContent = p.name;
+    b.addEventListener('click', () => { applyPreset(k); computeT3(); renderT3(); startPlay(); });
+    presetsEl.appendChild(b);
+  });
+  const mixEl = $('t3Mix');
+  STRATS.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'slider';
+    d.innerHTML = '<label for="mix-' + s.id + '">' + chip(s.id) + esc(s.short) + '</label><input type="range" id="mix-' + s.id + '" min="0" max="10" step="1" aria-label="Starting weight for ' + esc(s.name) + '"><output id="mixo-' + s.id + '"></output>';
+    mixEl.appendChild(d);
+    d.querySelector('input').addEventListener('input', (e) => {
+      t3.mix[s.id] = +e.target.value; t3.preset = -1;
+      const total = STRAT_IDS.reduce((a, id) => a + t3.mix[id], 0);
+      if (total === 0) { t3.mix[s.id] = 1; e.target.value = 1; }
+      syncT3Controls(); computeT3(); renderT3();
+    });
+  });
+  $('t3Rounds').addEventListener('input', (e) => { t3.rounds = +e.target.value; t3.preset = -1; syncT3Controls(); computeT3(); renderT3(); });
+  $('t3Noise').addEventListener('input', (e) => { t3.noise = +e.target.value; t3.preset = -1; syncT3Controls(); computeT3(); renderT3(); });
+  function startCounts() {
+    const w = STRAT_IDS.map(id => t3.mix[id]);
+    const n = apportion(w, 100);
+    const c = emptyCounts();
+    STRAT_IDS.forEach((id, i) => { c[id] = n[i]; });
+    return c;
+  }
+  function syncT3Controls() {
+    $('t3Rounds').value = t3.rounds; $('t3RoundsOut').textContent = t3.rounds;
+    $('t3Noise').value = t3.noise; $('t3NoiseOut').textContent = t3.noise + '%';
+    const c = startCounts();
+    STRAT_IDS.forEach(id => { $('mix-' + id).value = t3.mix[id]; $('mixo-' + id).textContent = c[id]; });
+    [...presetsEl.children].forEach((b, k) => b.setAttribute('aria-pressed', k === t3.preset ? 'true' : 'false'));
+    $('t3PresetNote').textContent = t3.preset >= 0 ? PRESETS[t3.preset].note : 'Your own settings. Numbers beside the sliders are starting head counts out of 100.';
+  }
+  function computeT3() {
+    stopPlay();
+    t3.hist = runEvolution(startCounts(), t3.rounds, t3.noise / 100, mixSeed(seed, 300), GENS);
+    t3.shown = GENS;
+  }
+  function stopPlay() {
+    if (t3.timer) { clearInterval(t3.timer); t3.timer = null; }
+    const b = $('t3Play'); if (b) b.textContent = 'Play';
+  }
+  function startPlay() {
+    stopPlay();
+    if (reduceMotion.matches) { t3.shown = GENS; renderT3(); return; }
+    t3.shown = 0; renderT3();
+    $('t3Play').textContent = 'Pause';
+    t3.timer = setInterval(() => {
+      t3.shown++;
+      if (t3.shown >= GENS) { t3.shown = GENS; stopPlay(); }
+      renderT3River();
+    }, 70);
+  }
+  $('t3Play').addEventListener('click', () => {
+    if (t3.timer) { stopPlay(); return; }
+    if (t3.shown >= GENS) startPlay();
+    else {
+      if (reduceMotion.matches) { t3.shown = GENS; renderT3River(); return; }
+      $('t3Play').textContent = 'Pause';
+      t3.timer = setInterval(() => { t3.shown++; if (t3.shown >= GENS) { t3.shown = GENS; stopPlay(); } renderT3River(); }, 70);
+    }
+  });
+  $('t3Gen').addEventListener('input', (e) => { stopPlay(); t3.shown = +e.target.value; renderT3River(); });
+
+  function renderT3() {
+    $('t3Sub').textContent = t3.rounds + ' rounds a match, ' + t3.noise + '% mistakes, seed ' + seed + '.';
+    renderT3River();
+    renderT3Strips();
+  }
+  function renderT3River() {
+    const cv = $('t3River');
+    const H = window.innerWidth < 640 ? 240 : 320;
+    const { ctx, w, h } = prepCanvas(cv, H);
+    const padL = 34, padR = 8, padT = 8, padB = 24;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const x = (g) => padL + g / GENS * pw;
+    const y = (share) => padT + (1 - share / 100) * ph;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = cssVar('--sheet'); ctx.fillRect(padL, padT, pw, ph);
+    const hist = t3.hist, S = t3.shown;
+    // stacked bands, AllD at the bottom
+    const order = ['alld', 'grudger', 'prober', 'random', 'tft', 'tf2t', 'pavlov', 'gtft', 'allc'];
+    const base = new Array(S + 1).fill(0);
+    const bands = [];
+    order.forEach(id => {
+      const lo = base.slice();
+      for (let g = 0; g <= S; g++) base[g] += hist[g][id];
+      if (lo.every((v, g) => base[g] === v)) return;
+      bands.push({ id, lo, hi: base.slice() });
+      ctx.beginPath();
+      for (let g = 0; g <= S; g++) ctx[g ? 'lineTo' : 'moveTo'](x(g), y(base[g]));
+      for (let g = S; g >= 0; g--) ctx.lineTo(x(g), y(lo[g]));
+      ctx.closePath();
+      ctx.fillStyle = sColor(id); ctx.fill();
+      ctx.strokeStyle = cssVar('--sheet'); ctx.lineWidth = 1.2; ctx.stroke();
+    });
+    // axes
+    ctx.strokeStyle = cssVar('--rule-strong'); ctx.lineWidth = 1;
+    ctx.strokeRect(padL + 0.5, padT + 0.5, pw, ph);
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '11px ' + cssVar('--font-mono');
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    [0, 50, 100].forEach(v => ctx.fillText(v + '%', padL - 4, y(v)));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let g = 0; g <= GENS; g += 10) ctx.fillText(String(g), x(g), padT + ph + 6);
+    // play head
+    if (S < GENS) {
+      ctx.strokeStyle = cssVar('--ink'); ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x(S) + 0.5, padT); ctx.lineTo(x(S) + 0.5, padT + ph); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // labels: placed where each band is thickest
+    ctx.font = '700 12px ' + cssVar('--font-body');
+    const placed = [];
+    bands.forEach(b => {
+      let bestG = 0, bestT = -1;
+      for (let g = 0; g <= S; g++) { const t = b.hi[g] - b.lo[g]; if (t > bestT || (t === bestT && g > bestG)) { bestT = t; bestG = g; } }
+      const thick = bestT / 100 * ph;
+      if (thick < 15) return;
+      const name = thick > 15 && pw > 380 ? BY_ID[b.id].name : BY_ID[b.id].short;
+      const tw = ctx.measureText(name).width;
+      let cx = x(bestG);
+      cx = Math.max(padL + tw / 2 + 4, Math.min(x(S) - tw / 2 - 4, cx));
+      if (x(S) - padL < tw + 8) return;
+      const cy = y((b.hi[bestG] + b.lo[bestG]) / 2);
+      const box = [cx - tw / 2 - 3, cy - 8, cx + tw / 2 + 3, cy + 8];
+      if (placed.some(p => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) return;
+      placed.push(box);
+      ctx.fillStyle = LIGHT[b.id] > 55 ? '#16202a' : '#ffffff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(name, cx, cy);
+    });
+    $('t3Gen').value = S; $('t3GenOut').textContent = S;
+    const cur = hist[S];
+    const lead = STRAT_IDS.filter(id => cur[id] > 0).sort((a, b) => cur[b] - cur[a]);
+    $('t3Counts').innerHTML = STRAT_IDS.filter(id => hist[0][id] > 0 || cur[id] > 0).map(id =>
+      '<span class="' + (cur[id] ? '' : 'zero') + '">' + chip(id) + esc(BY_ID[id].short) + ' <b>' + cur[id] + '</b></span>').join('') +
+      (lead.length ? '<span class="note">Largest: ' + esc(BY_ID[lead[0]].name) + '</span>' : '');
+    cv.setAttribute('aria-label', 'Share of each strategy over ' + S + ' generations. Now: ' + lead.map(id => BY_ID[id].name + ' ' + cur[id]).join(', ') + '.');
+  }
+  function renderT3Strips() {
+    const rng = makeRng(mixSeed(seed, 400));
+    const N = Math.min(t3.rounds, 30);
+    const pairs = [['tft', 'tft'], ['gtft', 'gtft'], ['pavlov', 'pavlov']];
+    let h = '';
+    pairs.forEach(([a, b]) => {
+      const m = playMatch(a, b, t3.rounds, rng, t3.noise / 100);
+      const row = (mv, f) => mv.slice(0, N).map((x, i) => tokSVG(x, f[i])).join('');
+      h += '<span class="nm head" style="grid-column:1/-1;margin-top:6px;font-weight:700">' + esc(BY_ID[a].name) + ' vs ' + esc(BY_ID[b].name) + ' <span class="note" style="font-weight:400">· ' + m.sa + ' : ' + m.sb + (N < t3.rounds ? ' over ' + t3.rounds + ' rounds, first ' + N + ' shown' : '') + '</span></span>';
+      h += '<span class="nm">' + chip(a) + 'player 1</span><span class="cells">' + row(m.a, m.fa) + '</span>';
+      h += '<span class="nm">' + chip(b) + 'player 2</span><span class="cells">' + row(m.b, m.fb) + '</span>';
+    });
+    $('t3Strips').innerHTML = h;
+  }
+
+  /* ================= Chapter 4: shadow of the future ================= */
+  const t4 = { k: 0, w: 0.3 };
+  $('t4Back').addEventListener('click', () => { if (t4.k < 10) t4.k++; renderT4Ladder(); });
+  $('t4Reset').addEventListener('click', () => { t4.k = 0; renderT4Ladder(); });
+  $('t4W').addEventListener('input', (e) => { t4.w = +e.target.value; renderT4Shadow(); });
+  function renderT4() { renderT4Ladder(); renderT4Shadow(); }
+  function renderT4Ladder() {
+    const st = unravel(10, t4.k);
+    $('t4Ladder').innerHTML = st.map((m, r) => {
+      const edge = t4.k > 0 && t4.k < 10 && r === 10 - t4.k;
+      return '<div class="rung' + (m ? ' settled' : '') + (edge ? ' edge' : '') + '"><span class="rn">' + (r + 1) + '</span><span class="pair">' +
+        (m ? tokSVG('D') + tokSVG('D') : '<span class="q" aria-label="undecided">?</span>') + '</span></div>';
+    }).join('');
+    const k = t4.k;
+    let text;
+    if (k === 0) text = 'You both know round 10 is the last. Start there.';
+    else if (k === 1) text = 'Round 10: nothing comes after it, so nobody can be punished for defecting. Defecting scores more whatever the other does. Both defect.';
+    else if (k < 10) text = 'Round ' + (11 - k) + ': rounds ' + (12 - k) + ' to 10 will be mutual defection whatever happens now, so nothing you do here can be rewarded or punished. This is now the real last round. Both defect.';
+    else text = 'Every round has unravelled. Two perfect reasoners defect from round 1 and score 10 each, where steady cooperation would have paid 30 each.';
+    $('t4Step').textContent = text;
+    $('t4Back').disabled = k >= 10;
+  }
+  function renderT4Shadow() {
+    const w = t4.w;
+    $('t4W').value = w; $('t4WOut').textContent = w.toFixed(2);
+    const s = shadow(w);
+    const holds = s.alldVsTft <= s.tftVsTft + 1e-9;
+    const tie = Math.abs(s.alldVsTft - s.tftVsTft) < 1e-9;
+    $('t4Verdict').textContent = tie ? 'Balanced: w is exactly 0.5' : holds ? 'Tit for Tat holds' : 'Always Defect invades';
+    $('t4Verdict').style.color = tie ? 'var(--ink)' : holds ? 'var(--coop)' : 'var(--defect)';
+    $('t4Readout').innerHTML =
+      '<div><small>Expected rounds per match</small><b>' + s.expectedRounds.toFixed(2) + '</b></div>' +
+      '<div><small>TFT meeting TFT, points per round</small><b>' + s.tftVsTft.toFixed(2) + '</b></div>' +
+      '<div><small>AllD meeting TFT, points per round</small><b>' + s.alldVsTft.toFixed(2) + '</b></div>';
+    const cv = $('t4Chart');
+    const { ctx, w: W, h: H } = prepCanvas(cv, window.innerWidth < 640 ? 220 : 260);
+    const padL = 34, padR = 10, padT = 10, padB = 30;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const x = (v) => padL + v * pw, y = (v) => padT + (1 - v / 5) * ph;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = cssVar('--sheet'); ctx.fillRect(padL, padT, pw, ph);
+    // regions
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = cssVar('--defect'); ctx.fillRect(x(0), padT, x(W_THRESHOLD) - x(0), ph);
+    ctx.fillStyle = cssVar('--coop'); ctx.fillRect(x(W_THRESHOLD), padT, x(1) - x(W_THRESHOLD), ph);
+    ctx.globalAlpha = 1;
+    ctx.font = '600 12px ' + cssVar('--font-body'); ctx.textBaseline = 'top';
+    ctx.fillStyle = cssVar('--defect'); ctx.textAlign = 'left'; ctx.fillText('Defectors spread', x(0) + 6, padT + ph - 18);
+    ctx.fillStyle = cssVar('--coop'); ctx.textAlign = 'right'; ctx.fillText('Cooperation holds', x(1) - 6, padT + ph - 18);
+    // grid
+    ctx.strokeStyle = cssVar('--rule'); ctx.lineWidth = 1;
+    for (let v = 0; v <= 5; v++) { ctx.beginPath(); ctx.moveTo(padL, y(v) + 0.5); ctx.lineTo(padL + pw, y(v) + 0.5); ctx.stroke(); }
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '11px ' + cssVar('--font-mono'); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= 5; v++) ctx.fillText(String(v), padL - 5, y(v));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => ctx.fillText(String(v), x(v), padT + ph + 5));
+    ctx.fillText('w, chance of another round', padL + pw / 2, padT + ph + 17 > H - 12 ? H - 12 : padT + ph + 17);
+    // threshold
+    ctx.strokeStyle = cssVar('--ink'); ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(x(W_THRESHOLD) + 0.5, padT); ctx.lineTo(x(W_THRESHOLD) + 0.5, padT + ph); ctx.stroke(); ctx.setLineDash([]);
+    // lines
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = sColor('tft');
+    ctx.beginPath(); ctx.moveTo(x(0), y(3)); ctx.lineTo(x(1), y(3)); ctx.stroke();
+    ctx.strokeStyle = sColor('alld');
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) ctx.strokeStyle = cssVar('--defect');
+    ctx.setLineDash([8, 4]);
+    ctx.beginPath(); ctx.moveTo(x(0), y(5)); ctx.lineTo(x(1), y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '700 12px ' + cssVar('--font-body'); ctx.textBaseline = 'bottom';
+    ctx.fillStyle = cssVar('--ink');
+    ctx.textAlign = 'right'; ctx.fillText('Tit for Tat meets Tit for Tat', x(1) - 6, y(3) - 5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(pw > 420 ? 'Always Defect meets Tit for Tat (dashed)' : 'AllD meets TFT (dashed)', x(0.06), y(5 - 4 * 0.06) + 8);
+    // marker
+    ctx.strokeStyle = cssVar('--mark'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x(w) + 0.5, padT); ctx.lineTo(x(w) + 0.5, padT + ph); ctx.stroke();
+    [[3, sColor('tft')], [s.alldVsTft, cssVar('--defect')]].forEach(([v, c]) => {
+      ctx.beginPath(); ctx.arc(x(w), y(v), 6, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = cssVar('--sheet'); ctx.stroke();
+    });
+    cv.setAttribute('aria-label', 'At w = ' + w.toFixed(2) + ', Tit for Tat players average 3 points per round with each other; an Always Defect player among them averages ' + s.alldVsTft.toFixed(2) + '.');
+  }
+
+  /* ================= Chapter 5 ================= */
+  function renderT5() {
+    const el = $('t5Rules');
+    if (el.dataset.done) return;
+    const rng = makeRng(mixSeed(seed, 500));
+    const cards = [
+      ['Don\'t be envious', ['tft', 'alld'], 'Tit for Tat loses this match 9 to 14 over 10 rounds, and loses or ties every match it plays. It still tops the tournament, because it piles up points with everyone who cooperates.'],
+      ['Don\'t be the first to defect', ['tft', 'grudger'], 'Two nice strategies, neither willing to defect first, collect 3 a round each. Most of the top scorers in Axelrod\'s tournaments were nice.'],
+      ['Reciprocate cooperation and defection', ['tft', 'prober'], 'Prober tests with a defection in round 2. Tit for Tat hits back once, then returns to cooperating as soon as Prober does.'],
+      ['Don\'t be too clever', ['tft', 'random'], 'A strategy whose moves look random gives others nothing to cooperate with. Being easy to read helps the other player work with you.'],
+    ];
+    el.innerHTML = cards.map(([title, [a, b], txt]) => {
+      const m = playMatch(a, b, 10, rng, 0);
+      return '<div class="rule-card"><h3>' + esc(title) + '</h3><div class="strip"><span class="nm">' + chip(a) + esc(BY_ID[a].short) + '</span><span class="cells">' + m.a.map(x => tokSVG(x)).join('') + '</span>' +
+        '<span class="nm">' + chip(b) + esc(BY_ID[b].short) + '</span><span class="cells">' + m.b.map(x => tokSVG(x)).join('') + '</span></div>' +
+        '<p class="note mono" style="font-size:12px">10 rounds · ' + m.sa + ' : ' + m.sb + '</p><p>' + esc(txt) + '</p></div>';
+    }).join('');
+    el.dataset.done = '1';
+  }
+
+  /* ---------- "Simply put" toggles ---------- */
+  const fullPref = {
+    get() { try { return window.localStorage.getItem('atlas-full-explanations'); } catch (e) { return null; } },
+    set(v) { try { window.localStorage.setItem('atlas-full-explanations', v); } catch (e) { /* storage unavailable */ } }
+  };
+  function setMoreOpen(btn, open) {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Hide the full explanation' : 'Read the full explanation';
+    const mm = btn.nextElementSibling; if (mm && mm.classList.contains('more')) mm.hidden = !open;
+  }
+  const moreBtns = [...document.querySelectorAll('.more-toggle')];
+  moreBtns.forEach((b, i) => {
+    const id = 'more' + i; b.nextElementSibling.id = id; b.setAttribute('aria-controls', id);
+    b.addEventListener('click', () => setMoreOpen(b, b.getAttribute('aria-expanded') !== 'true'));
+  });
+  const fullAllBtn = document.getElementById('fullAll');
+  function setAllMore(open, save) {
+    fullAllBtn.setAttribute('aria-pressed', String(open));
+    fullAllBtn.textContent = 'Full explanations: ' + (open ? 'on' : 'off');
+    moreBtns.forEach(b => setMoreOpen(b, open));
+    if (save) fullPref.set(open ? '1' : '0');
+  }
+  fullAllBtn.addEventListener('click', () => setAllMore(fullAllBtn.getAttribute('aria-pressed') !== 'true', true));
+  setAllMore(fullPref.get() === '1', false);
+
+  /* ---------------- boot ---------------- */
+  fillToks(document);
+  seedIn.value = seed;
+  t1Reset();
+  computeT2();
+  applyPreset(0);
+  computeT3();
+  setChapter(chapter, false);
+  let rz = null;
+  window.addEventListener('hashchange', () => { const n = chapterFromHash(); if (n !== null) setChapter(n, false); });
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (chapter === 0) renderT0(); if (chapter === 3) renderT3River(); if (chapter === 4) renderT4Shadow(); }, 120); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderChapter());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (chapter === 3) renderT3River(); if (chapter === 4) renderT4Shadow(); });
+})();
+</script>

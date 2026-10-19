@@ -1,0 +1,966 @@
+<title>Four Cards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A 1960s psychology lab bench after hours: grey-green formica, ruled index cards,
+   blue ruling, the red margin line, and a yellow pencil for the player's choices.
+   Red = "could break the rule". Pencil yellow = "you chose to turn". Sage = "fine". */
+:root {
+  --bench: #141c1f;
+  --bench-2: #1b2529;
+  --bench-3: #243135;
+  --rule: #3b4e54;
+  --grid: #2a393e;
+  --text: #e7ebe4;
+  --muted: #9fb0ac;
+  --card: #eef1ea;
+  --card-2: #d9ded3;
+  --card-ink: #1c2735;
+  --card-line: #8db0d4;
+  --red: #e0604f;
+  --red-2: #8f3a30;
+  --pencil: #ecbd4c;
+  --pencil-2: #9c7a2a;
+  --sage: #86c0a6;
+  --sage-2: #3f6f5d;
+  --lamp: #f6dc9c;
+  --font-display: "Special Elite", "Courier New", "American Typewriter", Courier, monospace;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bench); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--card-line); }
+a:hover { color: var(--text); }
+
+.wrap { max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle[aria-pressed="true"] { color: var(--pencil); border-color: var(--pencil-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(40px, 6.4vw, 68px)/1 var(--font-display); color: var(--card); letter-spacing: 0.01em; }
+h1 .red { color: var(--red); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 13px;
+  border: 1px solid transparent; border-bottom-color: var(--rule); background: transparent; color: var(--muted); font-size: 15px; }
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--pencil-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--bench-2); background: var(--bench-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--pencil); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: var(--bench-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { min-width: 0; }
+.cv { position: relative; height: clamp(360px, 54vh, 520px); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 480px) { .cv { height: 300px; } }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--red-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--card); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+/* the card table */
+.table { padding: 22px 18px 18px; background:
+  radial-gradient(120% 90% at 50% 0%, var(--bench-3), var(--bench-2) 70%); min-height: 420px; }
+.slip { max-width: 640px; margin: 0 auto 22px; background: var(--card); color: var(--card-ink); padding: 12px 18px 12px 30px; position: relative;
+  font: 400 clamp(17px, 2.1vw, 21px)/1.35 var(--font-display); box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  background-image: linear-gradient(90deg, transparent 18px, var(--red) 18px, var(--red) 19.5px, transparent 19.5px); }
+.slip small { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #5a6676; margin-bottom: 4px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 132px)); justify-content: center; gap: clamp(8px, 2.4vw, 22px); }
+.card { position: relative; aspect-ratio: 5 / 7; width: 100%; border: 0; padding: 0; background: var(--card); color: var(--card-ink);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background-image: repeating-linear-gradient(180deg, transparent 0 21px, rgba(141,176,212,0.55) 21px 22px);
+  background-position: 0 30px; }
+.card::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: var(--red); opacity: 0.75; }
+.card .v { font: 400 clamp(38px, 7vw, 64px)/1 var(--font-display); position: relative; }
+.card .v.word { font-size: clamp(22px, 3.6vw, 34px); }
+.card .sub { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: #5a6676; margin-top: 6px; position: relative; }
+.card[aria-pressed="true"] { transform: translateY(-10px); box-shadow: 0 0 0 4px var(--pencil), 0 16px 24px rgba(0,0,0,0.5); }
+.card[aria-pressed="true"]::after { content: "turn"; position: absolute; top: -12px; right: -8px; background: var(--pencil); color: var(--card-ink);
+  font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 7px; }
+.card.inspect { box-shadow: 0 0 0 4px var(--card-line), 0 16px 24px rgba(0,0,0,0.5); transform: translateY(-6px); }
+.card:disabled { cursor: default; }
+.card.must { outline: 3px solid var(--red); outline-offset: 5px; }
+.verdicts { display: grid; grid-template-columns: repeat(4, minmax(0, 132px)); justify-content: center; gap: clamp(8px, 2.4vw, 22px); margin-top: 16px; }
+.vd { font-size: 13px; line-height: 1.35; color: var(--muted); min-width: 0; }
+.vd b { display: block; font: 500 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 3px; }
+.vd .need { color: var(--red); } .vd .safe { color: var(--sage); }
+.vd .you { display: inline-block; margin-top: 4px; font: 500 11px var(--font-mono); padding: 2px 5px; border: 1px solid var(--rule); }
+.vd .you.ok { color: var(--sage); border-color: var(--sage-2); } .vd .you.bad { color: var(--pencil); border-color: var(--pencil-2); }
+.vd ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.vd li.br { color: var(--red); }
+.result { max-width: 640px; margin: 18px auto 0; border: 1px solid var(--rule); background: var(--bench); padding: 10px 14px; font-size: 15px; }
+.result .big { font: 400 26px/1.1 var(--font-display); color: var(--card); display: block; margin-bottom: 2px; }
+.result .big.win { color: var(--sage); }
+.hint { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn { min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); background: var(--bench-3); color: var(--text); font-size: 15px; border-radius: 0; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--pencil); color: var(--pencil); }
+.btn[aria-pressed="true"] { border-color: var(--pencil); background: var(--bench); color: var(--pencil); }
+.tallyo { font: 500 13px var(--font-mono); color: var(--muted); }
+.tallyo b { color: var(--text); font-weight: 500; }
+
+/* truth grid */
+.gridwrap { max-width: 560px; margin: 22px auto 0; }
+.tgrid { display: grid; grid-template-columns: minmax(70px, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+.tgrid .h { font: 500 12px/1.3 var(--font-mono); color: var(--muted); display: flex; align-items: flex-end; justify-content: center; text-align: center; padding: 4px; }
+.tgrid .rh { justify-content: flex-start; align-items: center; text-align: left; }
+.tgrid .cell { min-height: 74px; border: 1px solid var(--grid); background: var(--bench); display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; font-size: 14px; color: var(--muted); padding: 6px; transition: background 0.2s, border-color 0.2s; }
+.tgrid .cell b { font: 400 20px/1.1 var(--font-display); color: var(--text); }
+.tgrid .cell.breaks b { color: var(--red); }
+.tgrid .cell.breaks { background: rgba(224,96,79,0.10); border-color: var(--red-2); }
+.tgrid .cell.lit { border: 2px solid var(--card-line); background: rgba(141,176,212,0.13); }
+.tgrid .cell.lit.breaks { border-color: var(--red); background: rgba(224,96,79,0.24); }
+.tgrid .cell.dim { opacity: 0.38; }
+.gcap { font: 500 12px var(--font-mono); color: var(--muted); margin: 0 0 8px; text-align: center; }
+.inspectline { max-width: 560px; margin: 14px auto 0; min-height: 3em; font-size: 15px; text-align: center; }
+.inspectline .r { color: var(--red); } .inspectline .s { color: var(--sage); }
+
+/* chapter 5 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 14px 0; }
+.theory { padding: 18px; }
+.theory h3 { margin: 0 0 6px; font: 400 26px/1.15 var(--font-display); color: var(--card); }
+.theory .who { margin: 0 0 12px; font: 500 12px var(--font-mono); color: var(--muted); }
+.roles { display: grid; grid-template-columns: repeat(4, minmax(0, 120px)); justify-content: center; gap: clamp(8px, 2.4vw, 18px); margin: 10px 0 16px; }
+.roles .card { pointer-events: none; }
+.roles .role { margin-top: 8px; font: 500 12px/1.3 var(--font-mono); text-align: center; color: var(--muted); }
+.roles .role.key { color: var(--red); }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .cols3 { grid-template-columns: minmax(0, 1fr); } }
+.cols3 div { border-top: 2px solid var(--rule); padding-top: 8px; font-size: 15px; }
+.cols3 div b { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pencil); margin-bottom: 4px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.sliders { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }
+.slider { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--pencil); background: transparent; }
+
+/* chapter 6 */
+.ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 18px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
+.entry { background: var(--card); color: var(--card-ink); padding: 14px 16px 14px 30px; box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  background-image: linear-gradient(90deg, transparent 18px, var(--red) 18px, var(--red) 19.5px, transparent 19.5px); }
+.entry .no { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: #5a6676; }
+.entry .fig { font: 400 34px/1.1 var(--font-display); margin: 4px 0; }
+.entry p { margin: 0 0 10px; font-size: 15px; }
+.entry .btn { background: transparent; color: var(--card-ink); border-color: #9aa5b1; }
+.entry a { color: #2a5a8f; }
+.links { padding: 0 18px 18px; }
+.links h3 { font: 400 22px var(--font-display); margin: 4px 0 8px; }
+.links ul { margin: 0; padding-left: 20px; }
+.links li { margin-bottom: 6px; }
+
+/* brief panel */
+.brief { background: var(--bench-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--pencil); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--card); }
+.eli5 { border-left: 3px solid var(--pencil); background: var(--bench); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--pencil); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--pencil); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--bench); padding: 1px 5px; white-space: nowrap; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.next { margin-top: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .table { padding: 16px 10px 14px; min-height: 0; }
+  .vd { font-size: 12px; }
+  .vd ul { display: none; }
+  .tgrid .cell { min-height: 62px; font-size: 12px; }
+  .theory { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Four Cards</h1>
+      <p class="tagline">One rule, four cards, and the puzzle most people get wrong: turn only the cards that could prove the rule false.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>E, K, 4, 7</button>
+      <button data-go="2"><span class="n">2</span>Why 4 doesn't help</button>
+      <button data-go="3"><span class="n">3</span>More rules</button>
+      <button data-go="4"><span class="n">4</span>At the bar</button>
+      <button data-go="5"><span class="n">5</span>Three explanations</button>
+      <button data-go="6"><span class="n">6</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A lab desk at night under a lamp: four index cards marked E, K, 4 and 7, a typed answer sheet, and a pencil. The cards lift one at a time."></canvas></div>
+      <ol class="timeline">
+        <li><b>1934</b><span>Karl Popper's <i>Logik der Forschung</i>: one counter-example can refute a general law.</span></li>
+        <li><b>1960</b><span>Peter Wason publishes the 2-4-6 task on testing hypotheses.</span></li>
+        <li><b>1966</b><span>Wason describes the selection task in <i>New Horizons in Psychology</i>.</span></li>
+        <li><b>1968</b><span>Wason's paper "Reasoning about a rule" reports the results in full.</span></li>
+        <li><b>1982</b><span>Griggs and Cox: a drinking-age version that most people solve.</span></li>
+        <li><b>1989</b><span>Leda Cosmides proposes a cheater-detection explanation.</span></li>
+      </ol>
+    </div>
+
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="table">
+        <div class="slip"><small>The rule</small><span id="rule1"></span></div>
+        <div class="cards" id="cards1" role="group" aria-label="The four cards. Press a card to choose it for turning over."></div>
+        <div class="verdicts" id="vd1" aria-live="polite"></div>
+        <div class="result" id="res1" hidden aria-live="polite"></div>
+        <p class="hint" id="hint1">Each card has a letter on one side and a number on the other. Choose the cards you must turn over to find out whether the rule is false.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="check1">Check my choice</button>
+        <button class="btn" id="reset1">Start again</button>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="table">
+        <div class="slip"><small>The rule, as "if P then Q"</small>If a card has a <b>vowel</b> (P) on one side, then it has an <b>even number</b> (Q) on the other side.</div>
+        <div class="cards" id="cards2" role="group" aria-label="Pick a card to see where its hidden side could land in the table."></div>
+        <div class="inspectline" id="insp2" aria-live="polite">Pick a card to see every way its hidden side could turn out.</div>
+        <div class="gridwrap">
+          <p class="gcap">Every kind of card that could exist</p>
+          <div class="tgrid" id="grid2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="table">
+        <div class="slip"><small id="rule3k">Rule 1</small><span id="rule3"></span></div>
+        <div class="cards" id="cards3" role="group" aria-label="The four cards. Press a card to choose it for turning over."></div>
+        <div class="verdicts" id="vd3" aria-live="polite"></div>
+        <div class="result" id="res3" hidden aria-live="polite"></div>
+        <div class="gridwrap" id="gw3" hidden><div class="tgrid" id="grid3"></div></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="check3">Check my choice</button>
+        <button class="btn" id="next3">Next rule</button>
+        <span class="tallyo" id="tally3" aria-live="polite">No rules played yet</span>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="table">
+        <div class="slip"><small>You are checking IDs at a bar. The rule</small><span id="rule4"></span></div>
+        <div class="cards" id="cards4" role="group" aria-label="Four customers. Each card shows what a person drinks on one side and their age on the other. Press a card to check it."></div>
+        <div class="verdicts" id="vd4" aria-live="polite"></div>
+        <div class="result" id="res4" hidden aria-live="polite"></div>
+        <div class="gridwrap" id="gw4" hidden><div class="tgrid" id="grid4"></div></div>
+        <p class="hint" id="hint4">Each card is one customer: their drink on one side, their age on the other. Which ones do you need to check?</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="check4">Check my choice</button>
+        <button class="btn" id="reset4">Start again</button>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="tabs" role="group" aria-label="Explanation" id="tabs5">
+        <button class="btn" data-t="cheat" aria-pressed="true">Cheater detection</button>
+        <button class="btn" data-t="schema" aria-pressed="false">Permission schemas</button>
+        <button class="btn" data-t="info" aria-pressed="false">Information gain</button>
+      </div>
+      <div class="theory" data-tp="cheat">
+        <h3>A mind tuned to catch cheats</h3>
+        <p class="who">Leda Cosmides, 1989 · developed with John Tooby</p>
+        <div class="roles" id="rolesCheat"></div>
+        <div class="cols3">
+          <div><b>The claim</b>Human reasoning evolved special skill for social exchange: if you take a benefit, you must pay the cost. People find the cards that could reveal a cheater.</div>
+          <div><b>What it fits</b>The bar rule is a social contract, so it is easy. Cosmides also reported that when a rule was worded so that the logical answer and the cheat-catching answer differed, people tended to pick the cheat-catching cards.</div>
+          <div><b>Questions raised</b>Rules that are not about exchange, such as safety rules ("if you clean up spilt blood, wear gloves"), also make the task easier. Critics ask whether cheating is the key ingredient.</div>
+        </div>
+      </div>
+      <div class="theory" data-tp="schema" hidden>
+        <h3>Rules for permission</h3>
+        <p class="who">Patricia Cheng and Keith Holyoak, 1985</p>
+        <div class="roles" id="rolesSchema"></div>
+        <div class="cols3">
+          <div><b>The claim</b>Through ordinary life people learn general patterns for permissions and obligations: "to do action A, you must meet condition C". When a task fits one of these patterns, the right cards come to mind.</div>
+          <div><b>What it fits</b>Cheng and Holyoak found that an abstract permission rule, with no story and no cheating, helped. So did giving a reason for an unfamiliar rule.</div>
+          <div><b>Questions raised</b>Critics ask what exactly counts as a schema and how a person knows which one applies, so that the theory can be tested before the results are in.</div>
+        </div>
+      </div>
+      <div class="theory" data-tp="info" hidden>
+        <h3>Which card teaches you most?</h3>
+        <p class="who">Mike Oaksford and Nick Chater, 1994</p>
+        <div class="chart" id="chart5"></div>
+        <div class="sliders">
+          <div class="slider"><label for="pa">How common are vowels? <b id="paO"></b></label><input type="range" id="pa" min="2" max="50" value="10"></div>
+          <div class="slider"><label for="pb">How common are even numbers? <b id="pbO"></b></label><input type="range" id="pb" min="2" max="95" value="20"></div>
+        </div>
+        <div class="cols3" style="margin-top:12px">
+          <div><b>The claim</b>People are not trying to refute the rule. They pick cards that are most likely to tell them whether the rule holds at all, assuming the things a rule mentions are rare.</div>
+          <div><b>What it fits</b>Under rarity the model ranks the cards E, then 4, then 7, then K. That is also the order of how often people actually choose them.</div>
+          <div><b>Questions raised</b>Critics ask whether people really treat the task as a question about the world, and how the rarity assumption is checked for each version.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Card 1 · The classic</span><div class="fig">E and 7</div><p>Only a card showing P or showing not-Q can hide a counter-example. The 4 cannot.</p><button class="btn" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Card 2 · The truth table</span><div class="fig">1 of 4</div><p>"If P then Q" is broken by just one kind of case: P with not-Q.</p><button class="btn" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Card 3 · The bar</span><div class="fig">beer and 16</div><p>The same logic, in a story people know. Most people get it right.</p><button class="btn" data-go="4">Revisit</button></div>
+        <div class="entry"><span class="no">Card 4 · Why?</span><div class="fig">3 answers</div><p>Cheater detection, permission schemas and information gain. The debate is still open.</p><button class="btn" data-go="5">Revisit</button></div>
+      </div>
+      <div class="links">
+        <h3>Elsewhere in The Deep Dive</h3>
+        <ul>
+          <li><a href="https://claude.ai/artifact/VCGq6hohP8fFU8aVfQWQrQ" target="_blank" rel="noopener">All Ravens Are Black</a>: does each black raven really confirm "all ravens are black"? Confirmation, from the other side.</li>
+          <li><a href="https://claude.ai/artifact/3CoyEVnAEBA21r8HSfP78S" target="_blank" rel="noopener">The Positive Test</a>: how a test result should change what you believe.</li>
+          <li><a href="https://claude.ai/artifact/AVsMUwLXHCbMmwimwnqfSG" target="_blank" rel="noopener">The 2-4-6 Game</a>: Wason's earlier puzzle about testing your own guess.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A puzzle about testing, 1966</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A scientist named Peter Wason wanted to see how people check whether a rule is true. He gave them four cards and one rule and asked which cards to turn over. Most people looked for cards that agreed with the rule, when the smart move was to look for cards that could break it.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In the 1960s Peter Wason, a psychologist at University College London, wanted to know whether ordinary people test ideas the way a careful scientist should. The philosopher Karl Popper had argued that no pile of agreeing cases can prove a general rule, while a single clear counter-example can refute it. A good test, then, hunts for the case that could prove you wrong.</p>
+        <p>Many thinkers assumed that educated adults reason roughly by the rules of logic. Wason had already found, with his 2-4-6 task in 1960, that people tend to seek confirmation. In 1966, in a chapter on reasoning for the Penguin book <i>New Horizons in Psychology</i>, he described a sharper test: four cards, one rule, and the question of which cards you must turn over. His 1968 paper "Reasoning about a rule" reported it in full.</p>
+        <p>Very few people chose correctly. Across many later studies, usually fewer than about one in ten solve the abstract version. Yet some changes of content, like a rule about who may drink beer, made it easy for most people. Explaining that gap became one of the longest-running puzzles in the psychology of reasoning.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The classic version</p>
+      <h2>E, K, 4, 7</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Someone claims: "every card with a vowel has an even number on the back." You may flip some cards to catch them out. Pick only the cards that could show the claim is wrong, then press Check.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each card has a letter on one side and a number on the other. You can see one side of each. Press cards to choose them, then <b>Check my choice</b>. Each card counts as one judgement, turn or leave, so you score out of 4.</p>
+        <p>The usual answers are E alone, or E and 4. The answer that follows from the logic is E and 7. The E could have an odd number behind it. The 7 could have a vowel behind it. Either would break the rule. The K and the 4 cannot break it, whatever is on the back.</p>
+        <p>The 4 feels useful because a vowel behind it would fit the rule nicely. But the rule never said that only vowels go with even numbers, so a consonant behind the 4 is also fine. Turning it can agree with the rule but never refute it.</p>
+        <p class="note">Wason's own materials varied between experiments. E, K, 4, 7 is the version most textbooks use.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The truth table</p>
+      <h2>Why 4 doesn't help</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>There are only four kinds of card, and only one kind breaks the rule: a vowel with an odd number. Pick a card and see which kinds it could be. If none of them is the rule-breaker, there is no point turning it.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Write the rule as <span class="math">if P then Q</span>, with P for "vowel" and Q for "even". Every card falls into one cell of the grid. In logic, a rule like this is false only in the cell <span class="math">P and not-Q</span>. In the other three cells it holds, including the two where P is false: the rule says nothing about consonants.</p>
+        <p>A visible face fixes one side, so it picks out a row (for a letter) or a column (for a number). The hidden face decides which of the two cells it is. You need to turn a card only if its row or column contains the red cell.</p>
+        <ul>
+          <li>E is in the vowel row, which contains the red cell. Turn it.</li>
+          <li>7 is in the odd column, which contains the red cell. Turn it.</li>
+          <li>K and 4 never touch the red cell. Leave them.</li>
+        </ul>
+        <p class="note">Some researchers argue that people read "if" in everyday speech differently from the logician's rule, for example as "if and only if". Under that reading K and 4 would matter too. The grid shows the standard logical reading that the task is scored by.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Practice</p>
+      <h2>More rules</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Here are new rules, some with "not" in them. The trick is always the same. Find the card that shows the "if" part happening, and the card that shows the "then" part failing.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>There are 16 rule variants here: a letter rule or a number rule first, two kinds of property, and "not" added to either half or both. Each round deals four cards, one for each of P, not-P, Q and not-Q, in a mixed order. The cards come from a fixed deal, so the same round always gives the same cards.</p>
+        <p>The answer never changes shape: turn the card that makes the "if" part true, and the card that makes the "then" part false. With "not" in the rule, those may be the cards whose faces the rule does not mention.</p>
+        <p>Jonathan Evans and colleagues found in the early 1970s that many people simply pick the cards named in the rule, whatever the "not"s do. This is called matching bias. On some negated rules it gives the right answer by luck, and on others it fails.</p>
+        <p class="note">After each check, the grid shows where every card could land. The tally counts rounds solved and single card judgements right.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Griggs and Cox, 1982</p>
+      <h2>At the bar</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the rule is "only grown-ups may drink beer". You check the beer drinker's age, and you check what the 16-year-old is drinking. Most people find this one easy, even though it is the same puzzle.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1982 Richard Griggs and James Cox asked students to imagine they were police officers checking a rule about who may drink beer. Most of them chose the right cards, while the same students did poorly on an abstract version.</p>
+        <p>The logic is the same as the card rule. P is "drinking beer" and Q is "18 or older". The beer card shows P, so you check the age. The 16 card shows not-Q, so you check the drink. The cola drinker and the 25-year-old cannot break the rule.</p>
+        <p>Earlier studies had suggested that realistic content in general helps. Griggs and Cox found that this effect was hard to repeat with some materials, while the drinking rule worked well. They suggested that the students' own experience of the rule helped them recall what would break it. Later explanations, in Chapter 5, focus on the fact that it is a rule about what people may or must do.</p>
+        <p class="note">Our version follows the shape of theirs. The ages and the drinking age of 18 are ours.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Competing explanations</p>
+      <h2>Three explanations</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Why is the bar puzzle easy and the letter puzzle hard? One idea says our brains are good at catching cheaters. Another says we learn rules about what is allowed. A third says people pick the cards that would teach them the most. Experts still argue about it.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The three tabs set out three well-known accounts. There are others, including Evans's matching bias and Johnson-Laird's mental models, and many researchers combine ideas.</p>
+        <p><b>Cheater detection.</b> Cosmides argued from evolutionary psychology that people have a specialised ability to reason about social exchange, and find cheaters easily.</p>
+        <p><b>Permission schemas.</b> Cheng and Holyoak argued that people learn general reasoning patterns for permission and obligation, which are not specific to cheating.</p>
+        <p><b>Information gain.</b> Oaksford and Chater argued that people treat the abstract task as a question about whether a rule holds in general, and choose the cards most likely to reduce their uncertainty. On that view the common answer is reasonable, given the assumption that vowels and even numbers are rare. They treat the bar version as a different task: enforcing a rule, which they model with costs and benefits.</p>
+        <p>The chart uses their 1994 model: two hypotheses, "the rule holds" and "letter and number are unrelated", equally likely to start with. The bars show how much, on average, turning each card would reduce your uncertainty, in bits. Move the sliders to see the order change when the properties are common.</p>
+        <p class="note">This is an open question in psychology and philosophy. The page does not pick a winner.</p>
+      </div>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>To test a rule, look for the case that could break it, not the cases that agree with it. People find that hard with letters and numbers, and easy with everyday rules about who may do what. Why that is still has no settled answer.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The selection task is the most studied single puzzle in the psychology of reasoning. In logic its answer is fixed: turn the cards that show P and not-Q. What it says about human minds is not fixed. It has been read as a failure of logic, as evidence for specialised social reasoning, as the use of learned rules, and as sensible information-seeking under uncertainty.</p>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>The page uses the standard logical reading of "if", which the task is scored by.</li>
+          <li>"Fewer than about one in ten" is a typical range for the abstract task. Rates vary with wording, instructions and who takes part.</li>
+          <li>The bar rule's ages are ours. The information-gain chart is a simplified version of the 1994 model with equal starting beliefs.</li>
+          <li>Each explanation is summarised in a few lines. Each has a large literature of tests and replies.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Wason, P. C. (1966). Reasoning. In B. M. Foss (Ed.), <i>New Horizons in Psychology</i>. Penguin.</li>
+          <li>Wason, P. C. (1968). Reasoning about a rule. <i>Quarterly Journal of Experimental Psychology</i>, 20.</li>
+          <li>Wason, P. C. (1960). On the failure to eliminate hypotheses in a conceptual task. <i>Quarterly Journal of Experimental Psychology</i>, 12.</li>
+          <li>Popper, K. (1959). <i>The Logic of Scientific Discovery</i> (first published in German, 1934).</li>
+          <li>Griggs, R. A., &amp; Cox, J. R. (1982). The elusive thematic-materials effect in Wason's selection task. <i>British Journal of Psychology</i>, 73.</li>
+          <li>Cheng, P. W., &amp; Holyoak, K. J. (1985). Pragmatic reasoning schemas. <i>Cognitive Psychology</i>, 17.</li>
+          <li>Cosmides, L. (1989). The logic of social exchange. <i>Cognition</i>, 31.</li>
+          <li>Oaksford, M., &amp; Chater, N. (1994). A rational analysis of the selection task as optimal data selection. <i>Psychological Review</i>, 101.</li>
+          <li>Stanford Encyclopedia of Philosophy: <a href="https://plato.stanford.edu/entries/popper/">"Karl Popper"</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+const FC = (() => {
+  "use strict";
+  const VOWELS = "AEIOU";
+  const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+  // Each card has one value on each of two "dimensions" (one per side).
+  const DIMS = {
+    letter: { domain: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), pair: "number" },
+    number: { domain: range(1, 9), pair: "letter" },
+    drink: { domain: ["beer", "wine", "cola", "water", "juice"], pair: "age" },
+    age: { domain: range(10, 40), pair: "drink" }
+  };
+  const PROPS = {
+    vowel: { dim: "letter", f: v => VOWELS.includes(v), yes: "a vowel", no: "a letter that is not a vowel", short: ["vowel", "consonant"] },
+    even: { dim: "number", f: n => n % 2 === 0, yes: "an even number", no: "a number that is not even", short: ["even", "odd"] },
+    over5: { dim: "number", f: n => n > 5, yes: "a number above 5", no: "a number that is not above 5", short: ["above 5", "5 or less"] },
+    beer: { dim: "drink", f: d => d === "beer", yes: "drinking beer", no: "not drinking beer", short: ["beer", "not beer"] },
+    adult: { dim: "age", f: a => a >= 18, yes: "18 or older", no: "under 18", short: ["18+", "under 18"] }
+  };
+  const lit = (prop, neg) => ({ prop, neg: !!neg, dim: PROPS[prop].dim });
+  const holds = (l, v) => PROPS[l.prop].f(v) !== l.neg;
+  const other = dim => DIMS[dim].pair;
+
+  // A full card: {letter:'E', number:7}. Broken iff antecedent true and consequent false.
+  function violates(rule, full) { return holds(rule.ante, full[rule.ante.dim]) && !holds(rule.cons, full[rule.cons.dim]); }
+
+  // Ground truth: try every possible hidden face.
+  function canFalsifyBrute(rule, card) {
+    const hid = other(card.dim);
+    return DIMS[hid].domain.some(h => violates(rule, { [card.dim]: card.value, [hid]: h }));
+  }
+  // The textbook shortcut: turn P, turn not-Q, ignore the rest.
+  function canFalsify(rule, card) {
+    return card.dim === rule.ante.dim ? holds(rule.ante, card.value) : !holds(rule.cons, card.value);
+  }
+  const falsifiers = (rule, cards) => cards.map((c, i) => canFalsify(rule, c) ? i : -1).filter(i => i >= 0);
+
+  // Where a card sits in the P/Q truth table: fixed on its own side, open on the hidden side.
+  function cellsFor(rule, card) {
+    const out = [];
+    for (const p of [true, false]) for (const q of [true, false]) {
+      const ok = card.dim === rule.ante.dim ? p === holds(rule.ante, card.value) : q === holds(rule.cons, card.value);
+      if (ok) out.push({ p, q, breaks: p && !q });
+    }
+    return out;
+  }
+  const truthTable = () => [[true, true], [true, false], [false, true], [false, false]].map(([p, q]) => ({ p, q, breaks: p && !q, implication: !p || q }));
+
+  // What the hidden side could be, grouped by whether it makes the antecedent / consequent true.
+  function hiddenOptions(rule, card) {
+    const hidDim = other(card.dim);
+    const l = card.dim === rule.ante.dim ? rule.cons : rule.ante;
+    return [true, false].map(t => {
+      const ex = DIMS[hidDim].domain.find(h => holds(l, h) === t);
+      const full = { [card.dim]: card.value, [hidDim]: ex };
+      return { truth: t, example: ex, breaks: violates(rule, full) };
+    });
+  }
+
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
+
+  // Every abstract rule variant: direction x property x negations.
+  function allVariants() {
+    const out = [];
+    const pairs = [["vowel", "even"], ["vowel", "over5"], ["even", "vowel"], ["over5", "vowel"]];
+    for (const [a, c] of pairs) for (const na of [false, true]) for (const nc of [false, true]) out.push({ ante: lit(a, na), cons: lit(c, nc) });
+    return out;
+  }
+
+  // Four cards: antecedent true, antecedent false, consequent true, consequent false.
+  function dealCards(rule, seed, shuffle) {
+    const rnd = mulberry32(seed >>> 0);
+    const fromDim = (l, want) => pick(rnd, DIMS[l.dim].domain.filter(v => holds(l, v) === want));
+    const cards = [
+      { dim: rule.ante.dim, value: fromDim(rule.ante, true), role: "P" },
+      { dim: rule.ante.dim, value: fromDim(rule.ante, false), role: "notP" },
+      { dim: rule.cons.dim, value: fromDim(rule.cons, true), role: "Q" },
+      { dim: rule.cons.dim, value: fromDim(rule.cons, false), role: "notQ" }
+    ];
+    if (shuffle) for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+    return cards;
+  }
+
+  // Scoring: each card is a yes/no judgement (turn it or leave it).
+  function score(rule, cards, selected) {
+    const sel = new Set(selected);
+    const must = new Set(falsifiers(rule, cards));
+    const perCard = cards.map((c, i) => {
+      const need = must.has(i), took = sel.has(i);
+      return { need, took, right: need === took, verdict: need ? (took ? "hit" : "missed") : (took ? "wasted" : "skipped") };
+    });
+    const right = perCard.filter(c => c.right).length;
+    return { perCard, right, of: cards.length, solved: right === cards.length, falsifiers: [...must] };
+  }
+  function tally(prev, result) { return { played: prev.played + 1, solved: prev.solved + (result.solved ? 1 : 0), cardsRight: prev.cardsRight + result.right, cards: prev.cards + result.of }; }
+  const emptyTally = () => ({ played: 0, solved: 0, cardsRight: 0, cards: 0 });
+
+  function ruleText(rule) {
+    const t = l => l.neg ? PROPS[l.prop].no : PROPS[l.prop].yes;
+    if (rule.ante.dim === "drink") return "If a person is " + t(rule.ante) + ", they must be " + t(rule.cons) + ".";
+    return "If a card has " + t(rule.ante) + " on one side, then it has " + t(rule.cons) + " on the other side.";
+  }
+  const CLASSIC = { ante: lit("vowel"), cons: lit("even") };
+  const CLASSIC_CARDS = [{ dim: "letter", value: "E", role: "P" }, { dim: "letter", value: "K", role: "notP" }, { dim: "number", value: 4, role: "Q" }, { dim: "number", value: 7, role: "notQ" }];
+  const DRINK = { ante: lit("beer"), cons: lit("adult") };
+  const DRINK_CARDS = [{ dim: "drink", value: "beer", role: "P" }, { dim: "drink", value: "cola", role: "notP" }, { dim: "age", value: 16, role: "notQ" }, { dim: "age", value: 25, role: "Q" }];
+
+  // Oaksford & Chater (1994): expected information gain of turning each card,
+  // dependence model MD (if p then q) vs independence MI, equal priors.
+  // a = P(p), b = P(q), with b >= a.
+  const H = x => (x <= 0 || x >= 1) ? 0 : -(x * Math.log2(x) + (1 - x) * Math.log2(1 - x));
+  function eig(card, a, b, prior) {
+    const pr = prior == null ? 0.5 : prior;
+    // probability the hidden side is "positive" (q for p-cards, p for q-cards) under each model
+    const L = {
+      p: [1, b],
+      notP: [(b - a) / (1 - a), b],
+      q: [a / b, a],
+      notQ: [0, a]
+    }[card];
+    let exp = 0;
+    for (const pos of [true, false]) {
+      const lMD = pos ? L[0] : 1 - L[0], lMI = pos ? L[1] : 1 - L[1];
+      const po = pr * lMD + (1 - pr) * lMI;
+      if (po > 0) exp += po * H(pr * lMD / po);
+    }
+    return H(pr) - exp;
+  }
+  const eigAll = (a, b) => ({ p: eig("p", a, b), notP: eig("notP", a, b), q: eig("q", a, b), notQ: eig("notQ", a, b) });
+
+  return { DIMS, PROPS, lit, holds, violates, canFalsify, canFalsifyBrute, falsifiers, cellsFor, truthTable, hiddenOptions,
+    allVariants, dealCards, score, tally, emptyTally, ruleText, CLASSIC, CLASSIC_CARDS, DRINK, DRINK_CARDS, eig, eigAll, mulberry32 };
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["bench", "bench-2", "bench-3", "rule", "grid", "text", "muted", "card", "card-2", "card-ink", "card-line", "red", "red-2", "pencil", "pencil-2", "sage", "lamp"].forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- card helpers ---------- */
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function faceHTML(card) {
+    if (card.dim === "drink") return `<span class="v word">${esc(cap(card.value))}</span><span class="sub">drinking</span>`;
+    if (card.dim === "age") return `<span class="v">${card.value}</span><span class="sub">years old</span>`;
+    return `<span class="v">${esc(card.value)}</span>`;
+  }
+  function cardLabel(card) {
+    if (card.dim === "drink") return "Drinking " + card.value;
+    if (card.dim === "age") return "Age " + card.value;
+    return (card.dim === "letter" ? "Letter " : "Number ") + card.value;
+  }
+  const short = (l, t) => FC.PROPS[l.prop].short[(t !== l.neg) ? 0 : 1];
+  function hiddenWord(rule, card) { // what kind of thing is on the back
+    const d = FC.DIMS[card.dim].pair;
+    return { letter: "letter", number: "number", drink: "drink", age: "age" }[d];
+  }
+
+  /* truth grid: rows = antecedent true/false, columns = consequent true/false */
+  function renderGrid(el, rule, cellsLit) {
+    const lit = cellsLit || [];
+    const isLit = (p, q) => lit.some(c => c.p === p && c.q === q);
+    const any = lit.length > 0;
+    let h = `<div class="h"></div><div class="h">Q · ${esc(short(rule.cons, true))}</div><div class="h">not Q · ${esc(short(rule.cons, false))}</div>`;
+    for (const p of [true, false]) {
+      h += `<div class="h rh">${p ? "P" : "not P"} · ${esc(short(rule.ante, p))}</div>`;
+      for (const q of [true, false]) {
+        const br = p && !q;
+        const cls = ["cell", br ? "breaks" : "", isLit(p, q) ? "lit" : "", any && !isLit(p, q) ? "dim" : ""].join(" ");
+        h += `<div class="${cls}"><b>${br ? "breaks it" : "fine"}</b>${esc(short(rule.ante, p))} + ${esc(short(rule.cons, q))}</div>`;
+      }
+    }
+    el.innerHTML = h;
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", "Truth table for if P then Q. Only the cell P and not Q breaks the rule." + (any ? " Highlighted: " + lit.map(c => (c.p ? "P" : "not P") + " with " + (c.q ? "Q" : "not Q")).join(" and ") + "." : ""));
+  }
+
+  /* a playable four-card round */
+  function makeRound(o) {
+    const st = { rule: null, cards: [], sel: new Set(), checked: false };
+    function deal(rule, cards) {
+      st.rule = rule; st.cards = cards; st.sel = new Set(); st.checked = false;
+      o.ruleEl.textContent = FC.ruleText(rule);
+      o.cardsEl.innerHTML = cards.map((c, i) => `<button class="card" data-i="${i}" aria-pressed="false" aria-label="${esc(cardLabel(c))}">${faceHTML(c)}</button>`).join("");
+      $$(`#${o.cardsEl.id} .card`).forEach(b => b.addEventListener("click", () => {
+        if (st.checked) return;
+        const i = +b.dataset.i;
+        if (st.sel.has(i)) st.sel.delete(i); else st.sel.add(i);
+        b.setAttribute("aria-pressed", String(st.sel.has(i)));
+      }));
+      o.vdEl.innerHTML = ""; o.resEl.hidden = true;
+      if (o.hintEl) o.hintEl.hidden = false;
+      if (o.gridWrap) o.gridWrap.hidden = true;
+      o.checkBtn.disabled = false;
+    }
+    function check() {
+      if (st.checked) return null;
+      st.checked = true;
+      const r = FC.score(st.rule, st.cards, [...st.sel]);
+      $$(`#${o.cardsEl.id} .card`).forEach((b, i) => { b.classList.toggle("must", r.perCard[i].need); b.disabled = true; });
+      const you = { hit: ["you turned it: right", "ok"], skipped: ["you left it: right", "ok"], missed: ["you left it: missed", "bad"], wasted: ["you turned it: not needed", "bad"] };
+      o.vdEl.innerHTML = st.cards.map((c, i) => {
+        const pc = r.perCard[i];
+        const opts = FC.hiddenOptions(st.rule, c);
+        const lit = c.dim === st.rule.ante.dim ? st.rule.cons : st.rule.ante;
+        const li = opts.map(x => `<li class="${x.breaks ? "br" : ""}">back ${esc(short(lit, x.truth))}: ${x.breaks ? "breaks it" : "fine"}</li>`).join("");
+        const [yt, yc] = you[pc.verdict];
+        return `<div class="vd"><b class="${pc.need ? "need" : "safe"}">${pc.need ? "Turn" : "Leave"}</b>${pc.need ? "could break the rule" : "can't break it"}<ul>${li}</ul><span class="you ${yc}">${yt}</span></div>`;
+      }).join("");
+      const names = r.falsifiers.map(i => cardLabel(st.cards[i]).replace(/^(Letter|Number|Drinking|Age) /, "")).join(" and ");
+      o.resEl.innerHTML = `<span class="big ${r.solved ? "win" : ""}">${r.solved ? "Solved" : r.right + " of 4 cards right"}</span>` +
+        (r.solved ? `You turned exactly the cards that could prove the rule false: ${esc(names)}.` : `The cards that could prove the rule false are ${esc(names)}. ${o.missText || ""}`);
+      o.resEl.hidden = false;
+      if (o.hintEl) o.hintEl.hidden = true;
+      if (o.gridWrap) { o.gridWrap.hidden = false; renderGrid(o.gridEl, st.rule, []); }
+      o.checkBtn.disabled = true;
+      return r;
+    }
+    o.checkBtn.addEventListener("click", () => { const r = check(); if (r && o.onCheck) o.onCheck(r); });
+    return { deal, check, st };
+  }
+
+  /* ================= Chapter 1 ================= */
+  const r1 = makeRound({ ruleEl: $("#rule1"), cardsEl: $("#cards1"), vdEl: $("#vd1"), resEl: $("#res1"), hintEl: $("#hint1"), checkBtn: $("#check1"),
+    missText: "In studies, the most common choices are E alone, or E and 4." });
+  r1.deal(FC.CLASSIC, FC.CLASSIC_CARDS);
+  $("#reset1").addEventListener("click", () => r1.deal(FC.CLASSIC, FC.CLASSIC_CARDS));
+
+  /* ================= Chapter 2 ================= */
+  const cards2 = $("#cards2");
+  cards2.innerHTML = FC.CLASSIC_CARDS.map((c, i) => `<button class="card" data-i="${i}" aria-pressed="false" aria-label="Inspect ${esc(cardLabel(c))}">${faceHTML(c)}</button>`).join("");
+  function inspect(i) {
+    const c = FC.CLASSIC_CARDS[i];
+    $$("#cards2 .card").forEach((b, j) => b.classList.toggle("inspect", j === i));
+    const cells = FC.cellsFor(FC.CLASSIC, c);
+    renderGrid($("#grid2"), FC.CLASSIC, cells);
+    const opts = FC.hiddenOptions(FC.CLASSIC, c);
+    const lit = c.dim === FC.CLASSIC.ante.dim ? FC.CLASSIC.cons : FC.CLASSIC.ante;
+    const must = FC.canFalsify(FC.CLASSIC, c);
+    const parts = opts.map(x => `a ${esc(short(lit, x.truth))} ${hiddenWord(FC.CLASSIC, c)} on the back would be <span class="${x.breaks ? "r" : "s"}">${x.breaks ? "a rule-breaker" : "fine"}</span>`).join("; ");
+    $("#insp2").innerHTML = `<b>${esc(String(c.value))}</b>: ${parts}. ${must ? "<span class=\"r\">Turn it.</span>" : "<span class=\"s\">No outcome breaks the rule, so leave it.</span>"}`;
+  }
+  $$("#cards2 .card").forEach(b => b.addEventListener("click", () => inspect(+b.dataset.i)));
+  renderGrid($("#grid2"), FC.CLASSIC, []);
+
+  /* ================= Chapter 3 ================= */
+  const VARS = FC.allVariants();
+  // a fixed order through all 16 variants
+  const order = (() => { const rnd = FC.mulberry32(1966); const a = VARS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+  let round3 = 0, tally3 = FC.emptyTally();
+  const r3 = makeRound({ ruleEl: $("#rule3"), cardsEl: $("#cards3"), vdEl: $("#vd3"), resEl: $("#res3"), checkBtn: $("#check3"), gridWrap: $("#gw3"), gridEl: $("#grid3"),
+    onCheck: r => { tally3 = FC.tally(tally3, r); showTally(); } });
+  function showTally() {
+    $("#tally3").innerHTML = tally3.played ? `Solved <b>${tally3.solved}</b> of <b>${tally3.played}</b> · cards right <b>${tally3.cardsRight}</b>/<b>${tally3.cards}</b>` : "No rules played yet";
+  }
+  function deal3() {
+    const rule = VARS[order[round3 % VARS.length]];
+    $("#rule3k").textContent = "Rule " + (round3 % VARS.length + 1) + " of " + VARS.length;
+    r3.deal(rule, FC.dealCards(rule, 100 + round3, true));
+  }
+  $("#next3").addEventListener("click", () => { round3++; deal3(); });
+  deal3();
+
+  /* ================= Chapter 4 ================= */
+  const r4 = makeRound({ ruleEl: $("#rule4"), cardsEl: $("#cards4"), vdEl: $("#vd4"), resEl: $("#res4"), hintEl: $("#hint4"), checkBtn: $("#check4"), gridWrap: $("#gw4"), gridEl: $("#grid4"),
+    missText: "It is the same shape as E and 7: the card showing P, and the card showing not-Q." });
+  r4.deal(FC.DRINK, FC.DRINK_CARDS);
+  $("#reset4").addEventListener("click", () => r4.deal(FC.DRINK, FC.DRINK_CARDS));
+
+  /* ================= Chapter 5 ================= */
+  function roles(el, labels) {
+    el.innerHTML = FC.DRINK_CARDS.map((c, i) => `<div><div class="card" aria-hidden="true">${faceHTML(c)}</div><div class="role ${FC.canFalsify(FC.DRINK, c) ? "key" : ""}">${esc(labels[i])}</div></div>`).join("");
+  }
+  roles($("#rolesCheat"), ["benefit taken", "benefit not taken", "requirement not met", "requirement met"]);
+  roles($("#rolesSchema"), ["action taken", "action not taken", "condition not met", "condition met"]);
+  $$("#tabs5 button").forEach(b => b.addEventListener("click", () => {
+    $$("#tabs5 button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $$("[data-tp]").forEach(p => p.hidden = p.dataset.tp !== b.dataset.t);
+  }));
+  const pa = $("#pa"), pb = $("#pb");
+  function chart() {
+    let a = +pa.value / 100, b = +pb.value / 100;
+    if (b < a) { b = a; pb.value = Math.round(a * 100); }
+    if (b >= 0.995) b = 0.99;
+    $("#paO").textContent = Math.round(a * 100) + "%";
+    $("#pbO").textContent = Math.round(b * 100) + "%";
+    const e = FC.eigAll(Math.min(a, 0.999), Math.min(b, 0.999));
+    const bars = [["E", "vowel (P)", e.p], ["K", "consonant (not P)", e.notP], ["4", "even (Q)", e.q], ["7", "odd (not Q)", e.notQ]];
+    const W = Math.max(300, Math.min(760, $("#chart5").clientWidth || 600)), Hh = 268, L = 40, B = 210, T = 40, bw = Math.min(90, (W - L) / 4 * 0.62), gap = (W - L - 4 * bw) / 4;
+    const max = 1;
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Expected information gain, in bits: ${bars.map(x => x[0] + " " + x[2].toFixed(2)).join(", ")}.">`;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const y = B - (B - T) * t / max;
+      s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${C.grid}" stroke-width="1"/>`;
+      s += `<text x="${L - 6}" y="${y + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="12" fill="${C.muted}">${t}</text>`;
+    }
+    const order = [...bars].sort((x, y) => y[2] - x[2]).map(x => x[0]);
+    bars.forEach(([k, lab, v], i) => {
+      const x = L + gap / 2 + i * (bw + gap), hgt = (B - T) * Math.max(0, v) / max;
+      const col = FC.canFalsify(FC.CLASSIC, FC.CLASSIC_CARDS[i]) ? C.red : C.cardline;
+      s += `<rect x="${x}" y="${B - hgt}" width="${bw}" height="${hgt}" fill="${col}" opacity="0.9"/>`;
+      s += `<text x="${x + bw / 2}" y="${B - hgt - 6}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="${C.text}">${v.toFixed(2)}</text>`;
+      s += `<text x="${x + bw / 2}" y="${B + 24}" text-anchor="middle" font-family="Special Elite, monospace" font-size="24" fill="${C.text}">${k}</text>`;
+      s += `<text x="${x + bw / 2}" y="${B + 42}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="${C.muted}">${W < 520 ? lab.replace(/ \(.*\)$/, "") : lab}</text>`;
+    });
+    s += `<text x="0" y="12" font-family="IBM Plex Mono, monospace" font-size="11" fill="${C.muted}">${W < 520 ? "info gain (bits)" : "expected information gain (bits)"} · order ${order.join(" > ")}</text>`;
+    s += `<rect x="0" y="20" width="10" height="10" fill="${C.red}"/><text x="14" y="29" font-family="IBM Plex Mono, monospace" font-size="11" fill="${C.muted}">could refute the rule</text>`;
+    s += `<rect x="170" y="20" width="10" height="10" fill="${C.cardline}"/><text x="184" y="29" font-family="IBM Plex Mono, monospace" font-size="11" fill="${C.muted}">cannot</text></svg>`;
+    $("#chart5").innerHTML = s;
+  }
+  pa.addEventListener("input", chart); pb.addEventListener("input", chart); chart();
+  new ResizeObserver(() => { if (!$("#chart5").closest("[hidden]")) chart(); }).observe($(".stage"));
+  $$("#tabs5 button").forEach(b => b.addEventListener("click", chart));
+
+  /* ================= Chapter 0: the desk (canvas) ================= */
+  const cv0 = $("#cv0");
+  let t0 = 0;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function drawCard(ctx, x, y, w, h, label, flip, lift) {
+    // flip in [0,1]: 0 = face, 0.5 = edge-on, 1 = back
+    const sx = Math.abs(Math.cos(flip * Math.PI));
+    const showBack = flip > 0.5;
+    ctx.save(); ctx.translate(x, y - lift);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-w / 2 * sx + 6, -h / 2 + 8 + lift * 0.6, w * sx, h);
+    ctx.scale(Math.max(0.02, sx), 1);
+    ctx.fillStyle = C.card; ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeStyle = "rgba(141,176,212,0.6)"; ctx.lineWidth = 1;
+    for (let yy = -h / 2 + h * 0.28; yy < h / 2 - 4; yy += h * 0.11) { ctx.beginPath(); ctx.moveTo(-w / 2 + 4, yy); ctx.lineTo(w / 2 - 4, yy); ctx.stroke(); }
+    ctx.strokeStyle = C.red; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2 + h * 0.17); ctx.lineTo(w / 2, -h / 2 + h * 0.17); ctx.stroke();
+    if (!showBack) {
+      ctx.fillStyle = C.cardink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `400 ${Math.round(h * 0.42)}px "Special Elite", Courier, monospace`; ctx.fillText(label, 0, h * 0.06);
+    } else {
+      ctx.fillStyle = C.cardink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `400 ${Math.round(h * 0.42)}px "Special Elite", Courier, monospace`; ctx.fillText("?", 0, h * 0.06);
+    }
+    ctx.restore();
+  }
+  function draw0(dt) {
+    if (cv0.closest("[hidden]")) return;
+    const { ctx, w, h } = fit(cv0);
+    if (!reduceMotion) t0 += dt;
+    // bench
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C.bench); g.addColorStop(1, C.bench3);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // wall/bench edge
+    ctx.fillStyle = C.bench; ctx.fillRect(0, 0, w, h * 0.2);
+    ctx.fillStyle = C.rule; ctx.fillRect(0, h * 0.2, w, 2);
+    // lamp pool
+    const lx = w * 0.62, ly = h * 0.58;
+    const pool = ctx.createRadialGradient(lx, ly, 10, lx, ly, Math.max(w, h) * 0.6);
+    pool.addColorStop(0, "rgba(246,220,156,0.22)"); pool.addColorStop(0.5, "rgba(246,220,156,0.07)"); pool.addColorStop(1, "rgba(246,220,156,0)");
+    ctx.fillStyle = pool; ctx.fillRect(0, 0, w, h);
+    // lamp arm and shade (top right)
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(w * 0.93, h * 0.2); ctx.lineTo(w * 0.86, h * 0.05); ctx.lineTo(w * 0.74, h * 0.1); ctx.stroke();
+    ctx.fillStyle = C.bench3; ctx.beginPath(); ctx.moveTo(w * 0.70, h * 0.07); ctx.lineTo(w * 0.78, h * 0.06); ctx.lineTo(w * 0.80, h * 0.17); ctx.lineTo(w * 0.68, h * 0.18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.lamp; ctx.globalAlpha = 0.8; ctx.fillRect(w * 0.685, h * 0.175, w * 0.11, 3); ctx.globalAlpha = 1;
+    // answer sheet (left)
+    const narrow = w < 600;
+    const sw = narrow ? w * 0.24 : Math.min(w * 0.26, 200), sh = sw * 1.3, sx0 = w * 0.06 + sw / 2, sy0 = narrow ? h * 0.74 : h * 0.6;
+    ctx.save(); ctx.translate(sx0, sy0); ctx.rotate(-0.08);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-sw / 2 + 6, -sh / 2 + 8, sw, sh);
+    ctx.fillStyle = C.card2; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+    ctx.fillStyle = C.cardink; ctx.font = `400 ${Math.max(9, sw * 0.075)}px "Special Elite", Courier, monospace`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("Reasoning about a rule", -sw / 2 + 10, -sh / 2 + 22);
+    ctx.fillStyle = "rgba(28,39,53,0.45)";
+    for (let i = 0; i < 9; i++) { const yy = -sh / 2 + 40 + i * (sh - 60) / 9; ctx.fillRect(-sw / 2 + 10, yy, (sw - 20) * (0.55 + 0.4 * ((i * 37) % 10) / 10), 2); }
+    // tally marks on the sheet
+    ctx.strokeStyle = C.red; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-sw / 2 + 14 + i * 7, sh / 2 - 26); ctx.lineTo(-sw / 2 + 14 + i * 7, sh / 2 - 12); ctx.stroke(); }
+    ctx.restore();
+    // pencil
+    ctx.save(); ctx.translate(w * 0.3, h * 0.86); ctx.rotate(-0.35);
+    const pl = Math.min(w * 0.3, 210);
+    ctx.fillStyle = C.pencil; ctx.fillRect(0, -5, pl, 10);
+    ctx.fillStyle = C.pencil2; ctx.fillRect(0, 2, pl, 3);
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.moveTo(pl, -5); ctx.lineTo(pl + 16, 0); ctx.lineTo(pl, 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.cardink; ctx.beginPath(); ctx.moveTo(pl + 11, -1.6); ctx.lineTo(pl + 16, 0); ctx.lineTo(pl + 11, 1.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.red; ctx.fillRect(-10, -5, 10, 10);
+    ctx.restore();
+    // four cards in a row; each lifts and flips in turn
+    const labels = ["E", "K", "4", "7"];
+    const area = w * (w < 600 ? 0.94 : 0.62), left = w < 600 ? w * 0.03 : w * 0.34;
+    const cw = Math.min(area / 4 * 0.74, 110), ch = cw * 1.4;
+    const cyc = 2.6, k = Math.floor(t0 / cyc) % 4, ph = (t0 % cyc) / cyc;
+    labels.forEach((lab, i) => {
+      const cx = left + area / 8 + i * area / 4, cy = w < 600 ? h * 0.36 : h * 0.5;
+      let flip = 0, lift = 0;
+      if (!reduceMotion && i === k) {
+        const s = Math.sin(Math.min(1, ph / 0.8) * Math.PI);
+        lift = s * ch * 0.18; flip = s * 0.98; // up, half over to show the hidden side, back down
+      }
+      drawCard(ctx, cx, cy, cw, ch, lab, flip, lift);
+    });
+    // caption
+    ctx.fillStyle = C.muted; ctx.font = `500 ${w < 600 ? 11 : 12}px "IBM Plex Mono", monospace`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (w < 600) { ctx.textAlign = "right"; ctx.fillText("Which cards must", w - 12, h - 30); ctx.fillText("you turn over?", w - 12, h - 14); }
+    else ctx.fillText("Which cards must you turn over?", w * 0.34, h - 14);
+  }
+
+  /* ================= navigation and loop ================= */
+  const COUNT = 7;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n === 0) draw0(0);
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-6])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (current === 0) draw0(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (current === 0) draw0(0); chart(); });
+})();
+</script>
