@@ -28,7 +28,7 @@ The timeline the game shows:
 
 A runaway trolley will hit five people unless you pull a lever. Pulling it sends the trolley onto a side track, where it will hit one person instead. You choose, and doing nothing counts as a choice too.
 
-Philosophers made up puzzles like this to ask whether it matters how harm happens, not just how much. Each new case keeps the same trade, one life against five, but changes one detail. You might have to push someone, or be the driver, or the one person might be someone you love.
+Each new case keeps the same trade, one life against five, but changes one detail. You might have to push someone, or be the driver, or the one person might be someone you love.
 
 Lots of people have answered these puzzles. Most say pulling the lever is allowed, but far fewer say pushing someone off a bridge is, even though it is one life against five both times. So most people care about more than counting lives, such as how someone gets hurt and who does it.
 
@@ -38,13 +38,13 @@ The game sets your answers beside six different rules people use to decide what 
 
 **The seven cases.** All assume certainty: the outcomes are known, and no one can run, shout or brake.
 
-- **The switch.** A runaway trolley is heading for five people. You are standing by a lever. If you pull it, the trolley turns onto a side track, where one person is standing.
+- **The switch.** Pull a lever and a runaway trolley turns from five people onto a side track with one.
 - **The footbridge.** You are on a footbridge above the track, next to a large stranger. If you push him off, his body will stop the trolley. You are too light to stop it yourself. This is Thomson's 1985 case, often called the "fat man" case.
-- **The loop.** As in the switch, but the side track loops back and rejoins the main line before the five. If you switch, the trolley stops only because it hits the one person on the loop.
-- **The surgeon.** Five patients will die without transplants. A healthy visitor is a match for all five. If you operated without consent, he would die and the five would live, and no one would ever find out. Thomson set this beside the trolley in 1976 and 1985.
+- **The loop.** As in the switch, but the side track loops back and rejoins the main line before the five. The trolley stops only because it hits the one person on the loop.
+- **The surgeon.** Five patients will die without transplants. A healthy visitor is a match for all five. Operating without consent would kill him and save the five, and no one would ever find out.
 - **The driver.** You are driving the trolley and the brakes have failed. You can steer from five people onto a side track with one.
 - **Someone you love.** Exactly the switch again, except the one person on the side track is someone you love.
-- **The one is you.** The only other track is where you yourself are standing, and you could not get off in time. Thomson used a version like this in "Turning the Trolley", 2008.
+- **The one is you.** The only other track is where you yourself are standing, and you could not get off in time.
 
 **The six principles.** The game compares your choices with the usual reading of six principles, each shrunk to one sentence:
 

@@ -28,7 +28,7 @@ The timeline the game shows:
 
 People used to think light arrives the instant it leaves. Astronomers watching a little moon of Jupiter saw it hide behind the planet a few minutes late whenever Earth was far from Jupiter. The light was simply taking longer to reach us, so light must take time to travel.
 
-Two friends with lamps on two hills cannot measure it: light is so fast that nearly all the time they record is just the friends being slow to react. But Jupiter's moon Io slips into Jupiter's shadow on a steady beat, like a clock ticking every day and three-quarters. When Earth is far from Jupiter, the news of each tick has further to travel, so we see it later.
+Jupiter's moon Io slips into Jupiter's shadow on a steady beat, like a clock ticking every day and three-quarters. When Earth is far from Jupiter, the news of each tick has further to travel, so we see it later.
 
 Later, people measured light on the ground by shining it through the gaps of a spinning toothed wheel, off a far mirror, and back. Over two hundred years, better tools pinned the speed down closer and closer. In the end scientists turned it around: they fixed the speed of light as an exact number and used it to say how long a metre is.
 

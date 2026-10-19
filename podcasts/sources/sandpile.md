@@ -28,7 +28,7 @@ The timeline the game shows:
 
 ## The idea, simply
 
-Pour sand onto a pile one grain at a time. Mostly nothing happens, but now and then a slide starts, sometimes tiny and sometimes huge. Scientists built a very simple pretend sandpile to find out how slides of every size can happen without anyone setting things up that way.
+Pour sand onto a pile one grain at a time. Mostly nothing happens, but now and then a slide starts, sometimes tiny and sometimes huge.
 
 Each square can hold up to three grains. Put a fourth on it and it tips over, giving one grain to each of its four neighbours. That can make a neighbour tip too, so one grain can start a whole chain.
 

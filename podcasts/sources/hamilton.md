@@ -15,8 +15,6 @@ For a century, many biologists explained self-sacrifice as being for the good of
 
 In 1964 W. D. Hamilton, a young graduate student in London, did the arithmetic in two papers. A gene for helping can spread when the benefit to the one helped, weighted by relatedness, beats the cost to the helper: rB > C.
 
-George Price's 1970 equation gave a general way to write such rules, and he and Hamilton worked together on it. Richard Dawkins's The Selfish Gene (1976) made this gene's-eye view famous.
-
 The timeline the game shows:
 
 - **1859:** Darwin's On the Origin of Species names sterile worker insects as a special difficulty for his theory.
@@ -42,7 +40,7 @@ Living things do not plan to be kind. But a gene that makes animals help their r
 
 **A population.** The game's model has 400 animals, each with two copies of a gene. The helping version makes its carrier give B to a random member of its group, at cost C. Each generation, pairs breed and raise families of four. The young help, then survive in proportion to a score: 5, plus help received, minus help given. The survivors breed. When groups are full siblings, the helping gene can spread; when everyone is mixed with strangers, helpers pay and others gain. Helping spreads only when it lands on relatives.
 
-**Bees, ants and wasps.** In these insects males hatch from unfertilised eggs and carry one set of genes. A father passes his whole single set to every daughter. So two sisters with the same father share a gene by descent with chance 3/4, more than the 1/2 a worker would share with her own daughter. Hamilton suggested this might help explain why these insects so often evolved sterile workers. This was once seen as the main explanation. Today it is seen as only part of it. Honeybee queens usually mate with many drones, so most workers are half sisters, with relatedness 1/4. Termites are not haplodiploid yet live in colonies with workers. And many haplodiploid insects live alone.
+**Bees, ants and wasps.** In these insects males hatch from unfertilised eggs and carry one set of genes. A father passes his whole single set to every daughter. So two sisters with the same father share a gene by descent with chance 3/4, more than the 1/2 a worker would share with her own daughter. Hamilton suggested this might help explain why these insects so often evolved sterile workers. This was once seen as the main explanation. Today it is seen as only part of it. Honeybee queens usually mate with many drones, so most workers are half sisters, with relatedness 1/4. Termites have workers without haplodiploidy, and many haplodiploid insects live alone.
 
 **Ground squirrels.** Belding's ground squirrels give a sharp alarm call when a ground predator comes near. Paul Sherman watched them for several seasons and reported in Science in 1977 that calling was risky: callers were stalked and chased more often than squirrels that kept quiet. Females, who settle near where they were born, called more than males, and females with relatives nearby called more often. He read this as nepotism: the call warns kin.
 
