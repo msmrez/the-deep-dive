@@ -2,7 +2,7 @@
 
 ## Episode facts
 
-- **Game:** The Imitation Game, part of the Atlas.
+- **Game:** The Imitation Game, part of The Deep Dive.
 - **Link:** https://claude.ai/artifact/Pfo2VYXCnqcSaFJBaK8EuT
 - **One-line idea:** Turing's test: can a machine pass for a person? Judge a conversation and learn what the test does and doesn't show.
 - **Chapters:** 0 Origins, 1 The game, 2 ELIZA, 3 What it measures, 4 Today, 5 What it means.
@@ -16,7 +16,7 @@ He thought that defining "machine" and "think" by everyday use would turn the qu
 
 Turing listed nine objections to machine thinking and answered each one. He also made a forecast: in about fifty years, a computer with a store of about 10^9 bits could play so well that an average interrogator would have no more than a 70% chance of a correct identification after five minutes of questioning. He added that by the end of the century people would speak of machines thinking without expecting to be contradicted.
 
-His earlier abstract computing machine, from his 1936 paper On Computable Numbers, is the subject of another Atlas game, The Endless Tape.
+His earlier abstract computing machine, from his 1936 paper On Computable Numbers, is the subject of another Deep Dive game, The Endless Tape.
 
 ## The idea, simply
 

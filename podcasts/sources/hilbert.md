@@ -2,7 +2,7 @@
 
 ## Episode facts
 
-- **Game:** Hilbert's Hotel, part of the Atlas.
+- **Game:** Hilbert's Hotel, part of The Deep Dive.
 - **Link:** https://claude.ai/artifact/Qaibar1ShCbxrVn8KvD4iz
 - **One-line idea:** Some infinities are bigger than others (Cantor). Every room is taken and there is always room for one more. Then comes a crowd that no hotel can hold.
 - **Chapters:** 0 Origins, 1 One new guest, 2 A bus of infinitely many, 3 Infinitely many buses, 4 The diagonal, 5 What it means.

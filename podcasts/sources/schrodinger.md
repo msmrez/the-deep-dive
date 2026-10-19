@@ -2,7 +2,7 @@
 
 ## Episode facts
 
-- **Game:** Schrödinger's Cat, part of the Atlas.
+- **Game:** Schrödinger's Cat, part of The Deep Dive.
 - **Link:** https://claude.ai/artifact/AD3DcXQ4KA75igXjqXcxxe
 - **One-line idea:** Superposition, measurement and a famous thought experiment. Seal the box, wait, and see what each interpretation says is inside.
 - **Chapters:** 0 Origins, 1 The box, 2 Amplitudes, 3 Interpretations, 4 Cats in the lab, 5 What it means.

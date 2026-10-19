@@ -2,7 +2,7 @@
 
 ## Episode facts
 
-- **Game:** Circles All the Way Down, part of the Atlas.
+- **Game:** Circles All the Way Down, part of The Deep Dive.
 - **Link:** https://claude.ai/artifact/9i3SamXztA1Wk78N9tVEkz
 - **One-line idea:** Spin enough circles on circles and you can draw any loop. This is the Fourier series, one turn at a time.
 - **Chapters:** 0 Origins, 1 One circle, 2 Adding circles, 3 Draw anything, 4 Where it shows up, 5 What it means.

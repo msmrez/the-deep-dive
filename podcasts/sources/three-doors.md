@@ -2,7 +2,7 @@
 
 ## Episode facts
 
-- **Game:** Three Doors, part of the Atlas.
+- **Game:** Three Doors, part of The Deep Dive.
 - **Link:** https://claude.ai/artifact/KZEn5GHDhYTFnKWgWXaQuB
 - **One-line idea:** The Monty Hall problem. A car, two goats and a host who knows where everything is. Should you switch?
 - **Chapters:** 0 Origins, 1 Play, 2 A thousand games, 3 Why, 4 The host matters, 5 What it means.

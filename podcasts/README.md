@@ -1,4 +1,4 @@
-# Atlas podcasts: NotebookLM source packs
+# The Deep Dive podcasts: NotebookLM source packs
 
 One episode per game. Each file in `sources/` is a single NotebookLM source,
 written from the published game page, using the facts already checked there.

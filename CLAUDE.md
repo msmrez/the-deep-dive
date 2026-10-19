@@ -1,6 +1,6 @@
 # The Unwritten
 
-The brief is `README.md`. Settled decisions (model, history semantics, interaction,
+The Unwritten's brief is `docs/THE-UNWRITTEN-BRIEF.md`. Settled decisions (model, history semantics, interaction,
 visual language, persistence, code boundaries) live in `docs/DECISIONS.md`: read it
 before changing behaviour, and update it in the same change when a decision moves.
 
@@ -11,3 +11,13 @@ before changing behaviour, and update it in the same change when a decision move
 - Bump `MODEL_VERSION` in `src/sim/world.ts` whenever the rule, world size or initial
   world changes.
 - Never claim Turing completeness in the interface.
+
+# The Deep Dive
+
+- The series of explainer games lives in `explainers/`, one self-contained page per
+  game; `explainers/atlas.html` is the index. `README.md` describes the series.
+- Every game opens on an Origins chapter, has a "Simply put" layer before the full
+  explanation, and ends with honest small print and real sources.
+- Link between games with their published URLs from `explainers/atlas.html`, never
+  relative file names.
+- `podcasts/` holds NotebookLM source packs; see `podcasts/README.md`.

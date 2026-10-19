@@ -1,6 +1,6 @@
 # The Unwritten — decisions
 
-The README is the brief. This file records what has been decided against it, and why.
+The brief is `THE-UNWRITTEN-BRIEF.md` in this folder. This file records what has been decided against it, and why.
 Change a decision by editing it here in the same change that changes the code.
 
 Design canvas (all screens, private until shared): https://claude.ai/artifact/MqE42qn7QtxxHCzz7v2tqY
@@ -16,7 +16,7 @@ Design canvas (all screens, private until shared): https://claude.ai/artifact/Mq
 | Boundaries | An optional rectangular region with a **wall** or **wrap** edge; see §2a. |
 | Versioning | `MODEL_VERSION = 2` (v2 added boundaries). Bump it when the rule, size or initial world changes; saves record it. `READABLE_VERSIONS = [1, 2]`: a v1 save has no boundaries and replays identically. |
 
-**Why Life and not a reversible lattice gas (the README's option B).** Life's
+**Why Life and not a reversible lattice gas (the brief's option B).** Life's
 universality has a published, defensible basis (Berlekamp–Conway–Guy 1982; Rendell's
 explicit Turing machine, 2000s), and its vocabulary of travellers, oscillators and still
 lifes is easy to discover without instruction. A reversible model (e.g. Critters/BBM)
@@ -187,4 +187,4 @@ Stack: TypeScript, Vite, Canvas 2D, Vitest. No framework, no worker yet: one ste
 
 - An optional seed picker.
 - Bookmarks on a thread (kept experiments cover the whole set of threads instead).
-- First-time-visitor testing (README §8). Not done; it's the next real validation.
+- First-time-visitor testing (brief §8). Not done; it's the next real validation.
