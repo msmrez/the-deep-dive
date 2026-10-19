@@ -14,14 +14,11 @@ written from the published game page, using the facts already checked there.
 
 ## Getting the audio onto the game page
 
-Each published page can carry an audio file up to 15 MB. Before sending, shrink it:
-
-```
-ffmpeg -i schrodinger.m4a -ac 1 -c:a aac -b:a 40k schrodinger-small.m4a
-```
-
-Then either upload it in the chat, or commit it to `explainers/podcasts/` on the
-branch, and Claude attaches it to the game and republishes.
+Put the downloaded file in `podcasts/audio/`, named after the game's page
+(`circles.m4a` for `explainers/circles.html`), and push it. No need to shrink it.
+Claude runs `podcasts/bind.py`, which makes a speech-quality copy under the
+15 MB limit, adds a "Listen" player under the game's chapter tabs, and
+republishes the game with the audio. See `audio/README.md`.
 
 ## What goes in each source file
 
