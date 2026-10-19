@@ -1,0 +1,1271 @@
+<title>Push at the Right Time</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A physics lecture room: a slate blackboard, coloured chalk, brass pendulum bobs and a wooden frame.
+   Yellow chalk = the push or drive. Blue chalk = the thing that swings (the response). Rose chalk = pushes that fight it, and damping. */
+:root {
+  --slate: #141c1a;
+  --slate-2: #1a2421;
+  --slate-3: #232f2b;
+  --rule: #3a4a44;
+  --grid: #2b3934;
+  --text: #ecebe3;
+  --muted: #a6b0a8;
+  --chalk: #f1d36b;
+  --chalk-2: #a68e40;
+  --sky: #8fc6ea;
+  --sky-2: #4f7f9f;
+  --rose: #ee8a76;
+  --rose-2: #9a4a3c;
+  --brass: #c9a35a;
+  --brass-2: #7d6332;
+  --wood: #6a4f37;
+  --wood-2: #45331f;
+  --stone: #33403b;
+  --stone-2: #2a3531;
+  --window: #2f4a4e;
+  --glass: #cfe6ee;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--slate); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--sky); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--chalk); border-color: var(--chalk-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--rule); }
+h1 { margin: 0; font: 800 clamp(40px, 6.6vw, 76px)/0.95 var(--font-display); color: var(--chalk); letter-spacing: 0.01em; text-transform: uppercase; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--chalk-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--chalk-2); border-bottom-color: var(--slate-2); background: var(--slate-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--chalk); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--slate-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(380px, 56vh, 540px); }
+.s1 .cv { height: clamp(420px, 60vh, 580px); }
+.s2 .cv { height: clamp(460px, 64vh, 620px); }
+.s3 .cv { height: clamp(440px, 62vh, 600px); }
+.s4 .cv { height: clamp(420px, 60vh, 580px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 440px; }
+  .s2 .cv { height: 640px; }
+  .s3 .cv { height: 480px; }
+  .s4 .cv { height: 460px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--slate-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--chalk); color: var(--chalk); }
+.btn.push { border-color: var(--chalk); color: var(--slate); background: var(--chalk); font-weight: 700; min-width: 120px; }
+.btn[aria-pressed="true"] { border-color: var(--chalk); background: var(--slate); color: var(--chalk); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--chalk); background: transparent; }
+.fine { display: flex; gap: 6px; align-items: center; }
+.fine input { flex: 1 1 auto; min-width: 0; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--chalk-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 800 24px/1 var(--font-display); color: var(--chalk); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--slate-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--chalk); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 800 36px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 600 22px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--chalk); text-transform: uppercase; letter-spacing: 0.02em; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--slate); padding: 1px 5px; }
+.formula { display: block; font: 500 14px/1.5 var(--font-mono); background: var(--slate); border: 1px solid var(--grid); padding: 8px 10px; margin: 0 0 12px; overflow-x: auto; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--chalk); background: var(--slate); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--chalk); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.6 var(--font-mono); color: var(--text); background: var(--slate); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 800 28px/1.1 var(--font-display); color: var(--chalk); }
+.y { color: var(--chalk); } .b { color: var(--sky); } .r { color: var(--rose); }
+.myth { border: 1px solid var(--rose-2); padding: 10px 12px; margin: 0 0 12px; }
+.myth b { color: var(--rose); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; display: block; }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 800 40px/1.05 var(--font-display); color: var(--chalk); margin: 6px 0 4px; }
+.ledger .entry .fig.b { color: var(--sky); }
+.ledger .entry .fig.r { color: var(--rose); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Push at the Right Time</h1>
+      <p class="tagline">Small pushes, big swings: resonance, and why timing beats strength.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The swing</button>
+      <button data-go="2"><span class="n">2</span>The response curve</button>
+      <button data-go="3"><span class="n">3</span>Many oscillators</button>
+      <button data-go="4"><span class="n">4</span>Using and fighting it</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A stone room with an arched window. A heavy brass pendulum hangs from a wooden beam. Small puffs of air, each timed with its swing, make it swing wider and wider. An open book on a desk reads Discorsi, 1638."></canvas></div>
+      <ol class="timeline">
+        <li><b>1638</b>Galileo's <i>Two New Sciences</i>: a heavy pendulum set swinging by timed puffs of breath.</li>
+        <li><b>1831</b>Broughton Suspension Bridge near Manchester falls as soldiers march across in step.</li>
+        <li><b>1940</b>The Tacoma Narrows Bridge twists apart in a steady wind, four months after opening.</li>
+        <li><b>1946</b>Bloch and Purcell detect nuclear magnetic resonance, the basis of MRI.</li>
+        <li><b>2000</b>London's Millennium Bridge sways under walkers and closes two days after opening.</li>
+        <li><b>2004</b>Taipei 101 opens with a 660-tonne steel ball hung near its top to calm sway.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A playground swing seen from the side, a push arrow behind it, a meter of the energy in the swing, and a row of bars showing how much energy each push added or took away."></canvas></div>
+      <div class="toolbar">
+        <button class="btn push" id="pushBtn">Push</button>
+        <button class="btn" id="autoBtn" aria-pressed="false">Auto-push</button>
+        <div class="slider">
+          <label for="every">Auto-push every <b id="everyOut">3.1 s</b></label>
+          <input type="range" id="every" min="1.2" max="6.5" step="0.05" value="3.1">
+        </div>
+        <button class="btn" id="swingReset">Stop the swing</button>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: the amplitude of a driven oscillator against drive frequency, with a peak near its natural frequency. Middle: the phase lag, rising through 90 degrees at resonance. Side: a mass on a spring, and two arrows for the drive and the response."></canvas></div>
+      <div class="toolbar">
+        <div class="slider">
+          <label for="wDrive">Drive frequency &omega; / &omega;<sub>0</sub> <b id="wOut">0.80</b></label>
+          <input type="range" id="wDrive" min="0.2" max="2" step="0.005" value="0.8">
+        </div>
+        <div class="slider">
+          <label for="gDamp">Damping &gamma; / &omega;<sub>0</sub> <b id="gOut">0.10</b></label>
+          <input type="range" id="gDamp" min="0.04" max="1.2" step="0.01" value="0.1">
+        </div>
+        <button class="btn small" id="toPeak">Go to the peak</button>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Barton's pendulums: eight light pendulums of different lengths hang from one rod shaken by a heavy driver pendulum. Or a wine glass with a loudspeaker playing a tone at it."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Demonstration">
+          <button class="btn" data-m3="barton" aria-pressed="true">Pendulums</button>
+          <button class="btn" data-m3="glass" aria-pressed="false">Wine glass</button>
+        </div>
+        <div class="slider" data-for3="barton">
+          <label for="drvLen">Driver length <b id="drvOut">0.60 m</b></label>
+          <input type="range" id="drvLen" min="0.25" max="1.05" step="0.01" value="0.6">
+        </div>
+        <div class="slider" data-for3="glass" hidden>
+          <label for="tone">Tone <b id="toneOut">500 Hz</b></label>
+          <div class="fine">
+            <button class="btn small" id="toneDown" aria-label="Tone 1 hertz lower">&minus;1</button>
+            <input type="range" id="tone" min="200" max="1200" step="1" value="500">
+            <button class="btn small" id="toneUp" aria-label="Tone 1 hertz higher">+1</button>
+          </div>
+        </div>
+        <div class="slider" data-for3="glass" hidden>
+          <label for="loud">Loudness <b id="loudOut">60%</b></label>
+          <input type="range" id="loud" min="0" max="100" step="1" value="60">
+        </div>
+        <div class="grp" data-for3="glass" hidden>
+          <button class="btn" id="hear" aria-pressed="false">Hear the tone</button>
+          <button class="btn" id="newGlass">New glass</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="One of five small demonstrations: a radio tuning dial, protons spinning in an MRI magnet, a vibrating string on an instrument body, a skyscraper with and without its tuned mass damper, or a footbridge swaying under walkers."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Example">
+          <button class="btn small" data-m4="radio" aria-pressed="true">Radio</button>
+          <button class="btn small" data-m4="mri" aria-pressed="false">MRI</button>
+          <button class="btn small" data-m4="music" aria-pressed="false">Instruments</button>
+          <button class="btn small" data-m4="tmd" aria-pressed="false">Damper</button>
+          <button class="btn small" data-m4="bridge" aria-pressed="false">Footbridge</button>
+        </div>
+        <div class="slider" data-for4="radio">
+          <label for="dial">Tuning capacitor <b id="dialOut">300 pF</b></label>
+          <input type="range" id="dial" min="80" max="600" step="1" value="300">
+        </div>
+        <div class="slider" data-for4="mri" hidden>
+          <label for="field">Magnet strength <b id="fieldOut">1.5 T</b></label>
+          <input type="range" id="field" min="0.5" max="3" step="0.1" value="1.5">
+        </div>
+        <div class="slider" data-for4="mri" hidden>
+          <label for="rf">Radio pulse <b id="rfOut">40 MHz</b></label>
+          <input type="range" id="rf" min="20" max="130" step="0.5" value="40">
+        </div>
+        <div class="grp" data-for4="mri" hidden><button class="btn" id="pulseBtn">Send pulse</button></div>
+        <div class="grp" data-for4="music" hidden role="group" aria-label="String mode">
+          <button class="btn small" data-mode="1" aria-pressed="true">1st</button>
+          <button class="btn small" data-mode="2" aria-pressed="false">2nd</button>
+          <button class="btn small" data-mode="3" aria-pressed="false">3rd</button>
+        </div>
+        <div class="grp" data-for4="tmd" hidden><button class="btn" id="tmdBtn" aria-pressed="true">Damper on</button></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · The swing</span><div class="fig">In time</div><p>A push while the swing moves away from you adds energy. The same push while it comes toward you takes energy out.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · The curve</span><div class="fig b">Q = &omega;<sub>0</sub>/&gamma;</div><p>Less damping makes the peak taller and narrower. At the peak the response lags the drive by 90&deg;.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Many oscillators</span><div class="fig">One answers</div><p>Shake a row of pendulums and only the one tuned to the shaking swings wide. A glass answers only its own note.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Using and fighting it</span><div class="fig r">660 t</div><p>The steel ball in Taipei 101. Radios and MRI scanners use resonance to pick one frequency out of many; dampers are built to spoil it.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A pendulum and a puff of breath</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Everything that can swing has its own beat. If you give it tiny pushes on that beat, the swings add up and get huge. Push off the beat and your pushes cancel out.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1638 Galileo Galilei, old and under house arrest, published <i>Two New Sciences</i>. In its first day of dialogue he explains why a plucked string makes a matching string sound. His key fact is that a pendulum swings at its own fixed rate, set by its length. You cannot make it keep a different rhythm.</p>
+        <p>But that rate can be used. Galileo describes setting a heavy pendulum swinging just by blowing on it, as long as each puff comes in time with its swing. A puff out of time works against it. He also notes that a single bell-ringer, pulling in time, can swing a bell far heavier than they could move in one go.</p>
+        <p>The lesson runs against the idea that a big effect needs a big force. Timing matters as much as strength.</p>
+        <p>Engineers learned it the hard way. In April 1831 the Broughton Suspension Bridge near Manchester failed as a party of soldiers marched over it in step. The famous 1940 Tacoma Narrows collapse is often blamed on resonance too, but that story is a myth, as chapter 4 explains.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The swing</p>
+      <h2>Push at the right time</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Push the swing just as it starts moving away from you and it goes higher. Push while it is coming back at you and it slows down. Small pushes on the beat beat big pushes off it.</p></div>
+      <div class="readout" id="swingRead" aria-live="polite">Tap the swing or press <b>Push</b>.</div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Tap the stage, press <b>Push</b> or the space bar. Each push is the same quick shove forward. The bars at the bottom show the energy each push added, in joules, for a child and seat of 25 kg.</p>
+        <p>The energy a shove adds depends on the speed the seat already has. Shove forward while the seat moves forward and you add a lot. Shove while it comes back toward you and you take energy away. At the very end of a swing, when the seat is still, a shove adds only a little.</p>
+        <p>Switch on <b>Auto-push</b>. At the swing's own period of about 3.1 s every shove lands at the same point in the swing, so they all add up. Set it a little off and the shoves slowly drift out of step: some help, some fight, and the swing never gets far. Pushing on every second swing (about 6.2 s) still works, more weakly. Pushing twice as often (about 1.55 s) does not, because every other shove lands while the swing comes back toward you.</p>
+        <p class="note">The swing is a pendulum 2.4 m long with gentle air drag. Real pushes last a moment and a real child pumps their legs too. Big swings run slightly slower, so the beat drifts a little as the swing grows.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the response curve</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The response curve</p>
+      <h2>Drive it and watch</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Shake a springy thing slowly and it just follows your hand. Shake it at its own beat and it swings wildly. Shake it too fast and it hardly moves. Friction decides how wild the wild part gets.</p></div>
+      <div class="readout" id="respRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Here a mass on a spring has natural frequency &omega;<sub>0</sub> and damping rate &gamma;, and a steady force F cos &omega;t drives it. Once the start-up wobble has died away, it moves at the drive frequency with amplitude</p>
+        <span class="formula">A(&omega;) = (F/m) / &radic;((&omega;<sub>0</sub>&sup2; &minus; &omega;&sup2;)&sup2; + (&gamma;&omega;)&sup2;)</span>
+        <p>The curve is shown as a multiple of the static stretch F/(m&omega;<sub>0</sub>&sup2;), the stretch you would get by pulling steadily.</p>
+        <ul>
+          <li>The peak sits at <span class="math">&omega; = &radic;(&omega;<sub>0</sub>&sup2; &minus; &gamma;&sup2;/2)</span>, a touch below &omega;<sub>0</sub>.</li>
+          <li>Its height is about Q times the static stretch, with <span class="math">Q = &omega;<sub>0</sub>/&gamma;</span>.</li>
+          <li>The shaded band is where the energy is at least half its peak value. For light damping its width is about &gamma;, so a sharper peak means a higher Q.</li>
+          <li>The phase lag climbs from 0&deg; (follows your hand) through exactly 90&deg; at &omega;<sub>0</sub> to nearly 180&deg; (moves against your hand). At 90&deg; the force is in step with the velocity, which is the best timing for feeding in energy. That is the swing push from chapter 1.</li>
+        </ul>
+        <p class="note">The side view shows the steady-state motion only. In Node, a step-by-step simulation from rest settles to this formula's amplitude to within 2%.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: many oscillators</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Many oscillators</p>
+      <h2>Only one answers</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Hang lots of swings of different lengths from one bar and jiggle the bar. Only the swing whose beat matches the jiggle starts to swing big. A wine glass works the same way: it only answers its own note.</p></div>
+      <div class="readout" id="read3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Barton's pendulums.</b> A heavy driver pendulum and eight light ones hang from one rod. As the driver swings it rocks the rod a little, and the rod shakes every light pendulum at the driver's rate. Each light pendulum has its own rate, set by its length. The one with the same length as the driver swings far. The others barely move. Change the driver's length and a different one wakes up. The small bars under the bobs show the size each should settle to, from the chapter 2 formula.</p>
+        <p>Look at the phases too. Pendulums shorter than the driver swing in step with it. Longer ones swing against it. The matched one lags by a quarter swing.</p>
+        <p><b>The wine glass.</b> Tap a glass and it rings at its own note, as its rim flexes into an oval and back hundreds of times a second. Play a tone at it. Far from its note the glass hardly notices. On its note the rim flexes more with every wave of sound. If the tone is loud enough, steady enough and exactly on the note, the flexing can crack the glass.</p>
+        <p class="note">The glass here is an illustration. Its note is fixed at 660 Hz and its sharpness at Q = 60 so the peak is findable with a slider; a real glass rings more sharply, so the tone must match more closely. Breaking a real glass takes a very loud, pure tone held on the note, usually from an amplifier. Do not try it with your ears unprotected.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: using and fighting it</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Using and fighting it</p>
+      <h2>Tune in, or calm down</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Radios and hospital scanners use resonance on purpose, to pick out one beat from many. Tall towers and bridges try to stop it, with heavy swinging weights and shock absorbers.</p></div>
+      <div class="readout" id="read4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><b>Radio.</b> A coil (L) and a capacitor (C) form a circuit that rings at <span class="math">f = 1/(2&pi;&radic;(LC))</span>. Every station's signal reaches the aerial at once; turning the dial changes C, and only the station on the circuit's frequency builds up a strong signal.</p>
+        <p><b>NMR and MRI.</b> In a strong magnet, the nuclei of hydrogen atoms wobble (precess) at a rate set by the field: about 42.58 MHz per tesla. A radio pulse at exactly that frequency tips them over; a pulse at any other frequency does almost nothing. Felix Bloch and Edward Purcell measured this in 1946. In MRI, the field varies across the body, so each place answers at its own frequency and an image can be built.</p>
+        <p><b>Instruments.</b> A string or an air column resonates at a set of frequencies, and the body of a guitar or violin resonates with it to push more air and make the sound loud enough to hear.</p>
+        <p><b>Tuned mass dampers.</b> Taipei 101 hangs a steel ball of about 660 tonnes near its top. It is tuned to swing at the tower's own sway frequency, so when wind rocks the tower the ball swings the opposite way and dampers soak up the energy. Here the damper is 5% of the building's mass, more than a real one, to make the effect easy to see.</p>
+        <p><b>Footbridges.</b> London's Millennium Bridge opened on 10 June 2000 and swayed sideways under crowds. Walkers fell into step with the sway, which pushed it harder. It closed two days later and reopened in 2002 with dampers. The crowd-sync side of the story is the subject of <a href="https://claude.ai/artifact/R4YtAac53BcLuujH8Z8MC2" target="_blank" rel="noopener">Fireflies in Step</a>, another Atlas game.</p>
+        <p><b>Marching soldiers.</b> After Broughton in 1831 the British Army told troops to break step on bridges. A march sends a steady beat into the deck; broken step spreads the pushes out so they do not add up.</p>
+        <div class="myth"><b>Common myth: Tacoma Narrows</b><p>The Tacoma Narrows Bridge collapsed on 7 November 1940 in a steady wind of about 40 mph (64 km/h). It is often shown as resonance, but the wind was not gusting at the bridge's frequency. The deck's twisting motion fed itself energy from the steady wind faster than damping could remove it: aeroelastic flutter, a self-excited instability. K. Y. Billah and R. H. Scanlan set this out for physics teachers in 1991.</p></div>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Anything that can wobble has favourite beats. Pushes on that beat pile up, and pushes off it mostly cancel. That lets radios hear one station, and it is why builders add weights and shock absorbers to keep towers and bridges calm.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Resonance is timing: a force in step with the motion feeds in energy each cycle.</li>
+          <li>The response peaks near the natural frequency. Its height and sharpness are both measured by Q = &omega;<sub>0</sub>/&gamma;, and the phase lag passes 90&deg; there.</li>
+          <li>Among many oscillators, a drive picks out the one tuned to it. That selectivity is how tuning works.</li>
+          <li>Engineers both use resonance and design against it. Not every violent vibration is resonance: Tacoma Narrows was flutter.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">Every oscillator here is linear except the swing, which uses the full pendulum equation. Damping is a simple drag proportional to speed. The wine glass, damper size and footbridge are illustrations with chosen numbers, not models of real objects. The Broughton investigation also pointed to a faulty bolt or chain, so marching in step was the trigger on a weak structure, and accounts of the date and numbers vary a little. Galileo's descriptions are paraphrased here, not quoted. All simulations use fixed time steps and no randomness.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>G. Galilei, <i>Discorsi e dimostrazioni matematiche intorno a due nuove scienze</i>, Leiden, 1638, First Day. English: <i>Dialogues Concerning Two New Sciences</i>, trans. H. Crew and A. de Salvio, 1914.</li>
+          <li>K. Y. Billah and R. H. Scanlan, "Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks", <i>American Journal of Physics</i> 59 (1991).</li>
+          <li>F. Bloch, W. W. Hansen and M. Packard, "Nuclear Induction", <i>Physical Review</i> 69 (1946); E. M. Purcell, H. C. Torrey and R. V. Pound, "Resonance Absorption by Nuclear Magnetic Moments in a Solid", <i>Physical Review</i> 69 (1946).</li>
+          <li>P. C. Lauterbur, "Image Formation by Induced Local Interactions", <i>Nature</i> 242 (1973).</li>
+          <li>P. Dallard et al., "The London Millennium Footbridge", <i>The Structural Engineer</i> 79 (2001).</li>
+          <li>J. P. Den Hartog, <i>Mechanical Vibrations</i>, 4th ed., 1956 (tuned dampers and forced vibration).</li>
+          <li>A. P. French, <i>Vibrations and Waves</i>, 1971 (the driven damped oscillator).</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Everything here is deterministic: fixed-step integrators, no randomness. */
+
+/* ---------- Driven damped oscillator: x'' + γ x' + ω0² x = (F/m) cos ωt ---------- */
+function ampSteady(w, w0, g, F) {
+  if (F === undefined) F = 1;
+  const a = w0 * w0 - w * w, b = g * w;
+  return F / Math.sqrt(a * a + b * b);
+}
+/* Phase lag of the response behind the drive, 0..π (π/2 exactly at ω = ω0). */
+function phaseLag(w, w0, g) { return Math.atan2(g * w, w0 * w0 - w * w); }
+/* Where the amplitude peaks: sqrt(ω0² − γ²/2), or 0 when damping is too strong for a peak. */
+function peakOmega(w0, g) { const s = w0 * w0 - g * g / 2; return s > 0 ? Math.sqrt(s) : 0; }
+function peakAmp(w0, g, F) { return ampSteady(peakOmega(w0, g), w0, g, F); }
+function qFactor(w0, g) { return w0 / g; }
+/* Numerical maximum of A(ω) on [lo, hi]: grid scan, then golden-section refinement. */
+function numericPeak(w0, g, F, lo, hi, n) {
+  lo = lo === undefined ? 0 : lo; hi = hi === undefined ? 3 * w0 : hi; n = n || 4000;
+  let best = lo, bestA = -1;
+  for (let i = 0; i <= n; i++) {
+    const w = lo + (hi - lo) * i / n, A = ampSteady(w, w0, g, F);
+    if (A > bestA) { bestA = A; best = w; }
+  }
+  let a = Math.max(lo, best - (hi - lo) / n), b = Math.min(hi, best + (hi - lo) / n);
+  const r = (Math.sqrt(5) - 1) / 2;
+  for (let k = 0; k < 200; k++) {
+    const c = b - r * (b - a), d = a + r * (b - a);
+    if (ampSteady(c, w0, g, F) > ampSteady(d, w0, g, F)) b = d; else a = c;
+  }
+  const w = (a + b) / 2;
+  return { w, A: ampSteady(w, w0, g, F) };
+}
+/* Half-power points: where A falls to A_peak/√2 (energy to half). */
+function halfPower(w0, g, F) {
+  const wp = peakOmega(w0, g), target = peakAmp(w0, g, F) / Math.SQRT2;
+  const f = w => ampSteady(w, w0, g, F) - target;
+  function bisect(a, b) {
+    let fa = f(a);
+    for (let k = 0; k < 200; k++) {
+      const m = (a + b) / 2, fm = f(m);
+      if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
+    }
+    return (a + b) / 2;
+  }
+  const lo = f(0) < 0 ? bisect(0, wp) : null;
+  const hi = bisect(Math.max(wp, 1e-9), 10 * w0 + 10 * g);
+  return { lo, hi, width: lo === null ? null : hi - lo };
+}
+/* RK4 step for the driven oscillator; state = {x, v, t}. */
+function drivenStep(s, dt, p) {
+  const acc = (t, x, v) => p.F * Math.cos(p.w * t) - p.g * v - p.w0 * p.w0 * x;
+  const { x, v, t } = s;
+  const k1x = v, k1v = acc(t, x, v);
+  const k2x = v + 0.5 * dt * k1v, k2v = acc(t + dt / 2, x + 0.5 * dt * k1x, v + 0.5 * dt * k1v);
+  const k3x = v + 0.5 * dt * k2v, k3v = acc(t + dt / 2, x + 0.5 * dt * k2x, v + 0.5 * dt * k2v);
+  const k4x = v + dt * k3v, k4v = acc(t + dt, x + dt * k3x, v + dt * k3v);
+  return { x: x + dt / 6 * (k1x + 2 * k2x + 2 * k3x + k4x), v: v + dt / 6 * (k1v + 2 * k2v + 2 * k3v + k4v), t: t + dt };
+}
+/* Start at rest, integrate long enough for transients to die, then measure max |x| over 5 drive periods. */
+function simulateDrivenAmp(p, dt) {
+  dt = dt || Math.min(0.01, 2 * Math.PI / Math.max(p.w, p.w0) / 200);
+  let s = { x: 0, v: 0, t: 0 };
+  const settle = 30 / p.g, T = 2 * Math.PI / p.w;
+  while (s.t < settle) s = drivenStep(s, dt, p);
+  let m = 0; const end = s.t + 5 * T;
+  while (s.t < end) { s = drivenStep(s, dt, p); m = Math.max(m, Math.abs(s.x)); }
+  return m;
+}
+
+/* ---------- Chapter 1: a playground swing (a damped pendulum, pushed by quick shoves) ---------- */
+const SWING = { g: 9.81, L: 2.4, c: 0.06, mass: 25, dv: 0.35 }; // per-kg energies, child + seat 25 kg
+function swingPeriod(P) { return 2 * Math.PI * Math.sqrt(P.L / P.g); }
+function swingAcc(th, om, P) { return -(P.g / P.L) * Math.sin(th) - P.c * om; }
+function swingStep(s, dt, P) {
+  const f = (th, om) => [om, swingAcc(th, om, P)];
+  const [a1, b1] = f(s.th, s.om);
+  const [a2, b2] = f(s.th + dt / 2 * a1, s.om + dt / 2 * b1);
+  const [a3, b3] = f(s.th + dt / 2 * a2, s.om + dt / 2 * b2);
+  const [a4, b4] = f(s.th + dt * a3, s.om + dt * b3);
+  return { th: s.th + dt / 6 * (a1 + 2 * a2 + 2 * a3 + a4), om: s.om + dt / 6 * (b1 + 2 * b2 + 2 * b3 + b4), t: s.t + dt };
+}
+/* Energy per kg: kinetic + potential. */
+function swingEnergy(s, P) { return 0.5 * P.L * P.L * s.om * s.om + P.g * P.L * (1 - Math.cos(s.th)); }
+/* A shove forward (away from the pusher) adds dv to the seat's speed. Returns the new state and joules added. */
+function swingPush(s, P) {
+  const e0 = swingEnergy(s, P);
+  const n = { th: s.th, om: s.om + P.dv / P.L, t: s.t };
+  return { s: n, dE: (swingEnergy(n, P) - e0) * P.mass };
+}
+/* Run with automatic shoves every `every` seconds from rest, return the peak angle reached (radians). */
+function swingAutoPeak(every, tEnd, P) {
+  P = P || SWING;
+  let s = { th: 0, om: 0, t: 0 }, next = 0, peak = 0; const dt = 1 / 240;
+  while (s.t < tEnd) {
+    if (s.t >= next - 1e-9) { s = swingPush(s, P).s; next += every; }
+    s = swingStep(s, dt, P); peak = Math.max(peak, Math.abs(s.th));
+  }
+  return peak;
+}
+
+/* ---------- Chapter 3: Barton's pendulums. Light pendulums hang from a rod that a heavy driver shakes. ---------- */
+const BARTON = { g: 9.81, a: 0.012, c: 0.16, lengths: [0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00] };
+function bartonInit(n) { const out = []; for (let i = 0; i < n; i++) out.push({ th: 0, om: 0 }); return out; }
+/* Rod displacement x_s = a cos Ωt. A pendulum on a moving support feels θ'' = −(g/L)θ − γθ' + (aΩ²/L) cos Ωt (small angles). */
+function bartonStep(state, t, dt, Om, P) {
+  return state.map((s, i) => {
+    const L = P.lengths[i], w2 = P.g / L, f = P.a * Om * Om / L;
+    const acc = (tt, th, om) => -w2 * th - P.c * om + f * Math.cos(Om * tt);
+    const a1 = s.om, b1 = acc(t, s.th, s.om);
+    const a2 = s.om + dt / 2 * b1, b2 = acc(t + dt / 2, s.th + dt / 2 * a1, s.om + dt / 2 * b1);
+    const a3 = s.om + dt / 2 * b2, b3 = acc(t + dt / 2, s.th + dt / 2 * a2, s.om + dt / 2 * b2);
+    const a4 = s.om + dt * b3, b4 = acc(t + dt, s.th + dt * a3, s.om + dt * b3);
+    return { th: s.th + dt / 6 * (a1 + 2 * a2 + 2 * a3 + a4), om: s.om + dt / 6 * (b1 + 2 * b2 + 2 * b3 + b4) };
+  });
+}
+function bartonSteady(i, Om, P) { const L = P.lengths[i]; return ampSteady(Om, Math.sqrt(P.g / L), P.c, P.a * Om * Om / L); }
+function pendulumOmega(L, g) { return Math.sqrt((g || 9.81) / L); }
+
+/* ---------- Wine glass: rim response relative to its peak (illustrative Q) ---------- */
+const GLASS = { f0: 660, Q: 60 };
+function glassResponse(f, G) { G = G || GLASS; const g = G.f0 / G.Q; return ampSteady(f, G.f0, g) / peakAmp(G.f0, g); }
+
+/* ---------- Radio: a series LC tuned circuit, response 1/sqrt(1 + Q²(f/f0 − f0/f)²) ---------- */
+function lcFrequency(L, C) { return 1 / (2 * Math.PI * Math.sqrt(L * C)); }
+function lcCapacitanceFor(f, L) { return 1 / (L * Math.pow(2 * Math.PI * f, 2)); }
+function tunedGain(f, f0, Q) { const d = f / f0 - f0 / f; return 1 / Math.sqrt(1 + Q * Q * d * d); }
+
+/* ---------- MRI and NMR: proton Larmor frequency ---------- */
+const PROTON_MHZ_PER_T = 42.577;
+function larmorMHz(B) { return PROTON_MHZ_PER_T * B; }
+
+/* ---------- Tuned mass damper: building (m1,k1,c1) with a small mass (m2) on a spring k2 and damper c2.
+   Units scaled so the building's own ω1 = 1 and m1 = 1. Den Hartog tuning for force on the building. ---------- */
+function tmdParams(mu, z1) {
+  const f = 1 / (1 + mu), z2 = Math.sqrt(3 * mu / (8 * Math.pow(1 + mu, 3)));
+  return { mu, z1: z1 === undefined ? 0.01 : z1, w2: f, z2 };
+}
+/* |X1| / (F/k1) at drive frequency w (relative to ω1). Without damper when p.mu = 0. */
+function tmdResponse(w, p) {
+  // complex arithmetic with [re, im]
+  const m1 = 1, k1 = 1, c1 = 2 * p.z1;
+  if (!p.mu) { const re = k1 - m1 * w * w, im = c1 * w; return 1 / Math.hypot(re, im); }
+  const m2 = p.mu, k2 = m2 * p.w2 * p.w2, c2 = 2 * p.z2 * m2 * p.w2;
+  // [k1+k2 - m1 w² + i(c1+c2)w] X1 - [k2 + i c2 w] X2 = F
+  // -[k2 + i c2 w] X1 + [k2 - m2 w² + i c2 w] X2 = 0
+  const a = [k1 + k2 - m1 * w * w, (c1 + c2) * w], b = [-k2, -c2 * w], d = [k2 - m2 * w * w, c2 * w];
+  const mul = (x, y) => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
+  const det = [mul(a, d)[0] - mul(b, b)[0], mul(a, d)[1] - mul(b, b)[1]];
+  const num = d; // X1 = F d / det
+  return Math.hypot(num[0], num[1]) / Math.hypot(det[0], det[1]);
+}
+function tmdPeak(p) { let m = 0; for (let i = 1; i <= 3000; i++) m = Math.max(m, tmdResponse(0.5 + i / 3000, p)); return m; }
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["slate", "slate-2", "slate-3", "rule", "grid", "text", "muted", "chalk", "chalk-2", "sky", "sky-2", "rose", "rose-2", "brass", "brass-2", "wood", "wood-2", "stone", "stone-2", "window", "glass"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+  const TAU = Math.PI * 2;
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function line(ctx, x1, y1, x2, y2, col, w) { ctx.strokeStyle = col; ctx.lineWidth = w || 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  function arrow(ctx, x1, y1, x2, y2, col, w) {
+    line(ctx, x1, y1, x2, y2, col, w);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + (w || 1) * 2;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.45), y2 - s * Math.sin(a - 0.45));
+    ctx.lineTo(x2 - s * Math.cos(a + 0.45), y2 - s * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill();
+  }
+  function bob(ctx, x, y, r, col, dark) {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, "#f3dc9c"); g.addColorStop(0.45, col); g.addColorStop(1, dark);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  }
+  function board(ctx, w, h) {
+    ctx.fillStyle = C.slate2; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
+    for (let x = 24; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 24; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  const fmt = (v, d) => v.toFixed(d === undefined ? 2 : d);
+
+  /* ================= Chapter 0: Galileo's pendulum and timed puffs ================= */
+  const ch0 = (() => {
+    const cv = $("#cv0");
+    const P = { g: 9.81, L: 1.6, c: 0.05, mass: 1, dv: 0.12 };
+    const T = swingPeriod(P);
+    let s = { th: reduceMotion ? 0.45 : 0, om: 0, t: 0 }, nextPuff = 0.6, puffs = [], phase = "build", rest = 0, acc = 0;
+    function step(dt) {
+      if (reduceMotion) return;
+      acc += dt;
+      const h = 1 / 240;
+      while (acc >= h) {
+        acc -= h;
+        if (phase === "build" && s.t >= nextPuff) { s = swingPush(s, P).s; puffs.push(0); nextPuff += T; }
+        s = swingStep(s, h, P);
+        if (phase === "build" && Math.abs(s.th) > 0.62) { phase = "rest"; rest = 0; }
+        if (phase === "rest") { rest += h; if (rest > 14) { phase = "build"; nextPuff = s.t + T - ((s.t - nextPuff) % T + T) % T; } }
+      }
+      puffs = puffs.map(p => p + dt).filter(p => p < 1.1);
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      // stone wall
+      ctx.fillStyle = C.stone2; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = C.stone; ctx.lineWidth = 1;
+      for (let y = 0, r = 0; y < h; y += 34, r++) {
+        line(ctx, 0, y, w, y, C.stone, 1);
+        for (let x = (r % 2) * 46; x < w; x += 92) line(ctx, x, y, x, y + 34, C.stone, 1);
+      }
+      // arched window
+      const wx = w * 0.72, ww = Math.min(150, w * 0.2), wy = h * 0.12, wh = h * 0.5;
+      ctx.fillStyle = C.window; ctx.beginPath(); ctx.moveTo(wx - ww / 2, wy + wh); ctx.lineTo(wx - ww / 2, wy + ww / 2);
+      ctx.arc(wx, wy + ww / 2, ww / 2, Math.PI, 0); ctx.lineTo(wx + ww / 2, wy + wh); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.slate; ctx.lineWidth = 3; ctx.stroke();
+      line(ctx, wx, wy, wx, wy + wh, C.slate, 3); line(ctx, wx - ww / 2, wy + wh * 0.55, wx + ww / 2, wy + wh * 0.55, C.slate, 3);
+      // light on floor
+      ctx.fillStyle = "rgba(207,230,238,0.05)"; ctx.beginPath(); ctx.moveTo(wx - ww / 2, wy + wh); ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.lineTo(wx - ww * 0.2, h); ctx.lineTo(wx - ww * 1.6, h); ctx.closePath(); ctx.fill();
+      // beam
+      const px = w * 0.36, py = h * 0.1;
+      ctx.fillStyle = C.wood2; ctx.fillRect(0, py - 18, w, 22); ctx.fillStyle = C.wood; ctx.fillRect(0, py - 18, w, 5);
+      // pendulum
+      const len = h * 0.62, bx = px + len * Math.sin(s.th), by = py + len * Math.cos(s.th);
+      // arc of reach
+      ctx.strokeStyle = C.chalk2; ctx.setLineDash([3, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, len, Math.PI / 2 - 0.7, Math.PI / 2 + 0.7); ctx.stroke(); ctx.setLineDash([]);
+      line(ctx, px, py, bx, by, "#d8cfb4", 1.6);
+      bob(ctx, bx, by, Math.max(14, h * 0.05), C.brass, C.brass2);
+      // puffs: curved chalk strokes travelling from the left toward the bottom of the arc
+      const ox = px - len * 0.55, oy = py + len;
+      puffs.forEach(p => {
+        const k = p / 1.1, x = ox + (px - ox) * k * 0.85, a = 1 - k;
+        ctx.strokeStyle = `rgba(241,211,107,${(0.85 * a).toFixed(3)})`; ctx.lineWidth = 2;
+        for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.arc(x - 14, oy + j * 9, 12 + 6 * k, -0.6, 0.6); ctx.stroke(); }
+      });
+      // desk and book
+      const dy = h * 0.86;
+      ctx.fillStyle = C.wood2; ctx.fillRect(w * 0.55, dy, w * 0.45, h - dy); ctx.fillStyle = C.wood; ctx.fillRect(w * 0.55, dy, w * 0.45, 5);
+      const bw = Math.min(170, w * 0.26), bxk = w * 0.6;
+      ctx.fillStyle = "#e6dcc2"; ctx.beginPath(); ctx.moveTo(bxk, dy); ctx.lineTo(bxk + bw / 2, dy + 6); ctx.lineTo(bxk + bw, dy); ctx.lineTo(bxk + bw, dy - 30); ctx.lineTo(bxk + bw / 2, dy - 24); ctx.lineTo(bxk, dy - 30); ctx.closePath(); ctx.fill();
+      line(ctx, bxk + bw / 2, dy - 24, bxk + bw / 2, dy + 6, "#b9ab88", 1);
+      txt(ctx, "DISCORSI", bxk + bw * 0.25, dy - 12, `600 ${Math.max(9, bw * 0.08)}px ${MONO}`, "#5b4a2e", "center", "middle");
+      txt(ctx, "1638", bxk + bw * 0.75, dy - 12, `600 ${Math.max(9, bw * 0.08)}px ${MONO}`, "#5b4a2e", "center", "middle");
+      // chalk note
+      txt(ctx, "small puffs, in time", 16, h - 18, `500 13px ${MONO}`, C.chalk, "left");
+      txt(ctx, `period ${fmt(T, 1)} s`, 16, h - 36, `500 12px ${MONO}`, C.muted, "left");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 1: the swing ================= */
+  const ch1 = (() => {
+    const cv = $("#cv1");
+    const P = SWING, T = swingPeriod(P);
+    let s = { th: 0, om: 0, t: 0 }, acc = 0, auto = false, every = 3.1, nextAuto = 0, hist = [], flash = 0, lastDE = null;
+    const read = $("#swingRead");
+    function push() {
+      const r = swingPush(s, P); s = r.s; lastDE = r.dE; flash = 0.35;
+      hist.push(r.dE); if (hist.length > 24) hist.shift();
+      const dir = s.om - P.dv / P.L > 0.05 ? "moving away from you" : s.om - P.dv / P.L < -0.05 ? "coming toward you" : "almost still";
+      read.innerHTML = `Last push: <span class="${r.dE >= 0 ? "y" : "r"}">${r.dE >= 0 ? "+" : "−"}${fmt(Math.abs(r.dE), 1)} J</span> (seat was ${dir})<br>Energy in the swing: <span class="b">${fmt(swingEnergy(s, P) * P.mass, 0)} J</span>`;
+    }
+    $("#pushBtn").addEventListener("click", push);
+    cv.addEventListener("pointerdown", e => { e.preventDefault(); push(); });
+    document.addEventListener("keydown", e => {
+      if (current !== 1 || e.key !== " " || (e.target && /^(INPUT|BUTTON|TEXTAREA)$/.test(e.target.tagName))) return;
+      e.preventDefault(); push();
+    });
+    const autoBtn = $("#autoBtn"), everyIn = $("#every");
+    autoBtn.addEventListener("click", () => { auto = !auto; autoBtn.setAttribute("aria-pressed", String(auto)); nextAuto = s.t; });
+    everyIn.addEventListener("input", () => { every = +everyIn.value; $("#everyOut").textContent = fmt(every, 2) + " s" + (Math.abs(every - T) < 0.03 ? " (its own beat)" : ""); });
+    everyIn.value = fmt(T, 2); everyIn.dispatchEvent(new Event("input"));
+    $("#swingReset").addEventListener("click", () => { s = { th: 0, om: 0, t: s.t }; hist = []; lastDE = null; nextAuto = s.t; read.innerHTML = "Tap the swing or press <b>Push</b>."; });
+    function step(dt) {
+      acc += reduceMotion ? Math.min(dt, 1 / 30) : dt;
+      const h = 1 / 240;
+      while (acc >= h) {
+        acc -= h;
+        if (auto && s.t >= nextAuto) { push(); nextAuto += every; }
+        s = swingStep(s, h, P);
+      }
+      flash = Math.max(0, flash - dt);
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      board(ctx, w, h);
+      const histH = Math.max(90, h * 0.22), top = 34, pivotY = top + 10;
+      const len = Math.min(h - histH - pivotY - 50, w * 0.5), px = w * 0.5;
+      // frame
+      ctx.strokeStyle = C.wood; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(px - len * 0.55, pivotY + len + 40); ctx.lineTo(px - 18, pivotY); ctx.lineTo(px + 18, pivotY); ctx.lineTo(px + len * 0.55, pivotY + len + 40); ctx.stroke();
+      ctx.lineCap = "butt";
+      line(ctx, 0, pivotY + len + 40, w, pivotY + len + 40, C.rule, 2);
+      // reach arc and angle
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, pivotY, len, Math.PI / 2 - 1.2, Math.PI / 2 + 1.2); ctx.stroke();
+      const sx = px + len * Math.sin(s.th), sy = pivotY + len * Math.cos(s.th);
+      line(ctx, px, pivotY, sx, sy, "#cfc7ad", 2);
+      // seat
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-s.th);
+      ctx.fillStyle = C.sky; ctx.fillRect(-26, -4, 52, 9); ctx.restore();
+      // push arrow behind the seat (pusher stands at the left)
+      const ax = px - len * Math.sin(0.55) - 40, ay = pivotY + len * Math.cos(0.55);
+      ctx.globalAlpha = 0.5 + 0.5 * (flash / 0.35);
+      arrow(ctx, ax - 40, ay, ax + 10 + flash * 60, ay, C.chalk, 4);
+      ctx.globalAlpha = 1;
+      txt(ctx, "you push this way", ax - 40, ay - 14, `500 12px ${MONO}`, C.chalk, "left");
+      // motion label
+      const dir = s.om > 0.05 ? "moving away from you" : s.om < -0.05 ? "coming back to you" : "still";
+      txt(ctx, `angle ${fmt(Math.abs(s.th) * 180 / Math.PI, 0)}°  ·  ${dir}`, 14, 22, `500 13px ${MONO}`, C.text, "left");
+      // energy meter (right)
+      const E = swingEnergy(s, P) * P.mass, Emax = 1200, mx = w - 34, mh = len, my = pivotY + 10;
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.strokeRect(mx, my, 16, mh);
+      const fh = Math.min(1, E / Emax) * mh;
+      ctx.fillStyle = C.sky; ctx.fillRect(mx + 1, my + mh - fh, 14, fh);
+      txt(ctx, "energy", mx + 8, my + mh + 16, `500 11px ${MONO}`, C.muted, "center");
+      txt(ctx, fmt(E, 0) + " J", mx - 6, my + mh - fh, `500 12px ${MONO}`, C.sky, "right", "middle");
+      // history of energy per push
+      const hy = h - histH, mid = hy + histH * 0.55;
+      ctx.fillStyle = C.slate; ctx.fillRect(0, hy, w, histH);
+      line(ctx, 0, hy, w, hy, C.grid, 1);
+      txt(ctx, "energy added by each push (J)", 12, hy + 16, `500 11px ${MONO}`, C.muted, "left");
+      line(ctx, 12, mid, w - 12, mid, C.rule, 1);
+      const n = 24, bw = (w - 24) / n, scale = (histH * 0.38) / 80;
+      hist.forEach((d, i) => {
+        const x = 12 + i * bw + 2, bh = Math.max(-histH * 0.38, Math.min(histH * 0.38, d * scale));
+        ctx.fillStyle = d >= 0 ? C.chalk : C.rose;
+        if (bh >= 0) ctx.fillRect(x, mid - bh, bw - 4, Math.max(1, bh)); else ctx.fillRect(x, mid, bw - 4, -bh);
+      });
+      if (!hist.length) txt(ctx, "no pushes yet", w / 2, mid + 4, `500 12px ${MONO}`, C.muted, "center", "middle");
+      txt(ctx, "+", 4, mid - 8, `500 11px ${MONO}`, C.chalk, "left", "middle");
+      txt(ctx, "−", 4, mid + 10, `500 11px ${MONO}`, C.rose, "left", "middle");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 2: the response curve ================= */
+  const ch2 = (() => {
+    const cv = $("#cv2");
+    const wIn = $("#wDrive"), gIn = $("#gDamp"), read = $("#respRead");
+    let w = 0.8, g = 0.1, t = 0;
+    const AMAX = 26;
+    function update() {
+      w = +wIn.value; g = +gIn.value;
+      $("#wOut").textContent = fmt(w); $("#gOut").textContent = fmt(g);
+      const A = ampSteady(w, 1, g), ph = phaseLag(w, 1, g) * 180 / Math.PI, wp = peakOmega(1, g), hp = halfPower(1, g);
+      read.innerHTML = `Amplitude <span class="b">${fmt(A, 2)}×</span> the static stretch<br>Phase lag <span class="b">${fmt(ph, 0)}°</span> · Q = <span class="y">${fmt(qFactor(1, g), 1)}</span><br>Peak at ω = ${fmt(wp, 3)} ω₀, height ${fmt(peakAmp(1, g), 1)}×<br>Half-power width ${hp.width === null ? "undefined (no clear peak)" : fmt(hp.width, 3) + " ω₀"}`;
+    }
+    wIn.addEventListener("input", update); gIn.addEventListener("input", update);
+    $("#toPeak").addEventListener("click", () => { wIn.value = fmt(Math.max(0.2, peakOmega(1, g)), 3); update(); });
+    update();
+    function step(dt) { if (!reduceMotion) t += dt; }
+    function draw() {
+      const { ctx, w: W, h: H } = fit(cv);
+      board(ctx, W, H);
+      const narrow = W < 640;
+      const side = narrow ? { x: 0, y: H * 0.64, w: W, h: H * 0.36 } : { x: W * 0.66, y: 0, w: W * 0.34, h: H };
+      const pw = narrow ? W : W * 0.66, ph = narrow ? H * 0.64 : H;
+      const L = 46, R = 16, T1 = 26, ampH = ph * 0.6, B1 = T1 + ampH - 40, T2 = B1 + 40, B2 = ph - 30;
+      const X = v => L + (v - 0) / 2 * (pw - L - R);
+      const Y = a => B1 - Math.min(a, AMAX) / AMAX * (B1 - T1);
+      const Yp = d => T2 + d / 180 * (B2 - T2);
+      // axes
+      ctx.fillStyle = C.slate; ctx.globalAlpha = 0.6; ctx.fillRect(L, T1, pw - L - R, B1 - T1); ctx.fillRect(L, T2, pw - L - R, B2 - T2); ctx.globalAlpha = 1;
+      for (let a = 0; a <= 25; a += 5) { line(ctx, L, Y(a), pw - R, Y(a), C.grid, 1); txt(ctx, String(a), L - 6, Y(a), `500 11px ${MONO}`, C.muted, "right", "middle"); }
+      for (let v = 0; v <= 2.001; v += 0.5) { line(ctx, X(v), T1, X(v), B1, C.grid, 1); line(ctx, X(v), T2, X(v), B2, C.grid, 1); txt(ctx, fmt(v, 1), X(v), B2 + 14, `500 11px ${MONO}`, C.muted, "center", "middle"); }
+      txt(ctx, "amplitude ÷ static stretch", L, T1 - 10, `500 12px ${MONO}`, C.sky, "left");
+      txt(ctx, "ω / ω₀", pw - R, B2 + 14, `500 11px ${MONO}`, C.muted, "right", "middle");
+      [0, 90, 180].forEach(d => { line(ctx, L, Yp(d), pw - R, Yp(d), d === 90 ? C.rule : C.grid, 1); txt(ctx, d + "°", L - 6, Yp(d), `500 11px ${MONO}`, C.muted, "right", "middle"); });
+      txt(ctx, "phase lag", L, T2 - 8, `500 12px ${MONO}`, C.sky, "left");
+      // half-power band
+      const hp = halfPower(1, g), Ap = peakAmp(1, g), wp = peakOmega(1, g);
+      if (hp.width !== null) {
+        ctx.fillStyle = "rgba(241,211,107,0.12)"; ctx.fillRect(X(hp.lo), T1, X(Math.min(2, hp.hi)) - X(hp.lo), B1 - T1);
+        line(ctx, X(hp.lo), Y(Ap / Math.SQRT2), X(Math.min(2, hp.hi)), Y(Ap / Math.SQRT2), C.chalk2, 1);
+        if (Ap / Math.SQRT2 < AMAX) txt(ctx, `width ${fmt(hp.width, 2)}`, X(Math.min(2, hp.hi)) + 6, Y(Ap / Math.SQRT2), `500 11px ${MONO}`, C.chalk, "left", "middle");
+      }
+      // curve
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T1 - 2, pw - L - R, B1 - T1 + 4); ctx.clip();
+      ctx.strokeStyle = C.sky; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 600; i++) { const v = i / 300, a = ampSteady(v, 1, g); i ? ctx.lineTo(X(v), Y(a)) : ctx.moveTo(X(v), Y(a)); }
+      ctx.stroke(); ctx.restore();
+      // phase curve
+      ctx.strokeStyle = C.sky; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 600; i++) { const v = i / 300, d = phaseLag(v, 1, g) * 180 / Math.PI; i ? ctx.lineTo(X(v), Yp(d)) : ctx.moveTo(X(v), Yp(d)); }
+      ctx.stroke();
+      // ω0 line and peak
+      ctx.setLineDash([4, 5]); line(ctx, X(1), T1, X(1), B2, C.muted, 1); ctx.setLineDash([]);
+      txt(ctx, "ω₀", X(1) + 4, T1 + 12, `500 12px ${MONO}`, C.muted, "left", "middle");
+      if (wp > 0 && Ap <= AMAX) { ctx.fillStyle = C.chalk; ctx.beginPath(); ctx.arc(X(wp), Y(Ap), 4, 0, TAU); ctx.fill(); txt(ctx, `peak ${fmt(Ap, 1)}`, X(wp) + 8, Y(Ap) - 2, `500 11px ${MONO}`, C.chalk, "left", "middle"); }
+      // current point
+      const A = ampSteady(w, 1, g), phi = phaseLag(w, 1, g);
+      line(ctx, X(w), T1, X(w), B2, C.chalk, 1.5);
+      ctx.fillStyle = C.chalk; ctx.beginPath(); ctx.arc(X(w), Y(A), 6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(w), Yp(phi * 180 / Math.PI), 6, 0, TAU); ctx.fill();
+      // side panel: mass on spring + phasors
+      const sx = side.x, sy = side.y, sw = side.w, sh = side.h;
+      line(ctx, narrow ? 0 : sx, narrow ? sy : 0, narrow ? W : sx, narrow ? sy : H, C.rule, 1);
+      const om = TAU * 0.45 * w; // visual: ω0 corresponds to 0.45 Hz
+      const ph0 = om * t;
+      // driver hand (top) moves cos ωt, mass moves A cos(ωt − φ)
+      const cx = narrow ? sx + sw * 0.3 : sx + sw * 0.5, hand = narrow ? sy + 22 : sy + 60;
+      const scale = (narrow ? sh * 0.32 : sh * 0.22) / AMAX * 1.0;
+      const drv = Math.cos(ph0) * Math.max(6, scale * 1.5);
+      const xm = A * Math.cos(ph0 - phi) * scale;
+      const rest = narrow ? hand + sh * 0.42 : hand + sh * 0.32;
+      ctx.fillStyle = C.chalk; ctx.fillRect(cx - 28, hand + drv - 5, 56, 8);
+      txt(ctx, "drive", cx + 34, hand + drv - 1, `500 11px ${MONO}`, C.chalk, "left", "middle");
+      // spring
+      const top = hand + drv + 3, bot = rest + xm - 14, n = 14;
+      ctx.strokeStyle = "#cfc7ad"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx, top);
+      for (let i = 1; i < n; i++) ctx.lineTo(cx + (i % 2 ? 10 : -10), top + (bot - top) * i / n);
+      ctx.lineTo(cx, bot); ctx.stroke();
+      ctx.fillStyle = C.sky; ctx.fillRect(cx - 18, bot, 36, 28);
+      txt(ctx, "mass", cx + 24, bot + 14, `500 11px ${MONO}`, C.sky, "left", "middle");
+      ctx.setLineDash([3, 4]); line(ctx, cx - 40, rest, cx + 40, rest, C.muted, 1); ctx.setLineDash([]);
+      // phasors
+      const pcx = narrow ? sx + sw * 0.75 : sx + sw * 0.5, pcy = narrow ? sy + sh * 0.52 : sy + sh * 0.76, pr = narrow ? Math.min(sh * 0.36, sw * 0.18) : Math.min(sw * 0.36, sh * 0.16);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(pcx, pcy, pr, 0, TAU); ctx.stroke();
+      const rA = Math.min(1, A / AMAX) * pr;
+      arrow(ctx, pcx, pcy, pcx + Math.cos(ph0) * pr, pcy - Math.sin(ph0) * pr, C.chalk, 2);
+      arrow(ctx, pcx, pcy, pcx + Math.cos(ph0 - phi) * Math.max(8, rA), pcy - Math.sin(ph0 - phi) * Math.max(8, rA), C.sky, 3);
+      txt(ctx, `lag ${fmt(phi * 180 / Math.PI, 0)}°`, pcx, pcy + pr + 16, `500 12px ${MONO}`, C.text, "center", "middle");
+      txt(ctx, "drive", pcx - pr, pcy - pr - 6, `500 11px ${MONO}`, C.chalk, "left");
+      txt(ctx, "response", pcx + pr, pcy - pr - 6, `500 11px ${MONO}`, C.sky, "right");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 3: Barton's pendulums and the wine glass ================= */
+  const ch3 = (() => {
+    const cv = $("#cv3"), read = $("#read3");
+    const P = BARTON;
+    let mode = "barton", st = bartonInit(P.lengths.length), t = 0, acc = 0, Ld = 0.6, Om = pendulumOmega(0.6);
+    // glass
+    let f = 500, loud = 0.6, env = 0, broken = false, brokeAt = 0, gt = 0;
+    let audio = null;
+    function setMode(m) {
+      mode = m;
+      $$("[data-m3]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m3 === m)));
+      $$("[data-for3]").forEach(el => { el.hidden = el.dataset.for3 !== m; });
+      if (m !== "glass") stopAudio();
+      updateRead();
+    }
+    $$("[data-m3]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m3)));
+    const drv = $("#drvLen");
+    drv.addEventListener("input", () => { Ld = +drv.value; Om = pendulumOmega(Ld); $("#drvOut").textContent = fmt(Ld) + " m"; updateRead(); });
+    const tone = $("#tone"), loudIn = $("#loud");
+    function setTone(v) { f = Math.max(200, Math.min(1200, v)); tone.value = f; $("#toneOut").textContent = f + " Hz"; if (audio) audio.osc.frequency.value = f; updateRead(); }
+    tone.addEventListener("input", () => setTone(+tone.value));
+    $("#toneDown").addEventListener("click", () => setTone(f - 1));
+    $("#toneUp").addEventListener("click", () => setTone(f + 1));
+    loudIn.addEventListener("input", () => { loud = +loudIn.value / 100; $("#loudOut").textContent = loudIn.value + "%"; if (audio) audio.gain.gain.value = 0.04 * loud; updateRead(); });
+    $("#newGlass").addEventListener("click", () => { broken = false; env = 0; updateRead(); });
+    const hear = $("#hear");
+    function stopAudio() { if (audio) { try { audio.osc.stop(); audio.ctx.close(); } catch (e) { /* ignore */ } audio = null; } hear.setAttribute("aria-pressed", "false"); }
+    hear.addEventListener("click", () => {
+      if (audio) { stopAudio(); return; }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ctx = new AC(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.value = f; gain.gain.value = 0.04 * loud;
+        osc.connect(gain); gain.connect(ctx.destination); osc.start();
+        audio = { ctx, osc, gain }; hear.setAttribute("aria-pressed", "true");
+      } catch (e) { audio = null; }
+    });
+    function updateRead() {
+      if (mode === "barton") {
+        const fd = Om / TAU;
+        let best = 0; P.lengths.forEach((_, i) => { if (bartonSteady(i, Om, P) > bartonSteady(best, Om, P)) best = i; });
+        read.innerHTML = `Driver: <span class="y">${fmt(Ld)} m</span>, ${fmt(fd, 2)} swings per second<br>Biggest response: the <span class="b">${fmt(P.lengths[best])} m</span> pendulum`;
+      } else {
+        const r = glassResponse(f);
+        read.innerHTML = broken ? `The glass cracked at <span class="r">${f} Hz</span>. Press <b>New glass</b>.` :
+          `Tone <span class="y">${f} Hz</span> at ${Math.round(loud * 100)}% loudness<br>Rim response: <span class="b">${Math.round(r * 100)}%</span> of its peak`;
+      }
+    }
+    updateRead();
+    function step(dt) {
+      if (mode === "barton") {
+        acc += reduceMotion ? Math.min(dt, 1 / 30) : dt;
+        const h = 1 / 240;
+        while (acc >= h) { acc -= h; st = bartonStep(st, t, h, Om, P); t += h; }
+      } else {
+        gt += reduceMotion ? 0 : dt;
+        if (!broken) {
+          const target = loud * glassResponse(f);
+          env += (target - env) * Math.min(1, dt * 1.4);
+          if (env > 0.93) { broken = true; brokeAt = gt; updateRead(); }
+        }
+      }
+    }
+    function drawBarton(ctx, w, h) {
+      const n = P.lengths.length, rodY = 40, maxL = h - rodY - 90, k = maxL / 1.05;
+      const xs = Om * t, rodShift = P.a * Math.cos(Om * t) * k * 3; // rod motion drawn 3× larger
+      // stands
+      line(ctx, 18, rodY - 14, 18, h - 20, C.wood, 6); line(ctx, w - 18, rodY - 14, w - 18, h - 20, C.wood, 6);
+      line(ctx, 18, rodY + rodShift * 0, w - 18, rodY, C.wood, 5);
+      // driver on the left
+      const span = w - 80, dx = 50;
+      const thD = 0.35 * Math.cos(xs);
+      const dTop = dx + rodShift, dl = Ld * k;
+      line(ctx, dTop, rodY, dTop + dl * Math.sin(thD), rodY + dl * Math.cos(thD), C.chalk, 2);
+      bob(ctx, dTop + dl * Math.sin(thD), rodY + dl * Math.cos(thD), 15, C.brass, C.brass2);
+      txt(ctx, "driver", dTop, h - 40, `500 11px ${MONO}`, C.chalk, "center");
+      // light pendulums
+      for (let i = 0; i < n; i++) {
+        const x0 = dx + 50 + (span - 50) * (i + 0.5) / n + rodShift, L = P.lengths[i] * k, th = st[i].th;
+        const bx = x0 + L * Math.sin(th), by = rodY + L * Math.cos(th);
+        const matched = Math.abs(P.lengths[i] - Ld) < 0.03;
+        line(ctx, x0, rodY, bx, by, matched ? C.sky : "#cfc7ad", 1.4);
+        ctx.fillStyle = C.sky; ctx.beginPath(); ctx.arc(bx, by, 8, 0, TAU); ctx.fill();
+        // predicted steady amplitude bar
+        const amp = bartonSteady(i, Om, P), bw = Math.min(40, (span - 50) / n - 8), bh = Math.min(1, amp / 0.6) * 46;
+        ctx.fillStyle = C.slate; ctx.fillRect(x0 - bw / 2, h - 66, bw, 46);
+        ctx.fillStyle = C.sky2; ctx.fillRect(x0 - bw / 2, h - 20 - bh, bw, bh);
+        txt(ctx, fmt(P.lengths[i], 1), x0, h - 8, `500 10px ${MONO}`, C.muted, "center", "middle");
+      }
+      txt(ctx, "length (m) · bars: predicted swing", w - 24, 22, `500 11px ${MONO}`, C.muted, "right", "middle");
+      line(ctx, dTop - 14, rodY - 6, dTop + 14, rodY - 6, C.chalk, 2);
+    }
+    function drawGlass(ctx, w, h) {
+      const cx = w * 0.62, rimY = h * 0.22, rw = Math.min(w * 0.17, 110), bowlH = h * 0.34;
+      const wob = broken ? 0 : env * 0.12 * Math.sin(gt * TAU * 3);
+      // sound waves from the speaker
+      const spx = Math.max(40, w * 0.12), spy = rimY + bowlH * 0.4;
+      ctx.fillStyle = C.slate3; ctx.fillRect(spx - 30, spy - 34, 30, 68); ctx.fillStyle = C.rule; ctx.beginPath(); ctx.arc(spx - 15, spy, 12, 0, TAU); ctx.fill();
+      const lam = 40 * 500 / f;
+      if (loud > 0.01) {
+        for (let r = ((gt * 120) % lam); r < cx - rw - spx; r += lam) {
+          ctx.strokeStyle = `rgba(241,211,107,${(loud * 0.7 * (1 - r / (cx - spx))).toFixed(3)})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(spx, spy, r + 6, -0.5, 0.5); ctx.stroke();
+        }
+      }
+      if (!broken) {
+        // bowl outline with flexing rim
+        const rx = rw * (1 + wob), ry = rw * 0.22 * (1 - wob);
+        ctx.strokeStyle = C.glass; ctx.lineWidth = 2; ctx.fillStyle = "rgba(207,230,238,0.08)";
+        ctx.beginPath(); ctx.moveTo(cx - rx, rimY);
+        ctx.bezierCurveTo(cx - rx * 1.02, rimY + bowlH * 0.7, cx - rw * 0.3, rimY + bowlH, cx, rimY + bowlH);
+        ctx.bezierCurveTo(cx + rw * 0.3, rimY + bowlH, cx + rx * 1.02, rimY + bowlH * 0.7, cx + rx, rimY);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, rimY, rx, ry, 0, 0, TAU); ctx.stroke();
+        // stem and foot
+        line(ctx, cx, rimY + bowlH, cx, rimY + bowlH + h * 0.22, C.glass, 3);
+        ctx.beginPath(); ctx.ellipse(cx, rimY + bowlH + h * 0.22, rw * 0.7, rw * 0.12, 0, 0, TAU); ctx.stroke();
+        // rest outline of the rim
+        if (env > 0.05) { ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, rimY, rw, rw * 0.22, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+        if (env > 0.6) txt(ctx, "rim flexing hard", cx, rimY - rw * 0.22 - 14, `500 12px ${MONO}`, C.rose, "center", "middle");
+      } else {
+        // illustrative shards, fixed shapes
+        const k = Math.min(1, (gt - brokeAt) * 2);
+        const shards = [[-0.9, 0.1, -1.5, -0.6], [-0.4, 0.4, -0.7, 0.5], [0.2, 0.2, 0.4, 0.9], [0.8, 0.1, 1.6, -0.3], [0.5, 0.6, 1.0, 1.4], [-0.2, 0.7, -0.4, 1.5]];
+        ctx.strokeStyle = C.glass; ctx.fillStyle = "rgba(207,230,238,0.12)"; ctx.lineWidth = 1.5;
+        shards.forEach(([sx, sy, vx, vy], i) => {
+          const x = cx + (sx + vx * k * 0.5) * rw, y = rimY + bowlH * (0.3 + sy * 0.6) + vy * k * bowlH * 0.6;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(i * 0.9 + k * (i % 2 ? 0.6 : -0.6));
+          ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(14, -3); ctx.lineTo(4, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        });
+        line(ctx, cx, rimY + bowlH, cx, rimY + bowlH + h * 0.22, C.glass, 3);
+        ctx.beginPath(); ctx.ellipse(cx, rimY + bowlH + h * 0.22, rw * 0.7, rw * 0.12, 0, 0, TAU); ctx.stroke();
+        txt(ctx, "illustration only", cx, rimY - 10, `500 12px ${MONO}`, C.rose, "center", "middle");
+      }
+      // response strip
+      const sx = 20, sw = w - 40, sy = h - 64, shh = 44;
+      ctx.fillStyle = C.slate; ctx.fillRect(sx, sy, sw, shh);
+      ctx.strokeStyle = C.sky; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i <= 400; i++) { const ff = 200 + i * 2.5, r = glassResponse(ff); const x = sx + i / 400 * sw, y = sy + shh - r * (shh - 4); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+      const fx = sx + (f - 200) / 1000 * sw;
+      line(ctx, fx, sy - 4, fx, sy + shh, C.chalk, 2);
+      txt(ctx, "glass's response vs tone · 200–1200 Hz", sx, sy - 8, `500 11px ${MONO}`, C.muted, "left");
+      txt(ctx, "its own note", sx + (GLASS.f0 - 200) / 1000 * sw, sy + shh + 12, `500 11px ${MONO}`, C.sky, "center", "middle");
+      // loudness * response meter
+      txt(ctx, `rim flex ${Math.round(env * 100)}%`, 16, 22, `500 13px ${MONO}`, env > 0.6 ? C.rose : C.text, "left", "middle");
+      txt(ctx, "wobble slowed down to be seen", 16, 40, `500 11px ${MONO}`, C.muted, "left", "middle");
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      board(ctx, w, h);
+      if (mode === "barton") drawBarton(ctx, w, h); else drawGlass(ctx, w, h);
+    }
+    return { step, draw, leave: stopAudio };
+  })();
+
+  /* ================= Chapter 4: using and fighting it ================= */
+  const ch4 = (() => {
+    const cv = $("#cv4"), read = $("#read4");
+    let mode = "radio", t = 0;
+    // radio
+    const Lcoil = 240e-6, stations = [{ f: 650e3, name: "650" }, { f: 940e3, name: "940" }, { f: 1250e3, name: "1250" }], Qr = 40;
+    let Cpf = 300;
+    // mri
+    let B = 1.5, rf = 40, tip = 0, tipTarget = 0, pulseT = -10, pulseHit = false;
+    // music
+    let modeN = 1;
+    // tmd
+    let tmdOn = true; const tp = tmdParams(0.05), tp0 = { mu: 0, z1: 0.01 };
+    let amp = 0;
+    function setMode(m) {
+      mode = m;
+      $$("[data-m4]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m4 === m)));
+      $$("[data-for4]").forEach(el => { el.hidden = el.dataset.for4 !== m; });
+      updateRead();
+    }
+    $$("[data-m4]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m4)));
+    const dial = $("#dial");
+    dial.addEventListener("input", () => { Cpf = +dial.value; $("#dialOut").textContent = Cpf + " pF"; updateRead(); });
+    const field = $("#field"), rfIn = $("#rf");
+    field.addEventListener("input", () => { B = +field.value; $("#fieldOut").textContent = fmt(B, 1) + " T"; updateRead(); });
+    rfIn.addEventListener("input", () => { rf = +rfIn.value; $("#rfOut").textContent = fmt(rf, 1) + " MHz"; updateRead(); });
+    $("#pulseBtn").addEventListener("click", () => {
+      pulseT = t; pulseHit = Math.abs(rf - larmorMHz(B)) < 1.5;
+      tipTarget = pulseHit ? 1 : 0.04; updateRead(true);
+    });
+    $$("[data-mode]").forEach(b => b.addEventListener("click", () => { modeN = +b.dataset.mode; $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); updateRead(); }));
+    const tmdBtn = $("#tmdBtn");
+    tmdBtn.addEventListener("click", () => { tmdOn = !tmdOn; tmdBtn.setAttribute("aria-pressed", String(tmdOn)); tmdBtn.textContent = tmdOn ? "Damper on" : "Damper off"; updateRead(); });
+    function updateRead(pulsed) {
+      if (mode === "radio") {
+        const f0 = lcFrequency(Lcoil, Cpf * 1e-12);
+        const best = stations.map(s => tunedGain(s.f, f0, Qr)), i = best.indexOf(Math.max(...best));
+        read.innerHTML = `Circuit rings at <span class="y">${Math.round(f0 / 1000)} kHz</span><br>Loudest station: <span class="b">${stations[i].name} kHz</span> at ${Math.round(best[i] * 100)}%`;
+      } else if (mode === "mri") {
+        const fl = larmorMHz(B);
+        read.innerHTML = `Protons precess at <span class="b">${fmt(fl, 1)} MHz</span> in ${fmt(B, 1)} T<br>Pulse at <span class="y">${fmt(rf, 1)} MHz</span>${pulsed ? (pulseHit ? ": on resonance, spins tip over" : ": off resonance, nothing happens") : ""}`;
+      } else if (mode === "music") {
+        read.innerHTML = `String mode ${modeN}: <span class="y">${110 * modeN} Hz</span> (an A string)<br>The body picks up the vibration and moves the air`;
+      } else if (mode === "tmd") {
+        const a0 = tmdResponse(1, tp0), a1 = tmdResponse(1, tp);
+        read.innerHTML = `Shaken at its own sway frequency<br>Sway without damper: <span class="r">${fmt(a0, 0)}×</span>, with: <span class="b">${fmt(a1, 1)}×</span> the static lean`;
+      } else {
+        read.innerHTML = `Millennium Bridge, London, June 2000<br>Sideways sway fed by walkers in step`;
+      }
+    }
+    updateRead();
+    function step(dt) {
+      if (!reduceMotion) t += dt; else t += 0;
+      tip += (tipTarget - tip) * Math.min(1, dt * 3);
+      if (t - pulseT > 2.5) tipTarget = 0;
+      const target = tmdOn ? tmdResponse(1, tp) : tmdResponse(1, tp0);
+      amp += (target - amp) * Math.min(1, dt * 0.6);
+    }
+    function drawRadio(ctx, w, h) {
+      const f0 = lcFrequency(Lcoil, Cpf * 1e-12);
+      const L = 40, R = 20, T = 40, Bt = h * 0.62;
+      const X = f => L + (f - 500e3) / 1200e3 * (w - L - R), Y = g => Bt - g * (Bt - T);
+      ctx.fillStyle = C.slate; ctx.fillRect(L, T, w - L - R, Bt - T);
+      ctx.strokeStyle = C.sky; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 400; i++) { const f = 500e3 + i * 3e3, g = tunedGain(f, f0, Qr); i ? ctx.lineTo(X(f), Y(g)) : ctx.moveTo(X(f), Y(g)); }
+      ctx.stroke();
+      stations.forEach(s => {
+        const g = tunedGain(s.f, f0, Qr);
+        line(ctx, X(s.f), Bt, X(s.f), T + 8, C.chalk2, 1);
+        ctx.fillStyle = C.chalk; ctx.fillRect(X(s.f) - 5, Y(g), 10, Bt - Y(g));
+        txt(ctx, s.name, X(s.f), Bt + 14, `500 11px ${MONO}`, C.chalk, "center", "middle");
+      });
+      txt(ctx, "kHz", w - R, Bt + 14, `500 11px ${MONO}`, C.muted, "right", "middle");
+      txt(ctx, "tuned circuit response (blue) · each station's strength (yellow)", L, T - 12, `500 11px ${MONO}`, C.muted, "left", "middle");
+      // dial
+      const cy = h * 0.82, dw = Math.min(w - 80, 520), dx = (w - dw) / 2;
+      ctx.fillStyle = C.wood2; ctx.fillRect(dx, cy - 22, dw, 44);
+      for (let f = 600e3; f <= 1600e3; f += 100e3) { const x = dx + (f - 500e3) / 1200e3 * dw; line(ctx, x, cy - 22, x, cy - 12, C.brass, 1); if (f % 200e3 === 0) txt(ctx, String(f / 1000), x, cy, `500 10px ${MONO}`, C.brass, "center", "middle"); }
+      const nx = dx + Math.max(0, Math.min(1, (f0 - 500e3) / 1200e3)) * dw;
+      line(ctx, nx, cy - 26, nx, cy + 26, C.rose, 2.5);
+    }
+    function drawMri(ctx, w, h) {
+      // magnet bore
+      const cx = w / 2, cy = h * 0.48, R = Math.min(w * 0.38, h * 0.36);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 18; ctx.beginPath(); ctx.arc(cx, cy, R + 14, 0, TAU); ctx.stroke();
+      txt(ctx, `B = ${fmt(B, 1)} T  ↑`, cx, cy - R - 36, `500 12px ${MONO}`, C.muted, "center", "middle");
+      const visRate = 0.25 + B * 0.25; // slowed-down precession, faster in a stronger field
+      const cols = 5, rows = 3;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const x = cx + (i - (cols - 1) / 2) * R * 0.36, y = cy + (j - (rows - 1) / 2) * R * 0.5 + 10;
+        const tilt = 0.25 + tip * 1.3, a = t * TAU * visRate + i * 0.4 + j * 1.1;
+        const len = R * 0.17, dx = Math.sin(tilt) * Math.cos(a) * len, dy = -Math.cos(tilt) * len + Math.sin(tilt) * Math.sin(a) * len * 0.3;
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - Math.cos(tilt) * len, Math.sin(tilt) * len, Math.sin(tilt) * len * 0.3, 0, 0, TAU); ctx.stroke();
+        arrow(ctx, x, y, x + dx, y + dy, C.sky, 2);
+      }
+      if (t - pulseT < 1) {
+        const k = (t - pulseT);
+        ctx.strokeStyle = `rgba(241,211,107,${(1 - k).toFixed(3)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, R * (0.2 + k), 0, TAU); ctx.stroke();
+      }
+      // frequency scale
+      const sy = h - 40, sx = 30, sw = w - 60, X = m => sx + (m - 20) / 110 * sw;
+      line(ctx, sx, sy, sx + sw, sy, C.rule, 2);
+      [20, 40, 60, 80, 100, 120].forEach(m => txt(ctx, String(m), X(m), sy + 14, `500 10px ${MONO}`, C.muted, "center", "middle"));
+      ctx.fillStyle = C.sky; ctx.beginPath(); ctx.arc(X(larmorMHz(B)), sy, 6, 0, TAU); ctx.fill();
+      ctx.fillStyle = C.chalk; ctx.fillRect(X(rf) - 2, sy - 14, 4, 14);
+      txt(ctx, "MHz · blue: spins' frequency · yellow: your pulse", sx, sy - 22, `500 11px ${MONO}`, C.muted, "left", "middle");
+    }
+    function drawMusic(ctx, w, h) {
+      const bx = w * 0.15, bw = w * 0.7, by = h * 0.3, bh = h * 0.42;
+      // body
+      ctx.fillStyle = C.wood2; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = C.slate; ctx.beginPath(); ctx.arc(bx + bw * 0.5, by + bh * 0.5, bh * 0.2, 0, TAU); ctx.fill();
+      const s = Math.sin(t * TAU * 1.2 * modeN);
+      // body breathing
+      ctx.strokeStyle = C.chalk2; ctx.lineWidth = 1.5;
+      for (let k = 1; k <= 3; k++) { ctx.globalAlpha = 0.6 / k; ctx.beginPath(); ctx.arc(bx + bw * 0.5, by + bh * 0.5, bh * 0.2 + k * 14 + s * 3, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      // string
+      const x1 = bx - 20, x2 = bx + bw + 20, y = by + bh * 0.5;
+      ctx.strokeStyle = C.chalk; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const u = i / 120; ctx.lineTo(x1 + u * (x2 - x1), y + Math.sin(Math.PI * modeN * u) * 14 * s); }
+      ctx.stroke();
+      line(ctx, x1, y - 10, x1, y + 10, C.brass, 4); line(ctx, x2, y - 10, x2, y + 10, C.brass, 4);
+      txt(ctx, `mode ${modeN}: ${110 * modeN} Hz (slowed down)`, w / 2, by - 20, `500 12px ${MONO}`, C.text, "center", "middle");
+      txt(ctx, "the string drives the body; the body moves the air", w / 2, by + bh + 26, `500 12px ${MONO}`, C.muted, "center", "middle");
+    }
+    function drawTmd(ctx, w, h) {
+      const gx = w * 0.3, gy = h - 30, bh = h - 90, bw = Math.min(90, w * 0.16);
+      line(ctx, 0, gy, w * 0.55, gy, C.rule, 2);
+      const sway = Math.sin(t * TAU * 0.4) * amp * 1.0; // pixels per unit of static lean
+      // tower drawn as a bending column
+      ctx.fillStyle = C.stone; ctx.beginPath();
+      const N = 20;
+      for (let i = 0; i <= N; i++) { const u = i / N, x = gx - bw / 2 + sway * u * u; ctx.lineTo(x, gy - u * bh); }
+      for (let i = N; i >= 0; i--) { const u = i / N, x = gx + bw / 2 + sway * u * u; ctx.lineTo(x, gy - u * bh); }
+      ctx.closePath(); ctx.fill();
+      for (let i = 1; i < N; i++) { const u = i / N; line(ctx, gx - bw / 2 + sway * u * u + 6, gy - u * bh, gx + bw / 2 + sway * u * u - 6, gy - u * bh, C.stone2, 1); }
+      if (tmdOn) {
+        const u = 0.88, topx = gx + sway * u * u, topy = gy - u * bh;
+        const ballx = topx - sway * 0.9 + Math.sin(t * TAU * 0.4) * 2;
+        line(ctx, topx, topy - 22, ballx, topy + 6, "#cfc7ad", 1.5);
+        bob(ctx, ballx, topy + 6, Math.min(16, bw * 0.18), C.brass, C.brass2);
+      }
+      txt(ctx, tmdOn ? "damper ball swings against the sway" : "no damper", gx, 22, `500 12px ${MONO}`, tmdOn ? C.chalk : C.rose, "center", "middle");
+      // response plot
+      const L = w * 0.6, R = w - 14, T = 40, Bt = h - 40, AM = 55;
+      const X = v => L + (v - 0.7) / 0.6 * (R - L), Y = a => Bt - Math.min(a, AM) / AM * (Bt - T);
+      ctx.fillStyle = C.slate; ctx.fillRect(L, T, R - L, Bt - T);
+      [[tp0, C.rose], [tp, C.sky]].forEach(([p, col]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 300; i++) { const v = 0.7 + i / 300 * 0.6, a = tmdResponse(v, p); i ? ctx.lineTo(X(v), Y(a)) : ctx.moveTo(X(v), Y(a)); }
+        ctx.stroke();
+      });
+      ctx.setLineDash([3, 4]); line(ctx, X(1), T, X(1), Bt, C.muted, 1); ctx.setLineDash([]);
+      txt(ctx, "own sway frequency", X(1), Bt + 14, `500 10px ${MONO}`, C.muted, "center", "middle");
+      txt(ctx, "without", L + 6, T + 14, `500 11px ${MONO}`, C.rose, "left", "middle");
+      txt(ctx, "with damper", L + 6, T + 30, `500 11px ${MONO}`, C.sky, "left", "middle");
+      txt(ctx, "sway vs shaking frequency", L, T - 12, `500 11px ${MONO}`, C.muted, "left", "middle");
+    }
+    function drawBridge(ctx, w, h) {
+      const y = h * 0.5, x1 = 30, x2 = w - 30;
+      const sway = Math.sin(t * TAU * 0.5) * 12;
+      // deck seen from above, bowing sideways
+      ctx.fillStyle = C.stone; ctx.beginPath();
+      for (let i = 0; i <= 40; i++) { const u = i / 40; ctx.lineTo(x1 + u * (x2 - x1), y - 22 + Math.sin(Math.PI * u) * sway); }
+      for (let i = 40; i >= 0; i--) { const u = i / 40; ctx.lineTo(x1 + u * (x2 - x1), y + 22 + Math.sin(Math.PI * u) * sway); }
+      ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 22; i++) {
+        const u = (i + 0.5) / 22, lane = (i % 3 - 1) * 12;
+        const step = Math.sin(t * TAU * 0.5 + (i % 4) * 0.15) * 4;
+        const x = x1 + u * (x2 - x1), yy = y + lane + Math.sin(Math.PI * u) * sway + step;
+        ctx.fillStyle = C.chalk; ctx.beginPath(); ctx.arc(x, yy, 3.5, 0, TAU); ctx.fill();
+      }
+      txt(ctx, "seen from above · the deck sways sideways, walkers sway with it", w / 2, y - 60, `500 12px ${MONO}`, C.muted, "center", "middle");
+      txt(ctx, "The crowd-sync story: “Fireflies in Step”", w / 2, y + 70, `500 13px ${MONO}`, C.sky, "center", "middle");
+    }
+    function draw() {
+      const { ctx, w, h } = fit(cv);
+      board(ctx, w, h);
+      ({ radio: drawRadio, mri: drawMri, music: drawMusic, tmd: drawTmd, bridge: drawBridge })[mode](ctx, w, h);
+    }
+    return { step, draw };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    if (current === 3 && n !== 3 && ch3.leave) ch3.leave();
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
