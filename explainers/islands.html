@@ -1,0 +1,1098 @@
+<title>Islands of Life</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A survey chart of a tropical strait at dusk: deep channel water, shoal blue, beach sand,
+   mangrove green for arrivals and a coral red for losses. */
+:root {
+  --sea: #0c232c;
+  --sea-2: #11303b;
+  --sea-3: #173d4a;
+  --shoal: #1f5262;
+  --rule: #2d5d6b;
+  --grid: #1c4250;
+  --text: #e9f0ea;
+  --muted: #9db7b4;
+  --sand: #e8c98c;
+  --sand-2: #b0935a;
+  --leaf: #86d08f;
+  --leaf-2: #3f8a52;
+  --coral: #f0846a;
+  --coral-2: #a64a38;
+  --mist: #a9cbe0;
+  --mist-2: #5f86a0;
+  --land: #3e6544;
+  --land-2: #27452d;
+  --ash: #6f6a66;
+  --font-display: "Young Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--sea); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--sand); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--sand); border-color: var(--sand-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 64px)/1.02 var(--font-display); color: var(--sand); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--sand-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--sand-2); border-bottom-color: var(--sea-2); background: var(--sea-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--sand); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--sea-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv, .s2 .cv { height: clamp(520px, 68vh, 640px); }
+.s3 .cv { height: clamp(500px, 64vh, 600px); }
+.s4 .cv { height: 300px; }
+@media (max-width: 640px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 760px; }
+  .s2 .cv { height: 720px; }
+  .s3 .cv { height: 720px; }
+  .s4 .cv { height: 430px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--sea-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.primary { border-color: var(--sand); color: var(--sand); }
+.btn[aria-pressed="true"] { border-color: var(--sand); background: var(--sea); color: var(--sand); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--sand); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+.i-col { color: var(--leaf); } .e-col { color: var(--coral); } .s-col { color: var(--sand); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--sand-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 21px/1 var(--font-display); color: var(--sand); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--sea-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--sand); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--sand); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--sea); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--sand); background: var(--sea); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sand); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--sand); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.6 var(--font-mono); color: var(--text); background: var(--sea); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 24px/1.15 var(--font-display); color: var(--sand); }
+
+/* chapter 4 lists */
+.turn { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--grid); }
+.turn > div { padding: 12px 14px; min-width: 0; }
+.turn > div + div { border-left: 1px solid var(--grid); }
+@media (max-width: 640px) { .turn { grid-template-columns: minmax(0, 1fr); } .turn > div + div { border-left: 0; border-top: 1px solid var(--grid); } }
+.turn h3 { margin: 0 0 8px; font: 500 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.roster { display: flex; flex-wrap: wrap; gap: 4px; min-height: 120px; align-content: flex-start; }
+.roster span { font: 400 13px/1.2 var(--font-body); padding: 4px 7px; border: 1px solid var(--grid); background: var(--sea); }
+.roster span.new { border-color: var(--leaf-2); color: var(--leaf); }
+.roster span.orig { border-style: dashed; }
+.log { list-style: none; margin: 0; padding: 0; font: 400 13px/1.45 var(--font-mono); min-height: 240px; }
+.log li { display: grid; grid-template-columns: 5.5ch 1.5ch minmax(0, 1fr); gap: 6px; padding: 2px 0; border-bottom: 1px solid var(--grid); }
+.log li .t { color: var(--muted); }
+.log li.arr .k { color: var(--leaf); } .log li.ext .k { color: var(--coral); }
+.log li.ext .nm { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--coral-2); }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 34px/1.1 var(--font-display); color: var(--sand); margin: 6px 0 4px; overflow-wrap: anywhere; }
+.ledger .entry .fig.i { color: var(--leaf); }
+.ledger .entry .fig.e { color: var(--coral); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Islands of Life</h1>
+      <p class="tagline">Why big islands near the mainland hold more species: the balance of arrivals and losses called island biogeography.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Arrivals and losses</button>
+      <button data-go="2"><span class="n">2</span>Size and distance</button>
+      <button data-go="3"><span class="n">3</span>The species–area law</button>
+      <button data-go="4"><span class="n">4</span>Turnover</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A tropical strait at dusk: a smoking volcanic island on the horizon, a low mangrove islet in the foreground, seeds and insects drifting across the water from the mainland on the left."></canvas></div>
+      <ol class="timeline">
+        <li><b>1883</b><span>Krakatoa erupts and buries its remaining islands in hot ash.</span></li>
+        <li><b>1886</b><span>Melchior Treub surveys the first plants back on Krakatoa.</span></li>
+        <li><b>1921</b><span>Olof Arrhenius writes the species–area rule as a power law.</span></li>
+        <li><b>1963</b><span>MacArthur and Wilson publish their equilibrium theory in <i>Evolution</i>.</span></li>
+        <li><b>1967</b><span>Their book, <i>The Theory of Island Biogeography</i>, appears.</span></li>
+        <li><b>1969</b><span>Simberloff and Wilson publish their fumigated mangrove islands experiment.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Top: a mainland holding a pool of 50 species and an island across the water; species fly over and some on the island vanish. Below left: immigration and extinction rates against the number of species on the island, crossing at the equilibrium. Below right: the island's species count over time."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="i0">Arrival rate when empty <b id="i0o">6 / yr</b></label><input type="range" id="i0" min="1" max="12" step="0.5" value="6"></div>
+        <div class="slider"><label for="e0">Loss rate when full <b id="e0o">4 / yr</b></label><input type="range" id="e0" min="1" max="12" step="0.5" value="4"></div>
+        <div class="grp" role="group" aria-label="Simulation">
+          <button class="btn small" id="play1" aria-pressed="true">Pause</button>
+          <button class="btn small" data-speed1="1" aria-pressed="false">1×</button>
+          <button class="btn small" data-speed1="4" aria-pressed="true">4×</button>
+          <button class="btn small" data-speed1="16" aria-pressed="false">16×</button>
+          <button class="btn small" id="reset1">Empty the island</button>
+          <button class="btn small" id="seed1">New seed</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: a mainland and an island you can drag farther away or resize. Below: immigration lines for near and far islands and extinction lines for small and large islands, with the equilibrium where the current pair crosses."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="dist">Distance from the mainland <b id="disto">40 km</b></label><input type="range" id="dist" min="5" max="300" step="1" value="40"></div>
+        <div class="slider"><label for="area">Island area <b id="areao">30 km²</b></label><input type="range" id="area" min="0" max="3" step="0.01" value="1.48"></div>
+        <div class="grp" role="group" aria-label="Presets">
+          <button class="btn small" data-pre="near-big">Near, large</button>
+          <button class="btn small" data-pre="far-small">Far, small</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="A log-log plot of species against area: a straight line S equals c times A to the power z, with steps showing that each tenfold increase in area multiplies species by ten to the z. Beside it, one large reserve compared with several small reserves of the same total area."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="zz">Exponent z <b id="zzo">0.25</b></label><input type="range" id="zz" min="0.10" max="0.40" step="0.01" value="0.25"></div>
+        <div class="grp" role="group" aria-label="Area">
+          <span class="lbl">Area</span>
+          <button class="btn small" id="aDown" aria-label="Divide area by ten">÷10</button>
+          <button class="btn small" id="aUp" aria-label="Multiply area by ten">×10</button>
+        </div>
+        <div class="grp" role="group" aria-label="Number of small reserves" id="nPick">
+          <span class="lbl">Small reserves</span>
+          <button class="btn small" data-n="2" aria-pressed="false">2</button>
+          <button class="btn small" data-n="4" aria-pressed="true">4</button>
+          <button class="btn small" data-n="8" aria-pressed="false">8</button>
+        </div>
+        <div class="slider"><label for="ovl">Species the small ones share <b id="ovlo">50%</b></label><input type="range" id="ovl" min="0" max="100" step="5" value="50"></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="An island at equilibrium and a chart over time: the species count stays near steady while the number of species left from your starting list falls."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Simulation">
+          <button class="btn small" id="play4" aria-pressed="true">Pause</button>
+          <button class="btn small" data-speed4="1" aria-pressed="true">Slow</button>
+          <button class="btn small" data-speed4="4" aria-pressed="false">Fast</button>
+          <button class="btn small" id="mark4">Start a new list here</button>
+          <button class="btn small" id="seed4">New seed</button>
+          <span class="seed" id="seed4o">seed 1</span>
+        </div>
+      </div>
+      <div class="turn">
+        <div><h3 id="rosterH">On the island now</h3><div class="roster" id="roster" aria-live="off"></div></div>
+        <div><h3>Field log, newest first</h3><ol class="log" id="log"></ol></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · The balance</span><div class="fig">S* = P·I₀/(I₀+E₀)</div><p>Arrivals slow as the island fills and losses speed up. The count settles where the two lines cross.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · Size and distance</span><div class="fig i">near + large</div><p>Distance lowers the arrival line. Area lowers the loss line. Near, large islands balance at more species.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Species and area</span><div class="fig">×10 area ≈ ×2 species</div><p>With z between about 0.25 and 0.3, ten times the area gives roughly 1.8 to 2 times the species.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Turnover</span><div class="fig e">same count, new cast</div><p>At equilibrium species still arrive and vanish. Only the total holds steady.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Counting life on islands</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Plants and animals keep reaching islands by floating, flying or blowing over the sea, and some of the ones already there die out. Two scientists saw that an island fills up until new arrivals and losses balance out, like a bath with the tap on and the plug out.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Naturalists had long known that bigger areas hold more kinds of plants and animals. In 1921 the Swedish scientist Olof Arrhenius wrote that rule as a power law. Islands were mostly explained one at a time, by their history, climate and habitats.</p>
+        <p>In the early 1960s the ecologist Robert MacArthur and the ant specialist Edward O. Wilson asked a different question. What if an island's species count is a balance? New species keep arriving from the mainland, and resident species keep dying out. In a 1963 paper and their 1967 book, <i>The Theory of Island Biogeography</i>, they argued that the count settles at an equilibrium while the species themselves keep changing.</p>
+        <p>Nature had already run a test. The 1883 eruption of Krakatoa buried its remaining islands in hot ash, and visiting botanists, starting with Melchior Treub in 1886, recorded life coming back. Then Daniel Simberloff and Wilson ran their own test. They covered tiny mangrove islands in the Florida Keys with tents, fumigated them to remove the insects and spiders, and counted what returned. They published the results in 1969.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The balance</p>
+      <h2>Arrivals and losses</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An empty island gets new kinds of animals quickly, because every newcomer is new. As it fills, most newcomers are kinds it already has, and with more kinds living there, more of them die out. The number stops growing where arrivals and losses are equal.</p></div>
+      <div class="readout" id="read1"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The mainland holds a pool of <i>P</i> = 50 species. The island holds <i>S</i> of them. Each species not on the island arrives at a small steady rate, so the total immigration rate is <span class="math">I = I₀(1 − S/P)</span>. It is highest when the island is empty and falls to zero when the island holds the whole pool.</p>
+        <p>Each species on the island dies out there at its own small rate, so the total extinction rate is <span class="math">E = E₀·S/P</span>. It rises as the island fills. The two lines cross where <i>I</i> = <i>E</i>, which gives the equilibrium <span class="math">S* = P·I₀/(I₀ + E₀)</span>.</p>
+        <p>The island above is a seeded random simulation. Each year is split into small steps, and in each step each species has a fixed chance to arrive or vanish. The same seed always plays out the same way. The count wobbles, but its long-run average sits at <i>S*</i>. Empty the island to watch it climb again.</p>
+        <p class="note">MacArthur and Wilson drew these rates as curves. Straight lines are the simplest version and give the same picture.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Geography</p>
+      <h2>Size and distance</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>An island far out at sea is hard to reach, so fewer newcomers arrive. A big island has room for bigger groups of each animal, so they die out less often. Near and big means more kinds of life; far and small means fewer.</p></div>
+      <div class="readout" id="read2"></div>
+      <p class="note">Drag the island sideways to move it, or drag its edge to resize it. The sliders do the same.</p>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Distance acts on arrivals. Seeds, spiders and birds that drift or fly out from the mainland thin out with every kilometre, so a farther island has a lower immigration line. Here <span class="math">I₀</span> falls exponentially with distance.</p>
+        <p>Area acts on losses. A larger island holds larger populations and more kinds of habitat, so each species is less likely to be wiped out by a bad year. Here <span class="math">E₀</span> falls with area as <span class="math">A^−0.4</span>.</p>
+        <p>The dashed lines show near and far islands (green) and small and large ones (red). Their four crossings are the classic MacArthur–Wilson figure: the near, large island has the most species and the far, small island the fewest. The faint marks trace where the equilibrium has been as you move things.</p>
+        <p class="note">The exact formulas are made up for the picture. Only their direction comes from the theory: farther means fewer arrivals, larger means fewer losses.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · A rule of thumb</p>
+      <h2>The species–area law</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Make a place ten times bigger and it usually holds about twice as many kinds of living things, not ten times as many. That is why cutting a forest into small pieces loses species, and why people argue over whether one big park or several small ones is better.</p></div>
+      <div class="readout" id="read3"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Counts of species on islands of different sizes often follow <span class="math">S = c·A^z</span>. On log–log axes that is a straight line with slope <i>z</i>. Many studies find <i>z</i> between about 0.15 and 0.35, and about 0.25 is a common middle value.</p>
+        <p>Each tenfold step in area multiplies species by <span class="math">10^z</span>. With <i>z</i> = 0.25 that is about 1.78; with <i>z</i> = 0.3 it is about 2. Run it backwards and losing 90% of a habitat leaves, in the long run, about half its species.</p>
+        <p>Habitat fragments behave like islands in a sea of farmland or roads. That raised a question for reserve design known as SLOSS: a single large reserve or several small ones of the same total area? In 1975 Jared Diamond drew on island theory to favour single large reserves. In 1976 Daniel Simberloff and Lawrence Abele replied that the theory does not settle it: several small reserves can hold more species if they hold different ones.</p>
+        <p>The right-hand panel shows why both sides have a point. Slide how many species the small reserves share. If they share most species, the big one wins; if they share few, the small ones together hold more. Real answers also turn on edge effects, disease and fire spreading, and whether animals can move between patches. Ecologists still disagree, and it depends on the case.</p>
+        <p class="note">The grey dots are invented islands drawn from <i>z</i> = 0.25 with random scatter, to show what real data tends to look like. They are not measurements.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · A moving balance</p>
+      <h2>Turnover</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Even when an island holds a steady number of kinds of animals, they are not always the same ones. A new beetle turns up, an old snail dies out, and the total stays about the same. It is like a busy café that is always about half full with different people.</p></div>
+      <div class="readout" id="read4"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This island starts at its equilibrium: 40 species in the pool, arrival and loss rates equal, so <i>S*</i> = 20. The field log lists each arrival and each loss. The count barely moves, yet the list of who is there keeps changing.</p>
+        <p>At equilibrium, arrivals and losses each run at <span class="math">I₀E₀/(I₀ + E₀)</span> species per year, here 2 of each. The chart's second line counts how many species from your starting list are still on the island. It drifts down toward about half, because a species that leaves can later come back.</p>
+        <p>MacArthur and Wilson predicted this turnover. In the mangrove experiment, counts on most islands came back close to their earlier levels, though the lists of species were not the same as before. Measuring turnover in the field is hard, because a survey can miss a species that is still there and record a loss that never happened.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>How many kinds of living things an island holds comes down to two things: how easily new ones get there and how easily they die out. Closeness helps the first and size helps the second. The same idea applies to patches of forest and to parks.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The theory turned islands from a list of special cases into a balance you can reason about. It changed how ecologists think about habitat fragments and reserves, and the species–area rule is still used to estimate how many species a shrinking habitat may lose in the long run.</p>
+        <h3>Small print</h3>
+        <ul>
+          <li>The game treats every species as the same, with the same chance to arrive and to vanish. Real species differ hugely in how they travel and how well they survive.</li>
+          <li>The rates here are straight lines and the distance and area formulas are invented for the picture. Only their directions come from the theory.</li>
+          <li>Species do not affect each other here. In reality predators, competitors and food plants matter, and some species can only arrive after others.</li>
+          <li>The model ignores new species evolving on the island, which matters on large, remote islands such as Hawaii.</li>
+          <li>A large island may hold more species partly because it has more kinds of habitat, not only because populations are bigger. The game lumps these together.</li>
+          <li>Equilibrium can take a long time to reach, and disturbance can keep real islands away from it.</li>
+          <li>The species–area law is a pattern seen in data, not a law of nature, and <i>z</i> varies between groups and places.</li>
+          <li>The SLOSS panel is a cartoon. It shows the logic of the debate, not an answer for any real reserve.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>MacArthur, R. H. &amp; Wilson, E. O. (1963). An equilibrium theory of insular zoogeography. <i>Evolution</i> 17(4), 373–387.</li>
+          <li>MacArthur, R. H. &amp; Wilson, E. O. (1967). <i>The Theory of Island Biogeography</i>. Princeton University Press.</li>
+          <li>Simberloff, D. S. &amp; Wilson, E. O. (1969). Experimental zoogeography of islands: the colonization of empty islands. <i>Ecology</i> 50(2), 278–296.</li>
+          <li>Arrhenius, O. (1921). Species and area. <i>Journal of Ecology</i> 9, 95–99.</li>
+          <li>Diamond, J. M. (1975). The island dilemma: lessons of modern biogeographic studies for the design of natural reserves. <i>Biological Conservation</i> 7, 129–146.</li>
+          <li>Simberloff, D. S. &amp; Abele, L. G. (1976). Island biogeography theory and conservation practice. <i>Science</i> 191, 285–286.</li>
+          <li>Thornton, I. (1996). <i>Krakatau: The Destruction and Reassembly of an Island Ecosystem</i>. Harvard University Press.</li>
+          <li>Losos, J. B. &amp; Ricklefs, R. E., eds. (2010). <i>The Theory of Island Biogeography Revisited</i>. Princeton University Press.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure model: no DOM. Deterministic given a seed. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* Linear MacArthur-Wilson rates (species per year). */
+function immigration(S, P, I0) { return I0 * (1 - S / P); }
+function extinction(S, P, E0) { return E0 * S / P; }
+function equilibrium(P, I0, E0) { return P * I0 / (I0 + E0); }
+/* Arrivals per year (= losses per year) at equilibrium. */
+function turnoverEach(P, I0, E0) { return immigration(equilibrium(P, I0, E0), P, I0); }
+
+/* Geography used in chapter 2 (illustrative forms; only the directions come from the theory). */
+const GEO = { IMAX: 12, D0: 60, EREF: 12, EXP: 0.4 };
+function rateFromDistance(d) { return GEO.IMAX * Math.exp(-d / GEO.D0); }
+function rateFromArea(A) { return GEO.EREF * Math.pow(A, -GEO.EXP); }
+
+/* Species-area law. */
+function speciesArea(A, c, z) { return c * Math.pow(A, z); }
+function tenfoldFactor(z) { return Math.pow(10, z); }
+/* SLOSS cartoon: one reserve of area A vs n reserves of A/n.
+   'share' in [0,1] is the fraction of each small reserve's species found in the others. */
+function sloss(A, n, c, z, share) {
+  const single = speciesArea(A, c, z);
+  const each = speciesArea(A / n, c, z);
+  const several = each * (1 + (n - 1) * (1 - share));
+  return { single, each, several };
+}
+
+/* Species names for the pool. */
+const QUAL = ["Banded", "Reef", "Salt", "Dune", "Lagoon", "Pale", "Ash", "Copper", "Little", "Shore", "Spotted", "Mangrove", "Grey", "Tide", "Coral", "Rusty"];
+const KIND = ["ant", "beetle", "spider", "moth", "gecko", "skink", "finch", "fern", "snail", "wasp", "cricket", "mite", "rail", "bat", "orchid", "fly"];
+function speciesName(i) {
+  const q = i % 16, r = Math.floor(i / 16);
+  return QUAL[q] + " " + KIND[(q * 5 + r * 3) % 16];
+}
+
+/* An island: which of the P pool species are present. */
+function createIsland(P, seed, startS) {
+  const rng = mulberry32(seed >>> 0);
+  const present = new Uint8Array(P);
+  const order = Array.from({ length: P }, (_, i) => i);
+  for (let i = P - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  for (let k = 0; k < Math.min(P, startS || 0); k++) present[order[k]] = 1;
+  let S = 0; for (let i = 0; i < P; i++) S += present[i];
+  return { P, present, S, t: 0, rng };
+}
+/* Advance by dt years. Each species is an exact two-state Markov chain with
+   colonisation rate I0/P and extinction rate E0/P, so its long-run chance of
+   being present is I0/(I0+E0) and the mean count is the equilibrium S*. */
+function stepIsland(isl, I0, E0, dt) {
+  const P = isl.P, ci = I0 / P, ce = E0 / P, k = ci + ce;
+  const pi = ci / k, q = 1 - Math.exp(-k * dt);
+  const pArrive = pi * q, pLose = (1 - pi) * q;
+  const events = [];
+  isl.t += dt;
+  for (let s = 0; s < P; s++) {
+    const u = isl.rng();
+    if (isl.present[s]) { if (u < pLose) { isl.present[s] = 0; isl.S--; events.push({ t: isl.t, sp: s, kind: -1 }); } }
+    else if (u < pArrive) { isl.present[s] = 1; isl.S++; events.push({ t: isl.t, sp: s, kind: 1 }); }
+  }
+  return events;
+}
+/* Time-averaged species count after a burn-in. */
+function simulateMean(P, I0, E0, seed, years, dt, burn) {
+  const isl = createIsland(P, seed, 0);
+  let sum = 0, n = 0;
+  const steps = Math.round(years / dt), burnSteps = Math.round(burn / dt);
+  for (let i = 0; i < steps; i++) {
+    stepIsland(isl, I0, E0, dt);
+    if (i >= burnSteps) { sum += isl.S; n++; }
+  }
+  return sum / n;
+}
+/* Find where immigration equals extinction by bisection (a check on the formula). */
+function crossingByBisection(P, I0, E0) {
+  let lo = 0, hi = P;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (immigration(m, P, I0) > extinction(m, P, E0)) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["sea", "sea-2", "sea-3", "shoal", "rule", "grid", "text", "muted", "sand", "sand-2", "leaf", "leaf-2", "coral", "coral-2", "mist", "mist-2", "land", "land-2", "ash"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Young Serif", Georgia, serif';
+  const DT = 0.05; // simulation step in years
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  const fmt = (v, d) => v.toFixed(d == null ? 1 : d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* Plot frame: returns mapping helpers. */
+  function frame(ctx, x, y, w, h, o) {
+    const L = 40, R = 12, T = 26, B = 34;
+    const px = x + L, py = y + T, pw = Math.max(10, w - L - R), ph = Math.max(10, h - T - B);
+    const X = v => px + (v - o.x0) / (o.x1 - o.x0) * pw;
+    const Y = v => py + ph - (v - o.y0) / (o.y1 - o.y0) * ph;
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    (o.xt || []).forEach(t => { ctx.beginPath(); ctx.moveTo(X(t[0]) + 0.5, py); ctx.lineTo(X(t[0]) + 0.5, py + ph); ctx.stroke(); txt(ctx, t[1], X(t[0]), py + ph + 15, `400 11px ${MONO}`, C.muted, "center"); });
+    (o.yt || []).forEach(t => { ctx.beginPath(); ctx.moveTo(px, Y(t[0]) + 0.5); ctx.lineTo(px + pw, Y(t[0]) + 0.5); ctx.stroke(); txt(ctx, t[1], px - 6, Y(t[0]), `400 11px ${MONO}`, C.muted, "right", "middle"); });
+    ctx.strokeStyle = C.rule; ctx.strokeRect(px + 0.5, py + 0.5, pw, ph);
+    if (o.title) txt(ctx, o.title, x + 4, y + 15, `500 12px ${MONO}`, C.text, "left");
+    if (o.xl) txt(ctx, o.xl, px + pw, py + ph + 29, `400 11px ${MONO}`, C.muted, "right");
+    return { X, Y, px, py, pw, ph };
+  }
+  function line(ctx, pts, col, wdt, dash) {
+    ctx.strokeStyle = col; ctx.lineWidth = wdt || 2; ctx.setLineDash(dash || []);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function dot(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+  /* ---------- the shared map: mainland pool, strait, island ---------- */
+  function coastPath(ctx, x, y, h, amp, seed) {
+    for (let k = 0; k <= 40; k++) {
+      const yy = y + h * k / 40;
+      const xx = x + amp * (Math.sin(k * 0.9 + seed) * 0.6 + Math.sin(k * 2.3 + seed * 2) * 0.4);
+      ctx.lineTo(xx, yy);
+    }
+  }
+  function blobPath(ctx, cx, cy, r, seed) {
+    ctx.beginPath();
+    for (let k = 0; k <= 48; k++) {
+      const a = k / 48 * Math.PI * 2;
+      const rr = r * (1 + 0.07 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7));
+      const xx = cx + Math.cos(a) * rr, yy = cy + Math.sin(a) * rr * 0.86;
+      k ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+    }
+    ctx.closePath();
+  }
+  function mapGeom(x, y, w, h, P, distFrac, rFrac) {
+    const mw = Math.max(90, w * 0.26);
+    const R = Math.max(14, Math.min(h * 0.42, (w - mw) * 0.3) * rFrac);
+    const gap = w - mw - 2 * R - 16;
+    const cx = x + mw + 10 + R + gap * distFrac, cy = y + h * 0.55;
+    // pool slots in mainland grid
+    const cols = Math.max(3, Math.round(Math.sqrt(P * (mw - 30) / (h - 40))));
+    const rows = Math.ceil(P / cols);
+    const cw = (mw - 34) / cols, rh = (h - 44) / rows;
+    const pool = [], isle = [];
+    for (let s = 0; s < P; s++) {
+      pool.push([x + 12 + cw * (s % cols + 0.5), y + 34 + rh * (Math.floor(s / cols) + 0.5)]);
+      const rr = R * 0.78 * Math.sqrt((s + 0.5) / P), a = s * 2.39996;
+      isle.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86]);
+    }
+    const dr = Math.max(1.6, Math.min(5, Math.min(cw, rh) * 0.32, R * 0.78 / Math.sqrt(P) * 0.75));
+    return { mw, R, cx, cy, pool, isle, dr, x, y, w, h };
+  }
+  function drawMap(ctx, g, isl, flights, now, opts) {
+    const { x, y, w, h, mw, R, cx, cy } = g;
+    ctx.fillStyle = C.sea; ctx.fillRect(x, y, w, h);
+    // depth contours near island
+    ctx.strokeStyle = "rgba(169,203,224,0.10)"; ctx.lineWidth = 1;
+    for (let k = 1; k <= 3; k++) { blobPath(ctx, cx, cy, R + k * 10, 1.3 + k); ctx.stroke(); }
+    // mainland
+    ctx.fillStyle = C.land2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + mw, y); coastPath(ctx, x + mw, y, h, 6, 0.7); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C.sand2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + mw, y); coastPath(ctx, x + mw, y, h, 6, 0.7); ctx.stroke();
+    txt(ctx, (mw < 170 ? "POOL · " + isl.P : "MAINLAND · " + isl.P + " species"), x + 10, y + 18, `500 11px ${MONO}`, C.sand, "left");
+    // island
+    blobPath(ctx, cx, cy, R + 4, 2.1); ctx.fillStyle = C.sand2; ctx.fill();
+    blobPath(ctx, cx, cy, R, 2.1); ctx.fillStyle = C.land; ctx.fill();
+    if (opts && opts.handle) {
+      ctx.strokeStyle = C.sand; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, R + 9, (R + 9) * 0.86, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      dot(ctx, cx + R + 9, cy, 6, C.sand);
+    }
+    // pool dots
+    for (let s = 0; s < isl.P; s++) {
+      const p = g.pool[s];
+      dot(ctx, p[0], p[1], g.dr, isl.present[s] ? C.mist : "rgba(169,203,224,0.35)");
+    }
+    // island dots (hide ones still in flight)
+    const flying = new Set();
+    flights.forEach(f => { if (f.kind > 0 && now - f.at < f.dur) flying.add(f.sp); });
+    for (let s = 0; s < isl.P; s++) if (isl.present[s] && !flying.has(s)) { const p = g.isle[s]; dot(ctx, p[0], p[1], g.dr + 0.6, C.leaf); }
+    // flights
+    flights.forEach(f => {
+      const a = (now - f.at) / f.dur; if (a < 0 || a > 1) return;
+      const q = g.isle[f.sp];
+      if (f.kind > 0) {
+        const p = g.pool[f.sp];
+        const mx = (p[0] + q[0]) / 2, my = Math.min(p[1], q[1]) - 40;
+        const e = a * a * (3 - 2 * a);
+        const bx = (1 - e) * (1 - e) * p[0] + 2 * (1 - e) * e * mx + e * e * q[0];
+        const by = (1 - e) * (1 - e) * p[1] + 2 * (1 - e) * e * my + e * e * q[1];
+        dot(ctx, bx, by, g.dr + 1, C.leaf);
+      } else {
+        ctx.strokeStyle = C.coral; ctx.globalAlpha = 1 - a; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(q[0], q[1], g.dr + 2 + a * 12, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+        dot(ctx, q[0], q[1], (g.dr + 0.6) * (1 - a), C.coral);
+      }
+    });
+    txt(ctx, "ISLAND · " + isl.S + " species", cx, cy - R * 0.86 - 12, `500 12px ${MONO}`, C.text, "center");
+  }
+
+  /* runner for fixed-step simulations; frame time only sets how many fixed steps run */
+  function makeRunner(P, seed, startS) {
+    return { isl: createIsland(P, seed, startS), acc: 0, flights: [], clock: 0 };
+  }
+  function runSteps(rn, dtReal, speed, I0, E0, onStep) {
+    rn.clock += dtReal;
+    rn.acc += dtReal * speed;
+    let n = 0;
+    while (rn.acc >= DT && n < 400) {
+      const ev = stepIsland(rn.isl, I0, E0, DT);
+      rn.acc -= DT; n++;
+      if (!reduceMotion && speed <= 8) ev.forEach((e, i) => rn.flights.push({ sp: e.sp, kind: e.kind, at: rn.clock + i * 0.02, dur: e.kind > 0 ? 0.8 : 0.7 }));
+      if (onStep) onStep(ev);
+    }
+    if (rn.acc > DT) rn.acc = 0;
+    rn.flights = rn.flights.filter(f => rn.clock - f.at < f.dur);
+  }
+
+  /* ================= Chapter 0: the strait ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const rng = mulberry32(7);
+    const drift = Array.from({ length: 14 }, () => ({ x: rng(), y: rng(), v: 0.02 + rng() * 0.03, kind: rng() < 0.5 ? 0 : 1, ph: rng() * 6 }));
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const hz = h * 0.46;
+        const sky = ctx.createLinearGradient(0, 0, 0, hz);
+        sky.addColorStop(0, "#132a3a"); sky.addColorStop(0.7, "#3a4a52"); sky.addColorStop(1, "#8a6d55");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, hz);
+        // sun low on horizon
+        dot(ctx, w * 0.7, hz - 6, Math.min(w, h) * 0.05, "rgba(232,201,140,0.85)");
+        // volcano far
+        const vx = w * 0.68, vw = Math.min(w * 0.34, 300), vh = h * 0.13;
+        ctx.fillStyle = "#2a3236";
+        ctx.beginPath(); ctx.moveTo(vx - vw / 2, hz); ctx.lineTo(vx - vw * 0.08, hz - vh); ctx.lineTo(vx + vw * 0.02, hz - vh * 0.9); ctx.lineTo(vx + vw / 2, hz); ctx.closePath(); ctx.fill();
+        // smoke plume
+        for (let k = 0; k < 9; k++) {
+          const a = ((t * 0.08 + k / 9) % 1);
+          const px = vx - vw * 0.03 + a * vw * 0.7 + Math.sin(k + t * 0.3) * 6;
+          const py = hz - vh - a * h * 0.3;
+          ctx.fillStyle = `rgba(111,106,102,${0.45 * (1 - a)})`;
+          dot(ctx, px, py, 8 + a * Math.min(w, h) * 0.08, ctx.fillStyle);
+        }
+        // mainland at left
+        ctx.fillStyle = C.land2;
+        ctx.beginPath(); ctx.moveTo(0, hz - h * 0.12);
+        for (let k = 0; k <= 20; k++) ctx.lineTo(w * 0.22 * k / 20, hz - h * 0.12 + Math.sin(k * 1.3) * 5 + (k / 20) * h * 0.1);
+        ctx.lineTo(w * 0.24, hz); ctx.lineTo(0, hz); ctx.closePath(); ctx.fill();
+        // sea
+        const sea = ctx.createLinearGradient(0, hz, 0, h);
+        sea.addColorStop(0, "#1d4656"); sea.addColorStop(1, C.sea);
+        ctx.fillStyle = sea; ctx.fillRect(0, hz, w, h - hz);
+        ctx.strokeStyle = "rgba(169,203,224,0.18)"; ctx.lineWidth = 1;
+        for (let k = 0; k < 12; k++) {
+          const yy = hz + (h - hz) * (k + 1) / 13;
+          ctx.beginPath();
+          for (let xx = 0; xx <= w; xx += 12) { const v = yy + Math.sin(xx * 0.03 + t * 0.8 + k) * (1 + k * 0.25); xx ? ctx.lineTo(xx, v) : ctx.moveTo(xx, v); }
+          ctx.stroke();
+        }
+        // mangrove islet in foreground
+        const ix = w * 0.36, iy = h * 0.8, iw = Math.min(w * 0.36, 300);
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(ix, iy + 10, iw * 0.55, 10, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#4a3a2a"; ctx.lineWidth = 2;
+        for (let k = 0; k < 16; k++) {
+          const rx = ix - iw * 0.4 + iw * 0.8 * k / 15;
+          ctx.beginPath(); ctx.moveTo(rx, iy - 18); ctx.quadraticCurveTo(rx + (k % 2 ? 10 : -10), iy - 4, rx + (k % 2 ? 6 : -6), iy + 6); ctx.stroke();
+        }
+        for (let k = 0; k < 9; k++) {
+          const bx = ix - iw * 0.38 + iw * 0.76 * k / 8, by = iy - 26 - Math.sin(k * 1.7) * 8;
+          dot(ctx, bx, by, iw * 0.09 + (k % 3) * 3, k % 2 ? C.land : "#4f7a52");
+        }
+        // drifting colonists: seeds on water, insects in air
+        drift.forEach(d => {
+          const xx = ((d.x + t * d.v) % 1.1) * w * 0.9 + w * 0.08;
+          if (d.kind === 0) {
+            const yy = hz + 20 + d.y * (h - hz - 40) + Math.sin(t + d.ph) * 2;
+            ctx.fillStyle = C.sand2; ctx.beginPath(); ctx.ellipse(xx, yy, 6, 2.5, 0.2, 0, 7); ctx.fill();
+          } else {
+            const yy = h * 0.12 + d.y * hz * 0.6 + Math.sin(t * 2 + d.ph) * 6;
+            dot(ctx, xx, yy, 1.6, C.leaf);
+          }
+        });
+        // a seabird
+        const bx = ((t * 0.04) % 1.2) * w - w * 0.1, by = h * 0.18 + Math.sin(t * 0.7) * 10, f = Math.sin(t * 6) * 5;
+        ctx.strokeStyle = C.text; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx - 12, by - f); ctx.quadraticCurveTo(bx - 5, by - 6, bx, by); ctx.quadraticCurveTo(bx + 5, by - 6, bx + 12, by - f); ctx.stroke();
+        txt(ctx, "mainland", 10, hz - h * 0.14, `400 12px ${MONO}`, C.muted, "left");
+        txt(ctx, "volcanic island, after an eruption", Math.min(w - 8, vx + vw * 0.5), hz + 16, `400 12px ${MONO}`, C.muted, "right");
+        txt(ctx, "mangrove islet", ix, iy + 28, `400 12px ${MONO}`, C.muted, "center");
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: arrivals and losses ================= */
+  const ch1 = (() => {
+    const P = 50;
+    let I0 = 6, E0 = 4, seed = 1, speed = 4, playing = !reduceMotion;
+    let rn, hist, meanSum, meanN, settleAt;
+    function reset(emptyIt) {
+      rn = makeRunner(P, seed, 0); hist = [{ t: 0, S: 0 }]; meanSum = 0; meanN = 0; settleAt = 15;
+      if (reduceMotion) { for (let i = 0; i < 40 / DT; i++) { stepIsland(rn.isl, I0, E0, DT); track(); } }
+      ui();
+    }
+    function track() {
+      const isl = rn.isl;
+      if (Math.abs(isl.t / 0.25 - Math.round(isl.t / 0.25)) < 1e-6) hist.push({ t: isl.t, S: isl.S });
+      if (hist.length > 2000) hist.splice(0, hist.length - 2000);
+      if (isl.t >= settleAt) { meanSum += isl.S; meanN++; }
+    }
+    function changedRates() { meanSum = 0; meanN = 0; settleAt = rn.isl.t + 10; ui(); }
+    function ui() {
+      $("#i0o").textContent = fmt(I0) + " / yr"; $("#e0o").textContent = fmt(E0) + " / yr";
+      $("#seed1o").textContent = "seed " + seed;
+      const st = equilibrium(P, I0, E0);
+      $("#read1").innerHTML = `<span class="big">S* = ${fmt(st)}</span><br>on the island now: <b>${rn.isl.S}</b> · year ${fmt(rn.isl.t, 0)}<br>` +
+        (meanN ? `average since it settled: <b>${fmt(meanSum / meanN)}</b>` : `average: waiting for the island to settle`);
+    }
+    $("#i0").addEventListener("input", e => { I0 = +e.target.value; changedRates(); });
+    $("#e0").addEventListener("input", e => { E0 = +e.target.value; changedRates(); });
+    $("#play1").addEventListener("click", e => { playing = !playing; e.target.setAttribute("aria-pressed", String(playing)); e.target.textContent = playing ? "Pause" : "Play"; });
+    $("#play1").setAttribute("aria-pressed", String(playing)); $("#play1").textContent = playing ? "Pause" : "Play";
+    $$("[data-speed1]").forEach(b => b.addEventListener("click", () => { speed = +b.dataset.speed1; $$("[data-speed1]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }));
+    $("#reset1").addEventListener("click", () => reset());
+    $("#seed1").addEventListener("click", () => { seed = (seed % 999) + 1; reset(); });
+    reset();
+    let uiT = 0;
+    return {
+      step(dt) {
+        if (!playing) { rn.clock += dt; rn.flights = rn.flights.filter(f => rn.clock - f.at < f.dur); return; }
+        runSteps(rn, dt, speed, I0, E0, track);
+        uiT += dt; if (uiT > 0.2) { uiT = 0; ui(); }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.sea2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 700;
+        const mh = wide ? h * 0.46 : h * 0.34;
+        const g = mapGeom(0, 0, w, mh, P, 0.45, 0.85);
+        drawMap(ctx, g, rn.isl, rn.flights, rn.clock);
+        const st = equilibrium(P, I0, E0), S = rn.isl.S;
+        let b1, b2;
+        if (wide) { b1 = [0, mh + 6, w * 0.5, h - mh - 6]; b2 = [w * 0.5, mh + 6, w * 0.5, h - mh - 6]; }
+        else { const ph = (h - mh - 6) / 2; b1 = [0, mh + 6, w, ph]; b2 = [0, mh + 6 + ph, w, ph]; }
+        // rates plot
+        const ymax = 12;
+        const f = frame(ctx, b1[0] + 6, b1[1], b1[2] - 12, b1[3], { x0: 0, x1: P, y0: 0, y1: ymax, title: "Rates (species per year)", xl: "species on the island, S", xt: [[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"], [50, "50"]], yt: [[0, "0"], [4, "4"], [8, "8"], [12, "12"]] });
+        line(ctx, [[f.X(0), f.Y(I0)], [f.X(P), f.Y(0)]], C.leaf, 2.5);
+        line(ctx, [[f.X(0), f.Y(0)], [f.X(P), f.Y(E0)]], C.coral, 2.5);
+        txt(ctx, "immigration", f.X(1), f.Y(I0) - 6, `500 11px ${MONO}`, C.leaf, "left");
+        txt(ctx, "extinction", f.X(P) - 2, f.Y(E0) - 8, `500 11px ${MONO}`, C.coral, "right");
+        const ye = immigration(st, P, I0);
+        line(ctx, [[f.X(st), f.Y(ye)], [f.X(st), f.Y(0)]], C.sand, 1, [3, 3]);
+        dot(ctx, f.X(st), f.Y(ye), 5, C.sand);
+        txt(ctx, "S* = " + fmt(st), f.X(st) + 6, f.Y(ye) - 10, `500 12px ${MONO}`, C.sand, st > P * 0.7 ? "right" : "left");
+        line(ctx, [[f.X(S), f.py], [f.X(S), f.py + f.ph]], "rgba(233,240,234,0.5)", 1);
+        dot(ctx, f.X(S), f.Y(immigration(S, P, I0)), 4, C.leaf);
+        dot(ctx, f.X(S), f.Y(extinction(S, P, E0)), 4, C.coral);
+        // time series
+        const tNow = rn.isl.t, win = 60, t0 = Math.max(0, tNow - win);
+        const g2 = frame(ctx, b2[0] + 6, b2[1], b2[2] - 12, b2[3], { x0: t0, x1: t0 + win, y0: 0, y1: P, title: "Species on the island over time", xl: "years", xt: [0, 1, 2, 3, 4].map(k => { const v = Math.ceil(t0 / 15) * 15 + k * 15; return [v, String(v)]; }).filter(t => t[0] <= t0 + win), yt: [[0, "0"], [25, "25"], [50, "50"]] });
+        line(ctx, [[g2.px, g2.Y(st)], [g2.px + g2.pw, g2.Y(st)]], C.sand, 1, [5, 4]);
+        txt(ctx, "S*", g2.px + g2.pw - 4, g2.Y(st) - 5, `500 11px ${MONO}`, C.sand, "right");
+        ctx.save(); ctx.beginPath(); ctx.rect(g2.px, g2.py, g2.pw, g2.ph); ctx.clip();
+        line(ctx, hist.filter(p => p.t >= t0 - 1).map(p => [g2.X(p.t), g2.Y(p.S)]).concat([[g2.X(tNow), g2.Y(S)]]), C.leaf, 1.8);
+        if (meanN) line(ctx, [[g2.X(Math.max(t0, settleAt)), g2.Y(meanSum / meanN)], [g2.X(tNow), g2.Y(meanSum / meanN)]], C.mist, 1.2);
+        ctx.restore();
+        if (meanN) txt(ctx, "average", g2.px + 6, g2.Y(meanSum / meanN) + (meanSum / meanN > st ? -6 : 14), `400 11px ${MONO}`, C.mist, "left");
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: size and distance ================= */
+  const ch2 = (() => {
+    const P = 60, DMIN = 5, DMAX = 300;
+    let d = 40, logA = 1.48, rn = makeRunner(P, 3, 0), trail = [];
+    const area = () => Math.pow(10, logA);
+    const I0 = () => rateFromDistance(d), E0 = () => rateFromArea(area());
+    let geom = null, drag = null;
+    function ui() {
+      $("#disto").textContent = Math.round(d) + " km";
+      const A = area(); $("#areao").textContent = (A < 10 ? A.toFixed(1) : Math.round(A).toLocaleString("en-US")) + " km²";
+      $("#dist").value = d; $("#area").value = logA;
+      const st = equilibrium(P, I0(), E0());
+      $("#read2").innerHTML = `<span class="big">S* = ${fmt(st)}</span> of ${P}<br><span class="i-col">arrival rate when empty ${fmt(I0(), 2)}</span><br><span class="e-col">loss rate when full ${fmt(E0(), 2)}</span><br>on the island now: <b>${rn.isl.S}</b>`;
+    }
+    function moved() {
+      const st = equilibrium(P, I0(), E0());
+      const last = trail[trail.length - 1];
+      if (!last || Math.abs(last.st - st) > 0.8) { trail.push({ st, y: immigration(st, P, I0()) }); if (trail.length > 14) trail.shift(); }
+      ui();
+    }
+    $("#dist").addEventListener("input", e => { d = +e.target.value; moved(); });
+    $("#area").addEventListener("input", e => { logA = +e.target.value; moved(); });
+    $$("[data-pre]").forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.pre === "near-big") { d = 10; logA = 3; } else { d = 220; logA = 0; }
+      moved();
+    }));
+    // pointer on canvas
+    const cv = $("#cv2");
+    function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    cv.addEventListener("pointerdown", e => {
+      if (!geom) return; const [x, y] = local(e);
+      const hx = geom.cx + geom.R + 9, hy = geom.cy;
+      if (Math.hypot(x - hx, y - hy) < 22) drag = "size";
+      else if (Math.hypot(x - geom.cx, (y - geom.cy) / 0.86) < geom.R + 6) drag = "move";
+      else return;
+      cv.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!drag || !geom) return; const [x, y] = local(e);
+      if (drag === "move") {
+        const g = geom; const gapStart = g.x + g.mw + 10 + g.R, gapLen = g.w - g.mw - 2 * g.R - 16;
+        const fr = clamp((x - gapStart) / Math.max(1, gapLen), 0, 1);
+        d = Math.round(DMIN + (DMAX - DMIN) * fr);
+      } else {
+        const r = Math.hypot(x - geom.cx, (y - geom.cy) / 0.86) - 9;
+        const rf = clamp(r / geom.Rmax, 0.3, 1);
+        logA = clamp((rf - 0.3) / 0.7 * 3, 0, 3);
+      }
+      moved();
+    });
+    const end = () => { drag = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    moved();
+    if (reduceMotion) for (let i = 0; i < 30 / DT; i++) stepIsland(rn.isl, I0(), E0(), DT);
+    let uiT = 0;
+    return {
+      step(dt) { runSteps(rn, dt, 3, I0(), E0()); uiT += dt; if (uiT > 0.25) { uiT = 0; ui(); } },
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.sea2; ctx.fillRect(0, 0, w, h);
+        const mh = w >= 700 ? h * 0.44 : h * 0.4;
+        const rf = 0.3 + 0.7 * logA / 3;
+        const g = mapGeom(0, 0, w, mh, P, (d - DMIN) / (DMAX - DMIN), rf);
+        g.Rmax = g.R / rf; geom = g;
+        drawMap(ctx, g, rn.isl, rn.flights, rn.clock, { handle: true });
+        // distance ruler
+        const ry = mh - 12;
+        line(ctx, [[g.mw + 6, ry], [g.cx, ry]], C.sand2, 1, [2, 3]);
+        txt(ctx, Math.round(d) + " km", (g.mw + g.cx) / 2, ry - 5, `500 11px ${MONO}`, C.sand, "center");
+        // plot
+        const top = mh + 8;
+        const f = frame(ctx, 6, top, w - 12, h - top - 4, { x0: 0, x1: P, y0: 0, y1: 12, title: "Where arrivals meet losses", xl: "species on the island, S", xt: [0, 10, 20, 30, 40, 50, 60].map(v => [v, String(v)]), yt: [[0, "0"], [4, "4"], [8, "8"], [12, "12"]] });
+        const ghosts = [
+          { I: rateFromDistance(10), lab: "near", c: C.leaf2 }, { I: rateFromDistance(220), lab: "far", c: C.leaf2 }
+        ];
+        ghosts.forEach(gh => { line(ctx, [[f.X(0), f.Y(gh.I)], [f.X(P), f.Y(0)]], gh.c, 1.2, [5, 4]); txt(ctx, gh.lab, f.X(0) + 4, f.Y(gh.I) - 4, `400 11px ${MONO}`, C.leaf2, "left"); });
+        [{ E: rateFromArea(1), lab: "small" }, { E: rateFromArea(1000), lab: "large" }].forEach(gh => {
+          line(ctx, [[f.X(0), f.Y(0)], [f.X(P), f.Y(gh.E)]], C.coral2, 1.2, [5, 4]);
+          txt(ctx, gh.lab, f.X(P) - 4, f.Y(gh.E) - 5, `400 11px ${MONO}`, C.coral2, "right");
+        });
+        trail.forEach((p, i) => dot(ctx, f.X(p.st), f.Y(p.y), 3, `rgba(232,201,140,${0.12 + 0.5 * i / trail.length})`));
+        const i0 = I0(), e0 = E0(), st = equilibrium(P, i0, e0), ye = immigration(st, P, i0);
+        line(ctx, [[f.X(0), f.Y(i0)], [f.X(P), f.Y(0)]], C.leaf, 2.5);
+        line(ctx, [[f.X(0), f.Y(0)], [f.X(P), f.Y(e0)]], C.coral, 2.5);
+        line(ctx, [[f.X(st), f.Y(ye)], [f.X(st), f.py + f.ph]], C.sand, 1, [3, 3]);
+        dot(ctx, f.X(st), f.Y(ye), 6, C.sand);
+        txt(ctx, "S* = " + fmt(st), f.X(st) + (st > P * 0.6 ? -8 : 8), f.Y(ye) - 10, `500 13px ${MONO}`, C.sand, st > P * 0.6 ? "right" : "left");
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: species-area ================= */
+  const ch3 = (() => {
+    const c = 10;
+    let z = 0.25, logA = 2, n = 4, share = 0.5;
+    const rng = mulberry32(11);
+    const fake = Array.from({ length: 16 }, () => { const la = -0.5 + rng() * 5; return [la, Math.log10(c) + 0.25 * la + (rng() + rng() - 1) * 0.22]; });
+    function ui() {
+      $("#zzo").textContent = z.toFixed(2); $("#ovlo").textContent = Math.round(share * 100) + "%";
+      const A = Math.pow(10, logA), S = speciesArea(A, c, z), k = tenfoldFactor(z);
+      const sl = sloss(A, n, c, z, share);
+      $("#read3").innerHTML = `<span class="big">×10 area → ×${k.toFixed(2)} species</span><br>A = ${A.toLocaleString("en-US")} km² holds about <b>${Math.round(S)}</b><br>area for twice the species: ×${Math.pow(2, 1 / z).toFixed(1)}<br>one large: <b>${Math.round(sl.single)}</b> · ${n} small together: <b>${Math.round(sl.several)}</b>`;
+    }
+    $("#zz").addEventListener("input", e => { z = +e.target.value; ui(); });
+    $("#ovl").addEventListener("input", e => { share = +e.target.value / 100; ui(); });
+    $("#aUp").addEventListener("click", () => { logA = Math.min(4, logA + 1); ui(); });
+    $("#aDown").addEventListener("click", () => { logA = Math.max(0, logA - 1); ui(); });
+    $$("[data-n]").forEach(b => b.addEventListener("click", () => { n = +b.dataset.n; $$("[data-n]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ui(); }));
+    ui();
+    let t = 0;
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.sea2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 700;
+        const b1 = wide ? [0, 0, w * 0.6, h] : [0, 0, w, h * 0.56];
+        const b2 = wide ? [w * 0.6, 0, w * 0.4, h] : [0, h * 0.56, w, h * 0.44];
+        const xt = [-1, 0, 1, 2, 3, 4, 5].map(v => [v, v === -1 ? "0.1" : v === 0 ? "1" : "10" + "⁰¹²³⁴⁵"[v]]);
+        xt[2][1] = "10"; xt[3][1] = "100"; xt[4][1] = "1k"; xt[5][1] = "10k"; xt[6][1] = "100k";
+        const yt = [[0, "1"], [1, "10"], [2, "100"], [3, "1000"]];
+        const f = frame(ctx, b1[0] + 6, b1[1] + 4, b1[2] - 12, b1[3] - 8, { x0: -1, x1: 5, y0: 0, y1: 3, title: "Species vs area, log–log", xl: "area, km² (log scale)", xt, yt });
+        fake.forEach(p => dot(ctx, f.X(p[0]), f.Y(p[1]), 3.5, "rgba(157,183,180,0.55)"));
+        const lc = Math.log10(c);
+        line(ctx, [[f.X(-1), f.Y(lc - z)], [f.X(5), f.Y(lc + 5 * z)]], C.sand, 2.5);
+        // staircase from logA
+        const la = logA, lS = lc + z * la;
+        const pulse = reduceMotion ? 1 : 0.6 + 0.4 * Math.abs(Math.sin(t * 1.5));
+        if (la < 5) {
+          line(ctx, [[f.X(la), f.Y(lS)], [f.X(la + 1), f.Y(lS)], [f.X(la + 1), f.Y(lS + z)]], C.leaf, 2);
+          txt(ctx, "×10 area", f.X(la + 0.5), f.Y(lS) + 15, `500 11px ${MONO}`, C.leaf, "center");
+          ctx.globalAlpha = pulse;
+          txt(ctx, "×" + tenfoldFactor(z).toFixed(2) + " species", f.X(la + 1) + 6, f.Y(lS + z / 2) + 4, `500 12px ${MONO}`, C.leaf, la + 1 > 3.6 ? "right" : "left");
+          ctx.globalAlpha = 1;
+        }
+        dot(ctx, f.X(la), f.Y(lS), 6, C.sand);
+        txt(ctx, "S = " + c + "·A^" + z.toFixed(2), f.px + 8, f.py + 16, `500 13px ${MONO}`, C.sand, "left");
+        txt(ctx, "grey dots: invented islands", f.px + 8, f.py + 32, `400 11px ${MONO}`, C.muted, "left");
+        // SLOSS panel
+        const [x, y, pw, ph] = b2;
+        ctx.strokeStyle = C.grid; ctx.beginPath(); if (wide) { ctx.moveTo(x + 0.5, y + 8); ctx.lineTo(x + 0.5, y + ph - 8); } else { ctx.moveTo(x + 8, y + 0.5); ctx.lineTo(x + pw - 8, y + 0.5); } ctx.stroke();
+        txt(ctx, "SLOSS: same total area", x + 14, y + 22, `500 12px ${MONO}`, C.text, "left");
+        const A = Math.pow(10, logA), sl = sloss(A, n, c, z, share);
+        const side = Math.min(pw * 0.38, ph * 0.42);
+        const bx = x + 14, by = y + 40;
+        ctx.fillStyle = C.land; ctx.fillRect(bx, by, side, side);
+        txt(ctx, "one large", bx, by + side + 16, `400 12px ${MONO}`, C.muted, "left");
+        txt(ctx, String(Math.round(sl.single)), bx + side / 2, by + side / 2, `400 ${Math.round(side * 0.3)}px ${DISP}`, C.text, "center", "middle");
+        const sx = bx + side + Math.max(16, pw * 0.08);
+        const per = Math.ceil(Math.sqrt(n)), ss = side / Math.sqrt(n);
+        for (let k = 0; k < n; k++) {
+          const gx = sx + (k % per) * (ss + 6), gy = by + Math.floor(k / per) * (ss + 6);
+          ctx.fillStyle = C.land; ctx.fillRect(gx, gy, ss, ss);
+        }
+        const smallW = per * (ss + 6) - 6;
+        txt(ctx, n + " small", sx, by + Math.ceil(n / per) * (ss + 6) + 10, `400 12px ${MONO}`, C.muted, "left");
+        // bar comparison
+        const barY = by + side + 34, barW = pw - 28, maxS = sl.each * n;
+        const bar = (yy, v, col, lab) => {
+          ctx.fillStyle = C.sea; ctx.fillRect(bx, yy, barW, 14);
+          ctx.fillStyle = col; ctx.fillRect(bx, yy, barW * v / maxS, 14);
+          txt(ctx, lab + " " + Math.round(v), bx, yy - 4, `400 11px ${MONO}`, col, "left");
+        };
+        if (barY + 70 < y + ph) {
+          bar(barY + 12, sl.single, C.sand, "one large:");
+          bar(barY + 46, sl.several, C.mist, n + " small together:");
+          const lo = sl.each, hi = sl.each * n;
+          if (barY + 108 < y + ph) {
+            txt(ctx, `small ones together can range from`, bx, barY + 82, `400 11px ${MONO}`, C.muted, "left");
+            txt(ctx, `${Math.round(lo)} (all shared) to ${Math.round(hi)} (none shared)`, bx, barY + 98, `400 11px ${MONO}`, C.muted, "left");
+          }
+        }
+        void smallW;
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: turnover ================= */
+  const ch4 = (() => {
+    const P = 40, I0 = 4, E0 = 4;
+    let seed = 1, speed = 1, playing = !reduceMotion;
+    let rn, ref, hist, log, arrivedAt, dirtyList;
+    function reset() {
+      rn = makeRunner(P, seed, Math.round(equilibrium(P, I0, E0)));
+      mark();
+      log = []; arrivedAt = new Float64Array(P).fill(-99);
+      if (reduceMotion) { for (let i = 0; i < 12 / DT; i++) { const ev = stepIsland(rn.isl, I0, E0, DT); onStep(ev); } }
+      $("#seed4o").textContent = "seed " + seed;
+      dirtyList = true;
+    }
+    function mark() {
+      ref = new Set(); for (let s = 0; s < P; s++) if (rn.isl.present[s]) ref.add(s);
+      hist = [{ t: rn.isl.t, S: rn.isl.S, k: ref.size }]; dirtyList = true;
+    }
+    function kept() { let k = 0; ref.forEach(s => { if (rn.isl.present[s]) k++; }); return k; }
+    function onStep(ev) {
+      ev.forEach(e => { log.unshift(e); if (e.kind > 0) arrivedAt[e.sp] = e.t; });
+      if (log.length > 14) log.length = 14;
+      if (ev.length) dirtyList = true;
+      const t = rn.isl.t;
+      if (Math.abs(t / 0.25 - Math.round(t / 0.25)) < 1e-6) { hist.push({ t, S: rn.isl.S, k: kept() }); if (hist.length > 1200) hist.shift(); }
+    }
+    function renderLists() {
+      const isl = rn.isl, now = isl.t;
+      const ids = []; for (let s = 0; s < P; s++) if (isl.present[s]) ids.push(s);
+      ids.sort((a, b) => arrivedAt[b] - arrivedAt[a] || a - b);
+      $("#rosterH").textContent = `On the island now (${ids.length})`;
+      $("#roster").innerHTML = ids.map(s => `<span class="${now - arrivedAt[s] < 2 ? "new" : ""}${ref.has(s) ? " orig" : ""}">${speciesName(s)}</span>`).join("");
+      $("#log").innerHTML = log.length ? log.map(e => `<li class="${e.kind > 0 ? "arr" : "ext"}"><span class="t">${e.t.toFixed(1)}</span><span class="k">${e.kind > 0 ? "+" : "−"}</span><span class="nm">${speciesName(e.sp)}</span></li>`).join("") : `<li><span class="t"></span><span class="k"></span><span class="nm">Waiting for the first change…</span></li>`;
+      const k = kept();
+      $("#read4").innerHTML = `<span class="big">${isl.S} species now</span><br>S* = ${fmt(equilibrium(P, I0, E0))} · year ${fmt(now, 1)}<br>from your starting list of ${ref.size}: <b>${k}</b> still here<br><span class="i-col">arrivals</span> and <span class="e-col">losses</span>: about ${fmt(turnoverEach(P, I0, E0), 0)} each per year`;
+      dirtyList = false;
+    }
+    $("#play4").addEventListener("click", e => { playing = !playing; e.target.setAttribute("aria-pressed", String(playing)); e.target.textContent = playing ? "Pause" : "Play"; });
+    $("#play4").setAttribute("aria-pressed", String(playing)); $("#play4").textContent = playing ? "Pause" : "Play";
+    $$("[data-speed4]").forEach(b => b.addEventListener("click", () => { speed = +b.dataset.speed4; $$("[data-speed4]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }));
+    $("#mark4").addEventListener("click", () => { mark(); renderLists(); });
+    $("#seed4").addEventListener("click", () => { seed = (seed % 999) + 1; reset(); renderLists(); });
+    reset(); renderLists();
+    let listT = 0;
+    return {
+      step(dt) {
+        if (playing) runSteps(rn, dt, speed, I0, E0, onStep);
+        else { rn.clock += dt; rn.flights = rn.flights.filter(f => rn.clock - f.at < f.dur); }
+        listT += dt; if (dirtyList && listT > 0.25) { listT = 0; renderLists(); }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.sea2; ctx.fillRect(0, 0, w, h);
+        const wide = w >= 700;
+        const mb = wide ? [0, 0, w * 0.42, h] : [0, 0, w, h * 0.45];
+        const cb = wide ? [w * 0.42, 0, w * 0.58, h] : [0, h * 0.45, w, h * 0.55];
+        const g = mapGeom(mb[0], mb[1], mb[2], mb[3], P, 0.5, 0.95);
+        drawMap(ctx, g, rn.isl, rn.flights, rn.clock);
+        const tNow = rn.isl.t, win = 30, t0 = Math.max(hist[0].t, tNow - win);
+        const f = frame(ctx, cb[0] + 6, cb[1] + 2, cb[2] - 12, cb[3] - 4, { x0: t0, x1: t0 + win, y0: 0, y1: 30, title: "Count vs. who is there", xl: "years", xt: [0, 1, 2, 3].map(k => { const v = Math.ceil(t0 / 10) * 10 + k * 10; return [v, String(v)]; }).filter(q => q[0] <= t0 + win), yt: [[0, "0"], [10, "10"], [20, "20"], [30, "30"]] });
+        ctx.save(); ctx.beginPath(); ctx.rect(f.px, f.py, f.pw, f.ph); ctx.clip();
+        const pts = hist.filter(p => p.t >= t0 - 0.5);
+        line(ctx, pts.map(p => [f.X(p.t), f.Y(p.S)]), C.sand, 2);
+        line(ctx, pts.map(p => [f.X(p.t), f.Y(p.k)]), C.mist, 2);
+        ctx.restore();
+        const lastP = pts[pts.length - 1];
+        if (lastP) {
+          const lx = clamp(f.X(lastP.t) - 6, f.px + 150, f.px + f.pw - 6);
+          txt(ctx, "species on the island", lx, f.Y(lastP.S) - 9, `500 11px ${MONO}`, C.sand, "right");
+          txt(ctx, "still here from your list", lx, Math.min(f.py + f.ph - 6, f.Y(lastP.k) + 18), `500 11px ${MONO}`, C.mist, "right");
+        }
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
