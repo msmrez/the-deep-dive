@@ -199,12 +199,12 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--glass); b
     <div class="scene s0" data-scene="0">
       <div class="cv"><canvas id="cv0" role="img" aria-label="A writing desk at night in 1688: a candle, a letter headed Dublin, a quill, a glass lens on a stand, and a turned wooden cube and sphere resting on a cloth."></canvas></div>
       <ol class="timeline">
-        <li><b>1688</b>William Molyneux writes to John Locke from Dublin with his question.</li>
-        <li><b>1694</b>Locke prints it in the second edition of his <i>Essay Concerning Human Understanding</i> and answers no.</li>
-        <li><b>1709</b>George Berkeley takes it up in <i>An Essay towards a New Theory of Vision</i>.</li>
-        <li><b>1728</b>William Cheselden reports on a boy who saw after his cataracts were removed.</li>
-        <li><b>1765</b>Leibniz’s <i>New Essays</i>, written around 1704, are published. He answers yes, given time to reason.</li>
-        <li><b>2011</b>Held, Ostrovsky, Sinha and colleagues test newly sighted children in India.</li>
+        <li><b>1688</b><span>William Molyneux writes to John Locke from Dublin with his question.</span></li>
+        <li><b>1694</b><span>Locke prints it in the second edition of his <i>Essay Concerning Human Understanding</i> and answers no.</span></li>
+        <li><b>1709</b><span>George Berkeley takes it up in <i>An Essay towards a New Theory of Vision</i>.</span></li>
+        <li><b>1728</b><span>William Cheselden reports on a boy who saw after his cataracts were removed.</span></li>
+        <li><b>1765</b><span>Leibniz’s <i>New Essays</i>, written around 1704, are published. He answers yes, given time to reason.</span></li>
+        <li><b>2011</b><span>Held, Ostrovsky, Sinha and colleagues test newly sighted children in India.</span></li>
       </ol>
     </div>
     <!-- 1 -->
@@ -925,7 +925,9 @@ const MINE = {
         const f = s.t.feature;
         if (f === "corner" && prev !== "corner") { st.pulses.push({ k: "corner", age: 0 }); vibrate(28); }
         else if (f === "edge" && prev !== "edge" && prev !== "corner") { st.pulses.push({ k: "edge", age: 0 }); vibrate(10); }
-        st.trace.push({ h: s.t.height, f });
+        // long stretches of empty cloth are shortened in the trace
+        st.noneRun = f === "none" ? (st.noneRun || 0) + 1 : 0;
+        if (st.noneRun <= 24) st.trace.push({ h: s.t.height, f });
         st.lastT = s.t; st.lastIdx = s.index;
       }
       if (st.trace.length > 600) st.trace.splice(0, st.trace.length - 600);
@@ -1021,7 +1023,7 @@ const MINE = {
       st.pulses = st.pulses.filter(p => p.age < 0.6);
       if (st.pulses.length) dirty = true;
       if (st.sweep) {
-        const n = reduceMotion ? 40 : Math.max(1, Math.round(dt * 70));
+        const n = reduceMotion ? 40 : Math.max(1, Math.round(dt * 240));
         for (let k = 0; k < n && st.sweep; k++) {
           st.sweep.i++;
           if (st.sweep.i >= st.sweep.path.length) { st.sweep = null; break; }
@@ -1130,13 +1132,13 @@ const MINE = {
       txt(ctx, "| corner", gx + 70, gy + th + 14, `400 11px ${MONO}`, C.wax);
     }
     cv.addEventListener("focus", () => { dirty = true; }); cv.addEventListener("blur", () => { dirty = true; });
-    return { step, draw, stats() { return st.mode === "learn" ? st.tallies.map(tallyStats) : null; }, learnStats: () => st.learnSnapshot };
+    return { step, draw, stats() { return st.mode === "learn" ? st.tallies.map(tallyStats) : null; } };
   })();
 
   /* ================= Chapter 2: sight ================= */
   const ch2 = (() => {
     const st = { yaw: 35, pitch: 25, light: 135, raw: false, cubeFirst: false, picked: null, imgs: null };
-    const N = 96, RAWN = 12;
+    const N = 180, RAWN = 12;
     let cache = {};
     function lightName(a) {
       const names = ["right", "upper right", "above", "upper left", "left", "lower left", "below", "lower right"];
@@ -1239,8 +1241,8 @@ const MINE = {
     const BARS = [
       { lab: ["touch", "to touch"], v: 0.96, col: "box" },
       { lab: ["sight", "to sight"], v: 0.94, col: "glass" },
-      { lab: ["touch to sight,", "just after surgery"], v: 0.56, col: "wax" },
-      { lab: ["touch to sight,", "days later"], v: 0.8, col: "glass", later: true }
+      { lab: ["felt", "to seen,", "at first"], v: 0.56, col: "wax" },
+      { lab: ["felt", "to seen,", "days later"], v: 0.8, col: "glass", later: true }
     ];
     function draw() {
       const { ctx, w, h } = fit($("#cv4"));
@@ -1252,7 +1254,7 @@ const MINE = {
       // A: illustrative bars
       txt(ctx, "ILLUSTRATIVE: THE REPORTED PATTERN", A.x + 12, A.y + 20, fitFont(ctx, "ILLUSTRATIVE: THE REPORTED PATTERN", A.w - 24, 11, MONO, 500), C.wax);
       txt(ctx, "Not the paper’s numbers.", A.x + 12, A.y + 38, `400 12px ${BODY}`, C.muted);
-      const gx = A.x + 46, gy = A.y + 56, gw = A.w - 58, gh = A.h - 56 - 52;
+      const gx = A.x + 70, gy = A.y + 56, gw = A.w - 82, gh = A.h - 56 - 64;
       const Y = v => gy + gh - v * gh;
       ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
       // chance and perfect lines (no numeric scale)
@@ -1273,7 +1275,7 @@ const MINE = {
       // B: toy model curve
       txt(ctx, "TOY MODEL, NOT DATA", B.x + 12, B.y + 20, `500 11px ${MONO}`, C.glass);
       txt(ctx, fitTxt(ctx, "A learner that links touch to sight only by pairing.", B.w - 24), B.x + 12, B.y + 38, `400 12px ${BODY}`, C.muted);
-      const hx = B.x + 46, hy = B.y + 56, hw = B.w - 62, hh = B.h - 56 - 40;
+      const hx = B.x + 70, hy = B.y + 56, hw = B.w - 86, hh = B.h - 56 - 40;
       const YY = v => hy + hh - (v - 0.4) / 0.6 * hh, XX = d => hx + d / 10 * hw;
       ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy + hh); ctx.lineTo(hx + hw, hy + hh); ctx.stroke();
       ctx.setLineDash([4, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(hx, YY(0.5)); ctx.lineTo(hx + hw, YY(0.5)); ctx.stroke(); ctx.setLineDash([]);
