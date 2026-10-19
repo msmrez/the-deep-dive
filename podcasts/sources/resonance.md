@@ -74,7 +74,7 @@ Hang lots of swings of different lengths from one bar and jiggle the bar, and on
 
 **Chapter 4, Using and fighting it.** Five tabs: tune a radio's capacitor; set an MRI magnet's strength and send a radio pulse; see the 1st, 2nd and 3rd resonances of an instrument; switch a tower's damper on and off; and watch a footbridge.
 
-**Chapter 5, What it means.** The four lessons, with the Tacoma Narrows myth set straight.
+**Chapter 5, What it means.** The four lessons.
 
 ## Common mistakes
 
@@ -88,7 +88,7 @@ Hang lots of swings of different lengths from one bar and jiggle the bar, and on
 ## What we don't know or simplified
 
 - Every oscillator in the game is linear except the swing, which uses the full pendulum equation. Damping is a simple drag proportional to speed.
-- Real pushes last a moment and a real child pumps their legs too. Big swings run slightly slower, so the beat drifts as the swing grows.
+- Real children pump their legs, and big swings run slightly slower.
 - The wine glass, damper size and footbridge are illustrations with chosen numbers. The damper is 5% of the building's mass, more than a real one.
 - Accounts of the Broughton date and numbers vary a little.
 - All simulations use fixed time steps and no randomness.

@@ -44,7 +44,7 @@ Living things do not plan to be kind. But a gene that makes animals help their r
 
 **Bees, ants and wasps.** In these insects males hatch from unfertilised eggs and carry one set of genes. A father passes his whole single set to every daughter. So two sisters with the same father share a gene by descent with chance 3/4, more than the 1/2 a worker would share with her own daughter. Hamilton suggested this might help explain why these insects so often evolved sterile workers. This was once seen as the main explanation. Today it is seen as only part of it. Honeybee queens usually mate with many drones, so most workers are half sisters, with relatedness 1/4. Termites are not haplodiploid yet live in colonies with workers. And many haplodiploid insects live alone.
 
-**Ground squirrels.** Belding's ground squirrels give a sharp alarm call when a ground predator comes near. Paul Sherman watched them for several seasons and reported in Science in 1977 that calling was risky: callers were stalked and chased more often than squirrels that kept quiet. Females, who tend to settle near where they were born, called more than males, who move away. Females with relatives living nearby called more often than those without. He read this as nepotism: the call warns kin.
+**Ground squirrels.** Belding's ground squirrels give a sharp alarm call when a ground predator comes near. Paul Sherman watched them for several seasons and reported in Science in 1977 that calling was risky: callers were stalked and chased more often than squirrels that kept quiet. Females, who settle near where they were born, called more than males, and females with relatives nearby called more often. He read this as nepotism: the call warns kin.
 
 **Birds at the nest.** In many bird species, young adults delay breeding and help raise someone else's chicks. Often the helpers are grown offspring who stay home and feed their younger brothers and sisters, as in Florida scrub-jays. In long-tailed tits, birds whose own nest fails often go to help at a relative's nest. Kinship is one reason among several. Helpers may also gain experience, a share of the territory or a future mate, so researchers weigh direct and indirect benefits together.
 
@@ -56,13 +56,10 @@ Living things do not plan to be kind. But a gene that makes animals help their r
 - **1/2:** r for siblings, parents and children; **1/4:** half siblings; **1/8:** cousins.
 - **2 × 1/2 = 1 and 8 × 1/8 = 1:** Haldane's two brothers and eight cousins, each balancing one life.
 - **3/4:** relatedness of full sisters in bees, ants and wasps.
-- **400 animals, families of 4, base score 5:** the game's population model.
 - **B = 3, C = 1:** the default benefit and cost in the game.
 - **Over 130:** researchers who signed the 2011 reply.
 
 ## What you can try in the game
-
-**Chapter 0, Origins.** A brood frame and the timeline, from Darwin's special difficulty to the 2010–11 debate.
 
 **Chapter 1, Relatedness.** Tap relatives in a family tree. A honey line shows the route a shared gene can travel through a common ancestor. Guess how many of 16 rare genes in you each relative carries by descent, and work through all 14 relatives.
 
@@ -89,7 +86,6 @@ Living things do not plan to be kind. But a gene that makes animals help their r
 - The relatedness values assume outbred families. Inbreeding raises them.
 - Real behaviour has many causes. Kin selection is one force acting on it, alongside direct benefits, reciprocity, chance and more.
 - The game makes no claim about human morality. A gene's-eye account of why a trait spread says nothing about what anyone ought to do.
-- Simulations are seeded and repeatable.
 
 ## Sources
 
@@ -103,4 +99,4 @@ Living things do not plan to be kind. But a gene that makes animals help their r
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Darwin's sterile worker bees and Haldane's two brothers or eight cousins. Explain the simple version (relatives share genes) before the advanced one (rB > C, inclusive fitness). Use the key numbers: r = 1/2, 1/8, 3/4 for bee sisters. Correct the mistakes, especially that animals plan their kindness. Present the 2010–11 debate fairly with no verdict. Close by inviting listeners to open the game and try chapter 3, A population.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Darwin's sterile workers and Haldane's quip. Explain the simple version (relatives share genes) before the advanced one (rB > C, inclusive fitness). Use the key numbers: r = 1/2, 1/8, 3/4 for bee sisters. Correct the mistakes, especially that animals plan their kindness. Present the 2010–11 debate fairly with no verdict. Close by inviting listeners to open the game and try chapter 3, A population.

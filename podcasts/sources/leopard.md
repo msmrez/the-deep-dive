@@ -101,4 +101,4 @@ Change the recipe a little and you get stripes, holes or nothing at all. Change 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Turing's 1952 paper and the 1990 lab spots. Explain the simple version (a stay-at-home activator and a far-spreading inhibitor) before the advanced one (Gray–Scott, Pearson's map, rings on tails). Use the key numbers: 2 chemicals, about 8.7, feed F and kill k. Correct the mistakes, especially that spreading only smooths. Give no verdicts on how real coats form. Close by inviting listeners to open the game and try chapter 2, Paint and grow.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Turing's 1952 paper and the 1990 lab spots. Explain the simple version (a stay-at-home activator and a far-spreading inhibitor) before the advanced one (Gray–Scott, Pearson's map, rings on tails). Use the key numbers: 2 chemicals, about 8.7, feed F and kill k. Correct the mistakes. Give no verdicts on how real coats form. Close by inviting listeners to open the game and try chapter 2, Paint and grow.

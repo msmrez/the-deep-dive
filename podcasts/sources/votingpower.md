@@ -11,7 +11,7 @@
 
 In 1946 the British geneticist Lionel Penrose published a short paper on the statistics of majority voting. He asked how often one voter actually decides a result. In a fair vote among many people, that chance shrinks with the square root of their number. So in a council of delegates, he argued, each delegate's weight should grow with the square root of the population behind them, not with the population itself.
 
-His paper went largely unnoticed for decades. In 1954 Lloyd Shapley and Martin Shubik, building on Shapley's 1953 work on sharing the gains of a game, proposed counting how often a member is the one who completes a winning majority. In 1965 the lawyer John F. Banzhaf III counted swings to argue that the weighted vote on the Nassau County board in New York gave some members no say at all. In 1971 the sociologist James S. Coleman proposed related measures.
+His paper went largely unnoticed for decades. In 1954 Lloyd Shapley and Martin Shubik, building on Shapley's 1953 work on sharing the gains of a game, proposed counting how often a member is the one who completes a winning majority. In 1965 the lawyer John F. Banzhaf III counted swings to argue that the weighted vote on the Nassau County board in New York gave some members no say at all.
 
 Before this, people mostly took power to follow seats. The new habit was to list every way a vote could go and count who decides.
 
@@ -34,13 +34,13 @@ Having more votes does not always mean having more say. What counts is how often
 
 ## The idea, properly
 
-**Swings.** Each party votes as a block. A group of parties that reaches the quota is a winning coalition. A member is a swing in it if the group would lose without them. A party's share of all swings, over every possible line-up, is its Banzhaf power. With 49, 49 and 2 seats and 51 needed, the winning coalitions are AB, AC, BC and ABC. Each party is a swing in exactly two of them, so each has a third of the power. Move one seat to make 50, 49 and 1: now A is needed in every winning coalition and holds 60%. If the quota is half the seats or fewer, two separate groups could both "win", which real bodies avoid.
+**Swings.** Each party votes as a block. A group of parties that reaches the quota is a winning coalition. A member is a swing in it if the group would lose without them. A party's share of all swings, over every possible line-up, is its Banzhaf power. With 49, 49 and 2 seats and 51 needed, the winning coalitions are AB, AC, BC and ABC. Each party is a swing in exactly two of them, so each has a third of the power. Move one seat to make 50, 49 and 1: now A is needed in every winning coalition and holds 60%.
 
 **Two ways to count.** Banzhaf lists every winning coalition and marks its swing members; a member's index is its share of those marks. Shapley–Shubik lists every order in which members could join, one by one. In each order exactly one member, the pivot, takes the running total to the quota, and a member's index is its share of the pivots. With n members there are n! orders: 6 for three members, 24 for four. With 50, 30 and 20 seats and 51 needed, the big party is a swing in 3 of 5 cases (60%) and the pivot in 4 of 6 orders (67%). They differ because they imagine different things: Banzhaf treats every coalition as equally likely, Shapley–Shubik every order of joining. Neither is the one true measure; each answers its own question. Penrose's 1946 measure is essentially the same count as Banzhaf's, and Coleman's 1971 measures are close relatives.
 
-**Luxembourg, 1958.** Under the Treaty of Rome the Council of the European Economic Community could act by a qualified majority. France, Germany and Italy had 4 votes each, Belgium and the Netherlands 2 each, Luxembourg 1. A qualified majority was 12 of the 17. Luxembourg could swing a grouping of the other five only if their total was exactly 11. But every other country had an even number of votes, so their totals were always even. Of the 32 possible groupings, Luxembourg's vote changed none. Its Banzhaf index and its Shapley–Shubik index were both exactly zero. Change the quota to 11 or 13 and it gains power. In practice the Council often sought agreement among all members, so the zero describes the voting rule, not Luxembourg's influence at the table.
+**Luxembourg, 1958.** Under the Treaty of Rome the Council of the European Economic Community could act by a qualified majority. France, Germany and Italy had 4 votes each, Belgium and the Netherlands 2 each, Luxembourg 1. A qualified majority was 12 of the 17. Luxembourg could swing a grouping of the other five only if their total was exactly 11. But every other country had an even number of votes, so their totals were always even. Of the 32 possible groupings, Luxembourg's vote changed none. Its Banzhaf index and its Shapley–Shubik index were both exactly zero. Change the quota to 11 or 13 and it gains power. In practice the Council often sought agreement among all members, so the zero describes the rule, not Luxembourg's influence at the table.
 
-**Nassau County.** The county, on Long Island, was run by a Board of Supervisors with weighted votes meant to reflect the size of the towns and cities they spoke for. The weights usually quoted from Banzhaf's 1965 article "Weighted Voting Doesn't Work" are: the two Hempstead supervisors 9 each, North Hempstead 7, Oyster Bay 3, Glen Cove 1 and Long Beach 1. That is 30 votes, with 16 needed. Any two of the three largest make at least 16. One large member plus all three small ones makes at most 14. So every decision is settled among the three largest, each with a third of the power, and Oyster Bay, Glen Cove and Long Beach are dummies: they can never swing a result. North Hempstead, with 7 votes, has the same power as each Hempstead member with 9. Banzhaf's counting argument was taken up in later court challenges to weighted voting in New York.
+**Nassau County.** The county, on Long Island, was run by a Board of Supervisors with weighted votes meant to reflect the size of the towns and cities they spoke for. The weights usually quoted from Banzhaf's 1965 article "Weighted Voting Doesn't Work" are: the two Hempstead supervisors 9 each, North Hempstead 7, Oyster Bay 3, Glen Cove 1 and Long Beach 1. That is 30 votes, with 16 needed. Any two of the three largest make at least 16. One large member plus all three small ones makes at most 14. So every decision is settled among the three largest, each with a third of the power, and Oyster Bay, Glen Cove and Long Beach are dummies: they can never swing a result. North Hempstead, with 7 votes, has the same power as each Hempstead member with 9.
 
 **The square-root rule.** In the game, six imaginary states with 1, 4, 9, 16, 25 and 36 million people each send one delegate to a council, who votes the way their state's majority voted. A citizen changes the council's decision only if their vote tips their own state and their state tips the council. Penrose's result says that if voters choose like independent coin tosses, the first chance is about √(2/πN) for N voters, so it shrinks with √N. The second chance is the state's Banzhaf power in the council. Votes by population over-reward big states; one vote each over-rewards small ones. Square-root votes with a well-chosen quota bring citizens close to an equal say. In 2004 Słomczyński and Życzkowski of the Jagiellonian University in Kraków proposed this for the EU Council, with a quota picked to make citizens' power as equal as possible. It became known as the Jagiellonian compromise. It was one proposal among several; the EU later adopted a double majority of member states and population under the Lisbon Treaty. The coin-toss assumption is the model's biggest simplification, and critics argue that real, non-independent voters change the answer.
 
@@ -49,7 +49,6 @@ Having more votes does not always mean having more say. What counts is how often
 - **49 · 49 · 2 with 51 needed:** each party holds a third of the power.
 - **50 · 49 · 1:** the big party's power jumps to 60%.
 - **60% and 67%:** the 50-seat party's Banzhaf and Shapley–Shubik power with 50 · 30 · 20.
-- **n!:** orders of joining; 6 for three members, 24 for four.
 - **4, 4, 4, 2, 2, 1 and 12 of 17:** the 1958 EEC Council; Luxembourg swings 0 of 32 groupings.
 - **9, 9, 7, 3, 1, 1 and 16 of 30:** Nassau County; 5 votes with zero power, and 7 votes doing as much as 9.
 - **4× people, 2× votes:** the square-root rule.
@@ -67,7 +66,7 @@ Having more votes does not always mean having more say. What counts is how often
 
 **Chapter 5, The square-root rule.** Give votes one each, by population or by square root, change the share of council votes needed, and press "Find the fairest quota".
 
-**Chapter 6, What it means.** What power indices read, and what they leave out.
+**Chapter 6, What it means.** What the indices leave out.
 
 ## Common mistakes
 
@@ -75,12 +74,11 @@ Having more votes does not always mean having more say. What counts is how often
 - **"Every member with votes has some say."** Luxembourg in 1958 and three Nassau supervisors had votes that could never change a result.
 - **"Banzhaf and Shapley–Shubik must give the same number."** They count different things, 60% against 67% in the game's example. Neither is the one true measure.
 - **"Weights proportional to population are fairest."** In Penrose's model they over-reward big states; that is why he proposed square-root weights.
-- **"Luxembourg had no influence in the EEC."** The zero describes the voting rule. In practice the Council often sought agreement among all members.
 - **"The EU adopted the square-root rule."** It was one proposal among several; the EU adopted a double majority under the Lisbon Treaty.
 
 ## What we don't know or simplified
 
-- Banzhaf counts every coalition as equally likely; Shapley–Shubik counts every order of joining as equally likely. Real members have views, allies and habits, so some line-ups never happen.
+- Both indices treat every line-up as possible. Real members have views, allies and habits, so some line-ups never happen.
 - Members vote as unbroken blocks. Abstention, agenda-setting, persuasion, vetoes and bargaining are left out.
 - The square-root rule assumes independent, coin-toss voters and one delegate per state. Critics argue real voters change the answer.
 - The six states in chapter 5 are invented. Historical weights are shown as usually reported, and Nassau's weights changed over the years.
@@ -98,4 +96,4 @@ Having more votes does not always mean having more say. What counts is how often
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Penrose's 1946 paper and Banzhaf's 1965 Nassau County argument. Explain the simple version (49, 49 and 2 seats, equal power) before the advanced one (Banzhaf vs Shapley–Shubik, the square-root rule). Use the key numbers: 60% and 67%, Luxembourg's 0 of 32, 4× people for 2× votes. Correct the mistakes, especially that more votes means more power. Give no verdicts on which rule is best. Close by inviting listeners to open the game and try chapter 3, Luxembourg, 1958.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Penrose in 1946 and Banzhaf's Nassau County. Explain the simple version (49, 49 and 2 seats, equal power) before the advanced one (two indices, the square-root rule). Use the key numbers: 60% and 67%, 0 of 32, 4× people for 2× votes. Correct the mistakes, especially that more votes means more power. Give no verdicts on which rule is best. Close by inviting listeners to open the game and try chapter 3, Luxembourg, 1958.

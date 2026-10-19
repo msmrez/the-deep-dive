@@ -94,4 +94,4 @@ Topology ignores size and bending and keeps only what cannot change without cutt
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Möbius and Listing finding the strip separately in 1858. Explain the simple version (one half-twist, one side, the ant goes round twice) before the advanced one (glued squares, orientability, V − E + F). Use the key numbers: 1 half-twist, 2 loops, χ = 2 and 0. Correct the mistakes, especially that a middle cut gives two strips. Give no verdicts on who found it first. Close by inviting listeners to open the game and try chapter 2, Cut it.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Möbius and Listing's separate finds in 1858. Explain the simple version (one half-twist, one side, the ant goes round twice) before the advanced one (glued squares, orientability, V − E + F). Use the key numbers: 1 half-twist, 2 loops, χ = 2 and 0. Correct the mistakes, especially that a middle cut gives two strips. No verdicts on who found it first. Close by inviting listeners to open the game and try chapter 2, Cut it.

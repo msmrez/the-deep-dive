@@ -101,4 +101,4 @@ Set the threshold to 30%. Each resident would be content as a minority of one in
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Schelling's pennies and dimes on a checkerboard in the late 1960s. Explain the simple version (mild wishes, strong patterns) before the advanced one (the tipping curve and what the model leaves out). Use the key numbers: 30%, about three quarters, 25% to 35%. Correct the mistakes, especially reading attitudes off a map. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The town.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Schelling's pennies and dimes on a checkerboard. Explain the simple version (mild wishes, strong patterns) before the advanced one (the tipping curve and what the model leaves out). Use the key numbers: 30%, about three quarters, 25% to 35%. Correct the mistakes, especially reading attitudes off a map. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The town.

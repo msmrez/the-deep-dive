@@ -102,4 +102,4 @@ Setting the derivative to zero gives each owner's best price as half of what is 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Heller's empty Moscow shops and busy kiosks. Explain the simple version (too many keys, nobody plays) before the advanced one (Cournot's stacked prices). Use the key numbers: n·a/(n+1), 50, 66.7, 90.9, 400 towns. Correct the mistakes, especially that one greedy owner is to blame. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The road.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Heller's empty Moscow shops. Explain the simple version (too many keys, nobody plays) before the advanced one (Cournot's stacked prices). Use the key numbers: n·a/(n+1), 50, 66.7, 90.9. Correct the mistakes, especially blaming one greedy owner. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The road.

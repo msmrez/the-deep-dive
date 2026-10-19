@@ -9,7 +9,7 @@
 
 ## Where the idea came from
 
-In 1802 the English clergyman William Paley published Natural Theology. It opens with a walk across a heath: you find a watch, see that its parts fit together to tell the time, and conclude it had a maker. Paley then turned to the eye, saying there is "precisely the same proof that the eye was made for vision, as there is that the telescope was made for assisting it." Most naturalists of his day agreed that organs fitted this well had been designed.
+In 1802 the English clergyman William Paley published Natural Theology. It opens with a walk across a heath: you find a watch, see that its parts fit together to tell the time, and conclude it had a maker. Paley then turned to the eye, saying there is "precisely the same proof that the eye was made for vision, as there is that the telescope was made for assisting it." 
 
 In 1859 Charles Darwin's On the Origin of Species took on the eye directly. In the chapter "Difficulties on Theory" he wrote that its formation by natural selection "seems, I freely confess, absurd in the highest possible degree." He then argued that if living animals show a series of eyes from simple to complex, each useful to its owner, and if eyes vary and the variations are inherited, the difficulty is not real.
 
@@ -41,9 +41,9 @@ Each of these steps is a little better than the one before, and animals alive to
 
 **The walk.** Starting from an almost flat patch, the model tries every 1% change, to depth, opening or lens strength, up or down, and keeps the one that most improves usable acuity. Anything that does not help is rejected, so acuity can only go up. In this toy, about 1,600 such changes turn a flat patch into a camera eye.
 
-**Nilsson and Pelger, 1994.** Their model eye changed shape in steps of 1%, and they counted 1,829 such steps from a flat patch to a focused camera eye with a graded-index lens. The total change is 1.01^1829 = 80,129,540, about 8.0 × 10^7. They took deliberately cautious values: heritability 0.50, variation 1% and selection intensity 0.01, giving a change of 0.005% per generation. Solving 1.00005^n = 1.01^1829 gives n = 363,992 generations, under 364,000. For small water animals with a generation a year, that is under half a million years. Each stage has a living example: the flatworm's eyespot, the limpet's cup, the Nautilus pinhole, and the camera eyes of octopus and vertebrates, which evolved separately.
+**Nilsson and Pelger, 1994.** Their model eye changed shape in steps of 1%, and they counted 1,829 such steps from a flat patch to a focused camera eye with a graded-index lens. The total change is 1.01^1829 = 80,129,540, about 8.0 × 10^7. They took deliberately cautious values: heritability 0.50, variation 1% and selection intensity 0.01, giving a change of 0.005% per generation. Solving 1.00005^n = 1.01^1829 gives n = 363,992 generations, under 364,000. For small water animals with a generation a year, that is under half a million years. Each stage has a living example, from the flatworm's eyespot to the camera eyes of octopus and vertebrates.
 
-**Many eyes.** A compound eye is a dome of small units, each with its own tiny lens, looking in one direction, and its picture is a mosaic. Smaller facets give more pieces, but each facet then blurs more through diffraction, so a compound eye improves only slowly with size. In the toy, a compound eye of radius R with the best facet size has blur √(2λ/R). To match a camera eye, it has to be enormous. In 1977 Luitfried Salvini-Plawen and Ernst Mayr argued from anatomy that eyes arose independently at least 40 times. Yet in 1995 Georg Halder, Patrick Callaerts and Walter Gehring switched on the fly gene eyeless, the fly version of Pax6, in the wrong places and grew extra eyes on legs, wings and antennae. The mouse version of the gene can do the same in flies. Gehring took this as a sign of a shared, ancient genetic switch. Others read it more cautiously: the switch may be shared while the optics were built separately. The game notes that both points can hold at once.
+**Many eyes.** A compound eye is a dome of small units, each with its own tiny lens, looking in one direction, and its picture is a mosaic. Smaller facets give more pieces, but each facet then blurs more through diffraction, so a compound eye improves only slowly with size. In the toy, a compound eye of radius R with the best facet size has blur √(2λ/R). To match a camera eye, it has to be enormous. In 1977 Luitfried Salvini-Plawen and Ernst Mayr argued from anatomy that eyes arose independently at least 40 times. Yet in 1995 Georg Halder, Patrick Callaerts and Walter Gehring switched on the fly gene eyeless, the fly version of Pax6, in the wrong places and grew extra eyes on legs, wings and antennae. Gehring took this as a sign of a shared, ancient genetic switch. Others read it more cautiously: the switch may be shared while the optics were built separately. The game notes that both points can hold at once.
 
 ### Key numbers
 
@@ -51,7 +51,6 @@ Each of these steps is a little better than the one before, and animals alive to
 - **180° to 3°:** usable blur from flat patch to the best pinhole in the toy.
 - **A²:** how light scales with the opening; halve it and you get a quarter of the light.
 - **1,829:** Nilsson and Pelger's count of 1% steps from patch to camera eye; 1.01^1829 is about 8.0 × 10^7.
-- **0.005%:** the cautious change per generation they assumed.
 - **363,992:** the generations that gives, under 364,000, or under half a million years at a generation a year.
 - **About 1,600:** the steps the game's own walk takes.
 - **40+:** independent origins of eyes argued by Salvini-Plawen and Mayr.
@@ -66,12 +65,11 @@ Each of these steps is a little better than the one before, and animals alive to
 
 **Chapter 4, Many eyes.** Slide the eye diameter or pick Fly-sized, Octopus-ish or Human-sized, and compare how sharp a compound eye and a camera eye of the same size can be.
 
-**Chapter 5, What it means.** A summary of the path from patch to lens, with the small print.
+**Chapter 5, What it means.** A summary of the path, with the small print.
 
 ## Common mistakes
 
 - **"Half an eye is useless."** Each step in the game improves acuity: a dip senses direction, a cup and pinhole make an image, a lens makes it bright and sharp.
-- **"Darwin said the eye couldn't evolve."** He called it seemingly "absurd in the highest possible degree", then argued the difficulty is not real.
 - **"A smaller pinhole is always sharper."** Geometry gets sharper, but light falls with A², and noise and diffraction blur the image, so there is a best size.
 - **"Eyes evolved once."** Salvini-Plawen and Mayr argued at least 40 independent origins. Octopus and vertebrate camera eyes evolved separately.
 - **"Shared Pax6 settles whether eyes have one origin."** Gehring read it as a shared ancient switch; others say the switch may be shared while the optics were built separately. Both can hold at once.
@@ -95,4 +93,4 @@ Each of these steps is a little better than the one before, and animals alive to
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Paley's watch on the heath and Darwin's 1859 reply. Explain the simple version (patch, cup, pinhole, lens, each a bit better) before the advanced one (Nilsson and Pelger's count). Use the key numbers: 50%, 1,829 steps, under 364,000 generations, 40+ origins. Correct the mistakes, especially that half an eye is useless. Give no verdicts on open questions like Pax6. Close by inviting listeners to open the game and try chapter 3, Adding a lens.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Paley's watch on the heath and Darwin's 1859 reply. Explain the simple version (patch, cup, pinhole, lens, each a bit better) before the advanced one (Nilsson and Pelger's count). Use the key numbers: 1,829 steps, under 364,000 generations, 40+ origins. Correct the mistakes, especially that half an eye is useless. Give no verdicts on Pax6. Close by inviting listeners to open the game and try chapter 3, Adding a lens.

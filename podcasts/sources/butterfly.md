@@ -102,4 +102,4 @@ The game measures a prediction horizon: how long until the two bobs end up 5 cen
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Lorenz's 1961 rerun from 0.506 instead of 0.506127. Explain the simple version (tiny differences grow) before the advanced one (each digit buys a fixed slice of time). Use the key numbers: one billionth, 4.669, λ about 0.9, 2.5 time units per digit. Correct the mistakes, especially that chaos means randomness. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Laplace's demon.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Lorenz's 1961 rerun from 0.506 instead of 0.506127. Explain the simple version (tiny differences grow) before the advanced one (each digit buys a fixed slice of time). Use the key numbers: one billionth, 4.669, 2.5 time units per digit. Correct the mistakes, especially that chaos means randomness. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Laplace's demon.

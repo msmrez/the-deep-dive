@@ -92,4 +92,4 @@ Add that sentence as a new rule, and the bigger rulebook can prove it. But the b
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Hilbert's hope and the 24-year-old Gödel in Königsberg, 1930. Explain the simple version (no single rulebook settles everything) before the advanced one (Gödel numbers and the sentence G). Use the key numbers: MI is 18, MU is 54, multiples of 3, 1931, 1936. Correct the mistakes, especially that maths is uncertain. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, A tiny system.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Hilbert's hope and Gödel in Königsberg, 1930. Explain the simple version (no rulebook settles everything) before the advanced one (Gödel numbers and G). Use the key numbers: MI is 18, MU is 54, multiples of 3, 1931. Correct the mistakes, especially that maths is uncertain. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, A tiny system.

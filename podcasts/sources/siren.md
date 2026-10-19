@@ -102,4 +102,4 @@ A plane faster than its own sound leaves its rings piled in a V behind it, like 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Doppler's 1842 talk in Prague and Buys Ballot's musicians on a train. Explain the simple version (rings squashed ahead, stretched behind) before the advanced one (the pitch formula, Mach cone, redshift). Use the key numbers: 343 m/s, ×2 vs ×1.5, Mach 2 at 30°, 70 km/s per megaparsec. Correct the mistakes, especially the one-off sonic boom. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The passing pitch.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Doppler in 1842 and Buys Ballot's musicians on a train. Explain the simple version (rings squashed ahead) before the advanced one (pitch formula, Mach cone, redshift). Use the key numbers: 343 m/s, ×2 vs ×1.5, Mach 2 at 30°. Correct the mistakes, especially the one-off sonic boom. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The passing pitch.

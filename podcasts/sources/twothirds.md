@@ -98,4 +98,4 @@ But to win a real contest you need to be one step deeper than the crowd, not as 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Keynes's 1936 newspaper beauty contest. Explain the simple version (guess ⅔ of the average) before the advanced one (levels of thinking, Nash equilibrium, learning). Use the key numbers: 50, 33, 22, 0, 13 in the FT, 21.6 in Politiken. Correct the mistakes, especially that 0 is the winning answer. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Play.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Keynes's 1936 newspaper beauty contest. Explain the simple version (guess ⅔ of the average) before the advanced one (levels of thinking, Nash equilibrium). Use the key numbers: 50, 33, 22, 0, 13, 21.6. Correct the mistakes, especially that 0 is the winning answer. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Play.

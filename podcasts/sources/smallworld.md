@@ -99,4 +99,4 @@ When everyone is only a few hops apart, news and germs travel fast too. People w
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Karinthy's 1929 story and Milgram's 1967 letters. Explain the simple version (a few far-away friends shrink the world) before the advanced one (Watts–Strogatz rewiring, Kleinberg's findable paths, hubs). Use the key numbers: about 6, p = 0.001 to 0.1, 25-10-4 rounds, 3.5. Correct the mistakes, especially that everyone is exactly six apart. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, A few long-range friends.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Karinthy's 1929 story and Milgram's 1967 letters. Explain the simple version (a few far-away friends shrink the world) before the advanced one (rewiring, findable paths, hubs). Use the key numbers: about 6, 25-10-4 rounds, 3.5. Correct the mistakes, especially exactly six. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, A few long-range friends.

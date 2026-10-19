@@ -103,4 +103,4 @@ To prove a tangle really is knotted, colour each piece of string red, yellow or 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Tait's smoke rings and Kelvin's knotted atoms in 1867. Explain the simple version (wiggle a tangle with three moves) before the advanced one (invariants like the colour count). Use the key numbers: three moves, 3 vs 9 colourings, determinant 5, unknotting numbers. Correct the mistakes, especially that a knotted-looking drawing is knotted. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Colour test.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Tait's smoke rings and Kelvin's knotted atoms, 1867. Explain the simple version (three wiggles) before the advanced one (invariants like the colour count). Use the key numbers: 3 vs 9 colourings, determinant 5, unknotting numbers. Correct the mistakes, especially that a knotted-looking drawing is knotted. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Colour test.

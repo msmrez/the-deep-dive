@@ -104,4 +104,4 @@ Nobody can see four dimensions, but we can know exactly what is there by countin
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Flatland's square in 1884 and Hinton naming the tesseract in 1888. Explain the simple version (slices and shadows of a ball) before the advanced one (coordinates, rotations, nets). Use the key numbers: 16, 32, 24, 8, edges of length 2, 261 nets. Correct the mistakes, especially that time is the same kind of fourth dimension. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Slicing.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Flatland's square in 1884 and Hinton's tesseract in 1888. Explain the simple version (slices and shadows) before the advanced one (coordinates, rotations, nets). Use the key numbers: 16, 32, 24, 8, edges of 2, 261 nets. Correct the mistakes, especially that time is the same fourth dimension. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Slicing.

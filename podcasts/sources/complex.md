@@ -9,7 +9,7 @@
 
 ## Where the idea came from
 
-In 1545 Gerolamo Cardano published Ars Magna, a book of methods for cubic and quartic equations. In it he asked for two numbers that add to 10 and multiply to 40. His method gave 5 + √−15 and 5 − √−15. No ordinary number squares to a negative, and Cardano dismissed the answer as subtle but useless. Worse, his cubic formula sometimes passed through square roots of negatives on the way to perfectly real answers.
+In 1545 Gerolamo Cardano published Ars Magna, a book of methods for cubic and quartic equations. In it he asked for two numbers that add to 10 and multiply to 40. His method gave 5 + √−15 and 5 − √−15. No ordinary number squares to a negative, and Cardano dismissed the answer as subtle but useless.
 
 In 1572 Rafael Bombelli took these quantities seriously. He gave rules for calculating with them and used them to reach the real solution 4 of x³ = 15x + 4. In 1637 René Descartes called such roots "imaginary", and the name stuck. In 1748 Leonhard Euler tied them to sine and cosine, and in a paper written in 1777 he used the letter i for √−1.
 
@@ -46,7 +46,7 @@ In fact every number is a turn plus a stretch. Multiplying by it turns the whole
 
 **Euler's formula.** Start at 1 on the unit circle and walk counterclockwise a distance θ along it. Your position is e^(iθ) = cos θ + i sin θ. The cosine is how far right you are, the sine how far up. Why should e have anything to do with turning? Multiplying by a number very close to 1, say 1 + iθ/n, turns by almost exactly θ/n and barely stretches. Do it n times and you have turned by about θ. As n grows the stretch vanishes, and (1 + iθ/n)ⁿ approaches e^(iθ), the same limit that defines e for ordinary numbers. With one step and θ = π you overshoot wildly to 1 + πi. With more steps the chain hugs the circle and ends closer and closer to −1. Half a turn round the unit circle is a walk of length π, so e^(iπ) = −1, often written e^(iπ) + 1 = 0. θ is measured in radians, and π radians is 180°.
 
-**Where it leads.** Each step of z → z² + c squares z, which doubles its angle and squares its length, then slides it by c. Start at 0 and repeat. If the points stay near the origin for ever, c belongs to the Mandelbrot set. Engineers use the same arithmetic for alternating current and signals, where a rotating arrow stands for a wave.
+**Where it leads.** Each step of z → z² + c squares z, then slides it by c. Start at 0 and repeat. If the points stay near the origin for ever, c belongs to the Mandelbrot set. Engineers use the same arithmetic for alternating current and signals, where a rotating arrow stands for a wave.
 
 ### Key numbers
 
@@ -56,11 +56,8 @@ In fact every number is a turn plus a stretch. Multiplying by it turns the whole
 - **Lengths multiply, angles add:** |zw| = |z|·|w| and arg(zw) = arg z + arg w.
 - **n:** the number of n-th roots of 1, at the corners of a regular n-gon; z³ = 1 has 3.
 - **π radians = 180°:** the walk that takes you from 1 to −1, so e^(iπ) = −1.
-- **200:** the steps the game's Mandelbrot readout uses before giving its verdict.
 
 ## What you can try in the game
-
-**Chapter 0, Origins.** The story from Cardano's useless-looking answer to Hamilton's pairs of numbers, with the timeline.
 
 **Chapter 1, Numbers as arrows.** Drag the tips of w and z and watch the sum form a parallelogram. Try 3 + (−1 + 2i), z + (−z), and (1 + i) + (1 − i).
 
@@ -103,4 +100,4 @@ In fact every number is a turn plus a stretch. Multiplying by it turns the whole
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Cardano's 1545 "useless" answer and Wessel and Argand's arrows. Explain the simple version (i is a quarter-turn, so i × i = −1) before the advanced one (lengths multiply, angles add; e^(iπ) = −1). Use the key numbers: 90°, n roots, π radians = 180°. Correct the mistakes, especially that imaginary means unreal. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Turn and stretch.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Cardano's 1545 "useless" answer and Wessel's arrows. Explain the simple version (i is a quarter-turn, so i × i = −1) before the advanced one (lengths multiply, angles add; e^(iπ) = −1). Use the key numbers: 90°, n roots, π radians = 180°. Correct the mistakes, especially imaginary meaning unreal. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Turn and stretch.

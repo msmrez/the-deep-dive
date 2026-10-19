@@ -100,4 +100,4 @@ To build a maze, start with a grid of little rooms with every wall up. Knock wal
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Ariadne's thread, Hampton Court and Lucas's 1882 chalk rule. Explain the simple version (a hand on the hedge, chalk marks) before the advanced one (search and spanning trees). Use the key numbers: one route, at most 2 marks, n − 1 gaps, 1959. Correct the mistakes, especially that the wall follower always works. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Wall follower.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Ariadne's thread, Hampton Court and Lucas's 1882 chalk rule. Explain the simple version (hand on the hedge, chalk) before the advanced one (search and spanning trees). Use the key numbers: one route, 2 marks, n − 1 gaps, 1959. Correct the mistakes, especially that the wall follower always works. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Wall follower.

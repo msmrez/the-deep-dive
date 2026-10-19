@@ -102,4 +102,4 @@ The game runs two flocks with the same start, the same rules and the same hawk. 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Selous's 1931 question and Reynolds's boids at SIGGRAPH in 1987. Explain the simple version (three habits, no leader) before the advanced one (Vicsek's noise transition and topological neighbours). Use the key numbers: 3 rules, order from 0 to 1, seven nearest neighbours. Correct the mistakes, especially that flocks need a leader. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Real starlings.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Selous's 1931 question and Reynolds's boids at SIGGRAPH in 1987. Explain the simple version (three habits, no leader) before the advanced one (noise and seven neighbours). Use the key numbers: 3 rules, order from 0 to 1, seven nearest neighbours. Correct the mistakes, especially that flocks need a leader. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Real starlings.

@@ -96,4 +96,4 @@ In the game, the 100 thresholds sit at evenly spaced points of a bell curve with
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Granovetter's 1978 threshold paper and his crowd of 100. Explain the simple version (thresholds as dominoes) before the advanced one (the staircase, Watts's cascade window). Use the key numbers: 0 to 99, 100 → 1, spread 12.6, average 49.5. Correct the mistakes, especially reading attitudes off outcomes. Give no verdicts on open questions or real protests. Close by inviting listeners to open the game and try chapter 4, Same average.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Granovetter's 1978 threshold paper and his crowd of 100. Explain the simple version (thresholds as dominoes) before the advanced one (the staircase, Watts's cascade window). Use the key numbers: 0 to 99, 100 → 1, spread 12.6, average 49.5. Correct the mistakes, especially reading attitudes off outcomes. Give no verdicts on real protests. Close by inviting listeners to open the game and try chapter 4, Same average.

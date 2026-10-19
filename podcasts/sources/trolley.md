@@ -48,18 +48,18 @@ The game sets your answers beside six different rules people use to decide what 
 
 **The six principles.** The game compares your choices with the usual reading of six principles, each shrunk to one sentence:
 
-- **Consequentialism (outcomes):** which choice leaves the most people alive? It treats every person as equally important. On a bare count it endorses the footbridge push and the surgeon's operation, which most people find deeply wrong; many consequentialists answer by counting wider effects, such as lost trust in hospitals.
-- **Kantian ethics (not a means):** never treat a person merely as a means. It protects each person from being sacrificed just because others outnumber them, though five people die who could have lived, and the line between using someone and harming them as a side effect can be hard to draw.
-- **Double effect (intention):** does your plan need the one person to be hit, or only accept that they will be? It matches the common sense that the footbridge differs from the switch, but intentions are easy to redescribe.
-- **Contractualism and rights:** could each person involved, including the one, accept a rule that allowed this? Critics note that deciding what is "reasonable" often leans on the very intuitions in question.
-- **Virtue ethics (character):** what would a wise and caring person do, and how would they feel afterwards? It fits how hard choices feel, but in a dilemma built like this it often gives no clear answer.
-- **Doing versus allowing:** doing harm is worse than allowing it. It explains why Foot's driver, who kills either way, should steer, while a bystander need not. In 2008 Thomson herself came to argue that a bystander may not turn the trolley.
+- **Consequentialism (outcomes):** which choice leaves the most people alive? On a bare count it endorses the footbridge push and the surgeon's operation, which most people find deeply wrong; many consequentialists also count wider effects, such as lost trust in hospitals.
+- **Kantian ethics (not a means):** never treat a person merely as a means, however good the ends.
+- **Double effect (intention):** does your plan need the one person to be hit, or only accept that they will be? Critics note that intentions are easy to redescribe.
+- **Contractualism and rights:** could each person involved, including the one, accept a rule that allowed this?
+- **Virtue ethics (character):** what would a wise and caring person do, and how would they feel afterwards?
+- **Doing versus allowing:** doing harm is worse than allowing it. It explains why Foot's driver, who kills either way, should steer. In 2008 Thomson herself came to argue that a bystander may not turn the trolley.
 
 Within each tradition, philosophers argue about several of these readings, especially the loop, the loved one and yourself. It is common for none of the six to fit every answer you give.
 
 **What others chose.** Hauser and colleagues, in 2007, found roughly 85 to 90 percent of people said turning the trolley at the switch was allowed, and roughly 10 to 12 percent said pushing the stranger was. Many could not give a principle that explained their own answers. Greene's 2001 brain-imaging study found that "personal" cases like the footbridge drew more activity in areas linked to emotion than "impersonal" ones like the switch. Some read this as emotion overriding a count of lives; others reply that the feeling may be tracking something morally real. That debate continues. Schwitzgebel and Cushman, in 2012, found that the order in which cases were shown changed people's judgments, and professional philosophers were affected too.
 
-**The Moral Machine.** Awad and colleagues, in 2018, turned trolley-style dilemmas into choices about a self-driving car with failed brakes. About 40 million decisions came in from 233 countries and territories. Sparing humans over animals, more lives over fewer, and the young over the old were broadly shared. How strongly the young were favoured, whether to spare those crossing lawfully, and the status and fitness of those spared varied. The authors grouped countries into three broad clusters, Western, Eastern and Southern; for example, the preference for sparing the young was weaker in the Eastern cluster. Players chose to take part and were not a representative sample, every choice was forced, and what most people prefer is not automatically what is right.
+**The Moral Machine.** Awad and colleagues, in 2018, turned trolley-style dilemmas into choices about a self-driving car with failed brakes, gathering about 40 million decisions from 233 countries and territories. Sparing humans over animals, more lives over fewer, and the young over the old were broadly shared, but the strength of preferences varied between regions. Players chose to take part and were not a representative sample, every choice was forced, and what most people prefer is not automatically what is right.
 
 **The critics.** The large literature of trolley variations is sometimes called "trolleyology", often with a raised eyebrow. Critics ask whether such artificial cases tell us much about real ethics. Defenders reply that they are artificial on purpose, like a laboratory experiment: by holding the numbers fixed, they isolate one difference at a time.
 
@@ -70,7 +70,6 @@ Within each tradition, philosophers argue about several of these readings, espec
 - **1 against 5:** the trade held fixed across the cases.
 - **Roughly 85 to 90 percent and 10 to 12 percent:** those saying the switch and the footbridge are allowed, in Hauser's 2007 survey.
 - **About 40 million and 233:** Moral Machine decisions, and countries and territories.
-- **3:** the Moral Machine's broad clusters: Western, Eastern and Southern.
 
 ## What you can try in the game
 
@@ -120,4 +119,4 @@ Within each tradition, philosophers argue about several of these readings, espec
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Philippa Foot's 1967 tram and Thomson naming the trolley problem in 1976. Explain the simple version (one against five) before the advanced one (six principles that pull apart). Use the key numbers: 7 cases, 85 to 90 vs 10 to 12 percent, 40 million decisions. Correct the mistakes, especially that a fitting principle is the true one. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The variations.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Foot's 1967 tram and Thomson's 1976 name for it. Explain the simple version (one against five) before the advanced one (six principles that pull apart). Use the key numbers: 7 cases, 85 to 90 vs 10 to 12 percent, 40 million decisions. Correct the mistakes, especially that a fitting principle is the true one. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The variations.

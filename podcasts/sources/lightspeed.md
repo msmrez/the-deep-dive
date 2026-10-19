@@ -103,4 +103,4 @@ Light is very fast but not instant. Everything you see, you see a little in the 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Rømer in 1676 seeing Io's eclipses run late. Explain the simple version (light takes time, so far eclipses look late) before the advanced one (Fizeau's wheel and the 1983 definition). Use the key numbers: 16.6 minutes, 22 minutes, 313,000 km/s, 299,792,458 m/s. Correct the mistakes, especially that Galileo measured it. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Fizeau's wheel.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Rømer in 1676 seeing Io's eclipses run late. Explain the simple version (light takes time, so far eclipses look late) before the advanced one (Fizeau's wheel and the 1983 definition). Use the key numbers: 16.6 minutes, 22 minutes, 299,792,458 m/s. Correct the mistakes, especially that Galileo measured it. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Fizeau's wheel.

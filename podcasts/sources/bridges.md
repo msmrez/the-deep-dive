@@ -107,4 +107,4 @@ The same rule works on any drawing that is all one piece. Count the dots with an
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Königsberg's seven bridges and Euler's 1735 answer. Explain the simple version (lines get used in pairs) before the advanced one (zero or two odd dots, Hamilton's harder question). Use the key numbers: 7 bridges, 4 odd dots, 5-3-3-3, 2 ends. Correct the mistakes, especially that nobody found the right route. Give no verdicts on open questions like P versus NP. Close by inviting listeners to open the game and try chapter 3, Build your own.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Königsberg's seven bridges and Euler's 1735 answer. Explain the simple version (lines get used in pairs) before the advanced one (zero or two odd dots, Hamilton's harder question). Use the key numbers: 7 bridges, 4 odd dots, 5-3-3-3, 2 ends. Correct the mistakes, especially that nobody found the right route. Give no verdicts on P versus NP. Close by inviting listeners to open the game and try chapter 3, Build your own.

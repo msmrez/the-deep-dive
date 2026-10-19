@@ -101,4 +101,4 @@ Growing at an ordinary rate makes things bigger. Growing at an imaginary rate ma
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's 1683 interest question and Euler's 1748 book. Explain the simple version (i is a quarter turn) before the advanced one (sideways growth (1 + iπ/n)^n walks to −1). Use the key numbers: 2.718, i × i = −1, π, 1,000 steps. Correct the mistakes, especially that Euler wrote e^(iπ) + 1 = 0. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Growing sideways.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's 1683 interest question and Euler's 1748 book. Explain the simple version (i is a quarter turn) before the advanced one ((1 + iπ/n)^n walks to −1). Use the key numbers: 2.718, i × i = −1, π, 1,000 steps. Correct the mistakes, especially that Euler wrote e^(iπ) + 1 = 0. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Growing sideways.

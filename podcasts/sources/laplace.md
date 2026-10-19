@@ -13,9 +13,9 @@ Pierre-Simon Laplace spent decades on the motions of the planets. Using Newton's
 
 In 1814 he opened his Essai philosophique sur les probabilités with a thought experiment. Treat the present as the effect of the past and the cause of the future. Picture an intellect that knew every force and every position at one instant, and could do the sums. For it, he wrote, in the game's translation: "Nothing would be uncertain for it, and the future, like the past, would be present before its eyes."
 
-His point was about probability: you need it because you are not that intellect. Later writers called it a demon. The idea was old. The Stoics spoke of fate as a chain of causes, and Spinoza and Leibniz held that nothing happens without a reason that fixes it. Laplace turned it into a calculation you could almost imagine doing.
+His point was about probability: you need it because you are not that intellect. Later writers called it a demon. The idea was old: the Stoics spoke of fate as a chain of causes, and Spinoza and Leibniz held that nothing happens without a reason that fixes it.
 
-Three questions followed. Can the sums really be done? Could the demon predict you? And if it could, would you still be free?
+Three questions followed. Can the sums be done? Could the demon predict you? And would you still be free?
 
 The timeline the game shows:
 
@@ -28,7 +28,7 @@ The timeline the game shows:
 
 ## The idea, simply
 
-Long ago, a scientist imagined a super-mind that knew where every tiny bit of the world was and how it was moving. If it could do all the sums, it could tell the whole future, like reading ahead in a book.
+Long ago, a scientist imagined a super-mind that knew where every tiny bit of the world was and how it was moving. If it could do all the sums, it could tell the whole future.
 
 On a pretend pool table where balls follow one exact rule, with no wobble and no rounding, you really can write down where the balls will be later and be exactly right. But if the demon measures where a ball starts just a tiny bit wrong, every bounce off a round post makes that mistake bigger. Measuring far more carefully only lets you see a little further ahead.
 
@@ -50,25 +50,23 @@ To see the future perfectly, the demon would need to know exactly how everything
 - **Libertarian free will**, held by Thomas Reid, Roderick Chisholm and Robert Kane: some choices leave more than one outcome possible, and you settle which. Replays may differ. Its main objection is the luck objection.
 - **Compatibilism**, from Hobbes and Hume to Harry Frankfurt and Daniel Dennett: free will is acting from your own reasons without coercion, and determinism does not threaten that. Its main objection is van Inwagen's consequence argument of 1983.
 - **Hard incompatibilism**, defended by Derk Pereboom: deserved blame and praise fit neither determinism nor chance, though forward-looking responsibility can remain.
-- **Quantum dice** is a question about physics, not a view: on the standard reading quantum mechanics makes some events irreducibly random, but some interpretations are deterministic, and randomness is not control.
+- **Quantum dice** is a question about physics, not a view: on the standard reading some events are irreducibly random, but some interpretations are deterministic.
 - **Libet's lab:** in 1983 a slow build-up of brain activity began about half a second before a wrist flick, while the reported urge came about a fifth of a second before it. Critics question the timing reports and the arbitrary task, and Schurger, Sitt and Dehaene in 2012 showed that random noise averaged backwards can look like the same ramp.
 
-The game does not pick a winner. Each view has serious defenders and serious objections.
+Each view has serious defenders and serious objections, and the game does not pick one.
 
 ### Key numbers
 
-- **1814:** Laplace's thought experiment.
 - **120 ticks:** how far ahead you seal a forecast on the clockwork table.
 - **6 digits to 12:** a millionfold sharper measurement that only about doubles foresight.
 - **1 to 5:** how many of your last choices the guessing machine remembers.
 - **200:** the presses each test player makes: a coin, a habit-bound script and a defier.
 - **20:** replays of the rewound choice in chapter 4.
 - **About half a second and about a fifth of a second:** the readiness potential and the reported urge before movement in Libet's study.
-- **About 16 significant digits:** the precision of the ordinary 64-bit numbers the squinting table uses.
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Read the timeline from Chrysippus to Libet and Laplace's own words.
+**Chapter 0, Origins.** Read the timeline and Laplace's own words.
 
 **Chapter 1, Clockwork.** Seal a forecast 120 ticks ahead and let the table catch up. Tap squares to add or remove balls, run the table backwards, or rewind to tick 0.
 
@@ -78,7 +76,7 @@ The game does not pick a winner. Each view has serious defenders and serious obj
 
 **Chapter 4, Free will.** Pick a view, from hard determinism to Libet's lab, and roll back and replay the choice 20 times.
 
-**Chapter 5, What it means.** See the four things the demon would need: exact laws and the whole present, infinite precision, silence, and a deterministic world.
+**Chapter 5, What it means.** See the four things the demon would need: exact laws, infinite precision, silence and a deterministic world.
 
 ## Common mistakes
 
@@ -86,8 +84,8 @@ The game does not pick a winner. Each view has serious defenders and serious obj
 - **"Measuring a bit better fixes chaos."** Each extra digit buys only a fixed bit more foresight; a millionfold sharper measurement only about doubles it.
 - **"If a machine can guess my choices, I am not free."** Being guessed shows your choices have patterns. It says nothing either way about whether they are free.
 - **"The defier proves people are unpredictable."** The argument covers announced forecasts only. It does not show people are unpredictable or that determinism is false.
-- **"Quantum randomness gives us free will."** A random jolt is not you choosing. Randomness is not control.
-- **"Libet proved the brain decides before you do."** That is the popular reading. The timing reports, the task and the meaning of the ramp are all disputed.
+- **"Quantum randomness gives us free will."** A random jolt in your brain is not you choosing. Randomness is not control.
+- **"Libet proved the brain decides before you do."** That is the popular reading. The timing reports, the task and the ramp are all disputed.
 
 ## What we don't know or simplified
 

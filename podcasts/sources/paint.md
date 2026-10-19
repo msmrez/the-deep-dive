@@ -102,4 +102,4 @@ The trick keeps out listeners. Against someone who can change messages, Alice st
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Diffie and Hellman's 1976 paper and GCHQ's secret head start. Explain the simple version (mixing paint in the street) before the advanced one (g^a mod p and signatures). Use the key numbers: 2048 bits, 617 digits, 32 vs 256 bytes, 2024. Correct the mistakes, especially that key exchange proves who you're talking to. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Man in the middle.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Diffie and Hellman in 1976 and GCHQ's secret head start. Explain the simple version (mixing paint) before the advanced one (g^a mod p, signatures). Use the key numbers: 2048 bits, 617 digits, 32 vs 256 bytes. Correct the mistakes, especially that key exchange proves who you're talking to. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Man in the middle.

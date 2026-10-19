@@ -103,4 +103,4 @@ The old rules said a warm oven should blast out endless blue and ultraviolet lig
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Kirchhoff's 1860 black body and Planck's two talks in late 1900. Explain the simple version (hotter glows redder to whiter) before the advanced one (energy packets tame the ultraviolet). Use the key numbers: 800 K, 2.898 mm·K, 2T gives 16×, 5,772 K, 2.725 K. Correct the mistakes, especially that twice as hot is twice as bright. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Ultraviolet catastrophe.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Kirchhoff's black body and Planck in 1900. Explain the simple version (red to white) before the advanced one (energy packets tame the ultraviolet). Use the key numbers: 2.898 mm·K, 2T gives 16×, 5,772 K, 2.725 K. Correct the mistakes, especially twice as hot, twice as bright. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Ultraviolet catastrophe.

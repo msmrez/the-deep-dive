@@ -105,4 +105,4 @@ Take a coin that lands one way 90% of the time. Its entropy is about 0.47 bits p
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Morse giving E one dot and Huffman's 1951 term paper instead of an exam. Explain the simple version (join the two rarest) before the advanced one (prefix-free codes and the entropy floor). Use the key numbers: H ≤ L < H + 1, the 90/10 coin, 19,683 codewords. Correct the mistakes, especially that you need gaps. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Build the tree.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Morse giving E one dot and Huffman's 1951 term paper instead of an exam. Explain the simple version (join the two rarest) before the advanced one (prefix-free codes and the entropy floor). Use the key numbers: H ≤ L < H + 1, 90/10 coin, 19,683 codewords. Correct the mistakes, especially that you need gaps. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Build the tree.

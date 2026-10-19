@@ -104,4 +104,4 @@ Third, empty triangles have area ½. Turn a copy of an empty triangle around and
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pick's 1899 paper in Prague, and his death at Theresienstadt in 1942, told with care. Explain the simple version (count inside, add half the edge, take one) before the advanced one (gluing, empty triangles of area ½, holes, Reeve's 3D). Use the key numbers: A = I + B/2 − 1, 9, 17, ½. Correct the mistakes, especially off-grid corners. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Your own band.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pick's 1899 paper in Prague and, with care, his 1942 death at Theresienstadt. Explain the simple version (count inside, add half the edge, take one) before the advanced one (empty triangles of area ½, holes, Reeve's 3D). Use the key numbers: A = I + B/2 − 1, 9, 17, ½. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Your own band.

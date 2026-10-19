@@ -98,4 +98,4 @@ Following the rulebook is just matching and copying, so a machine could do it to
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Searle's 1980 paper and the burned-hamburger story programs. Explain the simple version (match shapes, send good answers) before the advanced one (the five replies and Searle's responses). Use the key numbers: 1950, 1980, 8 rules, five replies. Correct the mistakes, especially that Searle says machines can't think. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Inside the room.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Searle's 1980 paper and the hamburger story. Explain the simple version (match shapes, send good answers) before the advanced one (the replies and Searle's responses). Use the key numbers: 1950, 1980, 8 rules, five replies. Correct the mistakes, especially that Searle says machines can't think. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Inside the room.

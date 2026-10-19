@@ -48,7 +48,7 @@ Order matters too. Goss and colleagues also tried putting the long bridge alone 
 
 **Ants as computers.** The travelling salesman must visit every city once and come back home. With 12 cities there are about 20 million different round trips. In Dorigo's method each artificial ant builds a whole round trip, picking the next city with odds that favour nearby cities and strong scent. After every round all scent fades by 10%, and each ant lays scent on the roads it used: more for a shorter trip. The ants usually beat the greedy trip, which always goes to the nearest unvisited city, within a few rounds, and they often reach the true shortest trip. Nothing guarantees it. On large maps ant colony optimization, or ACO, is used because it finds good trips fast, not perfect ones.
 
-**What it means.** No ant knows the map. Each reacts to the scent under its feet, and by reacting it changes the scent the next ant meets. The road is a memory written on the ground. Positive feedback makes it strong. Evaporation lets the colony forget, so it can change its mind. The balance matters: too much memory locks in an early choice, and too little forgets everything.
+**What it means.** The road is a memory written on the ground. Positive feedback makes it strong. Evaporation lets the colony forget, so it can change its mind. Too much memory locks in an early choice; too little forgets everything.
 
 ### Key numbers
 
@@ -63,7 +63,7 @@ Order matters too. Goss and colleagues also tried putting the long bridge alone 
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Watch ants walk a trail and read the timeline from Grassé's termites in 1959 to Ant System in 1996.
+**Chapter 0, Origins.** Watch ants walk a trail and read the timeline.
 
 **Chapter 1, Follow the scent.** Tap the ground to drop food, or switch to erasing and drag across a road to wipe it, then watch the colony find the food again. Dropped food runs out, and its road fades once ants stop using it. Restart replays the same colony exactly; New colony changes the random seed.
 
@@ -82,7 +82,6 @@ Order matters too. Goss and colleagues also tried putting the long bridge alone 
 - **"Ants always find the shortest road."** Usually, not always. When the long bridge came first, Goss's colony mostly stayed on it. With very little evaporation, whichever road gets busy first keeps winning.
 - **"Fading scent is a flaw."** Evaporation is what lets the colony forget and change its mind. Too much memory locks in an early choice; too little forgets everything.
 - **"Ant algorithms are guaranteed to find the best route."** On large maps ACO finds good trips fast, with no proof that they are best.
-- **"Real ants work exactly like the dots in the game."** Real ants use several pheromones and other cues, as the small print says.
 
 ## What we don't know or simplified
 
