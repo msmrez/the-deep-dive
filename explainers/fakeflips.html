@@ -1,0 +1,1223 @@
+<title>Fake Coin Flips</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A maths exercise book on a school desk: squared paper, pencil graphite,
+   a brass coin for heads, blue ink for tails and the teacher's red pen. */
+:root {
+  --paper: #eef2f1;
+  --paper-2: #f8faf9;
+  --paper-3: #e1e8e7;
+  --grid: #c9d9de;
+  --grid-2: #a9c0c8;
+  --rule: #8fa6ae;
+  --text: #1c2833;
+  --muted: #4f5f6b;
+  --heads: #9a6a08;
+  --heads-tint: #f2dfae;
+  --tails: #1d5f8f;
+  --tails-tint: #c8def0;
+  --pen: #c42d26;
+  --pen-tint: #f6d3cf;
+  --ok: #2d7a46;
+  --desk: #b88f5f;
+  --desk-2: #8f6a40;
+  --desk-3: #6d4f2e;
+  --font-display: "Kalam", "Segoe Print", "Bradley Hand", "Comic Neue", cursive;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--text); }
+body {
+  margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-color: var(--paper);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--tails); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 18px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--paper-2);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--pen); border-color: var(--pen); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding-bottom: 8px; border-bottom: 2px solid var(--pen); }
+h1 { margin: 0; font: 700 clamp(40px, 6.4vw, 68px)/1.05 var(--font-display); color: var(--text); }
+h1 .red { color: var(--pen); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--grid-2);
+  background: var(--paper-2); color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--tails); }
+nav.chapters button:hover { color: var(--text); border-color: var(--rule); }
+nav.chapters button[aria-current="true"] { border-color: var(--text); background: var(--text); color: var(--paper-2); }
+nav.chapters button[aria-current="true"] .n { color: var(--heads-tint); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; box-shadow: 3px 3px 0 var(--grid-2); }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(430px, 58vh, 560px); }
+.s2 .cv { height: clamp(460px, 62vh, 600px); }
+.s3 .cv { height: clamp(430px, 58vh, 560px); }
+.s4 .cv { height: clamp(460px, 62vh, 600px); }
+@media (max-width: 600px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv { height: 390px; }
+  .s2 .cv { height: 640px; }
+  .s3 .cv { height: 700px; }
+  .s4 .cv { height: 640px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid-2); background: var(--paper); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper-2);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--text); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--pen); color: var(--pen); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-tint); color: var(--text); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.btn.coin { min-width: 64px; min-height: 52px; font: 700 22px var(--font-mono); }
+.btn.coin.h { background: var(--heads-tint); border-color: var(--heads); color: var(--heads); }
+.btn.coin.t { background: var(--tails-tint); border-color: var(--tails); color: var(--tails); }
+.typein { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.typein label { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.typein input {
+  min-height: 44px; width: 100%; padding: 6px 10px; border: 1px solid var(--rule); background: #fff;
+  font: 500 16px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--pen); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid-2);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; background: var(--paper); }
+.timeline li { border-top: 2px solid var(--tails); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 22px/1 var(--font-display); color: var(--text); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; box-shadow: 3px 3px 0 var(--grid-2); }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--pen); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 2px 0 12px; font: 700 32px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--pen); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--pen); background: var(--paper); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--pen); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--paper-2); color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--pen); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid-2); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--paper); border: 1px solid var(--grid-2); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 700 24px/1.15 var(--font-display); display: block; }
+.readout .big.caught { color: var(--pen); }
+.readout .big.pass { color: var(--ok); }
+.readout ul { margin: 6px 0 0; padding-left: 18px; font-family: var(--font-body); font-size: 15px; }
+.h-col { color: var(--heads); font-weight: 700; } .t-col { color: var(--tails); font-weight: 700; } .pen { color: var(--pen); }
+
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid-2); border-right: 1px solid var(--grid-2); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry.wide { grid-column: 1 / -1; border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 700 40px/1.1 var(--font-display); color: var(--text); margin: 6px 0 4px; }
+.ledger .entry .fig.pen { color: var(--pen); }
+.ledger .entry .fig.ink { color: var(--tails); }
+.ledger .entry .fig.brass { color: var(--heads); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Fake Coin <span class="red">Flips</span></h1>
+      <p class="tagline">Try to invent 100 coin flips that pass for real. Streaks give you away.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Fake it</button>
+      <button data-go="2"><span class="n">2</span>The detector</button>
+      <button data-go="3"><span class="n">3</span>The classroom trick</button>
+      <button data-go="4"><span class="n">4</span>Streaks in life</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A school desk with an exercise book. A brass coin spins and lands, and each result is written into the squared page. When six of a kind in a row appear, a red pen circles them."></canvas></div>
+      <ol class="timeline">
+        <li><b>1814</b><span>Laplace's <i>Philosophical Essay on Probabilities</i> warns against betting on lottery numbers that seem "due".</span></li>
+        <li><b>1940</b><span>Wald and Wolfowitz publish a statistical test built on counting runs.</span></li>
+        <li><b>1949</b><span>Reichenbach's <i>The Theory of Probability</i> appears in English. It notes that people cannot write a random series.</span></li>
+        <li><b>1965</b><span>Kolmogorov defines the complexity of a string: the length of its shortest description.</span></li>
+        <li><b>1985</b><span>Gilovich, Vallone and Tversky publish "The hot hand in basketball".</span></li>
+        <li><b>1991</b><span>Bar-Hillel and Wagenaar publish "The perception of randomness".</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Two squared grids of 100 cells. The top grid holds the flips you type. The bottom grid holds 100 flips of a simulated fair coin. Runs of five or more are underlined in red, and each grid shows its longest run, number of runs and switch rate."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Add a flip">
+          <button class="btn coin h" id="addH" aria-label="Add heads">H</button>
+          <button class="btn coin t" id="addT" aria-label="Add tails">T</button>
+          <button class="btn small" id="undo">Undo</button>
+          <button class="btn small" id="clear">Clear</button>
+        </div>
+        <div class="typein">
+          <label for="typeIn">Or type or paste H and T <span id="countOut">(0/100)</span></label>
+          <input id="typeIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HTTHHTHT…">
+        </div>
+        <div class="grp">
+          <button class="btn small" id="sampleFake">Show a typical fake</button>
+          <button class="btn small" id="newCoin">New real coin</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: the exact chance of each longest-run length in a sequence of fair flips, as bars, with markers for your sequence and the real coin. Bottom left: the spread of the number of runs, with the detector's alarm zones. Bottom right: the switch rate of each sequence on a scale around 50 percent."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="nSlider">Flips per sequence <b id="nOut">100</b></label><input type="range" id="nSlider" min="10" max="400" step="1" value="100"></div>
+        <div class="grp">
+          <button class="btn small" id="simBtn">Simulate 10,000 sequences</button>
+          <button class="btn small" id="simSeed">New seed</button>
+          <span class="seed" id="seed2o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Eight homework sheets, each with 100 coin flips in a ten by ten grid. Some were flipped with a real coin, some were invented. You mark the ones you think are fake."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Mark sheets as fake" id="sheetBtns"></div>
+        <div class="grp">
+          <button class="btn small" id="ruleBtn" aria-pressed="false">Show runs of 6+</button>
+          <button class="btn primary" id="checkBtn">Check</button>
+          <button class="btn small" id="newClass">New class</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Streaks in life."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="View">
+          <button class="btn small" data-v4="hot" aria-pressed="true">Hot hand</button>
+          <button class="btn small" data-v4="gambler" aria-pressed="false">Gambler's fallacy</button>
+        </div>
+        <div class="slider" id="hhCtl"><label for="hhN">Shots per player <b id="hhNo">4</b></label><input type="range" id="hhN" min="3" max="16" step="1" value="4"></div>
+        <div class="grp" id="gfCtl" hidden>
+          <button class="btn small" id="gfSeed">New 200,000 flips</button>
+          <span class="seed" id="seed4o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Page 1 · Fake it</span><div class="fig pen" id="l1fig">?</div><p id="l1txt">Your verdict appears here once you have typed at least 20 flips in chapter 1.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Page 2 · The detector</span><div class="fig ink">6.98</div><p>The average longest run in 100 fair flips, computed exactly. The most common value is 6.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Page 3 · The classroom trick</span><div class="fig brass" id="l3fig">81%</div><p>The chance that 100 real flips contain a run of 6 or more. Invented sheets often do not.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Page 4 · Streaks in life</span><div class="fig pen">17/42</div><p>The average share of hits after a hit, for a fair 50% shooter taking 4 shots. The small-sample bias found in 2018.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry wide"><span class="no">Also in the Atlas</span><p style="margin-top:6px">Why averages settle down while single flips never owe you anything: <a href="largenumbers.html">The Law of Large Numbers</a>. Why a great streak tends to be followed by a more ordinary one: <a href="regression.html">Regression to the mean</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Why you can't write down chance</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Ask someone to pretend to flip a coin and write down what they "get". They swap between heads and tails too often and almost never write six heads in a row. A real coin does that all the time, so the fake is easy to spot.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>People have long felt that chance should even out. In 1814 Pierre-Simon Laplace already warned lottery players against backing numbers that had not come up for a while, as if they were due.</p>
+        <p>In the twentieth century that feeling became something to test. The philosopher Hans Reichenbach remarked in <i>The Theory of Probability</i> (English edition 1949) that a person cannot produce a random series. Psychologists then asked volunteers to write "random" sequences. In 1972 Willem Wagenaar surveyed those experiments, and the pattern was the same: people switch too often and avoid long runs.</p>
+        <p>Statisticians had the tools to measure this. In 1940 Abraham Wald and Jacob Wolfowitz published a test based on counting runs. In the mid-1960s Andrey Kolmogorov, and independently Ray Solomonoff and Gregory Chaitin, proposed a new idea of randomness itself: a string is random when no description much shorter than the string can produce it.</p>
+        <p>In 1991 Maya Bar-Hillel and Willem Wagenaar pulled the evidence together in "The perception of randomness". The change was simple: randomness stopped being a feeling and became something you can count.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Fake it</p>
+      <h2>Type 100 flips that look real</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Make up 100 coin flips in your head and tap H or T for each one. Underneath, a real coin flips 100 times. See if anyone could tell your list from the real one.</p></div>
+      <div class="readout" id="v1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Tap <b class="h-col">H</b> and <b class="t-col">T</b>, press the H and T keys, or type into the box. Backspace or Undo removes a flip. Try not to think too hard: write what feels random.</p>
+        <p>The lower grid is a simulated fair coin. Red underlines mark every run of five or more of the same side. Compare three numbers under each grid:</p>
+        <ul>
+          <li><b>Longest run</b>: the longest stretch of one side in a row.</li>
+          <li><b>Runs</b>: how many blocks of the same side the list breaks into. <span class="math">HHTHH</span> has 3.</li>
+          <li><b>Switch rate</b>: how often the next flip differs from the one before. A fair coin switches half the time.</li>
+        </ul>
+        <p>The detector gives its verdict once you have 20 flips. Chapter 2 shows how it decides. <b>Show a typical fake</b> fills the grid using a simple model of how people tend to fake.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the detector</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The detector</p>
+      <h2>Counting runs</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A real coin is lumpy: it often lands the same way five, six or seven times in a row. People who fake it keep things too tidy. The detector checks for those missing lumps.</p></div>
+      <div class="readout" id="v2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The bars show, exactly, how likely each longest run is for a fair coin. They are not a simulation. A list of <i>n</i> flips whose runs never pass length <i>k</i> splits into blocks of sizes 1 to <i>k</i>. Counting those splits one flip at a time, a short recurrence, gives the number of such lists, and dividing by <span class="math">2^n</span> gives the chance.</p>
+        <p>For 100 flips the most likely longest run is 6, and the average is 6.98. A run of 5 to 8 happens 80% of the time. A longest run of 4 or less happens under 3% of the time, so the detector flags it. Slide the length and watch the average creep up by about 1 each time <i>n</i> doubles: it grows like <span class="math">log₂ n</span>.</p>
+        <p>The second test counts runs. With <i>h</i> heads and <i>t</i> tails among <i>n</i> flips, a random order has on average <span class="math">2ht/n + 1</span> runs, with a known spread (the Wald–Wolfowitz runs test). The detector turns your count into a z-score and flags anything beyond ±1.96, which a real coin does about 5% of the time.</p>
+        <p>The switch rate is the same idea seen another way: runs minus one, divided by <i>n</i> − 1. Fakers often switch near 60% of the time. A fair coin switches 50%.</p>
+        <p><b>Simulate</b> flips 10,000 seeded sequences and plots how often each longest run appeared as dots. They land on the exact bars.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · The classroom trick</p>
+      <h2>Spot the fake homework</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A teacher asks half the class to really flip a coin 100 times and the other half to make it up. Looking for six of the same in a row, the teacher can often guess who cheated.</p></div>
+      <div class="readout" id="v3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>This is a well-known classroom demonstration, retold in many popular books and talks. It is credited to different teachers and authors, so we will not pin it on one.</p>
+        <p>Mark the sheets you think were invented, then press <b>Check</b>. The <b>Show runs of 6+</b> button circles any run of six or more: that is the teacher's rule. "No run of 6 or more, so probably fake."</p>
+        <p>The rule is good, not perfect. Exactly computed, a real sheet of 100 flips has a run of 6 or more <b id="pReal6">81%</b> of the time, so about one honest student in five gets wrongly accused. In this page's model of a faker, only <b id="pFake6">a few percent</b> of fake sheets have such a run.</p>
+        <p class="note">The fake sheets here come from a simple model, not from real students: each made-up flip switches side 60% of the time, rising to 75% after three in a row and 90% after four. Real fakers vary a lot.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Streaks in life</p>
+      <h2>Hot hands and due coins</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When a basketball player sinks three in a row, fans say the player is "hot". Scientists have argued for decades about whether that is real or just the lumps you get from chance. And after five heads, a coin is not "due" a tail: it has no memory.</p></div>
+      <div class="readout" id="v4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>The hot hand</h3>
+        <p>In 1985 Thomas Gilovich, Robert Vallone and Amos Tversky studied basketball shooting, including a controlled shooting experiment with college players. They found players did no better after hits than after misses, and called the belief in a hot hand a misperception of random streaks.</p>
+        <p>In 2018 Joshua Miller and Adam Sanjurjo pointed out a subtle bias. Take a short record of shots, look at every shot that follows a hit, and work out the share that went in. For a shooter with no hot hand at all, that share averages <i>below</i> 50%. With 4 shots it averages 17/42, about 40.5%. The grid on the left lists all 16 equally likely records to show where that comes from. Comparing to 50% therefore hides a real effect. Correcting for the bias, they re-analysed the 1985 shooting experiment and found evidence of a modest hot hand.</p>
+        <p>Both papers are careful work, and research on real games continues. This page takes no side on how big the effect is in sport. For why a great streak is often followed by a plainer one, see <a href="regression.html">Regression to the mean</a>.</p>
+        <h3>The gambler's fallacy</h3>
+        <p>The opposite mistake is to think a streak must end because chance "owes" you the other side. The second view takes 200,000 seeded fair flips and finds every place where the last <i>k</i> flips were all heads. The next flip is heads about half the time, whatever <i>k</i> is. Averages settle down because new flips swamp old ones, not because the coin corrects itself; see <a href="largenumbers.html">The Law of Large Numbers</a>.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Real chance is lumpier than it feels. Long streaks are normal, and a fair coin swaps sides only half the time. When we try to look random, we make things too even, and that evenness is the clue.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>In 100 fair flips the longest run is usually 5 to 8. People writing fakes tend to stop at 4.</li>
+          <li>Counting runs and switches turns "this looks too tidy" into a number with a known spread.</li>
+          <li>A streak in a short record is weak evidence on its own. In the hot-hand debate, how you measure a streak changed what the data seemed to say.</li>
+          <li>Kolmogorov's idea gives another view: a string is random when it cannot be compressed into a shorter description. <span class="math">HTHTHTHT…</span> repeated is easy to describe. A real coin's record usually is not. No test can prove a single string random. Tests can only catch patterns.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">The real coin is a seeded pseudo-random generator, so a given seed always gives the same flips. The detector runs two tests at roughly the 5% level, so it wrongly flags about one honest sequence in ten. A clever faker who knows the tests can pass them; the tests catch habits, not intent. The fake sheets and "typical fake" come from a simple switching model, not from data on real people. The 60% figure for human switching is a typical finding and varies between studies and people.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>P.-S. Laplace, <i>Essai philosophique sur les probabilités</i>, 1814.</li>
+          <li>A. Wald and J. Wolfowitz, "On a test whether two samples are from the same population", <i>Annals of Mathematical Statistics</i> 11 (1940).</li>
+          <li>H. Reichenbach, <i>The Theory of Probability</i>, University of California Press, 1949 (German original 1935).</li>
+          <li>A. N. Kolmogorov, "Three approaches to the quantitative definition of information", <i>Problems of Information Transmission</i> 1 (1965).</li>
+          <li>W. A. Wagenaar, "Generation of random sequences by human subjects: a critical survey of literature", <i>Psychological Bulletin</i> 77 (1972).</li>
+          <li>T. Gilovich, R. Vallone and A. Tversky, "The hot hand in basketball: on the misperception of random sequences", <i>Cognitive Psychology</i> 17 (1985).</li>
+          <li>M. F. Schilling, "The longest run of heads", <i>The College Mathematics Journal</i> 21 (1990).</li>
+          <li>M. Bar-Hillel and W. A. Wagenaar, "The perception of randomness", <i>Advances in Applied Mathematics</i> 12 (1991).</li>
+          <li>J. B. Miller and A. Sanjurjo, "Surprised by the hot hand fallacy? A truth in small numbers", <i>Econometrica</i> 86 (2018).</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic: no DOM. Everything seeded and deterministic. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function realFlips(n, seed) {
+  const r = mulberry32(seed >>> 0); let s = "";
+  for (let i = 0; i < n; i++) s += r() < 0.5 ? "H" : "T";
+  return s;
+}
+/* A simple model of a person faking: switch 60% of the time, more after a run of 3 or 4. */
+const FAKER = { base: 0.6, after3: 0.75, after4: 0.9 };
+function fakeFlips(n, seed) {
+  const r = mulberry32((seed ^ 0x5bd1e995) >>> 0); let s = "", run = 0;
+  for (let i = 0; i < n; i++) {
+    if (i === 0) { s += r() < 0.5 ? "H" : "T"; run = 1; continue; }
+    const p = run >= 4 ? FAKER.after4 : run === 3 ? FAKER.after3 : FAKER.base;
+    const sw = r() < p, last = s[i - 1];
+    s += sw ? (last === "H" ? "T" : "H") : last;
+    run = sw ? 1 : run + 1;
+  }
+  return s;
+}
+function cleanFlips(str, max) {
+  let out = "";
+  for (const ch of String(str).toUpperCase()) {
+    if (ch === "H" || ch === "T") out += ch;
+    if (max && out.length >= max) break;
+  }
+  return out;
+}
+function runsOf(seq) {
+  const out = [];
+  for (let i = 0; i < seq.length;) {
+    let j = i; while (j < seq.length && seq[j] === seq[i]) j++;
+    out.push({ sym: seq[i], start: i, len: j - i }); i = j;
+  }
+  return out;
+}
+/* Wald–Wolfowitz runs test: mean and variance of the number of runs given n1 and n2. */
+function runsTest(n1, n2, R) {
+  const n = n1 + n2;
+  if (n1 === 0 || n2 === 0 || n < 2) return { mean: 1, variance: 0, z: 0 };
+  const mean = 2 * n1 * n2 / n + 1;
+  const variance = 2 * n1 * n2 * (2 * n1 * n2 - n) / (n * n * (n - 1));
+  return { mean, variance, z: variance > 0 ? (R - mean) / Math.sqrt(variance) : 0 };
+}
+function stats(seq) {
+  const n = seq.length; let h = 0;
+  for (const c of seq) if (c === "H") h++;
+  const rs = runsOf(seq), R = rs.length;
+  let longest = 0; for (const r of rs) longest = Math.max(longest, r.len);
+  const t = runsTest(h, n - h, R);
+  return { n, heads: h, tails: n - h, runs: R, longest, switches: Math.max(0, R - 1),
+    switchRate: n > 1 ? (R - 1) / (n - 1) : 0, expectedRuns: t.mean, sdRuns: Math.sqrt(t.variance), z: t.z };
+}
+/* Exact count of H/T sequences of length n whose longest run (either side) is exactly k, as BigInt.
+   Sequences with all runs <= k = 2 x compositions of n into parts 1..k: c(m) = c(m-1) + ... + c(m-k). */
+const _lrCache = new Map();
+function longestRunCounts(n) {
+  if (_lrCache.has(n)) return _lrCache.get(n);
+  const counts = new Array(n + 1).fill(0n);
+  if (n === 0) { counts[0] = 1n; _lrCache.set(n, counts); return counts; }
+  let prev = 0n;
+  const c = new Array(n + 1);
+  for (let k = 1; k <= n; k++) {
+    c[0] = 1n; let win = 1n;
+    for (let m = 1; m <= n; m++) { c[m] = win; win += c[m]; if (m - k >= 0) win -= c[m - k]; }
+    const atMost = 2n * c[n];
+    counts[k] = atMost - prev; prev = atMost;
+  }
+  _lrCache.set(n, counts);
+  return counts;
+}
+function longestRunDist(n) {
+  const c = longestRunCounts(n), tot = 2 ** n;
+  return c.map(x => Number(x) / tot);
+}
+function expectedLongest(n) { return longestRunDist(n).reduce((s, p, k) => s + k * p, 0); }
+function pLongestAtMost(n, k) { const d = longestRunDist(n); let s = 0; for (let i = 0; i <= Math.min(k, n); i++) s += d[i]; return s; }
+function pLongestAtLeast(n, k) { const d = longestRunDist(n); let s = 0; for (let i = Math.max(0, k); i <= n; i++) s += d[i]; return s; }
+function simulateLongest(n, trials, seed) {
+  const r = mulberry32(seed >>> 0), hist = new Array(n + 1).fill(0);
+  for (let t = 0; t < trials; t++) {
+    let last = -1, run = 0, best = 0;
+    for (let i = 0; i < n; i++) {
+      const b = r() < 0.5 ? 1 : 0;
+      run = b === last ? run + 1 : 1; last = b; if (run > best) best = run;
+    }
+    hist[best]++;
+  }
+  return hist;
+}
+/* The detector: longest run (exact tails) and runs-test z. */
+const DETECT = { min: 20, lowTail: 0.05, highTail: 0.005, z: 1.96 };
+function judge(seq) {
+  const s = stats(seq);
+  if (s.n < DETECT.min) return { ready: false, stats: s, flags: [], caught: false };
+  const pLow = pLongestAtMost(s.n, s.longest), pHigh = pLongestAtLeast(s.n, s.longest);
+  const flags = [];
+  if (pLow < DETECT.lowTail) flags.push({ id: "short", p: pLow });
+  if (pHigh < DETECT.highTail) flags.push({ id: "long", p: pHigh });
+  if (s.z > DETECT.z) flags.push({ id: "switchy", z: s.z });
+  if (s.z < -DETECT.z) flags.push({ id: "sticky", z: s.z });
+  return { ready: true, stats: s, pLow, pHigh, flags, caught: flags.length > 0 };
+}
+function hasRunAtLeast(seq, k) { return runsOf(seq).some(r => r.len >= k); }
+/* Classroom: 8 sheets of 100 flips, 4 real and 4 faked, order shuffled by seed. */
+function classroom(seed, sheets, n) {
+  sheets = sheets || 8; n = n || 100;
+  const r = mulberry32((seed * 7919 + 17) >>> 0);
+  const kinds = []; for (let i = 0; i < sheets; i++) kinds.push(i < sheets / 2);
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  return kinds.map((fake, i) => {
+    const s = (seed * 1000 + i * 31 + 5) >>> 0;
+    return { fake, seq: fake ? fakeFlips(n, s) : realFlips(n, s) };
+  });
+}
+function fakerRunRate(k, n, trials, seed) {
+  let hit = 0; for (let t = 0; t < trials; t++) if (hasRunAtLeast(fakeFlips(n, seed + t), k)) hit++;
+  return hit / trials;
+}
+/* Miller–Sanjurjo: average over all 2^n equally likely records of the share of hits right after a hit,
+   among records where that share is defined. */
+function hotHandExact(n) {
+  let sum = 0, defined = 0;
+  for (let m = 0; m < (1 << n); m++) {
+    let opp = 0, hit = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if ((m >> (n - 1 - i)) & 1) { opp++; if ((m >> (n - 2 - i)) & 1) hit++; }
+    }
+    if (opp > 0) { sum += hit / opp; defined++; }
+  }
+  return { mean: sum / defined, defined, total: 1 << n };
+}
+function hotHandRow(m, n) {
+  let s = "", opp = 0, hit = 0;
+  for (let i = 0; i < n; i++) s += ((m >> (n - 1 - i)) & 1) ? "H" : "T";
+  for (let i = 0; i < n - 1; i++) if (s[i] === "H") { opp++; if (s[i + 1] === "H") hit++; }
+  return { seq: s, opp, hit };
+}
+/* Gambler's fallacy: after the last k flips were all heads, how often is the next one heads? */
+function afterStreak(seq, maxK) {
+  const out = []; for (let k = 0; k <= maxK; k++) out.push({ k, count: 0, heads: 0 });
+  let run = 0;
+  for (let i = 0; i < seq.length; i++) {
+    if (i > 0) for (let k = 1; k <= Math.min(run, maxK); k++) { out[k].count++; if (seq[i] === "H") out[k].heads++; }
+    run = seq[i] === "H" ? run + 1 : 0;
+  }
+  return out.slice(1);
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["paper", "paper-2", "paper-3", "grid", "grid-2", "rule", "text", "muted", "heads", "heads-tint", "tails", "tails-tint", "pen", "pen-tint", "ok", "desk", "desk-2", "desk-3"]
+    .forEach(n => C[n.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const HAND = '"Kalam", "Segoe Print", cursive';
+  const pct = (x, d) => { d = d == null ? 0 : d; const lim = Math.pow(10, -d) / 100; return x > 0 && x < lim ? "under " + (100 * lim).toFixed(d) + "%" : (100 * x).toFixed(d) + "%"; };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  let dirty = true;
+  const ro = new ResizeObserver(() => { dirty = true; });
+  $$("canvas").forEach(cv => ro.observe(cv.parentElement));
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function paperBg(ctx, w, h, step) {
+    ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.grid; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0.5; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0.5; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  /* a wobbly red-pen line from (x1,y) to (x2,y) */
+  function penLine(ctx, x1, y, x2, seed) {
+    ctx.strokeStyle = C.pen; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath();
+    const n = Math.max(2, Math.round((x2 - x1) / 8));
+    for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n; const yy = y + Math.sin(i * 1.9 + seed) * 1.1; i ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
+    ctx.stroke();
+  }
+  function penOval(ctx, x, y, w, h, seed) {
+    ctx.strokeStyle = C.pen; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = -0.3 + i / 40 * (Math.PI * 2 + 0.5);
+      const rr = 1 + Math.sin(a * 3 + seed) * 0.04;
+      const px = x + w / 2 + Math.cos(a) * w / 2 * rr, py = y + h / 2 + Math.sin(a) * h / 2 * rr;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  }
+  /* draw a run of flips into a grid; returns nothing */
+  function flipGrid(ctx, seq, x0, y0, cols, rows, cell, opts) {
+    opts = opts || {};
+    const total = cols * rows;
+    for (let i = 0; i < total; i++) {
+      const cx = x0 + (i % cols) * cell, cy = y0 + Math.floor(i / cols) * cell;
+      const c = seq[i];
+      if (c) {
+        ctx.fillStyle = c === "H" ? C.headsTint : C.tailsTint;
+        ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
+        if (cell >= 13) txt(ctx, c, cx + cell / 2, cy + cell / 2 + 1, `700 ${Math.round(cell * 0.55)}px ${MONO}`, c === "H" ? C.heads : C.tails, "center", "middle");
+        else { ctx.fillStyle = c === "H" ? C.heads : C.tails; ctx.fillRect(cx + cell * 0.3, cy + cell * 0.3, cell * 0.4, cell * 0.4); }
+      } else if (!opts.noEmpty) {
+        ctx.strokeStyle = C.grid2; ctx.lineWidth = 1; ctx.strokeRect(cx + 1.5, cy + 1.5, cell - 3, cell - 3);
+      }
+    }
+    if (opts.cursor != null && opts.cursor < total) {
+      const i = opts.cursor, cx = x0 + (i % cols) * cell, cy = y0 + Math.floor(i / cols) * cell;
+      ctx.strokeStyle = C.text; ctx.globalAlpha = opts.blink; ctx.lineWidth = 2; ctx.strokeRect(cx + 2, cy + 2, cell - 4, cell - 4); ctx.globalAlpha = 1;
+    }
+    if (opts.mark) {
+      for (const r of runsOf(seq)) {
+        if (r.len < opts.mark) continue;
+        let i = r.start; const end = r.start + r.len;
+        while (i < end) {
+          const row = Math.floor(i / cols), rowEnd = Math.min(end, (row + 1) * cols);
+          const xa = x0 + (i % cols) * cell + 2, xb = x0 + ((rowEnd - 1) % cols) * cell + cell - 2;
+          const yy = y0 + row * cell;
+          if (opts.oval) penOval(ctx, xa - 2, yy + 1, xb - xa + 4, cell - 2, r.start + row);
+          else penLine(ctx, xa, yy + cell - 1.5, xb, r.start + row);
+          i = rowEnd;
+        }
+      }
+    }
+  }
+
+  /* ---------- shared state ---------- */
+  const st = { mine: "", realSeed: 1, real: realFlips(100, 1), sampleSeed: 1 };
+  const exampleFake = fakeFlips(100, 2024);
+
+  /* ================= Chapter 0: the exercise book ================= */
+  const ch0 = (() => {
+    const seq = realFlips(100, 6);
+    const firstSix = (() => { const r = runsOf(seq).find(x => x.len >= 6); return r ? r.start + r.len : 100; })();
+    let t = 38 * 0.9;
+    const per = 0.9;
+    function coin(ctx, x, y, r, phase, face) {
+      // phase in [0,1): rotation about horizontal axis; squash vertically
+      const sq = Math.abs(Math.cos(phase * Math.PI * 2));
+      const showing = Math.cos(phase * Math.PI * 2) >= 0 ? face : (face === "H" ? "T" : "H");
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = "rgba(60,40,20,0.2)"; ctx.beginPath(); ctx.ellipse(4, r * 0.15 + 4, r, Math.max(2, r * sq), 0, 0, 7); ctx.fill();
+      ctx.fillStyle = C.heads; ctx.beginPath(); ctx.ellipse(0, 0, r, Math.max(1.5, r * sq), 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#d9a93c"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.84, Math.max(1, r * 0.84 * sq), 0, 0, 7); ctx.fill();
+      if (sq > 0.35) {
+        ctx.scale(1, sq);
+        txt(ctx, showing, 0, 2, `700 ${Math.round(r * 0.95)}px ${MONO}`, "#6e4b05", "center", "middle");
+      }
+      ctx.restore();
+    }
+    return {
+      step(dt) { if (!reduceMotion) { t += dt; dirty = true; } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        // desk
+        const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C.desk); g.addColorStop(1, C.desk2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(80,50,20,0.18)"; ctx.lineWidth = 1;
+        for (let y = 8; y < h; y += 14) { ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= w; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.01 + y) * 2); ctx.stroke(); }
+        // exercise book
+        const narrow = w < 560;
+        const bw = narrow ? w * 0.8 : Math.min(w * 0.62, 640), bh = h * 0.84;
+        const bx = narrow ? 10 : w * 0.08, by = (h - bh) / 2;
+        ctx.fillStyle = "rgba(40,25,10,0.3)"; ctx.fillRect(bx + 6, by + 8, bw, bh);
+        ctx.fillStyle = C.paper2; ctx.fillRect(bx, by, bw, bh);
+        const step = Math.max(10, Math.min(22, (bw - 40) / 20));
+        ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+        for (let x = bx + 0.5; x < bx + bw; x += step) { ctx.moveTo(x, by); ctx.lineTo(x, by + bh); }
+        for (let y = by + 0.5; y < by + bh; y += step) { ctx.moveTo(bx, y); ctx.lineTo(bx + bw, y); }
+        ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = C.pen; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(bx + step * 1.5, by); ctx.lineTo(bx + step * 1.5, by + bh); ctx.stroke(); ctx.globalAlpha = 1;
+        const title = "Homework: flip a coin 100 times";
+        txt(ctx, title, bx + step * 2, by + step * 1.5, `700 ${Math.round(Math.min(26, step * 1.15))}px ${HAND}`, C.text, "left", "middle");
+        const cols = 20, cell = step;
+        const gx = bx + step * 2, gy = by + step * 3;
+        const rowsFit = Math.max(1, Math.floor((bh - step * 4) / cell));
+        const cycle = 100 * per + 4;
+        const tt = reduceMotion ? cycle - 3 : t % cycle;
+        const shown = Math.min(100, Math.floor(tt / per));
+        const vis = seq.slice(0, Math.min(shown, cols * rowsFit));
+        flipGrid(ctx, vis, gx, gy, cols, Math.min(5, rowsFit), cell, { noEmpty: true, mark: shown >= firstSix ? 6 : 0, oval: true });
+        // tally
+        const s = stats(seq.slice(0, shown));
+        const ty = gy + Math.min(5, rowsFit) * cell + step * 1.4;
+        if (ty < by + bh - 6) txt(ctx, `${s.n} flips · longest run ${s.longest || "–"}`, gx, ty, `400 ${Math.round(Math.min(20, step))}px ${HAND}`, C.muted, "left", "middle");
+        // coin
+        const cr = narrow ? Math.min(24, (w - bx - bw) / 2 - 6) : Math.min(42, h * 0.1);
+        const cxp = narrow ? bx + bw + (w - bx - bw) / 2 + 2 : bx + bw + (w - bx - bw) / 2;
+        const cyBase = narrow ? h - cr - 10 : h * 0.62;
+        if (shown < 100) {
+          const u = (tt % per) / per;
+          const hgt = Math.sin(u * Math.PI) * (narrow ? h * 0.25 : h * 0.4);
+          coin(ctx, cxp, cyBase - hgt, cr, u * 3, seq[shown]);
+        } else coin(ctx, cxp, cyBase, cr, 0, seq[99]);
+        if (!narrow) {
+          // pencil
+          ctx.save(); ctx.translate(cxp - 10, h * 0.13); ctx.rotate(-0.35);
+          ctx.fillStyle = "#e3b23c"; ctx.fillRect(-60, -6, 110, 12);
+          ctx.fillStyle = "#f0d9b5"; ctx.beginPath(); ctx.moveTo(50, -6); ctx.lineTo(70, 0); ctx.lineTo(50, 6); ctx.fill();
+          ctx.fillStyle = C.text; ctx.beginPath(); ctx.moveTo(64, -2); ctx.lineTo(70, 0); ctx.lineTo(64, 2); ctx.fill();
+          ctx.fillStyle = C.penTint; ctx.fillRect(-72, -6, 12, 12);
+          ctx.restore();
+          // red pen
+          ctx.save(); ctx.translate(cxp + 10, h * 0.9); ctx.rotate(-0.2);
+          ctx.fillStyle = C.pen; ctx.fillRect(-55, -5, 95, 10); ctx.fillStyle = "#7c1a16"; ctx.fillRect(40, -4, 14, 8);
+          ctx.restore();
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: fake it ================= */
+  const typeIn = $("#typeIn");
+  function setMine(s, fromInput) {
+    st.mine = cleanFlips(s, 100);
+    if (!fromInput) typeIn.value = st.mine;
+    $("#countOut").textContent = `(${st.mine.length}/100)`;
+    updateVerdicts(); dirty = true;
+  }
+  $("#addH").addEventListener("click", () => setMine(st.mine + "H"));
+  $("#addT").addEventListener("click", () => setMine(st.mine + "T"));
+  $("#undo").addEventListener("click", () => setMine(st.mine.slice(0, -1)));
+  $("#clear").addEventListener("click", () => setMine(""));
+  typeIn.addEventListener("input", () => {
+    const cleaned = cleanFlips(typeIn.value, 100);
+    setMine(cleaned, true);
+    if (typeIn.value !== cleaned) { const pos = cleaned.length; typeIn.value = cleaned; try { typeIn.setSelectionRange(pos, pos); } catch (e) { /* ignore */ } }
+  });
+  $("#sampleFake").addEventListener("click", () => { st.sampleSeed++; setMine(fakeFlips(100, st.sampleSeed)); });
+  $("#newCoin").addEventListener("click", () => { st.realSeed++; st.real = realFlips(100, st.realSeed); $("#seed1o").textContent = "seed " + st.realSeed; updateVerdicts(); dirty = true; });
+
+  function flagText(f, n) {
+    if (f.id === "short") return `No long streak. A real coin's longest run is this short ${pct(f.p, 1).startsWith("under") ? "" : "only "}${pct(f.p, 1)} of the time in ${n} flips.`;
+    if (f.id === "long") return `One streak is too long. That happens only ${pct(f.p, 2)} of the time.`;
+    if (f.id === "switchy") return `Too many switches (z = ${f.z.toFixed(2)}). You change sides more than a coin does.`;
+    return `Too few switches (z = ${f.z.toFixed(2)}). You stick with one side more than a coin does.`;
+  }
+  function verdictHTML(j, who) {
+    if (!j.ready) return `<span class="big">${j.stats.n} of 100</span>The detector needs at least ${DETECT.min} flips.`;
+    if (!j.caught) return `<span class="big pass">${who} passes</span>Longest run ${j.stats.longest}, ${j.stats.runs} runs, switch rate ${pct(j.stats.switchRate)}. Nothing looks out of the ordinary.`;
+    return `<span class="big caught">${who === "Your list" ? "Caught" : "Flagged"}</span><ul>${j.flags.map(f => `<li>${flagText(f, j.stats.n)}</li>`).join("")}</ul>`;
+  }
+  function updateVerdicts() {
+    const j = judge(st.mine), jr = judge(st.real);
+    $("#v1").innerHTML = verdictHTML(j, "Your list") + (j.ready ? `<br><span style="color:var(--muted)">Real coin: ${jr.caught ? "flagged (it happens about one time in ten)" : "passes"}.</span>` : "");
+    const l1 = $("#l1fig"), l1t = $("#l1txt");
+    if (j.ready) { l1.textContent = j.caught ? "Caught" : "Passed"; l1.className = "fig " + (j.caught ? "pen" : "ink"); l1t.textContent = `Your ${j.stats.n} flips: longest run ${j.stats.longest}, switch rate ${pct(j.stats.switchRate)}. A fair coin's switch rate is 50%.`; }
+    else { l1.textContent = "?"; l1.className = "fig pen"; l1t.textContent = "Your verdict appears here once you have typed at least 20 flips in chapter 1."; }
+    updateCh2Readout();
+  }
+
+  const ch1 = (() => {
+    let t = 0;
+    function block(ctx, x, y, w, cell, label, seq, isMine, blink) {
+      const s = stats(seq), j = judge(seq);
+      const lab = Math.round(Math.min(22, Math.max(15, cell * 0.75)));
+      txt(ctx, label, x, y + lab * 0.6, `700 ${lab}px ${HAND}`, C.text, "left", "middle");
+      if (j.ready) {
+        const word = j.caught ? (isMine ? "caught!" : "flagged") : "looks real";
+        ctx.save(); ctx.translate(x + w - 4, y + lab * 0.6); ctx.rotate(j.caught ? -0.06 : 0);
+        txt(ctx, word, 0, 0, `700 ${lab}px ${HAND}`, j.caught ? C.pen : C.ok, "right", "middle");
+        ctx.restore();
+      }
+      const gy = y + lab * 1.4;
+      flipGrid(ctx, seq, x, gy, 20, 5, cell, { mark: 5, cursor: isMine ? seq.length : null, blink });
+      const sy = gy + cell * 5 + 14;
+      const sf = `500 ${cell < 22 ? 11 : 13}px ${MONO}`;
+      const line = s.n ? `longest run ${s.longest} · runs ${s.runs} · switch rate ${s.n > 1 ? pct(s.switchRate) : "–"}` : "longest run – · runs – · switch rate –";
+      txt(ctx, line, x, sy, sf, C.muted, "left", "middle");
+      return sy + 12;
+    }
+    return {
+      step(dt) { t += dt; if (!reduceMotion) dirty = true; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        paperBg(ctx, w, h, 24);
+        const pad = w < 500 ? 10 : 22;
+        const cell = Math.floor(Math.min(40, (w - pad * 2) / 20, (h - 140) / 11.2));
+        const gw = cell * 20, x = Math.round((w - gw) / 2);
+        const blink = reduceMotion ? 1 : 0.35 + 0.65 * Math.abs(Math.sin(t * 3));
+        const y1 = Math.max(10, (h - (cell * 10 + 120)) / 2);
+        const yEnd = block(ctx, x, y1, gw, cell, `Your flips (${st.mine.length}/100)`, st.mine, true, blink);
+        block(ctx, x, yEnd + 16, gw, cell, `A real coin (seed ${st.realSeed})`, st.real, false, 1);
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the detector ================= */
+  const ch2 = (() => {
+    const s2 = { n: 100, sim: null, simSeed: 1 };
+    const nS = $("#nSlider");
+    nS.addEventListener("input", () => { s2.n = +nS.value; $("#nOut").textContent = s2.n; s2.sim = null; updateCh2Readout(); dirty = true; });
+    $("#simBtn").addEventListener("click", () => { s2.sim = simulateLongest(s2.n, 10000, s2.simSeed); dirty = true; });
+    $("#simSeed").addEventListener("click", () => { s2.simSeed++; $("#seed2o").textContent = "seed " + s2.simSeed; s2.sim = simulateLongest(s2.n, 10000, s2.simSeed); dirty = true; });
+    function subjects() {
+      const mineOK = st.mine.length >= DETECT.min;
+      return [
+        { label: mineOK ? "you" : "example fake", seq: mineOK ? st.mine : exampleFake, col: C.pen },
+        { label: "real coin", seq: st.real, col: C.tails }
+      ];
+    }
+    function marker(ctx, x, y, col, label, up, row) {
+      ctx.fillStyle = col; ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 10); ctx.lineTo(x + 6, y + 10); ctx.closePath(); ctx.fill();
+      ctx.font = `700 12px ${MONO}`;
+      const half = ctx.measureText(label).width / 2 + 2;
+      const lx = Math.max(clampL + half, Math.min(clampR - half, x));
+      txt(ctx, label, lx, y + 22 + row * 13, `700 12px ${MONO}`, col, "center", "middle");
+    }
+    let clampL = 0, clampR = 9999;
+    function panelTitle(ctx, s, x, y) { txt(ctx, s, x, y, `700 18px ${HAND}`, C.text, "left", "middle"); }
+    function drawLongest(ctx, x, y, w, h) {
+      clampL = x; clampR = x + w;
+      const n = s2.n, d = longestRunDist(n);
+      let kmax = 1; let cum = 0;
+      for (let k = 1; k <= n; k++) { cum += d[k]; if (cum > 0.9993) { kmax = k; break; } }
+      const subs = subjects().filter(sb => sb.seq.length === n);
+      for (const sb of subs) kmax = Math.max(kmax, stats(sb.seq).longest);
+      kmax = Math.min(n, Math.max(kmax, 6));
+      let kmin = 1; while (kmin < kmax && d[kmin] < 0.0003 && !subs.some(sb => stats(sb.seq).longest === kmin)) kmin++;
+      kmin = Math.max(1, kmin - 1);
+      panelTitle(ctx, `Longest run in ${n} fair flips (exact)`, x, y + 10);
+      const E = expectedLongest(n);
+      const nar = w < 560;
+      txt(ctx, `average ${E.toFixed(2)} (dashed line)`, nar ? x : x + w, nar ? y + 32 : y + 10, `500 12px ${MONO}`, C.muted, nar ? "left" : "right", "middle");
+      const top = y + (nar ? 66 : 44), bottom = y + h - 56, left = x + 34, right = x + w;
+      let pmax = 0; for (let k = kmin; k <= kmax; k++) pmax = Math.max(pmax, d[k], s2.sim ? s2.sim[k] / 10000 : 0);
+      pmax = Math.ceil(pmax * 20) / 20 || 0.05;
+      ctx.strokeStyle = C.grid2; ctx.lineWidth = 1;
+      for (let p = 0; p <= pmax + 1e-9; p += 0.05) {
+        const yy = bottom - (bottom - top) * p / pmax;
+        ctx.beginPath(); ctx.moveTo(left, Math.round(yy) + 0.5); ctx.lineTo(right, Math.round(yy) + 0.5); ctx.stroke();
+        txt(ctx, Math.round(p * 100) + "%", left - 6, yy, `400 11px ${MONO}`, C.muted, "right", "middle");
+      }
+      const nb = kmax - kmin + 1, bw = (right - left) / nb;
+      let low = 0;
+      for (let k = kmin; k <= kmax; k++) {
+        low += d[k];
+        const bx = left + (k - kmin) * bw, bh = (bottom - top) * d[k] / pmax;
+        const alarm = pLongestAtMost(n, k) < DETECT.lowTail || pLongestAtLeast(n, k) < DETECT.highTail;
+        ctx.fillStyle = alarm ? C.penTint : C.tailsTint;
+        ctx.fillRect(bx + bw * 0.12, bottom - bh, bw * 0.76, bh);
+        ctx.strokeStyle = alarm ? C.pen : C.tails; ctx.lineWidth = 1.2; ctx.strokeRect(bx + bw * 0.12 + 0.5, bottom - bh + 0.5, bw * 0.76 - 1, Math.max(0, bh - 1));
+        if (bw > 14 || k % 2 === 0) txt(ctx, String(k), bx + bw / 2, bottom + 10, `500 ${bw > 18 ? 12 : 10}px ${MONO}`, C.text, "center", "middle");
+        if (s2.sim) {
+          const sp = s2.sim[k] / 10000, sy = bottom - (bottom - top) * sp / pmax;
+          ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(bx + bw / 2, sy, 3.5, 0, 7); ctx.fill();
+        }
+      }
+      // mean line
+      const mx = left + (E - kmin + 0.5) * bw;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.text; ctx.beginPath(); ctx.moveTo(mx, top); ctx.lineTo(mx, bottom); ctx.stroke(); ctx.setLineDash([]);
+      subs.forEach((sb, i) => {
+        const L = stats(sb.seq).longest;
+        marker(ctx, left + (L - kmin + 0.5) * bw + (i ? 4 : -4), bottom + 18, sb.col, sb.label, true, i);
+      });
+      const ml = subjects()[0];
+      if (ml.seq.length !== n) txt(ctx, `Set the length to ${ml.seq.length} to see ${ml.label === "you" ? "your list" : "the example"} here`, right, bottom + (nar ? 62 : 44), `400 12px ${BODY}`, C.muted, "right", "middle");
+      const ly = top - 14;
+      txt(ctx, "pink bars: the detector's alarm zone", left, ly, `400 12px ${BODY}`, C.pen, "left", "middle");
+      if (s2.sim) txt(ctx, "● 10,000 simulated", right, nar ? y + 32 : ly, `500 12px ${MONO}`, C.text, "right", "middle");
+    }
+    function drawRuns(ctx, x, y, w, h) {
+      clampL = x; clampR = x + w;
+      panelTitle(ctx, "Number of runs", x, y + 10);
+      txt(ctx, "centre = what a fair coin gives on average", x, y + 30, `400 12px ${BODY}`, C.muted, "left", "middle");
+      const top = y + 46, bottom = y + h - (w < 560 ? 62 : 48), left = x + 4, right = x + w - 4;
+      const X = z => left + (right - left) * (z + 4.2) / 8.4;
+      const pdf = z => Math.exp(-z * z / 2);
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const z = -4.2 + 8.4 * i / 120; const yy = bottom - (bottom - top) * pdf(z); i ? ctx.lineTo(X(z), yy) : ctx.moveTo(X(z), yy); }
+      ctx.strokeStyle = C.tails; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = C.penTint;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath(); const a = sgn * DETECT.z, b = sgn * 4.2;
+        ctx.moveTo(X(a), bottom);
+        for (let i = 0; i <= 40; i++) { const z = a + (b - a) * i / 40; ctx.lineTo(X(z), bottom - (bottom - top) * pdf(z)); }
+        ctx.lineTo(X(b), bottom); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, bottom + 0.5); ctx.lineTo(right, bottom + 0.5); ctx.stroke();
+      txt(ctx, "too few", X(-3.1), bottom - 12, `400 11px ${MONO}`, C.pen, "center", "middle");
+      txt(ctx, "too many", X(3.1), bottom - 12, `400 11px ${MONO}`, C.pen, "center", "middle");
+      subjects().forEach((s, i) => {
+        if (s.seq.length < 2) return;
+        const st2 = stats(s.seq);
+        const zc = Math.max(-4.1, Math.min(4.1, st2.z));
+        marker(ctx, X(zc) + (i ? 4 : -4), bottom + 4, s.col, `${s.label} ${st2.runs} (exp. ${st2.expectedRuns.toFixed(0)})`, true, i);
+      });
+    }
+    function drawSwitch(ctx, x, y, w, h) {
+      clampL = x; clampR = x + w;
+      panelTitle(ctx, "Switch rate", x, y + 10);
+      const left = x + 8, right = x + w - 8, my = y + h * 0.45;
+      const X = v => left + (right - left) * (v - 0.3) / 0.4;
+      ctx.strokeStyle = C.text; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, my); ctx.lineTo(right, my); ctx.stroke();
+      for (let v = 0.3; v <= 0.7001; v += 0.05) {
+        ctx.beginPath(); ctx.moveTo(X(v), my - 5); ctx.lineTo(X(v), my + 5); ctx.stroke();
+        if (Math.round(v * 100) % 10 === 0 && Math.round(v * 100) !== 50) txt(ctx, Math.round(v * 100) + "%", X(v), my - 14, `400 11px ${MONO}`, C.muted, "center", "middle");
+      }
+      ctx.fillStyle = C.tails; ctx.fillRect(X(0.5) - 1.5, my - 22, 3, 30);
+      txt(ctx, "fair coin 50%", X(0.5), my - 30, `700 12px ${MONO}`, C.tails, "center", "middle");
+      ctx.fillStyle = C.penTint; ctx.fillRect(X(0.58), my + 8, X(0.62) - X(0.58), 8);
+      txt(ctx, "typical faker", X(0.6), my + 26, `400 11px ${MONO}`, C.pen, "center", "middle");
+      subjects().forEach((s, i) => {
+        if (s.seq.length < 2) return;
+        const r = stats(s.seq).switchRate;
+        const xx = X(Math.max(0.3, Math.min(0.7, r)));
+        marker(ctx, xx, my + 38, s.col, `${s.label} ${pct(r)}`, true, i);
+      });
+    }
+    return {
+      s2,
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        paperBg(ctx, w, h, 24);
+        const pad = w < 500 ? 12 : 22;
+        const narrow = w < 640;
+        const topH = narrow ? h * 0.46 : h * 0.56;
+        drawLongest(ctx, pad, pad, w - pad * 2, topH - pad);
+        if (narrow) {
+          const rh = (h - topH - pad) / 2;
+          drawRuns(ctx, pad, topH + 4, w - pad * 2, rh);
+          drawSwitch(ctx, pad, topH + rh + 4, w - pad * 2, rh);
+        } else {
+          const bw = (w - pad * 3) / 2;
+          drawRuns(ctx, pad, topH + 8, bw, h - topH - pad - 4);
+          drawSwitch(ctx, pad * 2 + bw, topH + 8, bw, h - topH - pad - 4);
+        }
+      }
+    };
+  })();
+  function updateCh2Readout() {
+    const mineOK = st.mine.length >= DETECT.min;
+    const seq = mineOK ? st.mine : exampleFake;
+    const j = judge(seq);
+    const head = mineOK ? "" : `<span style="color:var(--muted)">Showing an example fake. Type at least ${DETECT.min} flips in chapter 1 to test your own.</span><br>`;
+    $("#v2").innerHTML = head + verdictHTML(j, mineOK ? "Your list" : "The example") +
+      `<br><span style="color:var(--muted)">For ${ch2.s2.n} flips the average longest run is ${expectedLongest(ch2.s2.n).toFixed(2)}.</span>`;
+  }
+
+  /* ================= Chapter 3: the classroom ================= */
+  const ch3 = (() => {
+    const s3 = { seed: 1, sheets: classroom(1), marks: new Array(8).fill(false), checked: false, rule: false };
+    const names = "ABCDEFGH".split("");
+    const box = $("#sheetBtns");
+    box.innerHTML = `<span class="lbl">Fake?</span>` + names.map((nm, i) => `<button class="btn small" data-sheet="${i}" aria-pressed="false" aria-label="Sheet ${nm} is fake">${nm}</button>`).join("");
+    const toggle = i => { if (s3.checked) return; s3.marks[i] = !s3.marks[i]; sync(); };
+    $$("[data-sheet]").forEach(b => b.addEventListener("click", () => toggle(+b.dataset.sheet)));
+    $("#ruleBtn").addEventListener("click", () => { s3.rule = !s3.rule; sync(); });
+    $("#checkBtn").addEventListener("click", () => { s3.checked = true; sync(); });
+    $("#newClass").addEventListener("click", () => { s3.seed++; s3.sheets = classroom(s3.seed); s3.marks.fill(false); s3.checked = false; sync(); });
+    const pReal6 = pLongestAtLeast(100, 6);
+    const pFake6 = fakerRunRate(6, 100, 2000, 99);
+    $("#pReal6").textContent = pct(pReal6);
+    $("#pFake6").textContent = pct(pFake6, 1);
+    $("#l3fig").textContent = pct(pReal6);
+    let rects = [];
+    function sync() {
+      $$("[data-sheet]").forEach(b => { b.setAttribute("aria-pressed", String(s3.marks[+b.dataset.sheet])); b.disabled = s3.checked; });
+      $("#ruleBtn").setAttribute("aria-pressed", String(s3.rule));
+      $("#checkBtn").disabled = s3.checked;
+      const v = $("#v3");
+      if (!s3.checked) {
+        const k = s3.marks.filter(Boolean).length;
+        v.innerHTML = `<span class="big">${k} marked</span>Four sheets are real and four were made up. Mark the four you think are fake, then press Check.`;
+      } else {
+        let right = 0, ruleRight = 0;
+        s3.sheets.forEach((sh, i) => { if (s3.marks[i] === sh.fake) right++; if (!hasRunAtLeast(sh.seq, 6) === sh.fake) ruleRight++; });
+        v.innerHTML = `<span class="big ${right >= 6 ? "pass" : "caught"}">You: ${right} of 8</span>The "no run of 6+" rule: ${ruleRight} of 8. Press New class to try again.`;
+      }
+      dirty = true;
+    }
+    sync();
+    function layout(w, h) {
+      const narrow = w < 640;
+      const cols = narrow ? 2 : 4, rows = 8 / cols;
+      const pad = narrow ? 10 : 18, gap = narrow ? 10 : 16;
+      const sw = (w - pad * 2 - gap * (cols - 1)) / cols, sh = (h - pad * 2 - gap * (rows - 1)) / rows;
+      const out = [];
+      for (let i = 0; i < 8; i++) out.push({ x: pad + (i % cols) * (sw + gap), y: pad + Math.floor(i / cols) * (sh + gap), w: sw, h: sh });
+      return out;
+    }
+    $("#cv3").addEventListener("click", e => {
+      const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      rects.forEach((q, i) => { if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) toggle(i); });
+    });
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv3"));
+        ctx.fillStyle = C.desk; ctx.fillRect(0, 0, w, h);
+        rects = layout(w, h);
+        rects.forEach((q, i) => {
+          const sh = s3.sheets[i];
+          ctx.fillStyle = "rgba(40,25,10,0.25)"; ctx.fillRect(q.x + 3, q.y + 4, q.w, q.h);
+          ctx.fillStyle = C.paper2; ctx.fillRect(q.x, q.y, q.w, q.h);
+          const head = 26;
+          txt(ctx, "Sheet " + names[i], q.x + 8, q.y + 15, `700 16px ${HAND}`, C.text, "left", "middle");
+          const foot = 20;
+          const cell = Math.floor(Math.min((q.w - 16) / 10, (q.h - head - foot - 6) / 10));
+          const gx = q.x + (q.w - cell * 10) / 2, gy = q.y + head + 2;
+          flipGrid(ctx, sh.seq, gx, gy, 10, 10, cell, { mark: s3.rule ? 6 : 0, oval: true });
+          if (s3.marks[i]) {
+            ctx.save(); ctx.translate(q.x + q.w - 12, q.y + 15); ctx.rotate(-0.12);
+            txt(ctx, "fake?", 0, 0, `700 18px ${HAND}`, C.pen, "right", "middle"); ctx.restore();
+            ctx.strokeStyle = C.pen; ctx.lineWidth = 2; ctx.strokeRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2);
+          }
+          if (s3.checked) {
+            const ok = s3.marks[i] === sh.fake;
+            ctx.fillStyle = C.paper2; ctx.fillRect(q.x + q.w * 0.45, q.y + 3, q.w * 0.55 - 3, 24);
+            txt(ctx, sh.fake ? "made up" : "real coin", q.x + q.w - 8, q.y + 15, `700 ${q.w < 170 ? 15 : 18}px ${HAND}`, sh.fake ? C.pen : C.tails, "right", "middle");
+            txt(ctx, (ok ? "✓ right" : "✗ missed") + ` · longest run ${stats(sh.seq).longest}`, q.x + q.w / 2, gy + cell * 10 + foot / 2 + 2, `500 ${q.w < 170 ? 10 : 12}px ${MONO}`, ok ? C.ok : C.pen, "center", "middle");
+          }
+        });
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: streaks in life ================= */
+  const ch4 = (() => {
+    const s4 = { view: "hot", n: 4, seed: 1, gf: null };
+    const hhCache = new Map();
+    const hh = n => { if (!hhCache.has(n)) hhCache.set(n, hotHandExact(n)); return hhCache.get(n); };
+    const gfData = () => { if (!s4.gf) s4.gf = afterStreak(realFlips(200000, 7000 + s4.seed), 8); return s4.gf; };
+    $$("[data-v4]").forEach(b => b.addEventListener("click", () => {
+      s4.view = b.dataset.v4;
+      $$("[data-v4]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $("#hhCtl").hidden = s4.view !== "hot"; $("#gfCtl").hidden = s4.view === "hot";
+      readout(); dirty = true;
+    }));
+    $("#hhN").addEventListener("input", e => { s4.n = +e.target.value; $("#hhNo").textContent = s4.n; readout(); dirty = true; });
+    $("#gfSeed").addEventListener("click", () => { s4.seed++; s4.gf = null; $("#seed4o").textContent = "seed " + s4.seed; readout(); dirty = true; });
+    function readout() {
+      const cv = $("#cv4");
+      if (s4.view === "hot") {
+        const r = hh(s4.n);
+        $("#v4").innerHTML = `<span class="big">${pct(r.mean, 1)}</span>Average share of hits after a hit, for a fair 50% shooter taking ${s4.n} shots (exact, over ${r.defined.toLocaleString("en-US")} records where it is defined).`;
+        cv.setAttribute("aria-label", "All sixteen records of four shots, with the share of hits after a hit in each, and a curve of the average share against the number of shots, which rises toward 50 percent.");
+      } else {
+        const d = gfData(), k5 = d[4];
+        $("#v4").innerHTML = `<span class="big">${pct(k5.heads / k5.count, 1)}</span>Heads right after 5 heads in a row, in ${k5.count.toLocaleString("en-US")} such moments. The coin has no memory.`;
+        cv.setAttribute("aria-label", "Bars showing how often the next flip is heads after a streak of 1 to 8 heads, in 200,000 simulated flips. Every bar sits near 50 percent.");
+      }
+    }
+    readout();
+    function drawHot(ctx, w, h) {
+      const narrow = w < 640, pad = narrow ? 12 : 22;
+      const tw = narrow ? w - pad * 2 : (w - pad * 3) * 0.5;
+      const th = narrow ? h * 0.52 : h - pad * 2;
+      txt(ctx, "All 16 records of 4 shots", pad, pad + 10, `700 18px ${HAND}`, C.text, "left", "middle");
+      const rowH = Math.min(30, (th - 70) / 8), colW = tw / 2;
+      const cell = Math.min(22, rowH - 6, (colW - 70) / 4);
+      let sum = 0, def = 0;
+      for (let m = 0; m < 16; m++) {
+        const r = hotHandRow(m, 4);
+        const cx = pad + Math.floor(m / 8) * colW, cy = pad + 30 + (m % 8) * rowH;
+        for (let i = 0; i < 4; i++) {
+          const c = r.seq[i];
+          ctx.fillStyle = c === "H" ? C.headsTint : C.paper3;
+          ctx.fillRect(cx + i * cell + 1, cy + 1, cell - 2, cell - 2);
+          txt(ctx, c === "H" ? "✓" : "✗", cx + i * cell + cell / 2, cy + cell / 2 + 1, `700 ${Math.round(cell * 0.6)}px ${MONO}`, c === "H" ? C.heads : C.muted, "center", "middle");
+        }
+        const lab = r.opp ? `${r.hit}/${r.opp}` : "–";
+        txt(ctx, lab, cx + 4 * cell + 8, cy + cell / 2 + 1, `500 13px ${MONO}`, r.opp ? (r.hit / r.opp < 0.5 ? C.pen : C.text) : C.muted, "left", "middle");
+        if (r.opp) { sum += r.hit / r.opp; def++; }
+      }
+      const ay = pad + 30 + 8 * rowH + 14;
+      txt(ctx, `average of the ${def} fractions = 17/42 ≈ ${pct(sum / def, 1)}`, pad, ay, `500 ${narrow ? 12 : 13}px ${MONO}`, C.pen, "left", "middle");
+      txt(ctx, "✓ hit · ✗ miss · fraction = hits right after a hit", pad, ay + 18, `400 12px ${BODY}`, C.muted, "left", "middle");
+      // curve
+      const cx0 = narrow ? pad : pad * 2 + tw, cy0 = narrow ? th + 20 : pad;
+      const cw = narrow ? w - pad * 2 : w - cx0 - pad, ch = narrow ? h - cy0 - pad : h - pad * 2;
+      txt(ctx, "Average share vs shots per player", cx0, cy0 + 10, `700 18px ${HAND}`, C.text, "left", "middle");
+      const left = cx0 + 40, right = cx0 + cw - 6, top = cy0 + 30, bottom = cy0 + ch - 30;
+      const Y = v => bottom - (bottom - top) * (v - 0.35) / 0.2;
+      const X = n => left + (right - left) * (n - 3) / 13;
+      ctx.strokeStyle = C.grid2; ctx.lineWidth = 1;
+      for (let v = 0.35; v <= 0.5501; v += 0.05) { ctx.beginPath(); ctx.moveTo(left, Y(v)); ctx.lineTo(right, Y(v)); ctx.stroke(); txt(ctx, Math.round(v * 100) + "%", left - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+      for (let n = 3; n <= 16; n++) if (n % (narrow ? 2 : 1) === 0 || n === 3) txt(ctx, String(n), X(n), bottom + 12, `400 11px ${MONO}`, C.muted, "center", "middle");
+      ctx.strokeStyle = C.tails; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(left, Y(0.5)); ctx.lineTo(right, Y(0.5)); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, "50%: what you might expect", right, Y(0.5) - 10, `500 12px ${MONO}`, C.tails, "right", "middle");
+      ctx.strokeStyle = C.pen; ctx.lineWidth = 2; ctx.beginPath();
+      for (let n = 3; n <= 16; n++) { const v = hh(n).mean; n === 3 ? ctx.moveTo(X(n), Y(v)) : ctx.lineTo(X(n), Y(v)); }
+      ctx.stroke();
+      for (let n = 3; n <= 16; n++) { ctx.fillStyle = n === s4.n ? C.pen : C.paper2; ctx.strokeStyle = C.pen; ctx.beginPath(); ctx.arc(X(n), Y(hh(n).mean), n === s4.n ? 6 : 3.5, 0, 7); ctx.fill(); ctx.stroke(); }
+      const v = hh(s4.n).mean;
+      txt(ctx, pct(v, 1), X(s4.n), Y(v) + 18, `700 13px ${MONO}`, C.pen, "center", "middle");
+      txt(ctx, "shots per player", (left + right) / 2, bottom + 26, `400 12px ${BODY}`, C.muted, "center", "middle");
+    }
+    function drawGambler(ctx, w, h) {
+      const pad = w < 500 ? 12 : 22;
+      const d = gfData();
+      txt(ctx, "After k heads in a row, the next flip is heads…", pad, pad + 10, `700 ${w < 500 ? 16 : 19}px ${HAND}`, C.text, "left", "middle");
+      txt(ctx, `200,000 fair flips, seed ${s4.seed}`, pad, pad + 32, `400 12px ${MONO}`, C.muted, "left", "middle");
+      txt(ctx, "under each bar: times seen · whiskers: 95% range", pad, pad + 48, `400 12px ${MONO}`, C.muted, "left", "middle");
+      const left = pad + 40, right = w - pad, top = pad + 76, bottom = h - pad - 50;
+      const Y = v => bottom - (bottom - top) * v;
+      ctx.strokeStyle = C.grid2; ctx.lineWidth = 1;
+      for (let v = 0; v <= 1.0001; v += 0.25) { ctx.beginPath(); ctx.moveTo(left, Y(v)); ctx.lineTo(right, Y(v)); ctx.stroke(); txt(ctx, Math.round(v * 100) + "%", left - 6, Y(v), `400 11px ${MONO}`, C.muted, "right", "middle"); }
+      const bw = (right - left) / d.length;
+      d.forEach((r, i) => {
+        const p = r.count ? r.heads / r.count : 0;
+        const bx = left + i * bw;
+        ctx.fillStyle = C.headsTint; ctx.fillRect(bx + bw * 0.15, Y(p), bw * 0.7, bottom - Y(p));
+        ctx.strokeStyle = C.heads; ctx.lineWidth = 1.2; ctx.strokeRect(bx + bw * 0.15 + 0.5, Y(p) + 0.5, bw * 0.7 - 1, bottom - Y(p) - 1);
+        const se = r.count ? 1.96 * Math.sqrt(0.25 / r.count) : 0;
+        ctx.strokeStyle = C.text; ctx.lineWidth = 1.2; ctx.beginPath();
+        ctx.moveTo(bx + bw / 2, Y(p - se)); ctx.lineTo(bx + bw / 2, Y(p + se));
+        ctx.moveTo(bx + bw / 2 - 4, Y(p - se)); ctx.lineTo(bx + bw / 2 + 4, Y(p - se));
+        ctx.moveTo(bx + bw / 2 - 4, Y(p + se)); ctx.lineTo(bx + bw / 2 + 4, Y(p + se)); ctx.stroke();
+        txt(ctx, pct(p, bw > 60 ? 1 : 0), bx + bw / 2, Y(p + se) - 10, `700 ${bw > 50 ? 13 : 10}px ${MONO}`, C.text, "center", "middle");
+        txt(ctx, "k=" + r.k, bx + bw / 2, bottom + 12, `500 ${bw > 40 ? 12 : 10}px ${MONO}`, C.text, "center", "middle");
+        txt(ctx, r.count >= 1000 ? (r.count / 1000).toFixed(r.count >= 10000 ? 0 : 1) + "k" : String(r.count), bx + bw / 2, bottom + 28, `400 ${bw > 40 ? 11 : 9}px ${MONO}`, C.muted, "center", "middle");
+      });
+      ctx.strokeStyle = C.pen; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, Y(0.5)); ctx.lineTo(right, Y(0.5)); ctx.stroke(); ctx.setLineDash([]);
+
+    }
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        paperBg(ctx, w, h, 24);
+        if (s4.view === "hot") drawHot(ctx, w, h); else drawGambler(ctx, w, h);
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  updateVerdicts();
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n === 2) updateCh2Readout();
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (current === 1) {
+      const k = e.key.toUpperCase();
+      if (k === "H" || k === "T") { e.preventDefault(); setMine(st.mine + k); return; }
+      if (e.key === "Backspace") { e.preventDefault(); setMine(st.mine.slice(0, -1)); return; }
+    }
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    scenes[current].step(dt);
+    if (dirty) { dirty = false; scenes[current].draw(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

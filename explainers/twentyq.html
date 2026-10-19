@@ -1,0 +1,1424 @@
+<title>Twenty Questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A 1940s radio quiz evening: a bakelite set with a glowing amber dial, walnut, and a drawer
+   of library index cards. Amber = the question and the best move; card ivory = still possible;
+   teal = "yes"; brick = "no"; sky blue = possible only if someone lied once. */
+:root {
+  --bake: #15110d;
+  --bake-2: #1d1813;
+  --bake-3: #29221a;
+  --rule: #463a2c;
+  --grid: #30281f;
+  --text: #f1e8d5;
+  --muted: #b3a48b;
+  --dial: #f2b347;
+  --dial-2: #a9782a;
+  --glow: #ffd98c;
+  --card: #e6dcc3;
+  --card-2: #b9ad91;
+  --card-ink: #2c241a;
+  --yes: #6fc6a6;
+  --no: #e3775d;
+  --lie: #86b6ea;
+  --lie-2: #3f5f86;
+  --walnut: #5b3c25;
+  --walnut-2: #3e2817;
+  --dim: #3a3127;
+  --font-display: "Limelight", "Didot", "Bodoni 72", "Georgia", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bake); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--dial); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--dial); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--dial); border-color: var(--dial-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 66px)/1.05 var(--font-display); color: var(--dial); letter-spacing: 0.02em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--dial-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--dial-2); border-bottom-color: var(--bake-2); background: var(--bake-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--dial); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--bake-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(460px, 62vh, 580px); }
+.s2 .cv { height: clamp(470px, 62vh, 590px); }
+.s3 .cv { height: clamp(460px, 62vh, 580px); }
+.s4 .cv { height: clamp(460px, 62vh, 580px); }
+.s5 .cv { height: clamp(440px, 60vh, 560px); }
+@media (max-width: 700px) {
+  .s1 .cv { height: 640px; }
+  .s3 .cv { height: 560px; }
+}
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s2 .cv { height: 540px; }
+  .s4 .cv { height: 560px; }
+  .s5 .cv { height: 470px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--bake-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--dial); color: var(--dial); }
+.btn.yes { border-color: var(--yes); color: var(--yes); }
+.btn.no { border-color: var(--no); color: var(--no); }
+.btn[aria-pressed="true"] { border-color: var(--dial); background: var(--bake); color: var(--dial); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper output { min-width: 3ch; text-align: center; font: 500 18px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--dial); background: transparent; }
+input[type=text] {
+  min-height: 42px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--bake); color: var(--text);
+  font: 500 15px var(--font-mono); width: 13ch; border-radius: 0;
+}
+.status { font: 500 13px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--dial-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--dial); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+  .timeline li b { font-size: 18px; }
+}
+
+.brief { background: var(--bake-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--dial); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 6px 0 12px; font: 400 30px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 20px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--dial); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--bake); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--dial); background: var(--bake); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dial); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--dial); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--bake); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 400 24px/1.15 var(--font-display); color: var(--dial); display: block; }
+.c-yes { color: var(--yes); } .c-no { color: var(--no); } .c-lie { color: var(--lie); } .c-dial { color: var(--dial); }
+
+/* final chapter */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; min-height: clamp(420px, 60vh, 600px); }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 400 38px/1.1 var(--font-display); color: var(--dial); margin: 6px 0 4px; }
+.ledger .entry .fig.lie { color: var(--lie); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Twenty Questions</h1>
+      <p class="tagline">Halve what is left with every question, and twenty yes-or-no answers can pick out one thing in a million.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Guess my number</button>
+      <button data-go="2"><span class="n">2</span>A million in twenty</button>
+      <button data-go="3"><span class="n">3</span>The liar</button>
+      <button data-go="4"><span class="n">4</span>Uneven odds</button>
+      <button data-go="5"><span class="n">5</span>Where it's used</button>
+      <button data-go="6"><span class="n">6</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A 1940s radio set with a glowing amber dial beside a drawer of sixteen index cards. With each yes or no, half of the remaining cards drop away until one is left."></canvas></div>
+      <ol class="timeline">
+        <li><b>1843</b>Dickens puts the party game "Yes and No" in <i>A Christmas Carol</i>.</li>
+        <li><b>1946</b>John Mauchly describes binary search in the Moore School Lectures.</li>
+        <li><b>1946</b><i>Twenty Questions</i> goes on the air in the United States. The BBC follows in 1947.</li>
+        <li><b>1960</b>Derrick Lehmer publishes a binary search that works for tables of any size.</li>
+        <li><b>1976</b>Stanislaw Ulam asks how many questions you need if one answer may be a lie.</li>
+        <li><b>1987</b>Andrzej Pelc solves the one-lie case: 25 questions for a million.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Left: the numbers 1 to 100 in a grid, with ruled-out numbers dimmed and your guesses marked. Right: the halving tree, the best guess at every step, seven levels deep."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Your guess">
+          <span class="lbl">Guess</span>
+          <span class="stepper"><button class="btn small" id="gMinus" aria-label="One lower">&minus;</button><output id="gOut">50</output><button class="btn small" id="gPlus" aria-label="One higher">+</button></span>
+        </div>
+        <div class="slider"><label for="gSlide">Pick a number <b id="gRange">1 to 100 still possible</b></label><input type="range" id="gSlide" min="1" max="100" value="50"></div>
+        <div class="grp">
+          <button class="btn primary" id="gAsk">Ask: is it 50?</button>
+          <button class="btn" id="gBest">Guess the middle</button>
+          <button class="btn" id="gNew">New number</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A strip of 1,042 words in alphabetical order. Each row below is one look: the machine opens the list in the middle of what is left and keeps the half that must hold your word. At the bottom, a row of squares shows how each extra question doubles what you can tell apart."></canvas></div>
+      <div class="toolbar">
+        <div class="grp">
+          <label class="lbl" for="wIn">Your word</label>
+          <input type="text" id="wIn" list="wList" autocomplete="off" spellcheck="false" value="lamp">
+          <datalist id="wList"></datalist>
+          <button class="btn primary" id="wStep">Look once</button>
+          <button class="btn" id="wRun">Find it</button>
+          <button class="btn" id="wRand">Random word</button>
+        </div>
+        <div class="slider"><label for="qSlide">Questions <b id="qOut">20 tell apart 1,048,576</b></label><input type="range" id="qSlide" min="1" max="30" value="20"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="The numbers 1 to 100 in a grid. The machine marks a set of numbers and asks if yours is among them. Numbers that fit every answer stay bright, numbers that would need one lie turn blue, and numbers that would need two lies are crossed out."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Rules">
+          <button class="btn small" data-lmode="0" aria-pressed="false">Honest</button>
+          <button class="btn small" data-lmode="1" aria-pressed="true">One lie allowed</button>
+        </div>
+        <div class="grp" role="group" aria-label="Your secret number">
+          <span class="lbl">Your number</span>
+          <span class="stepper"><button class="btn small" id="sMinus" aria-label="One lower">&minus;</button><output id="sOut">37</output><button class="btn small" id="sPlus" aria-label="One higher">+</button></span>
+        </div>
+        <div class="grp">
+          <button class="btn yes" id="lTruth">Tell the truth</button>
+          <button class="btn no" id="lLie">Lie once</button>
+          <button class="btn" id="lAuto">Play it out</button>
+          <button class="btn" id="lReset">Restart</button>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Two question trees over the same bowl of eight fruits. Each fruit's width is its chance. Top: questions that split the count in half, three every time. Bottom: questions that split the chances in half, short for likely fruit and long for rare fruit."></canvas></div>
+      <div class="toolbar">
+        <div class="slider"><label for="pSlide">Chance it is an apple <b id="pOut">50%</b></label><input type="range" id="pSlide" min="125" max="900" step="5" value="500"></div>
+        <div class="grp" role="group" aria-label="Bowls">
+          <button class="btn small" data-bowl="even">Even bowl</button>
+          <button class="btn small" data-bowl="halving">Halving bowl</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="cv"><canvas id="cv5" role="img" aria-label="Bug hunt: a line of 1,000 changes to a program; each test of the middle change is marked good or broken and halves the suspects. Root finding: a curve crossing zero, with the bracket around the crossing halved at each step."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Use">
+          <button class="btn small" data-use="bug" aria-pressed="true">Bug hunt</button>
+          <button class="btn small" data-use="root" aria-pressed="false">Root finding</button>
+        </div>
+        <div class="grp" id="bugCtl">
+          <button class="btn primary" id="bStep">Test the middle</button>
+          <button class="btn" id="bRun">Run to the end</button>
+          <button class="btn" id="bNew">New bug</button>
+        </div>
+        <div class="grp" id="rootCtl" hidden>
+          <span class="grp" role="group" aria-label="Equation" id="fPick"></span>
+          <button class="btn primary" id="rStep">Halve</button>
+          <button class="btn" id="rRun">Ten more</button>
+          <button class="btn" id="rReset">Reset</button>
+        </div>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div class="scene s6" data-scene="6" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Card 1 &middot; Guess my number</span><div class="fig">7</div><p>Guesses that always suffice for 1 to 100 with higher, lower or correct. Average with the best tree: <span id="avgBest">5.8</span>.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Card 2 &middot; A million in twenty</span><div class="fig">2<sup>20</sup> = 1,048,576</div><p>Each yes-or-no answer doubles how many things you can tell apart.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Card 3 &middot; The liar</span><div class="fig lie">11 &middot; 25</div><p>Questions needed with one lie allowed: for 1 to 100, and for a million.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Card 4 &middot; Uneven odds</span><div class="fig">H bits</div><p>The average no strategy can beat. Split the chances, and you get within one question of it.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 &middot; Origins</p>
+      <h2>Yes and No</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Someone thinks of a thing and you may only ask questions with a yes or no answer. If every question cuts the possibilities in half, you find the answer very fast. People played this at parties long before computers used the same trick to look things up.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Twenty Questions began as a parlour game. One player thinks of something and the others may ask only questions that are answered yes or no. In 1843 Charles Dickens put a version called "Yes and No" into <i>A Christmas Carol</i>: at his nephew's Christmas party, the guests work out that the thing being thought of is Scrooge himself. In 1946 the game became a radio panel show in the United States, and the BBC began its own in 1947.</p>
+        <p>The same year, computers were new. At the Moore School Lectures in Philadelphia in 1946, John Mauchly, one of the builders of ENIAC, described how a machine could find an entry in a sorted table: look in the middle, keep the half that must hold it, repeat. A person with a dictionary does something like this by feel. A machine needed the rule written out, and writing it correctly was harder than it looks. Donald Knuth records that the first published version that worked for tables of every size came from Derrick Lehmer in 1960.</p>
+        <p>In 1976 Stanislaw Ulam asked, in his autobiography, what happens if the person answering may lie once or twice. In 1987 Andrzej Pelc settled the case of one lie.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 &middot; Higher or lower</p>
+      <h2>Guess my number</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>I am thinking of a number from 1 to 100. After each guess I say "higher" or "lower". If you always guess the middle of what is left, you throw away half the numbers each time, and you never need more than 7 guesses.</p></div>
+      <div class="readout" id="gRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Pick a number with the slider or the steppers and press <b>Ask</b>. <b>Guess the middle</b> plays the best move for you.</p>
+        <h3>The model</h3>
+        <p>Each guess is "Is it <i>x</i>?" and the answer is one of three: higher, lower, or correct. A correct guess ends the game. A wrong one rules out <i>x</i> and everything on the wrong side of it.</p>
+        <h3>Why 7</h3>
+        <p>With <i>k</i> guesses, the best plan can reach 1 + 2 + 4 + &hellip; + 2<sup><i>k</i>&minus;1</sup> = 2<sup><i>k</i></sup> &minus; 1 numbers: one first guess, two possible second guesses, four third guesses, and so on. Six guesses reach 63 numbers, too few for 100. Seven reach 127. So the worst case is <span class="math">&lceil;log&#8322;(100 + 1)&rceil; = 7</span>, and no plan can do better, since an unlucky number can always push any plan to 7.</p>
+        <h3>The halving tree</h3>
+        <p>On the right, every number from 1 to 100 is one dot. The top dot, 50, is the best first guess. Its two children, 25 and 75, are the best second guesses, and so on down seven rows. A number's row is how many guesses the best plan needs to hit it. Your guesses are ringed, and the shaded band is what is still possible.</p>
+        <p class="note">With plain yes-or-no questions such as "Is it more than 50?" you also need 7 for 100 numbers, because 2<sup>7</sup> = 128. Being told "correct" early saves a little on average, not in the worst case.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 &middot; Doubling</p>
+      <h2>A million in twenty</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Each answer cuts the pile in half. Cut a million things in half twenty times and only one is left. So in a list of about a thousand words in ABC order, you can find any word in about ten looks.</p></div>
+      <div class="readout" id="wRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The list holds 1,042 common English words in alphabetical order, built inside this page. Type or pick a word, then press <b>Look once</b> or <b>Find it</b>. The machine opens the list at the middle of what is left, compares, and keeps the half where your word must be. Each row on the stage is one look.</p>
+        <h3>Counting looks</h3>
+        <p>A look compares your word with one word in the list: before it, after it, or the same. As in chapter 1, <i>k</i> looks can reach 2<sup><i>k</i></sup> &minus; 1 words, so a list of 1,042 needs at most <span class="math">&lceil;log&#8322;(1,042 + 1)&rceil; = 11</span>. Reading the list from the top would take up to 1,042.</p>
+        <h3>Doubling</h3>
+        <p>Run it backwards. One yes-or-no question tells apart 2 things, two tell apart 4, and each extra question doubles the count. Ten questions give 1,024 and twenty give 1,048,576. That is why twenty questions are enough for about a million, provided every question splits what is left exactly in half. Real players rarely manage that, which is why the parlour game is hard.</p>
+        <p class="note">The trick only works because the list is sorted. Putting things in order costs work of its own; see <a href="sorting.html">Sorting</a> in the Atlas.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 &middot; Ulam's game</p>
+      <h2>The liar</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Now the computer guesses your number. If you may tell one fib, it has to ask extra questions to catch you out. For 1 to 100 it needs 11 questions where 7 were enough before.</p></div>
+      <div class="readout" id="lRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Choose your secret number. The computer marks a set of numbers and asks "Is your number one of the marked ones?" Press <b>Tell the truth</b> and the page answers honestly for you, or <b>Lie once</b> to give the wrong answer. The computer never looks at your number; it only sees the answers.</p>
+        <h3>Honest</h3>
+        <p>Each question splits the remaining numbers in half, so 7 questions settle 1 to 100, because 2<sup>7</sup> = 128.</p>
+        <h3>One lie allowed</h3>
+        <p>The computer keeps two kinds of candidate. Bright numbers fit every answer so far. Blue numbers fit every answer except one, so they are still possible if you lied once. A number that would need two lies is crossed out.</p>
+        <h3>Why 11</h3>
+        <p>Suppose the computer asks <i>q</i> questions. For each secret number the answers could go <i>q</i> + 1 ways: no lie, or a lie at question 1, 2, &hellip;, or <i>q</i>. All these patterns must lead to the right number, so they must all differ, and <i>q</i> yes-or-no answers make only 2<sup><i>q</i></sup> patterns. So you need <span class="math">100 &times; (<i>q</i> + 1) &le; 2<sup><i>q</i></sup></span>. Ten questions fail (1,100 &gt; 1,024). Eleven pass (1,200 &le; 2,048), and the computer's plan shows that 11 are enough.</p>
+        <p>Ulam posed this in his 1976 autobiography, <i>Adventures of a Mathematician</i>, for a number up to a million. The same count gives at least 25 questions, and Pelc proved in 1987 that 25 suffice. This page checks both: the count, and a 25-question plan found by search (<span id="pelcCheck">checking</span>).</p>
+        <p class="note">The computer may ask about any set of numbers, which is why its marked cells are not always a neat range. With only "Is it more than <i>x</i>?" questions the analysis is different.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 &middot; Splitting chances</p>
+      <h2>Uneven odds</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If your friend nearly always picks an apple, ask "Is it an apple?" first. Good questions split the chances in half, not the number of things. Then the usual answers come quickly and only the rare ones take long.</p></div>
+      <div class="readout" id="pRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A friend picks a fruit from a bowl of eight kinds. Each fruit's width on the stage is its chance. Slide to change how likely an apple is; the other seven share what is left equally.</p>
+        <h3>Two plans</h3>
+        <p>The top plan splits the count: four kinds against four, then two against two, then one against one. Every fruit takes three questions.</p>
+        <p>The bottom plan splits the chances. It is built by David Huffman's method (1952): join the two least likely groups, then repeat. A likely fruit sits near the top of the tree and is found in one or two questions; a rare one sits deep down. No other yes-or-no plan has a lower average.</p>
+        <h3>The floor</h3>
+        <p>The average number of questions is each fruit's chance times its depth, added up. No plan can average less than <span class="math">H = &Sigma; p &times; log&#8322;(1/p)</span>, the entropy of the bowl, from Claude Shannon's 1948 theory of information. Huffman's plan always lands within one question of H. When every chance is a half, a quarter, an eighth and so on, it matches H exactly: try the <b>Halving bowl</b>.</p>
+        <p class="note">An answer you expected tells you little; a surprising one tells you a lot. <a href="surprise.html">Surprise</a> in the Atlas measures that in bits.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 &middot; Bisection</p>
+      <h2>Where it's used</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The same halving trick finds the change that broke a computer program, and it pins down where a curve crosses zero. Check the middle, keep the half with the problem, and repeat.</p></div>
+      <div class="readout" id="uRead" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>Bug hunt</h3>
+        <p>A program worked 1,000 changes ago and is broken now. Test the change in the middle. If it is broken there, the bug came in at or before it; if it works, the bug came later. Git, a tool programmers use to keep a project's history, does this with <span class="math">git bisect</span>. For 1,000 changes it needs at most 10 tests, since 2<sup>10</sup> = 1,024. It relies on one assumption: once broken, the program stays broken.</p>
+        <h3>Root finding</h3>
+        <p>To solve <i>f</i>(<i>x</i>) = 0, start with two points where <i>f</i> has opposite signs. If <i>f</i> is continuous it must cross zero between them. Check the sign at the midpoint and keep the half where the sign still changes. This is the bisection method. Each step halves the bracket, so after <i>k</i> steps the root is known to within <span class="math">(b &minus; a) / 2<sup>k</sup></span>: one binary digit per step, about 3.3 steps per decimal digit. Faster methods exist, but this one cannot miss.</p>
+        <h3>Everywhere else</h3>
+        <p>Any sorted list rewards the same move: a dictionary, a phone book, a library card catalogue, the index a database keeps so it can find one record among millions.</p>
+      </div>
+    </section>
+    <!-- 6 -->
+    <section class="brief" data-brief="6" hidden>
+      <p class="kicker">Chapter 6 &middot; Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Every yes-or-no answer can cut what you don't know in half, and no question can do better than that. So the best question is one where yes and no are equally likely.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A yes-or-no answer carries at most one bit: it can at best halve the possibilities. So <i>n</i> equally likely things need about log&#8322; <i>n</i> questions, and a good plan achieves it. That is why binary search finds one entry in a million in 20 looks, and why the count grows so slowly: double the list and you add one question.</p>
+        <p>The same idea bends when the world gets messier. Lies cost extra questions, a counted amount of them. Uneven chances let you do better on average, down to the entropy and no further.</p>
+        <h3>Small print</h3>
+        <ul>
+          <li>Chapter 1 counts a three-way answer (higher, lower, correct) as one guess. Chapters 2 to 5 use the same idea with two-way or three-way comparisons, as stated in each.</li>
+          <li>The word list is 1,042 common words chosen for this page, not a full dictionary.</li>
+          <li>The liar's questions may name any set of numbers. The 11 and 25 are for at most one lie.</li>
+          <li>The fruit bowl assumes you know the chances in advance. Huffman's plan is best for one fruit at a time.</li>
+          <li><span class="math">git bisect</span> assumes the bug, once in, stays in. Bisection assumes a continuous function.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Charles Dickens, <i>A Christmas Carol</i> (1843), Stave Three.</li>
+          <li>Donald E. Knuth, <i>The Art of Computer Programming</i>, Vol. 3: <i>Sorting and Searching</i>, 2nd ed. (1998), section 6.2.1, on Mauchly (1946) and Lehmer (1960).</li>
+          <li>S. M. Ulam, <i>Adventures of a Mathematician</i> (Scribner, 1976).</li>
+          <li>Andrzej Pelc, "Solution of Ulam's problem on searching with a lie", <i>Journal of Combinatorial Theory, Series A</i> 44 (1987).</li>
+          <li>C. E. Shannon, "A Mathematical Theory of Communication", <i>Bell System Technical Journal</i> (1948).</li>
+          <li>D. A. Huffman, "A Method for the Construction of Minimum-Redundancy Codes", <i>Proceedings of the IRE</i> (1952).</li>
+          <li>The Git manual page for <span class="math">git-bisect</span>.</li>
+        </ul>
+        <p class="note">Related in the Atlas: <a href="surprise.html">Surprise</a> and <a href="sorting.html">Sorting</a>.</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* Pure logic: no DOM, no randomness except the seeded mulberry32 generator. */
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* smallest k with 2^k >= n (n >= 1) */
+function ceilLog2(n) { let k = 0; while (2 ** k < n) k++; return k; }
+/* "Is it x?" with three answers (higher / lower / correct): k guesses cover 2^k - 1 numbers */
+function maxGuesses3(n) { return ceilLog2(n + 1); }
+/* plain yes/no questions: k questions tell apart 2^k things */
+function maxQuestions2(n) { return ceilLog2(n); }
+
+/* ---------- Chapter 1: guess my number ---------- */
+function secretNumber(seed, n) { return 1 + Math.floor(mulberry32(seed * 7919 + 13)() * n); }
+function answer3(secret, guess) { return guess === secret ? "correct" : (secret > guess ? "higher" : "lower"); }
+function bestGuess(lo, hi) { return Math.floor((lo + hi) / 2); }
+function guessTree(lo, hi) {
+  const out = [];
+  (function rec(lo, hi, depth, parent) {
+    if (lo > hi) return;
+    const m = bestGuess(lo, hi);
+    out.push({ v: m, depth, parent, lo, hi });
+    rec(lo, m - 1, depth + 1, m); rec(m + 1, hi, depth + 1, m);
+  })(lo, hi, 1, null);
+  return out;
+}
+function treeDepth(lo, hi) {
+  if (lo > hi) return 0;
+  const m = bestGuess(lo, hi);
+  return 1 + Math.max(treeDepth(lo, m - 1), treeDepth(m + 1, hi));
+}
+function playBest(secret, lo, hi) {
+  const path = [];
+  while (lo <= hi) {
+    const g = bestGuess(lo, hi), a = answer3(secret, g);
+    path.push({ g, a, lo, hi });
+    if (a === "correct") break;
+    if (a === "higher") lo = g + 1; else hi = g - 1;
+  }
+  return path;
+}
+/* a guessing game you play one ask at a time */
+function newGuessGame(seed, n) { return { n, secret: secretNumber(seed, n), lo: 1, hi: n, guesses: [], done: false }; }
+function askGuess(g, guess) {
+  if (g.done) return g;
+  const a = answer3(g.secret, guess);
+  const guesses = g.guesses.concat([{ g: guess, a }]);
+  let lo = g.lo, hi = g.hi;
+  if (a === "higher") lo = Math.max(lo, guess + 1);
+  if (a === "lower") hi = Math.min(hi, guess - 1);
+  if (a === "correct") { lo = guess; hi = guess; }
+  return { n: g.n, secret: g.secret, lo, hi, guesses, done: a === "correct" };
+}
+
+/* ---------- Chapter 2: words ---------- */
+function binarySearch(arr, target, cmp) {
+  cmp = cmp || ((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  let lo = 0, hi = arr.length - 1;
+  const probes = [];
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const c = cmp(target, arr[mid]);
+    probes.push({ lo, hi, mid, c });
+    if (c === 0) return { index: mid, probes };
+    if (c < 0) hi = mid - 1; else lo = mid + 1;
+  }
+  return { index: -1, probes };
+}
+const WORD_SOURCE = `
+able about above accept across act add address afraid after afternoon again against age agree ahead air allow
+almost alone along already also always amount angle angry animal answer any apple area arm army around arrive
+art ask asleep attack aunt autumn away baby back bad bag bake ball band bank bar base basket bath beach bean
+bear beat beauty bed bee beef before begin behind bell belt bench berry best better between bicycle big bird
+birth bit bite bitter black blade blanket blind block blood blow blue board boat body boil bone book boot
+border born borrow boss both bottle bottom bowl box boy brain branch brave bread break breakfast brick bridge
+bright bring broad brother brown brush bubble bucket build burn bus bush busy butter button buy cabin cake
+call calm camera camp can candle candy cap captain car card care carpet carry case castle cat catch cause cave
+center chain chair chalk chance change cheap check cheese chest chicken chief child chin choose church circle
+city class clean clear clever cliff climb clock close cloth cloud clown club coal coast coat coffee coin cold
+collar color comb come common cook cool copper copy corn corner cost cotton cough count country cousin cover
+cow crack crash cream crowd crown cry cup curtain curve cushion cut daily damp dance danger dark date daughter
+day dead deal dear deep deer desk detail dial diamond dinner direct dirt dish doctor dog doll dollar door dot
+double down dragon draw drawer dream dress drink drive drop drum dry duck dust duty eager eagle ear early
+earth east easy eat edge egg eight elbow electric empty end enemy engine enough enter equal error even evening
+event every exact example eye face fact fair fall false family famous far farm fast fat father fear feather
+feed feel fence fever few field fight figure fill film find fine finger finish fire first fish five fix flag
+flame flat floor flour flower fly fog fold follow food foot force forest forget fork form fox frame free fresh
+friend frog front fruit full fun funny fur future game garden gate gather gentle ghost giant gift girl give
+glad glass glove glue goat gold good goose grain grape grass gray great green grey ground group grow guard
+guess guest guide gun habit hair half hall hammer hand happy harbor hard harvest hat hate head health heap
+hear heart heat heavy height hello help hen hide high hill history hold hole holiday hollow home honey hook
+hope horn horse hospital hot hotel hour house hundred hunger hurry hurt husband ice idea ill inch ink insect
+inside iron island jacket jam jar jaw jelly jewel job join joke journey joy judge jug juice jump jungle keep
+kettle key kick kind king kiss kitchen kite kitten knee knife knot know ladder lady lake lamb lamp land
+language large last late laugh lawn lazy lead leaf learn leather leave left leg lemon length lesson letter
+level library lid life lift light lily limit line lion lip liquid list listen little live lock long look loose
+lose loud love low luck lunch machine magic mail main make man many map marble mark market match meal meat
+medicine meet melon memory metal middle mile milk mind minute mirror miss mist mix model money monkey month
+moon morning mother motion mountain mouse mouth move much mud music nail name narrow nation near neck needle
+nest net never new news night nine noble noise north nose note nothing number nurse nut oak ocean odd offer
+office oil old onion open orange order oven owl own page pain paint pair palace pan paper parcel parent park
+part party pass past paste path pea peace pear pen pencil penny people pepper person piano picture pie piece
+pig pillow pilot pin pink pipe place plain plane plant plate play pocket poem point poison polish pond pool
+poor potato powder power present price prince print prize problem pull pump pupil purple push puzzle quarter
+queen question quick quiet quilt quite rabbit race radio rail rain rainbow rare rat raw reach read ready real
+reason red rest rice rich riddle right ring river road robin rock roof room root rope rose rough round row
+rubber rule run sad safe sail salt same sand save saw scale school scissors sea seat second secret seed sense
+seven shadow shake shape share sharp sheep shelf shell shield ship shirt shoe shop short shoulder shout show
+shy side sign silk silver simple sing sister sit six size skate skin skirt sky sleep slow small smell smile
+smoke snake snow soap sock soft soil soldier son song soon sound soup south space spade speak spoon spring
+square stage stair stamp star start station steam steel stem step stick stone stop storm story straw stream
+street string strong sugar summer sun supper swim table tail tall taste tea teacher team tear teeth tell ten
+tent thick thin thing thread three throat thumb thunder ticket tiger time tin tired toast today toe tomato
+tongue tool tooth top towel tower town toy train tree trick truck true trunk tune turn twin umbrella uncle
+under unit up upper use useful valley value van vase vegetable verse very village violin visit voice vote
+wagon waist wait walk wall want war warm wash watch water wave wax way weak weather week weight well west wet
+whale wheat wheel whip whistle white whole wide wife wild wind window wine wing winter wire wise wish wolf
+woman wood wool word work world worm wrist write wrong yard yawn year yellow yes yesterday young zebra zero
+zone zoo acorn actor anchor ankle ant apron arch arrow atlas attic axe badge barn barrel beard bead beetle
+blossom bolt bonnet buckle bulb bundle cable cactus canal canoe carrot cellar cherry chimney cider clay cloak
+clover comet compass cork crab cradle crane crayon cricket crystal cupboard daisy desert dew dime dove drift
+elm ember envelope fable feast fern ferry fiddle flute fountain gem glacier globe goblet gravel hedge hinge
+hut igloo ivory ivy jigsaw kernel lantern lever locket maple meadow mitten moss nectar orchard otter paddle
+parrot pebble pickle pigeon puddle raft raven reed ribbon saddle satchel scarf shovel sled spider sponge
+squirrel tassel thimble thistle tulip velvet walnut willow
+`;
+
+function makeWords(src) {
+  const s = new Set(src.split(/\s+/).filter(Boolean).map(w => w.toLowerCase()));
+  return Array.from(s).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+const WORDS = makeWords(WORD_SOURCE);
+function wordForSeed(seed) { return WORDS[Math.floor(mulberry32(seed * 104729 + 7)() * WORDS.length)]; }
+
+/* ---------- Chapter 3: the liar (Ulam's game, at most one lie) ----------
+   State: a = candidates consistent with every answer, b = candidates that need exactly one lie.
+   With q questions left, Berlekamp's volume is a(q+1) + b; it is shared exactly between the
+   two answers, so a win needs volume <= 2^q. The search below finds an actual strategy. */
+function lieVolume(a, b, q) { return a * (q + 1) + b; }
+const _lieMemo = new Map();
+function lieSplit(a, b, q) {
+  if (q === 0) return null;
+  const key = a + "," + b + "," + q;
+  if (_lieMemo.has(key)) return _lieMemo.get(key);
+  let res = null;
+  const V = lieVolume(a, b, q), cap = 2 ** (q - 1);
+  if (V <= 2 ** q) {
+    const h = Math.floor(a / 2), xs = [];
+    for (let d = 0; d <= 3; d++) xs.push(h - d, h + d, h + 1 + d);
+    const cand = Array.from(new Set(xs)).filter(x => x >= 0 && x <= a)
+      .sort((p, r) => Math.abs(p - a / 2) - Math.abs(r - a / 2) || p - r);
+    for (const x of cand) {
+      const base = x * q + (a - x), y0 = Math.round(V / 2 - base);
+      for (const y of [y0, y0 + 1, y0 - 1, y0 + 2, y0 - 2]) {
+        if (y < 0 || y > b) continue;
+        const v1 = base + y, v2 = V - v1;
+        if (v1 > cap || v2 > cap) continue;
+        if (lieWin(x, a - x + y, q - 1) && lieWin(a - x, x + b - y, q - 1)) { res = { x, y }; break; }
+      }
+      if (res) break;
+    }
+  }
+  _lieMemo.set(key, res);
+  return res;
+}
+function lieWin(a, b, q) { if (a + b <= 1) return true; if (q === 0) return false; return lieSplit(a, b, q) !== null; }
+/* lower bound from counting: n(q+1) <= 2^q */
+function lieLowerBound(n) { for (let q = 0; ; q++) if (2 ** q >= n * (q + 1)) return q; }
+/* fewest questions for which the search finds a winning strategy */
+function lieStrategyQuestions(n) { for (let q = 0; q < 64; q++) if (lieWin(n, 0, q)) return q; return -1; }
+
+/* a playable game: lies = 0 (honest) or 1 */
+function newLiarGame(n, lies) {
+  const q = lies ? lieStrategyQuestions(n) : maxQuestions2(n);
+  const cnt = new Array(n + 1).fill(0); cnt[0] = 9;
+  return { n, lies, budget: q, left: q, cnt, history: [], liesUsed: 0, done: n <= 1 };
+}
+function liarGroups(g) {
+  const A = [], B = [];
+  for (let v = 1; v <= g.n; v++) { if (g.cnt[v] === 0) A.push(v); else if (g.cnt[v] === 1 && g.lies) B.push(v); }
+  return { A, B };
+}
+/* the set the machine asks about next ("Is your number one of these?") */
+function liarQuestion(g) {
+  if (g.done) return [];
+  const { A, B } = liarGroups(g);
+  if (!g.lies) return A.slice(0, Math.ceil(A.length / 2));
+  const s = lieSplit(A.length, B.length, g.left);
+  if (!s) return A.slice(0, Math.ceil(A.length / 2));
+  return A.slice(0, s.x).concat(B.slice(0, s.y)).sort((p, r) => p - r);
+}
+function liarAnswer(g, set, yes, isLie) {
+  const inS = new Set(set), cnt = g.cnt.slice();
+  for (let v = 1; v <= g.n; v++) {
+    if (cnt[v] > g.lies) continue;
+    if (inS.has(v) !== yes) cnt[v] += 1;
+  }
+  const ng = { n: g.n, lies: g.lies, budget: g.budget, left: g.left - 1, cnt,
+    history: g.history.concat([{ set, yes, isLie: !!isLie }]), liesUsed: g.liesUsed + (isLie ? 1 : 0), done: false };
+  const { A, B } = liarGroups(ng);
+  ng.done = A.length + B.length <= 1;
+  return ng;
+}
+function liarResult(g) { const { A, B } = liarGroups(g); return A.length + B.length === 1 ? (A[0] || B[0]) : null; }
+/* play a whole game for a secret, lying at question index lieAt (or -1 for never) */
+function playLiar(n, lies, secret, lieAt) {
+  let g = newLiarGame(n, lies), i = 0;
+  while (!g.done && g.left > 0) {
+    const S = liarQuestion(g), truth = S.indexOf(secret) >= 0, lie = i === lieAt;
+    g = liarAnswer(g, S, lie ? !truth : truth, lie); i++;
+  }
+  return { found: liarResult(g), asked: g.history.length, budget: g.budget };
+}
+
+/* ---------- Chapter 4: uneven odds ---------- */
+function entropy(ps) { let h = 0; for (const p of ps) if (p > 0) h -= p * Math.log2(p); return h; }
+/* Huffman: join the two least likely groups (ties by weight, then lowest item index) */
+function huffmanTree(ps) {
+  let nodes = ps.map((p, i) => ({ w: p, leaf: i, min: i }));
+  while (nodes.length > 1) {
+    nodes.sort((a, b) => a.w - b.w || a.min - b.min);
+    const [x, y] = nodes.splice(0, 2);
+    nodes.push({ w: x.w + y.w, kids: x.min < y.min ? [x, y] : [y, x], min: Math.min(x.min, y.min) });
+  }
+  return nodes[0];
+}
+/* split the count in half, keeping the given order */
+function balancedTree(ps) {
+  function rec(lo, hi) {
+    if (lo === hi) return { w: ps[lo], leaf: lo, min: lo };
+    const m = Math.floor((lo + hi + 1) / 2);
+    const a = rec(lo, m - 1), b = rec(m, hi);
+    return { w: a.w + b.w, kids: [a, b], min: lo };
+  }
+  return rec(0, ps.length - 1);
+}
+function leafDepths(tree, n) {
+  const d = new Array(n).fill(0);
+  (function rec(t, k) { if (t.kids) { rec(t.kids[0], k + 1); rec(t.kids[1], k + 1); } else d[t.leaf] = k; })(tree, 0);
+  return d;
+}
+function avgQuestions(ps, depths) { let s = 0; ps.forEach((p, i) => { s += p * depths[i]; }); return s; }
+function bowl(pApple, n) { const rest = (1 - pApple) / (n - 1); return [pApple].concat(new Array(n - 1).fill(rest)); }
+function halvingBowl(n) { const ps = []; for (let i = 1; i < n; i++) ps.push(2 ** -i); ps.push(2 ** -(n - 1)); return ps; }
+
+/* ---------- Chapter 5: bisecting ---------- */
+/* first bad change among 1..n; change 0 is known good, change n is known bad */
+function bugFor(seed, n) { return 1 + Math.floor(mulberry32(seed * 31337 + 5)() * n); }
+function gitBisect(n, firstBad) {
+  let lo = 0, hi = n; const tests = [];
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2), bad = mid >= firstBad;
+    tests.push({ lo, hi, mid, bad });
+    if (bad) hi = mid; else lo = mid;
+  }
+  return { found: hi, tests };
+}
+function bisection(f, a, b, steps) {
+  let fa = f(a); const out = [];
+  for (let k = 0; k < steps; k++) {
+    const m = (a + b) / 2, fm = f(m);
+    out.push({ a, b, m, fm });
+    if (fm === 0) { a = m; b = m; break; }
+    if ((fa < 0) === (fm < 0)) { a = m; fa = fm; } else { b = m; }
+  }
+  out.push({ a, b, m: (a + b) / 2, fm: f((a + b) / 2) });
+  return out;
+}
+const FUNCS = {
+  sqrt2: { label: "x² − 2", f: x => x * x - 2, a: 1, b: 2, root: Math.SQRT2, rootLabel: "√2" },
+  cos: { label: "cos x − x", f: x => Math.cos(x) - x, a: 0, b: 1, root: 0.7390851332151607, rootLabel: "0.739085…" },
+  cubic: { label: "x³ − x − 1", f: x => x * x * x - x - 1, a: 1, b: 2, root: 1.324717957244746, rootLabel: "1.324718…" }
+};
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["bake", "bake-2", "bake-3", "rule", "grid", "text", "muted", "dial", "dial-2", "glow", "card", "card-2", "card-ink",
+    "yes", "no", "lie", "lie-2", "walnut", "walnut-2", "dim"].forEach(n => { C[n] = css.getPropertyValue("--" + n).trim(); });
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Limelight", Didot, Georgia, serif';
+  const fmt = n => n.toLocaleString("en-US");
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  let dirty = true;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, color, align, base) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic";
+    ctx.fillText(s, x, y);
+  }
+  function line(ctx, x1, y1, x2, y2, color, lw) {
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  function alpha(hex, a) {
+    const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  /* fit a label inside [minX, maxX] */
+  function clampLabel(ctx, s, x, minX, maxX) {
+    const tw = ctx.measureText(s).width;
+    return Math.max(minX + tw / 2, Math.min(maxX - tw / 2, x));
+  }
+
+  /* ================= Chapter 0: origins scene ================= */
+  const ch0 = (() => {
+    let t = reduceMotion ? 9 : 0;
+    const N = 16, ranges = [[0, 16], [8, 16], [8, 12], [10, 12], [11, 12]], answers = ["yes", "no", "yes", "yes"];
+    const PH = 1.7, CYCLE = PH * 5 + 2.6;
+    function step(dt) { if (!reduceMotion) { t += dt; dirty = true; } }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      const tt = reduceMotion ? 9 : t % CYCLE;
+      const phase = Math.min(4, Math.floor(tt / PH)), within = ease(Math.min(1, (tt - phase * PH) / 0.7));
+      // wall
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C["bake-3"]); g.addColorStop(1, C.bake);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (let x = 10; x < w; x += 26) { ctx.fillStyle = alpha(C.text, 0.025); ctx.fillRect(x, 0, 9, h * 0.72); }
+      const tableY = Math.round(h * 0.74);
+      ctx.fillStyle = C["walnut-2"]; ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = C.walnut; ctx.fillRect(0, tableY, w, 6);
+      for (let i = 0; i < 6; i++) { ctx.strokeStyle = alpha(C.bake, 0.35); ctx.lineWidth = 1; ctx.beginPath();
+        const yy = tableY + 16 + i * (h - tableY) / 6; ctx.moveTo(0, yy); ctx.bezierCurveTo(w * 0.3, yy - 4, w * 0.6, yy + 5, w, yy - 2); ctx.stroke(); }
+
+      // radio
+      const rw = Math.min(w * 0.34, 250), rh = rw * 1.0;
+      const rx = w - rw - Math.max(14, w * 0.05), ry = tableY - rh + 2;
+      // glow halo
+      const dialY = ry + rh * 0.66, dialH = rh * 0.16;
+      const halo = ctx.createRadialGradient(rx + rw / 2, dialY, 4, rx + rw / 2, dialY, rw * 0.9);
+      const flick = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 2.3) * Math.sin(t * 0.7);
+      halo.addColorStop(0, alpha(C.dial, 0.22 * flick)); halo.addColorStop(1, alpha(C.dial, 0));
+      ctx.fillStyle = halo; ctx.fillRect(rx - rw * 0.6, ry - rh * 0.3, rw * 2.2, rh * 1.6);
+      ctx.fillStyle = C.walnut; ctx.beginPath();
+      ctx.moveTo(rx, tableY); ctx.lineTo(rx, ry + rw * 0.42);
+      ctx.arc(rx + rw / 2, ry + rw * 0.42, rw / 2, Math.PI, 0); ctx.lineTo(rx + rw, tableY); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C["walnut-2"]; ctx.lineWidth = 3; ctx.stroke();
+      // grille
+      ctx.save(); ctx.beginPath();
+      const gx = rx + rw * 0.14, gw = rw * 0.72, gy = ry + rw * 0.16, gb = ry + rh * 0.52;
+      ctx.moveTo(gx, gb); ctx.lineTo(gx, ry + rw * 0.48); ctx.arc(rx + rw / 2, ry + rw * 0.48, gw / 2, Math.PI, 0); ctx.lineTo(gx + gw, gb); ctx.closePath();
+      ctx.fillStyle = "#2a2017"; ctx.fill(); ctx.clip();
+      for (let i = 1; i < 9; i++) { const xx = gx + i * gw / 9; ctx.fillStyle = C.walnut; ctx.fillRect(xx - 2.5, gy - 10, 5, gb - gy + 20); }
+      ctx.restore();
+      // dial window
+      const dx = rx + rw * 0.12, dw = rw * 0.76;
+      const dg = ctx.createLinearGradient(0, dialY - dialH / 2, 0, dialY + dialH / 2);
+      dg.addColorStop(0, alpha(C.glow, 0.95 * flick)); dg.addColorStop(1, alpha(C.dial, 0.85 * flick));
+      ctx.fillStyle = dg; ctx.fillRect(dx, dialY - dialH / 2, dw, dialH);
+      for (let i = 0; i <= 20; i++) { const xx = dx + 6 + i * (dw - 12) / 20; line(ctx, xx, dialY - dialH / 2 + 3, xx, dialY - dialH / 2 + (i % 5 ? 7 : 11), C["card-ink"], 1); }
+      const nx = dx + dw * (0.5 + 0.38 * (reduceMotion ? 0.2 : Math.sin(t * 0.35)));
+      line(ctx, nx, dialY - dialH / 2 + 2, nx, dialY + dialH / 2 - 2, "#7a1f12", 2);
+      ctx.strokeStyle = C["walnut-2"]; ctx.lineWidth = 2; ctx.strokeRect(dx, dialY - dialH / 2, dw, dialH);
+      // knobs
+      [0.28, 0.72].forEach(f => { ctx.fillStyle = "#20170f"; ctx.beginPath(); ctx.arc(rx + rw * f, ry + rh * 0.86, rw * 0.06, 0, 7); ctx.fill();
+        ctx.strokeStyle = C["dial-2"]; ctx.lineWidth = 1.5; ctx.stroke(); });
+
+      // card drawer
+      const areaR = rx - Math.max(18, w * 0.04), areaL = Math.max(16, w * 0.05);
+      const dwid = areaR - areaL;
+      const slot = dwid / N, cw = slot * 0.78, ch = Math.min(h * 0.36, cw * 3.2 + 40);
+      const front = tableY + Math.min(28, h * 0.08);
+      const [lo, hi] = ranges[phase], prev = ranges[Math.max(0, phase - 1)];
+      for (let i = 0; i < N; i++) {
+        const inNow = i >= lo && i < hi, inPrev = i >= prev[0] && i < prev[1];
+        let drop = inNow ? 0 : (inPrev && phase > 0 ? within : 1);
+        const x = areaL + i * slot + (slot - cw) / 2, y = front - ch + drop * ch * 0.62;
+        ctx.fillStyle = inNow ? C.card : alpha(C["card-2"], 0.55 - 0.25 * drop);
+        ctx.fillRect(x, y, cw, ch);
+        ctx.fillStyle = inNow ? C.card : alpha(C["card-2"], 0.5);
+        ctx.fillRect(x + cw * 0.2, y - 9, cw * 0.6, 10);
+        if (cw > 9) txt(ctx, String.fromCharCode(65 + i), x + cw / 2, y + 16, `500 ${Math.min(13, cw * 0.7)}px ${MONO}`, C["card-ink"], "center");
+        if (inNow && hi - lo === 1 && phase === 4) { ctx.strokeStyle = C.dial; ctx.lineWidth = 3; ctx.strokeRect(x - 2, y - 11, cw + 4, ch + 13); }
+      }
+      // drawer front
+      ctx.fillStyle = C.walnut; ctx.fillRect(areaL - 8, front - ch * 0.38, dwid + 16, ch * 0.38 + 10);
+      ctx.strokeStyle = C["walnut-2"]; ctx.lineWidth = 2; ctx.strokeRect(areaL - 8, front - ch * 0.38, dwid + 16, ch * 0.38 + 10);
+      ctx.fillStyle = C["dial-2"]; ctx.fillRect(areaL + dwid / 2 - 22, front - ch * 0.22, 44, 8);
+      // caption
+      const fs = Math.max(13, Math.min(18, w / 40));
+      const capY = Math.max(fs + 14, front - ch - 46);
+      const left = hi - lo;
+      txt(ctx, phase === 0 ? "Think of one card." : `Question ${phase}: is it in the right half?`, areaL, capY, `400 ${fs + 2}px ${DISP}`, C.text);
+      if (phase > 0) {
+        const ans = answers[phase - 1];
+        ctx.font = `400 ${fs + 2}px ${DISP}`;
+        const qx = areaL + ctx.measureText(`Question ${phase}: is it in the right half?`).width + 12;
+        const chipX = qx + 50 < areaR ? qx : areaL;
+        const chipY = qx + 50 < areaR ? capY : capY + fs + 10;
+        txt(ctx, ans.toUpperCase(), chipX, chipY, `500 ${fs}px ${MONO}`, ans === "yes" ? C.yes : C.no);
+      }
+      txt(ctx, `${left} card${left === 1 ? "" : "s"} left`, areaL, capY + (fs + 10) * (phase > 0 && areaR - areaL < 420 ? 2 : 1), `500 ${fs - 2}px ${MONO}`, C.muted);
+    }
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 1: guess my number ================= */
+  const ch1 = (() => {
+    const N = 100;
+    let seed = 1, game = newGuessGame(seed, N), sel = 50, flashT = 9, flashV = 0;
+    const tree = guessTree(1, N), byV = {}; tree.forEach(n => { byV[n.v] = n; });
+    let L = null;
+    const gSlide = $("#gSlide");
+    function setSel(v) { sel = Math.max(1, Math.min(N, v)); gSlide.value = sel; $("#gOut").textContent = sel; $("#gAsk").textContent = `Ask: is it ${sel}?`; dirty = true; }
+    function ask(v) {
+      if (game.done) return;
+      setSel(v); game = askGuess(game, v); flashV = v; flashT = 0;
+      update();
+    }
+    function update() {
+      const last = game.guesses[game.guesses.length - 1];
+      const count = game.hi - game.lo + 1;
+      let s = "";
+      if (!last) s = `<span class="big">Guess my number</span>It is between 1 and 100. Best plan: never more than ${maxGuesses3(N)} guesses.`;
+      else if (game.done) {
+        const best = playBest(game.secret, 1, N).length;
+        s = `<span class="big">${game.secret}, in ${game.guesses.length} guess${game.guesses.length > 1 ? "es" : ""}</span>The best plan needs ${best} for ${game.secret}, and never more than 7.`;
+      } else {
+        s = `<span class="big">Is it ${last.g}? <span class="${last.a === "higher" ? "c-yes" : "c-no"}">${last.a === "higher" ? "Higher" : "Lower"}.</span></span>Guesses: ${game.guesses.length} &middot; still possible: ${game.lo} to ${game.hi} (${count})`;
+      }
+      $("#gRead").innerHTML = s;
+      $("#gRange").textContent = game.done ? "found" : `${game.lo} to ${game.hi} still possible`;
+      $("#gAsk").disabled = game.done; $("#gBest").disabled = game.done;
+      dirty = true;
+    }
+    $("#gMinus").addEventListener("click", () => setSel(sel - 1));
+    $("#gPlus").addEventListener("click", () => setSel(sel + 1));
+    gSlide.addEventListener("input", () => setSel(+gSlide.value));
+    $("#gAsk").addEventListener("click", () => ask(sel));
+    $("#gBest").addEventListener("click", () => ask(bestGuess(game.lo, game.hi)));
+    $("#gNew").addEventListener("click", () => { seed++; game = newGuessGame(seed, N); setSel(50); update(); });
+    $("#cv1").addEventListener("click", e => {
+      if (!L) return;
+      const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const c = Math.floor((x - L.gx) / L.cs), rr = Math.floor((y - L.gy) / L.cs);
+      if (c >= 0 && c < 10 && rr >= 0 && rr < 10) ask(rr * 10 + c + 1);
+    });
+    function step(dt) { if (flashT < 1) { flashT += dt; dirty = true; } }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv1"));
+      const wide = w >= 700;
+      let gs, gx, gy, tx, tw, ty, th;
+      if (wide) {
+        gs = Math.min(h - 70, w * 0.44); gx = 20; gy = 44;
+        tx = gx + gs + 46; tw = w - tx - 22; ty = 78; th = Math.min(h - 140, gs - 40);
+      } else {
+        gs = Math.min(w - 32, h * 0.56); gx = (w - gs) / 2; gy = 38;
+        tx = 30; tw = w - 46; ty = gy + gs + 70; th = h - ty - 34;
+      }
+      const cs = gs / 10; L = { gx, gy, cs };
+      txt(ctx, "1 to 100", gx, gy - 14, `400 18px ${DISP}`, C.text);
+      txt(ctx, "tap a number to guess it", gx + gs, gy - 14, `500 11px ${MONO}`, C.muted, "right");
+      const guessed = {}; game.guesses.forEach((g, i) => { guessed[g.g] = g.a; });
+      for (let v = 1; v <= 100; v++) {
+        const r = Math.floor((v - 1) / 10), c = (v - 1) % 10, x = gx + c * cs, y = gy + r * cs;
+        const inR = v >= game.lo && v <= game.hi;
+        const found = game.done && v === game.secret;
+        ctx.fillStyle = found ? C.dial : inR ? C.card : C["bake-3"];
+        ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+        txt(ctx, String(v), x + cs / 2, y + cs / 2 + 1, `500 ${Math.max(10, cs * 0.34)}px ${MONO}`, inR || found ? C["card-ink"] : C.muted, "center", "middle");
+        const a = guessed[v];
+        if (a && !found) {
+          const col = a === "higher" ? C.yes : C.no;
+          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4);
+          ctx.fillStyle = col; ctx.beginPath();
+          const ax = x + cs - 8, ay = y + 8;
+          if (a === "higher") { ctx.moveTo(ax - 4, ay + 3); ctx.lineTo(ax + 4, ay + 3); ctx.lineTo(ax, ay - 3); }
+          else { ctx.moveTo(ax - 4, ay - 3); ctx.lineTo(ax + 4, ay - 3); ctx.lineTo(ax, ay + 3); }
+          ctx.fill();
+        }
+        if (v === sel && !game.done) { ctx.strokeStyle = C.dial; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, cs - 3, cs - 3); }
+        if (v === flashV && flashT < 1) { ctx.strokeStyle = alpha(C.glow, 1 - flashT); ctx.lineWidth = 2; const p = 6 * flashT; ctx.strokeRect(x - p, y - p, cs + 2 * p, cs + 2 * p); }
+      }
+      // tree
+      txt(ctx, "The halving tree", tx - (wide ? 0 : 14), ty - (wide ? 40 : 38), `400 18px ${DISP}`, C.text);
+      txt(ctx, "each row is one more guess", tx - (wide ? 0 : 14), ty - (wide ? 22 : 20), `500 11px ${MONO}`, C.muted);
+      const X = v => tx + (v - 0.5) / N * tw, rowH = th / 6.4, Y = d => ty + (d - 1) * rowH;
+      // band of what is still possible
+      ctx.fillStyle = alpha(C.dial, 0.09); ctx.fillRect(X(game.lo - 0.5), ty - 10, X(game.hi + 0.5) - X(game.lo - 0.5), th + 18);
+      for (let d = 1; d <= 7; d++) txt(ctx, String(d), tx - 12, Y(d) + 4, `500 11px ${MONO}`, C.muted, "right");
+      tree.forEach(n => { if (n.parent !== null) line(ctx, X(n.v), Y(n.depth), X(n.parent), Y(n.depth - 1), alpha(C["card-2"], 0.35), 1); });
+      if (game.done) {
+        const p = playBest(game.secret, 1, N);
+        for (let i = 1; i < p.length; i++) line(ctx, X(p[i].g), Y(i + 1), X(p[i - 1].g), Y(i), C.dial, 2.5);
+      }
+      const rad = tw > 500 ? 3.4 : 2.4;
+      tree.forEach(n => {
+        const inR = n.v >= game.lo && n.v <= game.hi;
+        ctx.fillStyle = inR ? C.card : C.dim; ctx.beginPath(); ctx.arc(X(n.v), Y(n.depth), rad, 0, 7); ctx.fill();
+      });
+      game.guesses.forEach(g => {
+        const n = byV[g.g]; ctx.strokeStyle = g.a === "higher" ? C.yes : g.a === "lower" ? C.no : C.dial; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(X(n.v), Y(n.depth), rad + 3.5, 0, 7); ctx.stroke();
+      });
+      if (!game.done) {
+        const b = byV[bestGuess(game.lo, game.hi)];
+        if (b) { ctx.strokeStyle = C.dial; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(X(b.v), Y(b.depth), rad + 7, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+          txt(ctx, `best next: ${b.v}`, clampLabel(ctx, `best next: ${b.v}`, X(b.v), tx, tx + tw), Y(b.depth) - rad - 11, `500 11px ${MONO}`, C.dial, "center"); }
+      }
+      if (tw > 420) [50, 25, 75].forEach(v => { const n = byV[v]; txt(ctx, String(v), X(v), Y(n.depth) + 18, `500 11px ${MONO}`, C.muted, "center"); });
+      // axis
+      const ay = ty + th + 4; line(ctx, tx, ay, tx + tw, ay, C.rule, 1);
+      [1, 25, 50, 75, 100].forEach(v => txt(ctx, String(v), X(v), ay + 14, `500 10px ${MONO}`, C.muted, "center"));
+    }
+    update();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 2: words ================= */
+  const ch2 = (() => {
+    const NW = WORDS.length;
+    $("#wList").innerHTML = WORDS.map(w => `<option value="${w}"></option>`).join("");
+    let seed = 0, target = "lamp", res = binarySearch(WORDS, target), shown = 0, running = false, acc = 0, q = 20;
+    const firstOf = {}; WORDS.forEach((w, i) => { const c = w[0]; if (!(c in firstOf)) firstOf[c] = i; });
+    function setTarget(w) {
+      target = (w || "").trim().toLowerCase();
+      res = binarySearch(WORDS, target); shown = 0; running = false; update();
+    }
+    function update() {
+      const done = shown >= res.probes.length;
+      let s;
+      if (!target) s = `<span class="big">Type a word</span>${fmt(NW)} words, sorted. At most ${maxGuesses3(NW)} looks.`;
+      else if (shown === 0) s = `<span class="big">Find &ldquo;${esc(target)}&rdquo;</span>${fmt(NW)} words, sorted. At most ${maxGuesses3(NW)} looks.`;
+      else {
+        const p = res.probes[shown - 1];
+        if (done && res.index >= 0) s = `<span class="big">Found in ${shown} look${shown > 1 ? "s" : ""}</span>&ldquo;${esc(target)}&rdquo; is word ${fmt(res.index + 1)} of ${fmt(NW)}. Never more than ${maxGuesses3(NW)}.`;
+        else if (done) { const at = p.c < 0 ? p.mid : p.mid + 1;
+          s = `<span class="big">Not in the list</span>After ${shown} looks: &ldquo;${esc(target)}&rdquo; would sit ${at > 0 ? "after &ldquo;" + WORDS[at - 1] + "&rdquo;" : "at the start"}${at < NW ? " and before &ldquo;" + WORDS[at] + "&rdquo;" : ""}.`; }
+        else { const left = p.c < 0 ? p.mid - p.lo : p.hi - p.mid;
+          s = `<span class="big">Look ${shown}: &ldquo;${WORDS[p.mid]}&rdquo;</span>Your word comes ${p.c < 0 ? "before" : "after"} it. ${fmt(left)} word${left === 1 ? "" : "s"} left.`; }
+      }
+      $("#wRead").innerHTML = s;
+      $("#wStep").disabled = !target || done; $("#wRun").disabled = !target || done;
+      dirty = true;
+    }
+    function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+    $("#wIn").addEventListener("input", () => setTarget($("#wIn").value));
+    $("#wIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); running = true; acc = 1; } });
+    $("#wStep").addEventListener("click", () => { running = false; if (shown < res.probes.length) shown++; update(); });
+    $("#wRun").addEventListener("click", () => { if (reduceMotion) { shown = res.probes.length; update(); } else { running = true; acc = 1; } });
+    $("#wRand").addEventListener("click", () => { seed++; const w = wordForSeed(seed); $("#wIn").value = w; setTarget(w); if (reduceMotion) { shown = res.probes.length; update(); } else { running = true; acc = 0.6; } });
+    const qSlide = $("#qSlide");
+    qSlide.addEventListener("input", () => { q = +qSlide.value; $("#qOut").textContent = `${q} tell apart ${fmt(2 ** q)}`; dirty = true; });
+    function step(dt) {
+      if (!running) return;
+      acc += dt;
+      if (acc >= 0.55) { acc = 0; if (shown < res.probes.length) { shown++; update(); } if (shown >= res.probes.length) running = false; }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv2"));
+      const Lx = 16, Rx = w - 16, W = Rx - Lx;
+      const X = i => Lx + i / NW * W;
+      const phone = w < 520;
+      // letters
+      const top = 30;
+      txt(ctx, `${fmt(NW)} words, A to Z`, Lx, 20, `400 ${phone ? 15 : 18}px ${DISP}`, C.text);
+      const letters = Object.keys(firstOf);
+      letters.forEach((c, k) => {
+        const x = X(firstOf[c]);
+        line(ctx, x, top + 6, x, top + 30, alpha(C["card-2"], 0.4), 1);
+        if (!phone || k % 2 === 0) txt(ctx, c.toUpperCase(), x + 2, top + 18, `500 10px ${MONO}`, C.muted);
+      });
+      // full strip
+      const stripY = top + 22, sh = 12;
+      letters.forEach((c, k) => { const a = firstOf[c], b = k + 1 < letters.length ? firstOf[letters[k + 1]] : NW;
+        ctx.fillStyle = k % 2 ? C["card-2"] : C.card; ctx.fillRect(X(a), stripY, X(b) - X(a), sh); });
+      // rows
+      const bottomH = phone ? 92 : 84;
+      const rowsTop = stripY + sh + 22, maxRows = maxGuesses3(NW);
+      const rowH = Math.min(36, (h - rowsTop - bottomH) / maxRows);
+      ctx.font = `500 ${phone ? 11 : 12}px ${MONO}`;
+      for (let k = 0; k < shown; k++) {
+        const p = res.probes[k], y = rowsTop + k * rowH;
+        txt(ctx, String(k + 1), Lx, y + rowH * 0.45, `500 10px ${MONO}`, C.muted);
+        const x0 = Math.max(Lx + 14, X(p.lo)), x1 = Math.max(x0 + 2, X(p.hi + 1));
+        ctx.fillStyle = alpha(C.card, 0.22); ctx.fillRect(x0, y + 2, x1 - x0, rowH * 0.42);
+        // kept part
+        let k0, k1;
+        if (p.c < 0) { k0 = X(p.lo); k1 = X(p.mid); } else if (p.c > 0) { k0 = X(p.mid + 1); k1 = X(p.hi + 1); } else { k0 = X(p.mid); k1 = X(p.mid + 1); }
+        ctx.fillStyle = alpha(C.card, 0.7); ctx.fillRect(Math.max(Lx + 14, k0), y + 2, Math.max(2, k1 - Math.max(Lx + 14, k0)), rowH * 0.42);
+        const mx = X(p.mid + 0.5);
+        line(ctx, mx, y - 1, mx, y + rowH * 0.42 + 5, p.c === 0 ? C.dial : C.glow, 2);
+        const lab = p.c === 0 ? `"${WORDS[p.mid]}": found` : `${p.c < 0 ? "← before" : ""} "${WORDS[p.mid]}" ${p.c > 0 ? "after →" : ""}`.trim();
+        ctx.font = `500 ${phone ? 11 : 12}px ${MONO}`;
+        txt(ctx, lab, clampLabel(ctx, lab, mx, Lx + 14, Rx), y + rowH * 0.42 + (phone ? 14 : 16), ctx.font, p.c === 0 ? C.dial : C.text, "center");
+      }
+      // where the target sits on the strip once done
+      if (shown && shown >= res.probes.length && res.index >= 0) {
+        const mx = X(res.index + 0.5);
+        ctx.fillStyle = C.dial; ctx.beginPath(); ctx.moveTo(mx, stripY - 2); ctx.lineTo(mx - 5, stripY - 10); ctx.lineTo(mx + 5, stripY - 10); ctx.fill();
+      }
+      if (!shown) txt(ctx, "Press Look once or Find it.", Lx, rowsTop + 16, `500 13px ${MONO}`, C.muted);
+      // doubling meter
+      const by = h - bottomH + 10;
+      line(ctx, Lx, by - 6, Rx, by - 6, C.grid, 1);
+      txt(ctx, `${q} question${q > 1 ? "s" : ""} → 2^${q} = ${fmt(2 ** q)} things`, Lx, by + 14, `400 ${phone ? 14 : 17}px ${DISP}`, C.dial);
+      const cells = 30, gap = 3, sz = Math.min(20, (W - gap * (cells - 1)) / cells);
+      for (let i = 0; i < cells; i++) {
+        const x = Lx + i * (sz + gap), y = by + 26;
+        ctx.fillStyle = i < q ? (i === 19 ? C.glow : C.dial) : C["bake-3"];
+        ctx.fillRect(x, y, sz, sz);
+      }
+      const x20 = Lx + 19 * (sz + gap) + sz / 2;
+      txt(ctx, "20", x20, by + 26 + sz + 13, `500 10px ${MONO}`, C.muted, "center");
+      txt(ctx, "10", Lx + 9 * (sz + gap) + sz / 2, by + 26 + sz + 13, `500 10px ${MONO}`, C.muted, "center");
+    }
+    update();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 3: the liar ================= */
+  const ch3 = (() => {
+    const N = 100;
+    let lies = 1, secret = 37, game = newLiarGame(N, lies), S = liarQuestion(game), auto = false, acc = 0, L = null;
+    $("#pelcCheck").textContent = (lieLowerBound(1e6) === 25 && lieStrategyQuestions(1e6) === 25) ? "both confirm 25" : "check failed";
+    function restart() { game = newLiarGame(N, lies); S = liarQuestion(game); auto = false; update(); }
+    function setSecret(v) { secret = Math.max(1, Math.min(N, v)); $("#sOut").textContent = secret; restart(); }
+    function answer(lie) {
+      if (game.done) return;
+      const truth = S.indexOf(secret) >= 0;
+      game = liarAnswer(game, S, lie ? !truth : truth, lie);
+      S = game.done ? [] : liarQuestion(game);
+      update();
+    }
+    function update() {
+      $$("[data-lmode]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.lmode === lies)));
+      const truth = S.indexOf(secret) >= 0;
+      $("#lTruth").textContent = game.done ? "Tell the truth" : `Tell the truth: ${truth ? "yes" : "no"}`;
+      $("#lLie").textContent = game.done ? "Lie once" : `Lie once: ${truth ? "no" : "yes"}`;
+      $("#lLie").hidden = !lies;
+      $("#lTruth").disabled = game.done; $("#lLie").disabled = game.done || game.liesUsed >= lies; $("#lAuto").disabled = game.done;
+      let a = 0, b = 0; for (let v = 1; v <= N; v++) { if (game.cnt[v] === 0) a++; else if (lies && game.cnt[v] === 1) b++; }
+      const qn = game.history.length;
+      let s;
+      if (game.done) {
+        const f = liarResult(game), lieAt = game.history.findIndex(x => x.isLie);
+        s = `<span class="big">Your number is ${f}</span>Found after ${qn} question${qn === 1 ? "" : "s"} (limit ${game.budget}).${lieAt >= 0 ? ` You lied at question ${lieAt + 1} and it was caught.` : lies ? " You never lied, and the computer could not know that in advance." : ""}`;
+      } else {
+        s = `<span class="big">Question ${qn + 1} of at most ${game.budget}</span>Is your number one of the ${S.length} marked? Truthful answer: <span class="${truth ? "c-yes" : "c-no"}">${truth ? "yes" : "no"}</span>.<br>Fit every answer: ${a}${lies ? ` &middot; <span class="c-lie">need one lie: ${b}</span>` : ""}`;
+      }
+      $("#lRead").innerHTML = s;
+      dirty = true;
+    }
+    $$("[data-lmode]").forEach(b => b.addEventListener("click", () => { lies = +b.dataset.lmode; restart(); }));
+    $("#sMinus").addEventListener("click", () => setSecret(secret - 1));
+    $("#sPlus").addEventListener("click", () => setSecret(secret + 1));
+    $("#lTruth").addEventListener("click", () => { auto = false; answer(false); });
+    $("#lLie").addEventListener("click", () => { auto = false; answer(true); });
+    $("#lReset").addEventListener("click", restart);
+    $("#lAuto").addEventListener("click", () => { if (reduceMotion) { while (!game.done) answer(false); } else { auto = true; acc = 1; } });
+    $("#cv3").addEventListener("click", e => {
+      if (!L || game.history.length) return;
+      const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const c = Math.floor((x - L.gx) / L.cs), rr = Math.floor((y - L.gy) / L.cs);
+      if (c >= 0 && c < 10 && rr >= 0 && rr < 10) setSecret(rr * 10 + c + 1);
+    });
+    function step(dt) {
+      if (!auto) return;
+      acc += dt;
+      if (acc > 0.7) { acc = 0; answer(false); if (game.done) auto = false; }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv3"));
+      const wide = w >= 700;
+      let gs, gx, gy, lx, ly, lw;
+      if (wide) { gs = Math.min(h - 70, w * 0.5); gx = 20; gy = 44; lx = gx + gs + 34; ly = 44; lw = w - lx - 20; }
+      else { gs = Math.min(w - 32, h - 230); gx = (w - gs) / 2; gy = 38; lx = 16; ly = gy + gs + 34; lw = w - 32; }
+      const cs = gs / 10; L = { gx, gy, cs };
+      txt(ctx, lies ? "One lie allowed" : "Honest answers", gx, gy - 14, `400 18px ${DISP}`, C.text);
+      txt(ctx, game.history.length ? "" : "tap to choose your number", gx + gs, gy - 14, `500 11px ${MONO}`, C.muted, "right");
+      const inS = new Set(S), result = game.done ? liarResult(game) : null;
+      for (let v = 1; v <= N; v++) {
+        const r = Math.floor((v - 1) / 10), c = (v - 1) % 10, x = gx + c * cs, y = gy + r * cs;
+        const k = game.cnt[v], alive = k <= lies;
+        let fill = C["bake-3"], ink = C.muted;
+        if (v === result) { fill = C.dial; ink = C["card-ink"]; }
+        else if (alive && k === 0) { fill = C.card; ink = C["card-ink"]; }
+        else if (alive) { fill = C["lie-2"]; ink = C.text; }
+        ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+        txt(ctx, String(v), x + cs / 2, y + cs / 2 + 1, `500 ${Math.max(10, cs * 0.32)}px ${MONO}`, ink, "center", "middle");
+        if (!alive && v !== result) { line(ctx, x + 6, y + cs - 6, x + cs - 6, y + 6, alpha(C.muted, 0.35), 1); }
+        if (inS.has(v)) { ctx.strokeStyle = C.dial; ctx.lineWidth = 2.5; ctx.strokeRect(x + 2.5, y + 2.5, cs - 5, cs - 5);
+          ctx.fillStyle = C.dial; ctx.beginPath(); ctx.arc(x + cs - 7, y + 7, 2.6, 0, 7); ctx.fill(); }
+        if (v === secret) { ctx.fillStyle = C.yes; ctx.fillRect(x + 5, y + cs - 6, cs - 10, 3); }
+      }
+      // log
+      txt(ctx, "Questions", lx, ly - 14 + (wide ? 0 : 0), `400 18px ${DISP}`, C.text);
+      const rowH = wide ? Math.min(30, (h - ly - 70) / game.budget) : Math.min(16, (h - ly - 44) / game.budget);
+      const fz = wide ? 13 : 11;
+      for (let i = 0; i < game.budget; i++) {
+        const y = ly + 8 + i * rowH, hst = game.history[i];
+        ctx.fillStyle = hst ? (hst.yes ? C.yes : C.no) : (i === game.history.length && !game.done ? C.dial : C["bake-3"]);
+        ctx.beginPath(); ctx.arc(lx + 6, y + rowH / 2 - 2, wide ? 5 : 4, 0, 7); ctx.fill();
+        let s;
+        if (hst) s = `Q${i + 1}  ${hst.set.length} marked · ${hst.yes ? "yes" : "no"}${hst.isLie ? "  (a lie)" : ""}`;
+        else if (i === game.history.length && !game.done) s = `Q${i + 1}  ${S.length} marked · waiting`;
+        else s = `Q${i + 1}`;
+        txt(ctx, s, lx + 18, y + rowH / 2 + 2, `500 ${fz}px ${MONO}`, hst && hst.isLie ? C.lie : hst ? C.text : C.muted);
+      }
+      // key
+      const ky = wide ? ly + 8 + game.budget * rowH + 22 : h - 12;
+      const keys = [[C.card, "fits every answer"], [C["lie-2"], "needs one lie"], [C.dial, "asked about"]];
+      let kx = lx;
+      keys.forEach(([c, s], i) => { if (!lies && i === 1) return;
+        ctx.fillStyle = c; ctx.fillRect(kx, ky - 9, 10, 10); txt(ctx, s, kx + 14, ky, `500 11px ${MONO}`, C.muted); ctx.font = `500 11px ${MONO}`; kx += 14 + ctx.measureText(s).width + 14; });
+    }
+    update();
+    return { step, draw };
+  })();
+
+  /* ================= Chapter 4: uneven odds ================= */
+  const ch4 = (() => {
+    const NAMES = ["apple", "pear", "plum", "fig", "lemon", "cherry", "grape", "peach"];
+    const COLS = [C.dial, C.card, C.yes, C.lie, C.no, C.glow, C["card-2"], "#c99a6b"];
+    let ps = bowl(0.5, 8), label = "custom";
+    function setPs(p, lab) { ps = p; label = lab; update(); }
+    function stats() {
+      const hT = huffmanTree(ps), bT = balancedTree(ps);
+      const hd = leafDepths(hT, 8), bd = leafDepths(bT, 8);
+      return { hT, bT, hd, bd, H: entropy(ps), hA: avgQuestions(ps, hd), bA: avgQuestions(ps, bd) };
+    }
+    function update() {
+      const s = stats();
+      $("#pOut").textContent = label === "halving" ? "50% (halving bowl)" : `${(ps[0] * 100).toFixed(1).replace(/\.0$/, "")}%`;
+      $("#pRead").innerHTML = `<span class="big">${s.hA.toFixed(2)} questions on average</span>Split the count: ${s.bA.toFixed(2)} &middot; split the chances: <span class="c-dial">${s.hA.toFixed(2)}</span> &middot; floor H: ${s.H.toFixed(2)}`;
+      dirty = true;
+    }
+    $("#pSlide").addEventListener("input", () => setPs(bowl(+$("#pSlide").value / 1000, 8), "custom"));
+    $$("[data-bowl]").forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.bowl === "even") { $("#pSlide").value = 125; setPs(bowl(0.125, 8), "even"); }
+      else { $("#pSlide").value = 500; setPs(halvingBowl(8), "halving"); }
+    }));
+    function drawTree(ctx, tree, x0, x1, top, bottom, title, avg, hiCol) {
+      // leaf order by in-order traversal
+      const order = []; (function rec(t) { if (t.kids) { rec(t.kids[0]); rec(t.kids[1]); } else order.push(t.leaf); })(tree);
+      const W = x1 - x0, pos = {}; let acc = 0;
+      order.forEach(i => { pos[i] = { a: x0 + acc * W, b: x0 + (acc + ps[i]) * W }; acc += ps[i]; });
+      const depths = leafDepths(tree, 8), maxD = Math.max(...depths);
+      txt(ctx, title, x0, top, `400 17px ${DISP}`, C.text);
+      txt(ctx, `${avg.toFixed(2)} on average`, x1, top, `500 13px ${MONO}`, hiCol, "right");
+      const tTop = top + 22, barY = bottom - 48, lvl = (barY - 8 - tTop) / Math.max(1, maxD);
+      function layout(t, d) {
+        if (!t.kids) { t._x = (pos[t.leaf].a + pos[t.leaf].b) / 2; t._d = d; return; }
+        layout(t.kids[0], d + 1); layout(t.kids[1], d + 1); t._x = (t.kids[0]._x + t.kids[1]._x) / 2; t._d = d;
+      }
+      layout(tree, 0);
+      const yOf = t => t.kids ? tTop + t._d * lvl : barY;
+      (function rec(t) {
+        if (!t.kids) return;
+        const y = yOf(t);
+        t.kids.forEach(k => { const ky = yOf(k); ctx.strokeStyle = alpha(C["card-2"], 0.75); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(t._x, y); ctx.lineTo(k._x, y); ctx.lineTo(k._x, ky); ctx.stroke(); rec(k); });
+        ctx.fillStyle = C.dial; ctx.beginPath(); ctx.arc(t._x, y, 3, 0, 7); ctx.fill();
+      })(tree);
+      order.forEach(i => {
+        const { a, b } = pos[i]; ctx.fillStyle = COLS[i]; ctx.fillRect(a + 0.5, barY, Math.max(1, b - a - 1), 22);
+        const wd = b - a;
+        if (wd > 16) txt(ctx, String(depths[i]), (a + b) / 2, barY + 15, `500 12px ${MONO}`, C["card-ink"], "center");
+        if (wd > 44) txt(ctx, NAMES[i], (a + b) / 2, barY + 38, `500 11px ${MONO}`, C.muted, "center");
+      });
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv4"));
+      const s = stats();
+      const x0 = 18, x1 = w - 18, half = (h - 30) / 2;
+      drawTree(ctx, s.bT, x0, x1, 26, 16 + half, "Split the count", s.bA, C.text);
+      line(ctx, x0, 16 + half + 4, x1, 16 + half + 4, C.grid, 1);
+      drawTree(ctx, s.hT, x0, x1, 26 + half + 12, h - 10, "Split the chances", s.hA, C.dial);
+      ctx.font = `500 11px ${MONO}`;
+      txt(ctx, `numbers in the bar: questions for that fruit · floor H = ${s.H.toFixed(2)}`, x1, h - 8 - 0, `500 11px ${MONO}`, C.muted, "right");
+    }
+    update();
+    return { step() {}, draw };
+  })();
+
+  /* ================= Chapter 5: where it's used ================= */
+  const ch5 = (() => {
+    const NB = 1000;
+    let mode = "bug", seed = 1, first = bugFor(seed, NB), res = gitBisect(NB, first), shown = 0, running = false, acc = 0;
+    let fk = "sqrt2", steps = bisection(FUNCS.sqrt2.f, FUNCS.sqrt2.a, FUNCS.sqrt2.b, 50), k = 0;
+    $("#fPick").innerHTML = Object.keys(FUNCS).map(key => `<button class="btn small" data-fk="${key}" aria-pressed="${key === fk}">${FUNCS[key].label}</button>`).join("");
+    function setFunc(key) { fk = key; const F = FUNCS[key]; steps = bisection(F.f, F.a, F.b, 50); k = 0; $$("[data-fk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fk === key))); update(); }
+    $$("[data-fk]").forEach(b => b.addEventListener("click", () => setFunc(b.dataset.fk)));
+    $$("[data-use]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.use; $$("[data-use]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $("#bugCtl").hidden = mode !== "bug"; $("#rootCtl").hidden = mode !== "root"; running = false; update();
+    }));
+    $("#bStep").addEventListener("click", () => { running = false; if (shown < res.tests.length) shown++; update(); });
+    $("#bRun").addEventListener("click", () => { if (reduceMotion) { shown = res.tests.length; update(); } else { running = true; acc = 1; } });
+    $("#bNew").addEventListener("click", () => { seed++; first = bugFor(seed, NB); res = gitBisect(NB, first); shown = 0; running = false; update(); });
+    $("#rStep").addEventListener("click", () => { k = Math.min(steps.length - 1, k + 1); update(); });
+    $("#rRun").addEventListener("click", () => { k = Math.min(steps.length - 1, k + 10); update(); });
+    $("#rReset").addEventListener("click", () => { k = 0; update(); });
+    function settled(width) { return Math.max(0, Math.floor(-Math.log10(width))); }
+    function update() {
+      let s;
+      if (mode === "bug") {
+        const done = shown >= res.tests.length;
+        if (!shown) s = `<span class="big">Change 0 works, change 1,000 is broken</span>Somewhere between, one change broke it. At most ${maxQuestions2(NB)} tests.`;
+        else if (done) s = `<span class="big">Change ${fmt(res.found)} broke it</span>Found with ${shown} tests, out of 1,000 changes.`;
+        else { const t = res.tests[shown - 1]; const lo = t.bad ? t.lo : t.mid, hi = t.bad ? t.mid : t.hi;
+          s = `<span class="big">Test ${shown}: change ${fmt(t.mid)} <span class="${t.bad ? "c-no" : "c-yes"}">${t.bad ? "is broken" : "works"}</span></span>The culprit is one of changes ${fmt(lo + 1)} to ${fmt(hi)} (${fmt(hi - lo)}).`; }
+        $("#bStep").disabled = done; $("#bRun").disabled = done;
+      } else {
+        const F = FUNCS[fk], st = steps[k], wd = st.b - st.a;
+        s = `<span class="big">${k} halving${k === 1 ? "" : "s"}: bracket ${wd.toPrecision(3)} wide</span>${F.label} = 0 has a root between ${st.a.toPrecision(Math.min(15, settled(wd) + 3))} and ${st.b.toPrecision(Math.min(15, settled(wd) + 3))}. The root is ${F.rootLabel}.`;
+        $("#rStep").disabled = $("#rRun").disabled = k >= steps.length - 1;
+      }
+      $("#uRead").innerHTML = s; dirty = true;
+    }
+    function step(dt) {
+      if (!running) return;
+      acc += dt;
+      if (acc >= 0.55) { acc = 0; if (shown < res.tests.length) { shown++; update(); } if (shown >= res.tests.length) running = false; }
+    }
+    function drawBug(ctx, w, h) {
+      const Lx = 16, Rx = w - 16, W = Rx - Lx, X = i => Lx + 14 + i / NB * (W - 14), phone = w < 520;
+      txt(ctx, "1,000 changes, oldest to newest", Lx, 22, `400 ${phone ? 15 : 18}px ${DISP}`, C.text);
+      const sy = 40;
+      for (let i = 0; i <= NB; i += 10) line(ctx, X(i), sy, X(i), sy + (i % 100 ? 8 : 14), alpha(C["card-2"], i % 100 ? 0.3 : 0.7), 1);
+      [0, 250, 500, 750, 1000].forEach(i => txt(ctx, String(i), X(i), sy + 27, `500 10px ${MONO}`, C.muted, "center"));
+      ctx.fillStyle = C.yes; ctx.beginPath(); ctx.arc(X(0), sy - 4, 4, 0, 7); ctx.fill();
+      ctx.fillStyle = C.no; ctx.beginPath(); ctx.arc(X(NB), sy - 4, 4, 0, 7); ctx.fill();
+      const rowsTop = sy + 46, rowH = Math.min(36, (h - rowsTop - 20) / 10);
+      for (let i = 0; i < shown; i++) {
+        const t = res.tests[i], y = rowsTop + i * rowH;
+        txt(ctx, String(i + 1), Lx, y + rowH * 0.42, `500 10px ${MONO}`, C.muted);
+        ctx.fillStyle = alpha(C.card, 0.2); ctx.fillRect(X(t.lo), y + 2, Math.max(2, X(t.hi) - X(t.lo)), rowH * 0.4);
+        const k0 = t.bad ? t.lo : t.mid, k1 = t.bad ? t.mid : t.hi;
+        ctx.fillStyle = alpha(C.card, 0.65); ctx.fillRect(X(k0), y + 2, Math.max(2, X(k1) - X(k0)), rowH * 0.4);
+        const mx = X(t.mid); ctx.fillStyle = t.bad ? C.no : C.yes; ctx.beginPath(); ctx.arc(mx, y + 2 + rowH * 0.2, 5, 0, 7); ctx.fill();
+        const lab = `#${t.mid} ${t.bad ? "broken" : "works"}`; ctx.font = `500 11px ${MONO}`;
+        txt(ctx, lab, clampLabel(ctx, lab, mx, Lx + 14, Rx), y + rowH * 0.4 + 14, ctx.font, t.bad ? C.no : C.yes, "center");
+      }
+      if (shown >= res.tests.length) {
+        const mx = X(res.found);
+        line(ctx, mx, sy - 10, mx, rowsTop + shown * rowH, alpha(C.dial, 0.8), 1.5);
+        txt(ctx, `#${res.found}`, clampLabel(ctx, `#${res.found}`, mx, Lx, Rx), sy - 12, `500 12px ${MONO}`, C.dial, "center");
+      }
+      if (!shown) txt(ctx, "Press Test the middle.", Lx, rowsTop + 16, `500 13px ${MONO}`, C.muted);
+    }
+    function drawRoot(ctx, w, h) {
+      const F = FUNCS[fk], st = steps[k], phone = w < 520;
+      const Lx = 46, Rx = w - 18, top = 40, plotH = Math.min(h * 0.56, h - 190), bot = top + plotH;
+      txt(ctx, `Solving ${F.label} = 0`, 16, 24, `400 ${phone ? 15 : 18}px ${DISP}`, C.text);
+      const xa = F.a - 0.15 * (F.b - F.a), xb = F.b + 0.15 * (F.b - F.a);
+      let ymin = Infinity, ymax = -Infinity;
+      for (let i = 0; i <= 200; i++) { const y = F.f(xa + (xb - xa) * i / 200); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
+      const pad = (ymax - ymin) * 0.08; ymin -= pad; ymax += pad;
+      const X = x => Lx + (x - xa) / (xb - xa) * (Rx - Lx), Y = y => bot - (y - ymin) / (ymax - ymin) * plotH;
+      // bracket
+      ctx.fillStyle = alpha(C.dial, 0.14); ctx.fillRect(X(st.a), top, Math.max(1.5, X(st.b) - X(st.a)), plotH);
+      line(ctx, X(st.a), top, X(st.a), bot, alpha(C.dial, 0.7), 1); line(ctx, X(st.b), top, X(st.b), bot, alpha(C.dial, 0.7), 1);
+      // axes
+      line(ctx, Lx, Y(0), Rx, Y(0), C.rule, 1);
+      [F.a, (F.a + F.b) / 2, F.b].forEach(x => { line(ctx, X(x), Y(0) - 3, X(x), Y(0) + 3, C.muted, 1); txt(ctx, String(x), X(x), Y(0) + 15, `500 10px ${MONO}`, C.muted, "center"); });
+      txt(ctx, "0", Lx - 6, Y(0) + 4, `500 10px ${MONO}`, C.muted, "right");
+      // curve
+      ctx.strokeStyle = C.card; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 240; i++) { const x = xa + (xb - xa) * i / 240, px = X(x), py = Y(F.f(x)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+      // endpoints signs
+      [[st.a, F.f(st.a)], [st.b, F.f(st.b)]].forEach(([x, y]) => { ctx.fillStyle = y < 0 ? C.no : C.yes; ctx.beginPath(); ctx.arc(X(x), Y(y), 4.5, 0, 7); ctx.fill(); });
+      const m = (st.a + st.b) / 2; ctx.strokeStyle = C.dial; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(m), Y(0), 6, 0, 7); ctx.stroke();
+      // digits
+      const wd = st.b - st.a, good = settled(wd);
+      const ty = bot + 40;
+      const full = F.root.toFixed(14), cut = Math.min(full.length, full.indexOf(".") + 1 + good);
+      const shownStr = m.toFixed(14);
+      const fz = phone ? 15 : 20;
+      ctx.font = `500 ${fz}px ${MONO}`;
+      txt(ctx, "midpoint", 16, ty - fz - 4, `500 11px ${MONO}`, C.muted);
+      const settledPart = good > 0 ? shownStr.slice(0, cut) : shownStr.slice(0, shownStr.indexOf("."));
+      txt(ctx, settledPart, 16, ty, `500 ${fz}px ${MONO}`, C.dial);
+      ctx.font = `500 ${fz}px ${MONO}`; const sw = ctx.measureText(settledPart).width;
+      txt(ctx, shownStr.slice(settledPart.length), 16 + sw, ty, `500 ${fz}px ${MONO}`, C.muted);
+      txt(ctx, `${good} decimal place${good === 1 ? "" : "s"} settled after ${k} halving${k === 1 ? "" : "s"}`, 16, ty + 22, `500 12px ${MONO}`, C.text);
+      // width bar: halves each step
+      const by = ty + 44, bw = w - 32;
+      txt(ctx, "bracket width, one bar per halving", 16, by, `500 11px ${MONO}`, C.muted);
+      const n = Math.min(k + 1, 24), cw = Math.min(26, (bw) / 24 - 2), maxH = Math.max(20, h - by - 16);
+      for (let i = 0; i < n; i++) {
+        const hh = Math.max(1, maxH * 2 ** -i);
+        ctx.fillStyle = i === k ? C.dial : alpha(C.dial, 0.45);
+        ctx.fillRect(16 + i * (cw + 2), by + 6 + maxH - hh, cw, hh);
+      }
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv5"));
+      if (mode === "bug") drawBug(ctx, w, h); else drawRoot(ctx, w, h);
+    }
+    update();
+    return { step, draw };
+  })();
+
+  const ch6 = { step() {}, draw() {} };
+  $("#avgBest").textContent = (Array.from({ length: 100 }, (_, i) => playBest(i + 1, 1, 100).length).reduce((a, b) => a + b, 0) / 100).toFixed(2);
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5, ch6];
+  const COUNT = scenes.length;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    dirty = true;
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-6])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+  window.addEventListener("resize", () => { dirty = true; });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if (dirty && $("#cv" + current)) sc.draw();
+    dirty = false;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+})();
+</script>

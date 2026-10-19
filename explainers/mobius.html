@@ -1,0 +1,1276 @@
+<title>One-Sided Surfaces</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A drafting board in a nineteenth-century observatory after dark: slate board, graphite rules,
+   manila paper strips, a pot of amber paint and a pot of verdigris. */
+:root {
+  --board: #10171d;
+  --board-2: #172129;
+  --board-3: #1f2c36;
+  --rule: #33444f;
+  --grid: #25333d;
+  --text: #e9ecea;
+  --muted: #9fb0b8;
+  --paper: #d8ccae;
+  --paper-2: #a8997a;
+  --amber: #f0b445;
+  --amber-2: #a97a26;
+  --verd: #63c2b0;
+  --verd-2: #2f7d70;
+  --lilac: #b7a2e6;
+  --red: #ec6a55;
+  --red-2: #9c3a2c;
+  --wood: #4a3526;
+  --wood-2: #2c2018;
+  --star: #f7efd6;
+  --font-display: "Gloock", "Bodoni 72", "Didot", "Iowan Old Style", "Palatino Linotype", serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--board); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--amber); }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 400 clamp(38px, 6vw, 66px)/1.02 var(--font-display); color: var(--paper); letter-spacing: 0.005em; }
+h1 em { font-style: normal; color: var(--amber); }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 17px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--amber-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--amber-2); border-bottom-color: var(--board-2); background: var(--board-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--amber); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--board-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; }
+.cv { position: relative; min-width: 0; height: clamp(400px, 60vh, 580px); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.s0 .cv { height: clamp(360px, 52vh, 500px); }
+.s3 .cv canvas { touch-action: manipulation; }
+@media (max-width: 480px) {
+  .s0 .cv { height: 300px; }
+  .s1 .cv, .s2 .cv { height: 400px; }
+  .s3 .cv, .s4 .cv { height: 380px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--board-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--amber); color: var(--amber); }
+.btn[aria-pressed="true"] { border-color: var(--amber); background: var(--board); color: var(--amber); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+.pad .btn { min-height: 44px; padding: 0; font: 500 18px var(--font-mono); }
+.pad .up { grid-column: 2; grid-row: 1; } .pad .lf { grid-column: 1; grid-row: 2; } .pad .dn { grid-column: 2; grid-row: 2; } .pad .rt { grid-column: 3; grid-row: 2; }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--amber-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--amber); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--board-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--amber); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 32px/1.08 var(--font-display); color: var(--paper); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 21px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--amber); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--board); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 3px solid var(--amber); background: var(--board); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--amber); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.55 var(--font-mono); color: var(--text); background: var(--board); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { display: block; font: 400 24px/1.15 var(--font-display); color: var(--amber); margin-bottom: 4px; }
+.readout .ok { color: var(--verd); } .readout .bad { color: var(--red); } .readout .dim { color: var(--muted); }
+.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.4); }
+
+table.chi { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); margin-bottom: 12px; }
+table.chi th, table.chi td { padding: 6px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.chi th:first-child, table.chi td:first-child { text-align: left; }
+table.chi th { color: var(--muted); font-weight: 500; }
+table.chi tr.on td { color: var(--amber); }
+
+/* chapter 5 */
+.sheet { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.sheet .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.sheet .entry:nth-child(2n) { border-right: 0; }
+.sheet .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.sheet .entry .fig { font: 400 36px/1.05 var(--font-display); color: var(--amber); margin: 6px 0 4px; }
+.sheet .entry .fig.v { color: var(--verd); }
+.sheet .entry p { margin: 0; font-size: 15px; }
+.sheet .entry button { margin-top: 10px; }
+.sheet .links { grid-column: 1 / -1; padding: 16px; }
+.sheet .links a { display: inline-flex; align-items: center; min-height: 40px; margin-right: 18px; }
+@media (max-width: 640px) { .sheet { grid-template-columns: minmax(0, 1fr); } .sheet .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+.kbd { font: 500 12px var(--font-mono); border: 1px solid var(--rule); padding: 0 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>One-Sided <em>Surfaces</em></h1>
+      <p class="tagline">Glue a paper strip with a twist, cut it, walk off its edges, and count what topology counts.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>Glue a strip</button>
+      <button data-go="2"><span class="n">2</span>Cut it</button>
+      <button data-go="3"><span class="n">3</span>Walk off the edge</button>
+      <button data-go="4"><span class="n">4</span>V &minus; E + F</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A drafting desk at night by an observatory window: a sheet of triangles with arrows, an inkwell and pen, and a paper strip glued with a half-twist turning slowly while a small ant walks along it."></canvas></div>
+      <ol class="timeline">
+        <li><b>1750</b><span>Euler tells Goldbach that a solid's corners, edges and faces satisfy V &minus; E + F = 2.</span></li>
+        <li><b>1847</b><span>Listing publishes <i>Vorstudien zur Topologie</i> and names the subject.</span></li>
+        <li><b>1858</b><span>Möbius and Listing, working separately, find the one-sided strip.</span></li>
+        <li><b>1865</b><span>Möbius publishes it in a paper on the volume of polyhedra.</span></li>
+        <li><b>1882</b><span>Felix Klein describes a closed one-sided surface, the Klein bottle.</span></li>
+        <li><b>1963</b><span>M. C. Escher makes the woodcut <i>Möbius Strip II</i>.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A paper band drawn in 3D with the chosen number of half-twists. An ant walks along the centre line leaving amber paint on the face it walks on; an arrow shows which way is up for the ant."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Half-twists before gluing">
+          <span class="lbl">Half-twists</span>
+          <button class="btn small" data-tw1="0" aria-pressed="false">0</button>
+          <button class="btn small" data-tw1="1" aria-pressed="true">1</button>
+          <button class="btn small" data-tw1="2" aria-pressed="false">2</button>
+          <button class="btn small" data-tw1="3" aria-pressed="false">3</button>
+        </div>
+        <div class="grp" role="group" aria-label="Ant">
+          <span class="lbl">Ant</span>
+          <button class="btn" id="walk1" aria-pressed="false">Walk</button>
+          <button class="btn small" id="quarter1">+&frac14; loop</button>
+          <button class="btn small" id="loop1">+1 loop</button>
+          <button class="btn small" id="reset1">Wash paint</button>
+        </div>
+        <span class="lbl">Drag sideways to turn the band</span>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="Top: the band in 3D with the scissors' path, then the pieces coloured after cutting. Bottom: the band laid flat as a rectangle whose ends are glued as the arrows show, with the cut lines and coloured lanes."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Half-twists">
+          <span class="lbl">Half-twists</span>
+          <button class="btn small" data-tw2="0" aria-pressed="false">0</button>
+          <button class="btn small" data-tw2="1" aria-pressed="true">1</button>
+          <button class="btn small" data-tw2="2" aria-pressed="false">2</button>
+        </div>
+        <div class="grp" role="group" aria-label="Where to cut">
+          <span class="lbl">Cut</span>
+          <button class="btn small" data-cut="0" aria-pressed="true">down the middle</button>
+          <button class="btn small" data-cut="1" aria-pressed="false">a third of the way in</button>
+        </div>
+        <div class="grp" role="group" aria-label="Predict the number of pieces">
+          <span class="lbl">Guess pieces</span>
+          <button class="btn small" data-guess="1" aria-pressed="false">1</button>
+          <button class="btn small" data-guess="2" aria-pressed="false">2</button>
+          <button class="btn small" data-guess="3" aria-pressed="false">3</button>
+        </div>
+        <button class="btn primary" id="doCut">Cut</button>
+        <div class="grp" role="group" aria-label="Show piece" id="pieceBtns"></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" tabindex="0" role="img" aria-label="A square gluing diagram with arrows on its edges. An ant with one amber feeler on its left walks on a grid; walking off an edge brings it back on the matching edge, mirrored if the arrows disagree."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Surface">
+          <span class="lbl">Surface</span>
+          <button class="btn small" data-surf3="torus" aria-pressed="false">Torus</button>
+          <button class="btn small" data-surf3="mobius" aria-pressed="true">Möbius</button>
+          <button class="btn small" data-surf3="klein" aria-pressed="false">Klein bottle</button>
+          <button class="btn small" data-surf3="rp2" aria-pressed="false">Projective plane</button>
+        </div>
+        <div class="pad" role="group" aria-label="Move the ant">
+          <button class="btn up" data-mv="0,1" aria-label="Move up">&uarr;</button>
+          <button class="btn lf" data-mv="-1,0" aria-label="Move left">&larr;</button>
+          <button class="btn dn" data-mv="0,-1" aria-label="Move down">&darr;</button>
+          <button class="btn rt" data-mv="1,0" aria-label="Move right">&rarr;</button>
+        </div>
+        <button class="btn small" id="reset3">Start again</button>
+        <span class="lbl">Or click the square and use the arrow keys or WASD</span>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="The square for the chosen surface cut into a grid. Corners that are glued into the same point share a colour. Each cell carries a turning arrow; where two neighbours cannot agree on a turning direction the shared edge is marked in red."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Surface">
+          <span class="lbl">Surface</span>
+          <button class="btn small" data-surf4="sphere" aria-pressed="false">Sphere</button>
+          <button class="btn small" data-surf4="torus" aria-pressed="true">Torus</button>
+          <button class="btn small" data-surf4="mobius" aria-pressed="false">Möbius</button>
+          <button class="btn small" data-surf4="klein" aria-pressed="false">Klein</button>
+          <button class="btn small" data-surf4="rp2" aria-pressed="false">Projective</button>
+        </div>
+        <div class="grp" role="group" aria-label="Grid size">
+          <span class="lbl">Grid</span>
+          <button class="btn small" id="gMinus" aria-label="Coarser grid">&minus;</button>
+          <output id="gOut" class="lbl" style="font-size:15px;color:var(--text);min-width:3ch;text-align:center">3&times;3</output>
+          <button class="btn small" id="gPlus" aria-label="Finer grid">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="sheet">
+        <div class="entry"><span class="no">1 · Glue a strip</span><div class="fig">odd twist, one side</div><p>An odd number of half-twists gives one side and one edge. The ant needs two loops to get home.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · Cut it</span><div class="fig v">middle 1 · third 2</div><p>Down the middle: one long two-sided loop. A third in: a thin Möbius strip linked with a long two-sided loop.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Walk off the edge</span><div class="fig">arrows decide</div><p>A square with glued edges is a whole surface. Reversed arrows send you back mirrored.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · V &minus; E + F</span><div class="fig v">2 · 0 · 0 · 0 · 1</div><p>Sphere, torus, Möbius strip, Klein bottle, projective plane. The same however finely you chop them.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="links"><span class="lbl" style="font:500 11px var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)">Elsewhere in the Atlas</span><br>
+          <a href="euler.html">Euler's Jewel: V &minus; E + F</a>
+          <a href="knots.html">Untie It: knots</a>
+          <a href="tesseract.html">The Fourth Dimension</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A strip that would not take sides, 1858</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Everyone thought every surface had two sides, like the two faces of a sheet of paper. Then two mathematicians found a paper loop with only one: give a strip a half-turn before you tape the ends, and an ant can walk over every part of it without ever crossing an edge.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>August Ferdinand Möbius taught astronomy and mathematics in Leipzig and ran the university observatory. Johann Benedict Listing worked in Göttingen; in 1847 he had named a new subject, topology, the study of shape that survives bending and stretching but not cutting or gluing.</p>
+        <p>In 1858, working separately, both found the same object. Möbius came to it while thinking about solids built from flat triangles. One way to find a solid's volume gives every triangle a direction of travel round its edge, chosen so that two neighbours run opposite ways along the edge they share. Möbius found surfaces made of triangles where no such choice exists. The simplest is a band glued with one half-twist. He published it in 1865.</p>
+        <p>Before this, people took it for granted that a surface has two sides. Afterwards "how many sides?" became a question you could test with a rule. In 1882 Felix Klein described a closed surface with one side, now called the Klein bottle. Ordinary space has no room for it unless it passes through itself.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Glue a strip</p>
+      <h2>How many sides has a loop?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Take a strip of paper, give one end a half-turn, and tape the ends together. An ant walking along the middle comes back to where it started, but upside down on the other face. It has to go round twice to get home, because this loop has only one side.</p></div>
+      <div class="readout" id="read1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The band here is drawn from a formula. As you go once round the loop, the cross-section turns through half a turn for each half-twist. The amber arrow on the ant is its "up", the direction straight out of the paper on the side it walks on.</p>
+        <p>Each half-twist swaps which face is on top at the joint. Two half-twists cancel. So only the parity matters: with an even number the ant comes home after one loop and half the paper stays clean; with an odd number it comes back to the start on the opposite face, and only a second loop brings it home. By then its paint covers every bit of the paper, front and back, because there is only one side to paint.</p>
+        <p>A band with 0 and a band with 2 half-twists are both two-sided, and to an ant living in the paper they are the same surface. In space they differ: you cannot turn one into the other without cutting. Topology inside the surface sees only odd or even.</p>
+        <p class="note">Join two strips end to end and their half-twists add. A Möbius strip also has only one edge: trace it with a finger and you cover both "edges" before you get back.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Cut it</p>
+      <h2>Scissors down the middle</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Cut a plain paper loop down the middle and you get two loops. Do the same to a one-sided loop and you get one loop, twice as long. Cut it a third of the way in instead and you get two loops hooked together like links of a chain.</p></div>
+      <div class="readout" id="read2" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The flat picture below the band shows the trick. Lay the band out as a rectangle. Its ends are glued as the arrows say: straight across for an even number of half-twists, upside down for an odd number. A cut is a line along the rectangle, and wherever it leaves one end it carries on from the matching point of the other.</p>
+        <p>On a Möbius strip, the centre line comes back to itself, so the cut closes after one loop and leaves one lane that joins its own far end upside down twice over: a single loop twice as long. That loop has two sides. As it sits in space it has two full twists (four half-twists), and it is not knotted.</p>
+        <p>A line a third of the way in comes back at the other third, so the scissors go round twice before they meet their starting point. That leaves three lanes. The middle one is a thinner Möbius strip as long as the original. The two outer lanes join into one two-sided loop twice as long, with two full twists, linked once through the Möbius strip.</p>
+        <p class="note">Twists here are measured, not assumed: the page computes Gauss's linking number between the middle line of each piece and a line near its edge, and between the pieces. On a band with three half-twists the long loop from a middle cut comes out tied as a trefoil knot; linking numbers cannot show that, so it is left out of the toy.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Walk off the edge</p>
+      <h2>A square that is a whole world</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Here a flat square stands for a whole surface. Walk off one edge and you come back in on the matching edge, the way the arrows say. Where the arrows point opposite ways, you come back mirrored, with your left and right swapped.</p></div>
+      <div class="readout" id="read3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Edges with the same mark (one chevron or two) are glued so that their arrows line up. With both pairs pointing the same way you get a torus, the shape of a ring doughnut; some video games whose screens wrap round work this way.</p>
+        <p>Reverse one pair and you get a Klein bottle. Reverse both and you get the projective plane. Glue only the left and right edges, reversed, and leave the top and bottom as real edges of paper: that is the Möbius strip from chapter 1.</p>
+        <p>The ant has an amber feeler on its left. After an odd number of crossings through reversed edges it is on its right. A surface is called <b>non-orientable</b> when some loop can bring you home mirrored like this. On a torus no loop can.</p>
+        <p class="note">The Klein bottle and the projective plane cannot be built in ordinary space without passing through themselves. The square sidesteps that: you never need to see them whole to walk on them.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · V &minus; E + F</p>
+      <h2>The number that survives chopping</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Chop a surface into small flat pieces and count the corners, the edges and the pieces. Corners take away edges plus pieces gives the same answer however you chop it, so that number belongs to the surface itself. A ball always gives 2, a ring doughnut 0.</p></div>
+      <div class="readout" id="read4" aria-live="polite"></div>
+      <table class="chi" id="chiTable" aria-label="Euler characteristic of each surface">
+        <thead><tr><th>Surface</th><th>V</th><th>E</th><th>F</th><th>&chi;</th><th>Orientable</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The square is cut into a grid. Gluing its edges makes some corners the same point (they share a colour) and some edges the same edge. The table counts what is left after gluing: V corners, E edges and F square faces. Make the grid finer and all three grow, while V &minus; E + F, called the Euler characteristic &chi;, stays put.</p>
+        <p>Each cell also tries to agree a turning direction with its neighbours: across a shared edge, the two must run along it in opposite directions. On the sphere and torus everyone can agree. On the Möbius strip, Klein bottle and projective plane some edge always ends up in a dispute, marked red. That is the triangle problem Möbius met in 1865.</p>
+        <p>&chi; alone does not tell surfaces apart: torus, Klein bottle and Möbius strip all give 0. For closed surfaces, &chi; together with orientability does. For surfaces with edges you also count the boundary loops: a plain band has two, a Möbius strip one.</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>What topology counts</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Topology ignores size and bending and keeps only what cannot change without cutting or gluing: how many sides, how many edges, how many holes. A single half-twist in a paper loop is enough to change all of that.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Whether a surface has one side or two can be tested from inside it: walk a loop and see if you come back mirrored. The Euler characteristic can be counted from any way of cutting it into pieces. Together they sort every closed surface.</p>
+        <p>Engineers have used the idea too. Some conveyor belts and loops of recording tape have been made with a half-twist so that both faces share the wear or the recording. Artists have used it as well; M. C. Escher made it the subject of his woodcut <i>Möbius Strip II</i> (1963).</p>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>Paper is drawn with no thickness. Real paper has two faces everywhere; "one side" means the surface as a mathematical object.</li>
+          <li>The 3D band is one particular way to sit the strip in space. Twist and link counts are computed from sampled curves and rounded; they belong to this drawing.</li>
+          <li>Cutting is limited to 0, 1 or 2 half-twists and two cut positions. Knotting is not computed.</li>
+          <li>The square diagrams show the gluing rules only; they do not show how the surfaces bend.</li>
+          <li>History is shortened. Listing's own account of the strip and the details of who found it first are left out here.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>A. F. Möbius, "Über die Bestimmung des Inhaltes eines Polyëders", <i>Berichte der Königlich Sächsischen Gesellschaft der Wissenschaften</i>, 1865.</li>
+          <li>J. B. Listing, <i>Vorstudien zur Topologie</i>, Göttingen, 1847.</li>
+          <li>F. Klein, <i>Über Riemanns Theorie der algebraischen Funktionen und ihrer Integrale</i>, Leipzig, 1882.</li>
+          <li>C. A. Pickover, <i>The Möbius Strip</i>, Thunder's Mouth Press, 2006.</li>
+          <li>J. R. Weeks, <i>The Shape of Space</i>, 2nd ed., Marcel Dekker, 2002.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+"use strict";
+/* ---------- One-sided surfaces: pure logic (no DOM, no randomness) ---------- */
+const TAU = Math.PI * 2;
+const BAND_R = 1;      // radius of the centre line
+const BAND_W = 0.42;   // half-width of the paper band
+
+/* A band with n half-twists: u goes once round (0..2pi), v across the paper (-W..W). */
+function bandPoint(n, u, v) {
+  const a = n * u / 2, r = BAND_R + v * Math.cos(a);
+  return [r * Math.cos(u), r * Math.sin(u), v * Math.sin(a)];
+}
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+/* Unit normal from the exact partial derivatives. */
+function bandNormal(n, u, v) {
+  const a = n * u / 2, ca = Math.cos(a), sa = Math.sin(a), r = BAND_R + v * ca, k = n / 2;
+  const du = [-v * k * sa * Math.cos(u) - r * Math.sin(u), -v * k * sa * Math.sin(u) + r * Math.cos(u), v * k * ca];
+  const dv = [ca * Math.cos(u), ca * Math.sin(u), sa];
+  return norm(cross(du, dv));
+}
+/* Parity rule: one side exactly when the number of half-twists is odd. */
+function isOneSided(n) { return ((n % 2) + 2) % 2 === 1; }
+/* Joining strips end to end adds their half-twists. */
+function joinTwists(list) { return list.reduce((s, x) => s + x, 0); }
+function loopsToHome(n) { return isOneSided(n) ? 2 : 1; }
+
+/* The ant on the centre line after travelling a distance t (in radians of loop).
+   side = +1 on the face the parameter normal points to at the start, -1 on the other. */
+function antAt(n, t) {
+  const k = Math.floor(t / TAU), u = t - k * TAU;
+  const side = isOneSided(n) && (k % 2 === 1) ? -1 : 1;
+  const N = bandNormal(n, u, 0);
+  return { u, loops: t / TAU, side, up: [N[0] * side, N[1] * side, N[2] * side], pos: bandPoint(n, u, 0) };
+}
+
+/* ---------- Cutting ---------- */
+/* Cut along the line at fraction c of the half-width (c = 0 is the centre line).
+   Lanes are the strips between cut lines; a piece is a cycle of lanes under the gluing. */
+function cutBand(n, c) {
+  const flip = isOneSided(n) ? -1 : 1;
+  const r9 = x => Math.round(x * 1e9) / 1e9;
+  const cuts = [...new Set([r9(c), r9(flip * c)])].sort((a, b) => a - b);
+  const b = [-1, ...cuts, 1];
+  const lanes = [];
+  for (let i = 0; i + 1 < b.length; i++) lanes.push({ lo: b[i], hi: b[i + 1] });
+  const image = lanes.map(L => {
+    const lo = r9(Math.min(flip * L.lo, flip * L.hi)), hi = r9(Math.max(flip * L.lo, flip * L.hi));
+    return lanes.findIndex(M => r9(M.lo) === lo && r9(M.hi) === hi);
+  });
+  const seen = new Array(lanes.length).fill(false), pieces = [];
+  for (let i = 0; i < lanes.length; i++) {
+    if (seen[i]) continue;
+    const cyc = []; let j = i;
+    while (!seen[j]) { seen[j] = true; cyc.push(j); j = image[j]; }
+    const loops = cyc.length;
+    const oneSided = Math.pow(flip, loops) === -1;
+    pieces.push({ lanes: cyc, loops, oneSided });
+  }
+  lanes.forEach((L, i) => { L.piece = pieces.findIndex(p => p.lanes.includes(i)); });
+  return { n, c, flip, cuts, lanes, pieces, cutLoops: (flip === -1 && r9(c) !== 0) ? 2 : 1 };
+}
+/* A closed curve that runs along a piece at offset `off` (in half-widths) from its middle. */
+function pieceCurve(n, cut, p, off, perLoop) {
+  const piece = cut.pieces[p], pts = [];
+  let s = 1;
+  for (let k = 0; k < piece.loops; k++) {
+    const L = cut.lanes[piece.lanes[k]], mid = (L.lo + L.hi) / 2;
+    for (let i = 0; i < perLoop; i++) {
+      const u = TAU * i / perLoop;
+      pts.push(bandPoint(n, u, (mid + s * off) * BAND_W));
+    }
+    s *= cut.flip;
+  }
+  return pts;
+}
+/* Gauss linking number of two closed polygons (midpoint rule). */
+function linking(A, B) {
+  let sum = 0;
+  const na = A.length, nb = B.length;
+  for (let i = 0; i < na; i++) {
+    const a0 = A[i], a1 = A[(i + 1) % na];
+    const da = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]];
+    const ma = [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2, (a0[2] + a1[2]) / 2];
+    for (let j = 0; j < nb; j++) {
+      const b0 = B[j], b1 = B[(j + 1) % nb];
+      const db = [b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]];
+      const r = [ma[0] - (b0[0] + b1[0]) / 2, ma[1] - (b0[1] + b1[1]) / 2, ma[2] - (b0[2] + b1[2]) / 2];
+      const d = Math.hypot(r[0], r[1], r[2]);
+      sum += dot(cross(da, db), r) / (d * d * d);
+    }
+  }
+  return sum / (4 * Math.PI);
+}
+/* Everything the cutting chapter reports. Half-twists of a two-sided piece = 2 x linking
+   of its middle line with a parallel line near its edge. */
+function cutReport(n, c, perLoop) {
+  perLoop = perLoop || 360;
+  const cut = cutBand(n, c);
+  const pieces = cut.pieces.map((P, i) => {
+    const L = cut.lanes[P.lanes[0]], half = (L.hi - L.lo) / 2;
+    let halfTwists, lkRaw = null;
+    if (P.oneSided) halfTwists = n;
+    else {
+      lkRaw = linking(pieceCurve(n, cut, i, 0, perLoop), pieceCurve(n, cut, i, half * 0.6, perLoop));
+      halfTwists = 2 * Math.round(lkRaw);
+    }
+    return { loops: P.loops, oneSided: P.oneSided, halfTwists, lkRaw, lanes: P.lanes };
+  });
+  let link = null, linkRaw = null;
+  if (cut.pieces.length === 2) {
+    linkRaw = linking(pieceCurve(n, cut, 0, 0, perLoop), pieceCurve(n, cut, 1, 0, perLoop));
+    link = Math.round(linkRaw);
+  }
+  return { n, c, count: pieces.length, pieces, link, linkRaw, cut };
+}
+
+/* ---------- Square gluing diagrams ---------- */
+/* Sides: B bottom (t,0), T top (t,g), L left (0,t), R right (g,t). A pair [s1, s2, rev] glues
+   s1(t) to s2(rev ? g - t : t). */
+const SURFACES = {
+  sphere: { name: "Sphere", pairs: [["L", "B", 0], ["R", "T", 0]] },
+  torus: { name: "Torus", pairs: [["L", "R", 0], ["B", "T", 0]] },
+  mobius: { name: "Möbius strip", pairs: [["L", "R", 1]] },
+  klein: { name: "Klein bottle", pairs: [["L", "R", 0], ["B", "T", 1]] },
+  rp2: { name: "Projective plane", pairs: [["L", "R", 1], ["B", "T", 1]] }
+};
+function sidePt(s, t, g) { return s === "B" ? [t, 0] : s === "T" ? [t, g] : s === "L" ? [0, t] : [g, t]; }
+
+/* Build the grid complex of a g x g square, glue it, count cells and test orientability. */
+function complex(key, g) {
+  const S = SURFACES[key], P = g + 1, id = (x, y) => y * P + x;
+  const par = Array.from({ length: P * P }, (_, i) => i);
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[Math.max(a, b)] = Math.min(a, b); };
+  // edge -> side it lies on (boundary edges only)
+  const sideOf = (p, q) => {
+    if (p[1] === 0 && q[1] === 0) return "B";
+    if (p[1] === g && q[1] === g) return "T";
+    if (p[0] === 0 && q[0] === 0) return "L";
+    if (p[0] === g && q[0] === g) return "R";
+    return null;
+  };
+  // where a point on side s1 goes on its partner side
+  const mapPt = (pair, p) => {
+    const [s1, s2, rev] = pair;
+    const t = (s1 === "B" || s1 === "T") ? p[0] : p[1];
+    return sidePt(s2, rev ? g - t : t, g);
+  };
+  for (const pr of S.pairs) for (let t = 0; t <= g; t++) {
+    const a = sidePt(pr[0], t, g), b = mapPt(pr, a); uni(id(a[0], a[1]), id(b[0], b[1]));
+  }
+  // directed edges of each face, sent to a representative lattice edge
+  const occ = new Map();
+  const faces = [];
+  for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) {
+    const f = faces.length; faces.push([i, j]);
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+    for (let e = 0; e < 4; e++) {
+      let p = c[e], q = c[(e + 1) % 4];
+      const s = sideOf(p, q);
+      const pr = s && S.pairs.find(x => x[0] === s);
+      if (pr) { p = mapPt(pr, p); q = mapPt(pr, q); }
+      const a = id(p[0], p[1]), b = id(q[0], q[1]);
+      const k = Math.min(a, b) + ":" + Math.max(a, b);
+      if (!occ.has(k)) occ.set(k, []);
+      occ.get(k).push({ f, dir: a < b ? 1 : -1, e, orig: [c[e], c[(e + 1) % 4]] });
+    }
+  }
+  const roots = new Set(); for (let i = 0; i < P * P; i++) roots.add(find(i));
+  const V = roots.size, E = occ.size, F = faces.length;
+  // orientability: neighbours across an edge must run along it in opposite directions
+  const adj = faces.map(() => []);
+  let boundaryEdges = 0;
+  for (const [k, list] of occ) {
+    if (list.length === 1) { boundaryEdges++; continue; }
+    const [A, B] = list;
+    adj[A.f].push({ to: B.f, rel: -A.dir * B.dir, key: k });
+    adj[B.f].push({ to: A.f, rel: -A.dir * B.dir, key: k });
+  }
+  const sign = new Array(F).fill(0); sign[0] = 1;
+  const queue = [0]; let conflict = null;
+  while (queue.length) {
+    const f = queue.shift();
+    for (const a of adj[f]) {
+      const want = sign[f] * a.rel;   // the sign the neighbour needs
+      if (sign[a.to] === 0) { sign[a.to] = want; queue.push(a.to); }
+      else if (sign[a.to] !== want && !conflict) conflict = { key: a.key, faces: [f, a.to], segs: occ.get(a.key).map(o => o.orig) };
+    }
+  }
+  const vclass = Array.from({ length: P * P }, (_, i) => find(i));
+  return { key, g, V, E, F, chi: V - E + F, orientable: !conflict, conflict, sign, faces, vclass, boundaryEdges };
+}
+function eulerChar(key, g) { return complex(key, g || 1).chi; }
+
+/* ---------- Walking off the edge (cells of a g x g square) ---------- */
+/* state: {x, y, mirrored, crossings}; move (dx, dy) one cell; y counts upward. */
+function walkStep(key, s, dx, dy, g) {
+  const S = SURFACES[key];
+  const pair = (a, b) => S.pairs.find(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+  let x = s.x + dx, y = s.y + dy, mirrored = s.mirrored, crossings = s.crossings, blocked = false, crossed = null;
+  if (x < 0 || x >= g) {
+    const p = pair("L", "R");
+    if (!p) blocked = true;
+    else { x = (x + g) % g; if (p[2]) { y = g - 1 - y; mirrored = !mirrored; } crossings++; crossed = p[2] ? "flip" : "straight"; }
+  } else if (y < 0 || y >= g) {
+    const p = pair("B", "T");
+    if (!p) blocked = true;
+    else { y = (y + g) % g; if (p[2]) { x = g - 1 - x; mirrored = !mirrored; } crossings++; crossed = p[2] ? "flip" : "straight"; }
+  }
+  if (blocked) return { x: s.x, y: s.y, mirrored: s.mirrored, crossings: s.crossings, blocked: true, crossed: null };
+  return { x, y, mirrored, crossings, blocked: false, crossed };
+}
+function walkPath(key, start, moves, g) {
+  let s = Object.assign({ mirrored: false, crossings: 0 }, start);
+  const out = [s];
+  for (const [dx, dy] of moves) { s = walkStep(key, s, dx, dy, g); out.push(s); }
+  return out;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["board", "board-2", "board-3", "rule", "grid", "text", "muted", "paper", "paper-2", "amber", "amber-2", "verd", "verd-2", "lilac", "red", "red-2", "wood", "wood-2", "star"].forEach(n => C[n.replace("-", "")] = tok(n));
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = 'Gloock, Didot, Georgia, serif';
+  const rgbOf = h => { h = h.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+  const RGB = {}; Object.keys(C).forEach(k => RGB[k] = rgbOf(C[k]));
+  const rgbStr = (c, k, a) => `rgba(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)},${a == null ? 1 : a})`;
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function setText(el, html) { if (el.__last !== html) { el.innerHTML = html; el.__last = html; } }
+  function pressGroup(attr, val) { $$(`[${attr}]`).forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val)))); }
+
+  /* ---------- 3D band renderer ---------- */
+  function makeView(yaw, pitch, cx, cy, scale) {
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 4.2;
+    const rot = p => {
+      const x = p[0] * cyw - p[1] * syw, y = p[0] * syw + p[1] * cyw, z = p[2];
+      return [x, y * cp - z * sp, y * sp + z * cp];
+    };
+    const proj = p => {
+      const r = rot(p), k = D / (D + r[1]);
+      return { sx: cx + r[0] * k * scale, sy: cy - r[2] * k * scale, d: r[1], r };
+    };
+    const facing = (p, nrm) => { const r = rot(p), q = rot(nrm); return q[0] * (-r[0]) + q[1] * (-D - r[1]) + q[2] * (-r[2]) > 0; };
+    return { rot, proj, facing, D, scale };
+  }
+  const LIGHT = norm([-0.35, -0.55, 0.76]);
+  /* lanes: [{lo, hi, segs, inset(u) -> [dlo, dhi], key}] in half-widths; colour(uIdx, u, lane, faceSide) -> [rgb] or null */
+  function drawBand(ctx, view, n, US, lanes, colour) {
+    const quads = [];
+    for (const lane of lanes) {
+      const segs = lane.segs || 4;
+      const grid = [];
+      for (let i = 0; i <= US; i++) {
+        const u = TAU * i / US;
+        const ins = lane.inset ? lane.inset(u) : [0, 0];
+        const lo = lane.lo + ins[0], hi = lane.hi - ins[1];
+        const row = [];
+        for (let j = 0; j <= segs; j++) row.push(view.proj(bandPoint(n, u, (lo + (hi - lo) * j / segs) * BAND_W)));
+        grid.push(row);
+      }
+      for (let i = 0; i < US; i++) {
+        const um = TAU * (i + 0.5) / US;
+        for (let j = 0; j < segs; j++) {
+          const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
+          const vm = (lane.lo + (lane.hi - lane.lo) * (j + 0.5) / segs) * BAND_W;
+          const pm = bandPoint(n, um, vm), nm = bandNormal(n, um, vm);
+          const face = view.facing(pm, nm) ? 0 : 1;
+          const col = colour(i, um, lane, face, j, segs);
+          if (!col) continue;
+          const rn = view.rot(nm);
+          const sh = 0.5 + 0.5 * Math.abs(dot(rn, LIGHT));
+          quads.push({ pts: [a, b, c, d], dep: (a.d + b.d + c.d + d.d) / 4, col, sh });
+        }
+      }
+    }
+    quads.sort((p, q) => q.dep - p.dep);
+    ctx.lineJoin = "round";
+    for (const q of quads) {
+      const f = rgbStr(q.col, q.sh);
+      ctx.fillStyle = f; ctx.strokeStyle = f; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
+      for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k].sx, q.pts[k].sy);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  function drawAnt(ctx, view, n, t, opts) {
+    const a = antAt(n, t);
+    const up = a.up, base = a.pos;
+    const lift = [base[0] + up[0] * 0.02, base[1] + up[1] * 0.02, base[2] + up[2] * 0.02];
+    const P = view.proj(lift);
+    const seen = view.facing(base, up);
+    const tan = [-Math.sin(a.u), Math.cos(a.u), 0];
+    const ahead = view.proj([lift[0] + tan[0] * 0.07, lift[1] + tan[1] * 0.07, lift[2] + tan[2] * 0.07]);
+    let dx = ahead.sx - P.sx, dy = ahead.sy - P.sy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    const s = (opts.size || 5) * (view.D / (view.D + P.d));
+    ctx.save();
+    ctx.globalAlpha = seen ? 1 : 0.38;
+    ctx.fillStyle = "#1a1410"; ctx.strokeStyle = C.star; ctx.lineWidth = 1;
+    for (const [o, r] of [[-1.5, 1.05], [0, 0.75], [1.3, 0.8]]) {
+      ctx.beginPath(); ctx.arc(P.sx + dx * o * s, P.sy + dy * o * s, r * s, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    if (opts.arrow) {
+      const tip = view.proj([lift[0] + up[0] * 0.3, lift[1] + up[1] * 0.3, lift[2] + up[2] * 0.3]);
+      arrowLine(ctx, P.sx, P.sy, tip.sx, tip.sy, C.amber, 2.4, seen ? [] : [4, 4]);
+    }
+    ctx.restore();
+    return { a, seen };
+  }
+  function arrowLine(ctx, x0, y0, x1, y1, col, lw, dash) {
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+    const ang = Math.atan2(y1 - y0, x1 - x0), hs = 4 + lw * 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - hs * Math.cos(ang - 0.45), y1 - hs * Math.sin(ang - 0.45)); ctx.lineTo(x1 - hs * Math.cos(ang + 0.45), y1 - hs * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function dragRotate(cv, st) {
+    let drag = null;
+    cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; st.dragging = true; });
+    cv.addEventListener("pointermove", e => {
+      if (!drag) return;
+      st.yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+      if (e.pointerType === "mouse") st.pitch = Math.max(0.3, Math.min(1.35, drag.pitch + (e.clientY - drag.y) * 0.006));
+    });
+    const end = () => { drag = null; st.dragging = false; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("pointerleave", end);
+  }
+
+  /* ================= Chapter 0: the desk ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const st = { yaw: 0.6, pitch: 0.95 };
+    const stars = Array.from({ length: 34 }, (_, i) => [((i * 37) % 97) / 97, ((i * 53) % 89) / 89, 0.6 + ((i * 29) % 7) / 10, i]);
+    return {
+      step(dt) { if (!reduceMotion) { t += dt; st.yaw = 0.6 + t * 0.18; } },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const deskY = h * 0.5;
+        const wg = ctx.createLinearGradient(0, 0, 0, deskY);
+        wg.addColorStop(0, "#0c1218"); wg.addColorStop(1, "#18222b");
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, w, deskY);
+        // window with a night sky and the observatory dome
+        const wx = w * 0.62, wy = h * 0.06, ww = Math.min(w * 0.32, 320), wh = deskY - h * 0.12;
+        ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+        const sky = ctx.createLinearGradient(0, wy, 0, wy + wh); sky.addColorStop(0, "#0a1630"); sky.addColorStop(1, "#1b2f4a");
+        ctx.fillStyle = sky; ctx.fillRect(wx, wy, ww, wh);
+        for (const [sx, sy, r, i] of stars) {
+          const tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * 1.3 + i * 1.7);
+          ctx.fillStyle = `rgba(247,239,214,${tw})`; ctx.beginPath(); ctx.arc(wx + sx * ww, wy + sy * wh * 0.7, r, 0, 7); ctx.fill();
+        }
+        ctx.fillStyle = "#0a0f14";
+        const dx0 = wx + ww * 0.55, dy0 = wy + wh;
+        ctx.beginPath(); ctx.rect(wx, dy0 - wh * 0.16, ww, wh * 0.16); ctx.fill();
+        ctx.beginPath(); ctx.arc(dx0, dy0 - wh * 0.16, ww * 0.16, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#0a0f14"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(dx0, dy0 - wh * 0.22); ctx.lineTo(dx0 + ww * 0.17, dy0 - wh * 0.36); ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = C.wood; ctx.lineWidth = 6; ctx.strokeRect(wx, wy, ww, wh);
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+        // desk
+        const dg = ctx.createLinearGradient(0, deskY, 0, h); dg.addColorStop(0, C.wood); dg.addColorStop(1, C.wood2);
+        ctx.fillStyle = dg; ctx.fillRect(0, deskY, w, h - deskY);
+        ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 9; i++) { const y = deskY + (h - deskY) * (i + 0.5) / 9; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(w * 0.3, y + 4, w * 0.6, y - 4, w, y + 2); ctx.stroke(); }
+        // lamp glow
+        const lg = ctx.createRadialGradient(w * 0.3, deskY + (h - deskY) * 0.4, 10, w * 0.3, deskY + (h - deskY) * 0.4, w * 0.6);
+        lg.addColorStop(0, "rgba(240,180,69,0.18)"); lg.addColorStop(1, "rgba(240,180,69,0)");
+        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+        // sheet of triangles with arrows (Möbius's oriented triangles)
+        const pw = Math.min(w * 0.36, 300), ph = pw * 0.7, px = w * 0.06, py = deskY + (h - deskY) * 0.16;
+        ctx.save(); ctx.translate(px + pw / 2, py + ph / 2); ctx.rotate(-0.06);
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+        ctx.fillStyle = C.paper; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        const cols = 5, tw0 = pw * 0.8 / cols, th0 = ph * 0.32, ox = -pw * 0.4, oy = -th0 * 0.3;
+        ctx.strokeStyle = "rgba(40,32,24,0.85)"; ctx.lineWidth = 1.2;
+        for (let i = 0; i <= cols; i++) {
+          ctx.beginPath(); ctx.moveTo(ox + i * tw0, oy); ctx.lineTo(ox + i * tw0 + tw0 / 2, oy + th0); ctx.stroke();
+          if (i < cols) { ctx.beginPath(); ctx.moveTo(ox + i * tw0 + tw0 / 2, oy + th0); ctx.lineTo(ox + (i + 1) * tw0, oy); ctx.stroke(); }
+        }
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + cols * tw0, oy); ctx.moveTo(ox + tw0 / 2, oy + th0); ctx.lineTo(ox + cols * tw0 + tw0 / 2, oy + th0); ctx.stroke();
+        // little turning arrows, the last one drawn in red where they clash after the twist
+        for (let i = 0; i < 2 * cols; i++) {
+          const up = i % 2 === 0, k = Math.floor(i / 2);
+          const cx = ox + k * tw0 + (up ? tw0 / 2 : tw0), cy = oy + (up ? th0 * 0.62 : th0 * 0.36);
+          const ccw = i < 2 * cols - 1;
+          const phase = reduceMotion ? 0 : t * 1.4 * (ccw ? -1 : 1);
+          ctx.strokeStyle = ccw ? "rgba(60,48,30,0.9)" : C.red2; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(cx, cy, th0 * 0.15, phase, phase + 4.6, false); ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(40,32,24,0.85)"; ctx.font = `italic ${Math.max(9, Math.min(13, Math.round(pw * 0.045)))}px ${BODY}`; ctx.textAlign = "left";
+        ctx.fillText("ends glued with a half-turn", ox, oy + th0 + 22);
+        ctx.restore();
+        // inkwell and pen
+        const ix = w * 0.47, iy = deskY + (h - deskY) * 0.3, ir = Math.min(w, h) * 0.035;
+        ctx.fillStyle = "#0d1014"; ctx.beginPath(); ctx.ellipse(ix, iy, ir * 1.3, ir * 0.55, 0, 0, 7); ctx.fill();
+        ctx.fillRect(ix - ir * 1.3, iy - ir * 1.4, ir * 2.6, ir * 1.4);
+        ctx.fillStyle = "#222a31"; ctx.beginPath(); ctx.ellipse(ix, iy - ir * 1.4, ir * 1.3, ir * 0.5, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = C.paper2; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(ix + ir * 0.2, iy - ir * 1.6); ctx.lineTo(ix + ir * 2.2, iy - ir * 4.6); ctx.stroke();
+        // the strip
+        const sc = Math.min(w * 0.15, h * 0.26);
+        const view = makeView(st.yaw, st.pitch, w * 0.74, deskY + (h - deskY) * 0.42, sc);
+        // shadow
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(w * 0.74, deskY + (h - deskY) * 0.42 + sc * 0.5, sc * 1.25, sc * 0.35, 0, 0, 7); ctx.fill();
+        drawBand(ctx, view, 1, 120, [{ lo: -1, hi: 1, segs: 4 }], (i, u, lane, face) => face === 0 ? RGB.paper : RGB.paper2);
+        drawAnt(ctx, view, 1, (reduceMotion ? 1.2 : t * 0.8), { size: 3.2 });
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: glue a strip ================= */
+  const ch1 = (() => {
+    const PU = 180;
+    const st = { yaw: 0.5, pitch: 0.95, dragging: false };
+    let n = 1, t = 0, walking = false, paint = [new Uint8Array(PU), new Uint8Array(PU)];
+    dragRotate($("#cv1"), st);
+    function paintTo(t1) {
+      const steps = Math.max(1, Math.ceil((t1 - t) / (TAU / PU / 2)));
+      for (let k = 0; k <= steps; k++) {
+        const tt = t + (t1 - t) * k / steps, a = antAt(n, tt);
+        paint[a.side === 1 ? 0 : 1][Math.min(PU - 1, Math.floor(a.u / TAU * PU))] = 1;
+      }
+      t = t1;
+    }
+    function reset() { t = 0; paint = [new Uint8Array(PU), new Uint8Array(PU)]; paintTo(0); }
+    function setN(k) { n = k; pressGroup("data-tw1", k); reset(); }
+    $$("[data-tw1]").forEach(b => b.addEventListener("click", () => setN(+b.dataset.tw1)));
+    const walkBtn = $("#walk1");
+    walkBtn.addEventListener("click", () => { walking = !walking; walkBtn.setAttribute("aria-pressed", String(walking)); walkBtn.textContent = walking ? "Pause" : "Walk"; });
+    $("#quarter1").addEventListener("click", () => paintTo(t + TAU / 4));
+    $("#loop1").addEventListener("click", () => paintTo(t + TAU));
+    $("#reset1").addEventListener("click", reset);
+    reset();
+    function readout() {
+      const a = antAt(n, t);
+      const loops = t / TAU;
+      let cov = 0; for (let i = 0; i < PU; i++) cov += paint[0][i] + paint[1][i];
+      const pct = Math.round(cov / (2 * PU) * 100);
+      const odd = isOneSided(n);
+      const atStart = Math.abs(loops - Math.round(loops)) < 1e-6 && Math.round(loops) > 0;
+      let where = a.side === 1 ? "the face it started on" : "the <b>other</b> face (its up arrow is reversed)";
+      let note = "";
+      if (atStart) note = a.side === 1 ? `<br><span class="ok">Home: same spot, same face.</span>` : `<br><span class="bad">Back at the start, but on the other face.</span>`;
+      setText($("#read1"),
+        `<span class="big">${n} half-twist${n === 1 ? "" : "s"}: ${odd ? "one side" : "two sides"}</span>` +
+        `Loops walked: ${loops.toFixed(2)}<br>Ant is on: ${where}<br>Home again after: ${loopsToHome(n)} loop${loopsToHome(n) > 1 ? "s" : ""}<br>` +
+        `Paint covers: ${pct}% of the paper, both faces counted${note}`);
+    }
+    return {
+      step(dt) {
+        if (walking) paintTo(t + dt * TAU / (reduceMotion ? 3 : 7));
+        if (!reduceMotion && !st.dragging && !walking) st.yaw += dt * 0.08;
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv1"));
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const sc = Math.min(w * 0.3, h * 0.36);
+        const view = makeView(st.yaw, st.pitch, w / 2, h * 0.5, sc);
+        drawBand(ctx, view, n, PU, [{ lo: -1, hi: 1, segs: 5 }], (i, u, lane, face) => {
+          let c = paint[face][i] ? RGB.amber : RGB.paper;
+          if (i === 0) c = c.map(x => x * 0.78);   // the glued joint
+          return c;
+        });
+        // the start: a ghost "up" arrow
+        const s0 = bandPoint(n, 0, 0), n0 = bandNormal(n, 0, 0);
+        const p0 = view.proj(s0), p1 = view.proj([s0[0] + n0[0] * 0.3, s0[1] + n0[1] * 0.3, s0[2] + n0[2] * 0.3]);
+        arrowLine(ctx, p0.sx, p0.sy, p1.sx, p1.sy, "rgba(233,236,234,0.75)", 1.6, [3, 3]);
+        txt(ctx, "start", p1.sx + 6, p1.sy, `500 12px ${MONO}`, C.text, "left", "middle");
+        drawAnt(ctx, view, n, t, { size: 6, arrow: true });
+        txt(ctx, "darker band = the glued joint · amber = paint", 12, h - 12, `500 11px ${MONO}`, C.muted, "left");
+        readout();
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: cut it ================= */
+  const ch2 = (() => {
+    const st = { yaw: 0.4, pitch: 0.95, dragging: false };
+    dragRotate($("#cv2"), st);
+    let n = 1, ci = 0, guess = null, p = 0, cutting = false, done = false, hi = -1;
+    let right = 0, tries = 0;
+    const PIECE = [RGB.amber, RGB.verd, RGB.lilac];
+    const PIECEC = [C.amber, C.verd, C.lilac];
+    const cache = new Map();
+    const rep = () => { const k = n + ":" + ci; if (!cache.has(k)) cache.set(k, cutReport(n, ci ? 1 / 3 : 0, 200)); return cache.get(k); };
+    function resetCut() { p = 0; cutting = false; done = false; hi = -1; guess = null; pressGroup("data-guess", "x"); renderPieceBtns(); $("#doCut").disabled = false; $("#doCut").textContent = "Cut"; }
+    $$("[data-tw2]").forEach(b => b.addEventListener("click", () => { n = +b.dataset.tw2; pressGroup("data-tw2", n); resetCut(); }));
+    $$("[data-cut]").forEach(b => b.addEventListener("click", () => { ci = +b.dataset.cut; pressGroup("data-cut", ci); resetCut(); }));
+    $$("[data-guess]").forEach(b => b.addEventListener("click", () => { if (done || cutting) return; guess = +b.dataset.guess; pressGroup("data-guess", guess); }));
+    $("#doCut").addEventListener("click", () => {
+      if (done) { resetCut(); return; }
+      if (cutting) return;
+      cutting = true; $("#doCut").disabled = true;
+      if (reduceMotion) finish();
+    });
+    function finish() {
+      const r = rep(); p = r.cut.cutLoops; cutting = false; done = true;
+      if (guess != null) { tries++; if (guess === r.count) right++; }
+      $("#doCut").disabled = false; $("#doCut").textContent = "Tape it back";
+      renderPieceBtns();
+    }
+    function renderPieceBtns() {
+      const box = $("#pieceBtns"); box.innerHTML = "";
+      if (!done) return;
+      const r = rep();
+      const mk = (label, v) => { const b = document.createElement("button"); b.className = "btn small"; b.textContent = label; b.setAttribute("aria-pressed", String(hi === v)); b.addEventListener("click", () => { hi = v; renderPieceBtns(); }); box.appendChild(b); };
+      const l = document.createElement("span"); l.className = "lbl"; l.textContent = "Show"; box.appendChild(l);
+      mk("all", -1);
+      r.pieces.forEach((_, i) => mk("piece " + "ABC"[i], i));
+    }
+    function describe(P) {
+      const len = P.loops === 1 ? "as long as the band" : "twice as long";
+      const ht = Math.abs(P.halfTwists);
+      const tw = ht === 0 ? "no twists" : ht % 2 ? `${ht} half-twist${ht > 1 ? "s" : ""}` : `${ht} half-twists (${ht / 2} full)`;
+      return (P.oneSided ? "a Möbius strip (one side)" : "a two-sided loop") + ", " + len + ", " + tw;
+    }
+    function readout() {
+      const r = rep();
+      let s = "";
+      if (!done) {
+        s = `<span class="big">${guess == null ? "Guess, then cut" : "Your guess: " + guess + " piece" + (guess > 1 ? "s" : "")}</span>` +
+          `Band: ${n} half-twist${n === 1 ? "" : "s"}, ${isOneSided(n) ? "one side" : "two sides"}<br>Cut: ${ci ? "a third of the way in from one edge" : "down the middle"}` +
+          (cutting ? `<br>Scissors: loop ${Math.min(r.cut.cutLoops, Math.floor(p) + 1)} of ${r.cut.cutLoops}` : "");
+      } else {
+        s = `<span class="big">${r.count} piece${r.count > 1 ? "s" : ""}</span>`;
+        r.pieces.forEach((P, i) => { s += `<span class="swatch" style="background:${PIECEC[i]}"></span>Piece ${"ABC"[i]}: ${describe(P)}<br>`; });
+        if (r.count === 2) s += r.link ? `Linked: yes, linking number ${Math.abs(r.link)}<br>` : `Linked: no, they fall apart<br>`;
+        if (guess != null) s += guess === r.count ? `<span class="ok">Your guess of ${guess} was right.</span>` : `<span class="bad">You guessed ${guess}.</span>`;
+        if (tries) s += ` <span class="dim">Right ${right} of ${tries}.</span>`;
+      }
+      setText($("#read2"), s);
+    }
+    return {
+      step(dt) {
+        if (cutting) { p += dt * 0.45; if (p >= rep().cut.cutLoops) finish(); }
+        if (!reduceMotion && !st.dragging && !cutting) st.yaw += dt * 0.07;
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const r = rep(), cut = r.cut;
+        const flatH = Math.max(78, Math.min(120, h * 0.22));
+        const topH = h - flatH - 26;
+        const sc = Math.min(w * 0.3, topH * 0.36);
+        const view = makeView(st.yaw, st.pitch, w / 2, topH * 0.5, sc);
+        // how far the scissors have gone along a given cut line
+        const passed = y => {
+          for (let k = 0; k < cut.cutLoops; k++) if (Math.abs(cut.c * Math.pow(cut.flip, k) - y) < 1e-9) return Math.max(0, Math.min(1, p - k)) * TAU;
+          return 0;
+        };
+        const GAP = 0.07;
+        const lanes = cut.lanes.map((L, idx) => ({
+          lo: L.lo, hi: L.hi, idx, segs: Math.max(2, Math.round((L.hi - L.lo) * 3)),
+          inset: u => [L.lo > -1 && u <= passed(L.lo) ? GAP : 0, L.hi < 1 && u <= passed(L.hi) ? GAP : 0]
+        }));
+        drawBand(ctx, view, n, 160, lanes, (i, u, lane, face) => {
+          if (!done) return face === 0 ? RGB.paper : RGB.paper.map(x => x * 0.92);
+          const pc = cut.lanes[lane.idx].piece;
+          if (hi >= 0 && pc !== hi) return RGB.paper2.map(x => x * 0.55);
+          return PIECE[pc];
+        });
+        // scissors
+        if (cutting) {
+          const k = Math.floor(p), y = cut.c * Math.pow(cut.flip, k), u = (p - k) * TAU;
+          const q = view.proj(bandPoint(n, u, y * BAND_W));
+          ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(q.sx, q.sy, 6, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.star; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        // flat strip
+        const fx = 40, fw = w - 80, fy = h - flatH - 6, fh = flatH - 20;
+        const yOf = v => fy + fh / 2 - v * fh / 2;
+        cut.lanes.forEach(L => {
+          const pc = L.piece;
+          ctx.fillStyle = !done ? C.paper : (hi >= 0 && pc !== hi ? rgbStr(RGB.paper2, 0.55) : PIECEC[pc]);
+          ctx.fillRect(fx, yOf(L.hi), fw, yOf(L.lo) - yOf(L.hi));
+        });
+        const cutYs = []; for (let k = 0; k < cut.cutLoops; k++) cutYs.push(cut.c * Math.pow(cut.flip, k));
+        cutYs.forEach((y, k) => {
+          const frac = Math.max(0, Math.min(1, p - k));
+          ctx.strokeStyle = "rgba(16,23,29,0.55)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(fx, yOf(y)); ctx.lineTo(fx + fw, yOf(y)); ctx.stroke(); ctx.setLineDash([]);
+          if (frac > 0) { ctx.strokeStyle = C.red; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx, yOf(y)); ctx.lineTo(fx + fw * frac, yOf(y)); ctx.stroke(); }
+          txt(ctx, "cut " + (k + 1), fx + fw - 6, yOf(y) - 7, `500 10px ${MONO}`, C.board, "right", "middle");
+        });
+        // glue arrows on the two ends
+        const odd = isOneSided(n);
+        arrowLine(ctx, fx - 16, yOf(-0.85), fx - 16, yOf(0.85), C.text, 2);
+        if (odd) arrowLine(ctx, fx + fw + 16, yOf(0.85), fx + fw + 16, yOf(-0.85), C.text, 2);
+        else arrowLine(ctx, fx + fw + 16, yOf(-0.85), fx + fw + 16, yOf(0.85), C.text, 2);
+        ctx.font = `500 11px ${MONO}`;
+        const capL = odd ? "laid flat: the ends glue upside down (the arrows disagree)" : "laid flat: the ends glue straight across (the arrows agree)";
+        const capS = odd ? "flat: ends glue upside down" : "flat: ends glue straight";
+        txt(ctx, ctx.measureText(capL).width < fw ? capL : capS, fx, fy - 8, `500 11px ${MONO}`, C.muted, "left");
+        readout();
+      }
+    };
+  })();
+
+  /* ================= square diagrams (shared) ================= */
+  function drawSquareEdges(ctx, key, x0, y0, S) {
+    // y0 is the top of the square on screen; diagram y counts upward
+    const sides = { B: [[x0, y0 + S], [x0 + S, y0 + S]], T: [[x0, y0], [x0 + S, y0]], L: [[x0, y0 + S], [x0, y0]], R: [[x0 + S, y0 + S], [x0 + S, y0]] };
+    const used = {};
+    SURFACES[key].pairs.forEach((pr, k) => {
+      const col = k === 0 ? C.amber : C.verd;
+      const [s1, s2, rev] = pr;
+      used[s1] = used[s2] = true;
+      chev(ctx, sides[s1], false, col, k + 1);
+      // s1(t) ~ s2(rev ? g - t : t): for the sphere L,B both run from the shared corner
+      chev(ctx, sides[s2], !!rev, col, k + 1);
+    });
+    ["B", "T", "L", "R"].forEach(s => {
+      if (used[s]) return;
+      const [a, b] = sides[s];
+      ctx.strokeStyle = C.paper; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      txt(ctx, "edge of the paper", (a[0] + b[0]) / 2, a[1] + (s === "T" ? -9 : 15), `500 11px ${MONO}`, C.paper, "center", "middle");
+    });
+  }
+  function chev(ctx, seg, rev, col, count) {
+    let [a, b] = seg; if (rev) [a, b] = [b, a];
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    ctx.fillStyle = col;
+    for (let i = 0; i < count; i++) {
+      const off = (i - (count - 1) / 2) * 13;
+      const cx = mx + Math.cos(ang) * off, cy = my + Math.sin(ang) * off;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * 8, cy + Math.sin(ang) * 8);
+      ctx.lineTo(cx + Math.cos(ang + 2.5) * 9, cy + Math.sin(ang + 2.5) * 9);
+      ctx.lineTo(cx + Math.cos(ang - 2.5) * 9, cy + Math.sin(ang - 2.5) * 9);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  /* ================= Chapter 3: walk off the edge ================= */
+  const ch3 = (() => {
+    const G = 5;
+    let key = "mobius", s, heading, trail, msg;
+    const cv = $("#cv3");
+    function reset() { s = { x: 2, y: 2, mirrored: false, crossings: 0 }; heading = [1, 0]; trail = []; msg = "Walk off an edge and see where you come back in."; }
+    reset();
+    function move(dx, dy) {
+      const ns = walkStep(key, s, dx, dy, G);
+      heading = [dx, dy];
+      if (ns.blocked) { msg = "That is the edge of the paper. You cannot walk off it."; return; }
+      trail.push({ from: s, to: ns, dx, dy });
+      if (trail.length > 40) trail.shift();
+      if (ns.crossed === "flip") msg = ns.mirrored ? "You came back in mirrored: your amber feeler is now on your right." : "Mirrored again, so you are back to normal.";
+      else if (ns.crossed === "straight") msg = "You came back in on the far edge, the same way round.";
+      else msg = "";
+      s = ns;
+      if (s.x === 2 && s.y === 2 && s.crossings > 0) {
+        if (s.mirrored) msg = "Home, mirrored! A loop on this surface swapped your left and right. It is non-orientable.";
+        else msg = key === "torus" ? "Home, the same way round. On a torus that always happens: it is orientable." : "Home, the same way round. Try a route through the reversed edges.";
+      }
+    }
+    $$("[data-surf3]").forEach(b => b.addEventListener("click", () => { key = b.dataset.surf3; pressGroup("data-surf3", key); reset(); }));
+    $$("[data-mv]").forEach(b => b.addEventListener("click", () => { const [dx, dy] = b.dataset.mv.split(",").map(Number); move(dx, dy); }));
+    $("#reset3").addEventListener("click", reset);
+    cv.addEventListener("keydown", e => {
+      const m = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+      if (m) { e.preventDefault(); e.stopPropagation(); move(m[0], m[1]); }
+    });
+    document.addEventListener("keydown", e => {
+      if (current !== 3 || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tg = e.target; if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA")) return;
+      const m = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] }[e.key.toLowerCase()];
+      if (m) { e.preventDefault(); move(m[0], m[1]); }
+    });
+    cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
+    function drawAntGlyph(ctx, cx, cy, hd, mirrored, size) {
+      // heading in screen terms (y down)
+      const hx = hd[0], hy = -hd[1];
+      const lx = hy, ly = -hx;                // the ant's left on screen
+      ctx.fillStyle = "#1a1410"; ctx.strokeStyle = C.star; ctx.lineWidth = 1.2;
+      for (const [o, r] of [[-0.75, 0.42], [0, 0.3], [0.62, 0.32]]) { ctx.beginPath(); ctx.arc(cx + hx * o * size, cy + hy * o * size, r * size, 0, 7); ctx.fill(); ctx.stroke(); }
+      const hxp = cx + hx * 0.85 * size, hyp = cy + hy * 0.85 * size;
+      const feel = (side, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(hxp, hyp);
+        ctx.quadraticCurveTo(hxp + hx * 0.3 * size + lx * side * 0.2 * size, hyp + hy * 0.3 * size + ly * side * 0.2 * size, hxp + hx * 0.5 * size + lx * side * 0.6 * size, hyp + hy * 0.5 * size + ly * side * 0.6 * size);
+        ctx.stroke();
+      };
+      feel(mirrored ? -1 : 1, C.amber, 3.5);
+      feel(mirrored ? 1 : -1, C.muted, 1.6);
+    }
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const S = Math.min(w - 70, h - 70), x0 = (w - S) / 2, y0 = (h - S) / 2 + 4, cs = S / G;
+        ctx.fillStyle = C.board3; ctx.fillRect(x0, y0, S, S);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let i = 1; i < G; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * cs, y0); ctx.lineTo(x0 + i * cs, y0 + S); ctx.moveTo(x0, y0 + i * cs); ctx.lineTo(x0 + S, y0 + i * cs); ctx.stroke(); }
+        const cxOf = x => x0 + (x + 0.5) * cs, cyOf = y => y0 + S - (y + 0.5) * cs;
+        // home
+        ctx.strokeStyle = C.amber2; ctx.lineWidth = 2; ctx.strokeRect(cxOf(2) - cs * 0.42, cyOf(2) - cs * 0.42, cs * 0.84, cs * 0.84);
+        txt(ctx, "home", cxOf(2), cyOf(2) + cs * 0.36, `500 10px ${MONO}`, C.amber, "center", "middle");
+        // trail
+        trail.forEach((T, i) => {
+          const a = 0.25 + 0.6 * (i + 1) / trail.length;
+          ctx.strokeStyle = T.to.crossed === "flip" ? `rgba(236,106,85,${a})` : `rgba(233,236,234,${a * 0.6})`;
+          ctx.lineWidth = 2.5;
+          const fx = cxOf(T.from.x), fy = cyOf(T.from.y), tx = cxOf(T.to.x), ty = cyOf(T.to.y);
+          if (!T.to.crossed) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(tx, ty); ctx.stroke(); }
+          else {
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + T.dx * cs * 0.5, fy - T.dy * cs * 0.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(tx - T.dx * cs * 0.5, ty + T.dy * cs * 0.5); ctx.lineTo(tx, ty); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        });
+        drawSquareEdges(ctx, key, x0, y0, S);
+        drawAntGlyph(ctx, cxOf(s.x), cyOf(s.y), heading, s.mirrored, cs * 0.34);
+        if (document.activeElement === cv) { ctx.strokeStyle = C.amber; ctx.lineWidth = 2; ctx.strokeRect(2, 2, w - 4, h - 4); }
+        const name = SURFACES[key].name;
+        setText($("#read3"),
+          `<span class="big">${name}</span>` +
+          `Edge crossings: ${s.crossings}<br>Ant: ${s.mirrored ? '<span class="bad">mirrored</span> (feeler on the right)' : "normal (feeler on the left)"}<br>` +
+          `<span class="dim">Goal: come home mirrored${key === "torus" ? ", if you can" : ""}.</span>` + (msg ? `<br>${msg}` : ""));
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: V − E + F ================= */
+  const ch4 = (() => {
+    let key = "torus", g = 3;
+    const HUES = ["#f0b445", "#63c2b0", "#b7a2e6", "#ec6a55", "#8fb6e8", "#e7d36a", "#d58fc0", "#9fd27a", "#f0905a", "#7fd3e0", "#c9b08a", "#e3e3e3"];
+    const KEYS = ["sphere", "torus", "mobius", "klein", "rp2"];
+    $$("[data-surf4]").forEach(b => b.addEventListener("click", () => { key = b.dataset.surf4; pressGroup("data-surf4", key); table(); }));
+    $("#gMinus").addEventListener("click", () => { g = Math.max(1, g - 1); table(); });
+    $("#gPlus").addEventListener("click", () => { g = Math.min(6, g + 1); table(); });
+    function table() {
+      $("#gOut").textContent = g + "×" + g;
+      $("#gMinus").disabled = g <= 1; $("#gPlus").disabled = g >= 6;
+      const rows = KEYS.map(k => { const c = complex(k, g); return `<tr class="${k === key ? "on" : ""}"><td>${SURFACES[k].name}</td><td>${c.V}</td><td>${c.E}</td><td>${c.F}</td><td>${c.chi}</td><td>${c.orientable ? "yes" : "no"}</td></tr>`; });
+      $("#chiTable tbody").innerHTML = rows.join("");
+    }
+    table();
+    return {
+      step() {},
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.board2; ctx.fillRect(0, 0, w, h);
+        const c = complex(key, g);
+        const S = Math.min(w - 80, h - 80), x0 = (w - S) / 2, y0 = (h - S) / 2, cs = S / g;
+        const X = i => x0 + i * cs, Y = j => y0 + S - j * cs;
+        ctx.fillStyle = C.board3; ctx.fillRect(x0, y0, S, S);
+        ctx.strokeStyle = C.rule; ctx.lineWidth = 1.2;
+        for (let i = 1; i < g; i++) { ctx.beginPath(); ctx.moveTo(X(i), y0); ctx.lineTo(X(i), y0 + S); ctx.moveTo(x0, Y(i)); ctx.lineTo(x0 + S, Y(i)); ctx.stroke(); }
+        // turning arrows
+        c.faces.forEach(([i, j], f) => {
+          const cx = X(i + 0.5), cy = Y(j + 0.5), r = cs * 0.2, sg = c.sign[f];
+          ctx.strokeStyle = sg > 0 ? C.muted : C.paper; ctx.lineWidth = 1.6;
+          const a0 = -2.4, a1 = 1.9;
+          ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1, false); ctx.stroke();
+          // head: counter-clockwise on screen for +1 (diagram y up), clockwise for -1
+          const end = sg > 0 ? a0 : a1, dir = sg > 0 ? -1 : 1;
+          const ex = cx + r * Math.cos(end), ey = cy + r * Math.sin(end);
+          const tx = -Math.sin(end) * dir, ty = Math.cos(end) * dir;
+          ctx.fillStyle = ctx.strokeStyle; ctx.beginPath();
+          ctx.moveTo(ex + tx * 6, ey + ty * 6); ctx.lineTo(ex - ty * 4, ey + tx * 4); ctx.lineTo(ex + ty * 4, ey - tx * 4); ctx.closePath(); ctx.fill();
+        });
+        drawSquareEdges(ctx, key, x0, y0, S);
+        if (c.conflict) {
+          ctx.strokeStyle = C.red; ctx.lineWidth = 6;
+          c.conflict.segs.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke(); });
+        }
+        // vertices coloured by glued class
+        const P = g + 1, order = new Map();
+        const onB = (x, y) => x === 0 || y === 0 || x === g || y === g;
+        for (let y = 0; y <= g; y++) for (let x = 0; x <= g; x++) if (onB(x, y)) { const k = c.vclass[y * P + x]; if (!order.has(k)) order.set(k, order.size); }
+        for (let y = 0; y <= g; y++) for (let x = 0; x <= g; x++) {
+          const k = c.vclass[y * P + x];
+          if (onB(x, y)) {
+            ctx.fillStyle = HUES[order.get(k) % HUES.length]; ctx.strokeStyle = C.board; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(X(x), Y(y), Math.max(5, Math.min(9, cs * 0.1)), 0, 7); ctx.fill(); ctx.stroke();
+          } else { ctx.fillStyle = C.paper2; ctx.beginPath(); ctx.arc(X(x), Y(y), 3.5, 0, 7); ctx.fill(); }
+        }
+        setText($("#read4"),
+          `<span class="big">${SURFACES[key].name}: <span style="font-family:var(--font-body)">&chi; = ${c.chi}</span></span>` +
+          `V ${c.V} &minus; E ${c.E} + F ${c.F} = ${c.chi}<br>` +
+          (c.orientable ? `<span class="ok">Orientable: every cell agrees on a turning direction.</span>` : `<span class="bad">Not orientable: the red edge is where two cells cannot agree.</span>`) +
+          `<br><span class="dim">Same colour = same corner after gluing.</span>`);
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  var current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable || tg.id === "cv3")) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
