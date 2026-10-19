@@ -98,4 +98,4 @@ Huygens proved this in Horologium Oscillatorium in 1673. An ordinary pendulum sw
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's 1696 challenge and the answers from Newton, Leibniz and others. Explain the simple version (a steep start wins) before the advanced one (Bernoulli's light ray and the calculus of variations). Use the key numbers: 1.19, 1.03 and 1.00 s, 1.003 s, 18%. Correct the mistakes, especially that the shortest path is fastest. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Draw your own.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bernoulli's 1696 challenge and Newton's anonymous answer. Explain the simple version (a steep start wins) before the advanced one (Bernoulli's light ray). Use the key numbers: 1.19, 1.03 and 1.00 s, 1.003 s, 18%. Correct the mistakes, especially that the shortest path is fastest. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Draw your own.

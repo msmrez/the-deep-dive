@@ -102,4 +102,4 @@ In nineteenth-century Britain many overloaded ships were lost with their crews. 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Archimedes in Syracuse and Vitruvius's story of Hiero's crown. Explain the simple version (water pushes up with the weight it is shoved aside) before the advanced one (density, Galileo's balance, hulls and balloons). Use the key numbers: 89%, 0.4 mm against 13 g, 22 t to 347 t, 1.06 and 0.28 kg. Correct the mistakes, especially heavy sinks. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The crown.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Archimedes and Vitruvius's story of Hiero's crown. Explain the simple version (water pushes up with the weight pushed aside) before the advanced one (density, Galileo's balance, hulls). Use the key numbers: 89%, 0.4 mm against 13 g, 22 t to 347 t, 1.06 and 0.28 kg. Correct the mistakes, especially heavy sinks. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The crown.

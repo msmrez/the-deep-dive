@@ -61,13 +61,12 @@ The gap between ⅔ and ¾ looks small on a log plot, but over the mouse-to-elep
 - **B ≈ 70 · M^0.75 kcal a day:** Kleiber's law for resting mammals.
 - **About 5.6:** the rise in energy use for ten times more mass.
 - **About 20:** how much more each kilogram of mouse burns than each kilogram of elephant.
-- **About 160,000:** mice to an elephant's weight.
 - **About 1 to 1.5 billion:** the rough lifetime heartbeat count; the model gives 1.2 billion; humans nearly 3 billion.
 - **⅔ or ¾:** the disputed exponent; the difference is nearly a factor of three from mouse to elephant.
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Read how Galileo, Rubner, Haldane and Kleiber moved the question from bones to heat.
+**Chapter 0, Origins.** Read how the question moved from bones to heat.
 
 **Chapter 1, Square and cube.** Scale the ant from ×1 to ×10 or the ×300 film monster and watch length, skin area, weight and leg stress. Switch to "Thicken legs (Galileo)" to keep stress fixed.
 

@@ -101,4 +101,4 @@ The Sun tugs on Earth far harder than the Moon does, but it is so far away that 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pytheas around 320 BC, Galileo's wrong theory and Newton's 1687 answer. Explain the simple version (the Moon stretches Earth) before the advanced one (why distance wins, spring and neap, the Moon leaving). Use the key numbers: 0.46, 2.7 to 1, 12 h 25 min, 16 m, 3.8 cm a year. Correct the mistakes, especially the single bulge. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The uneven pull.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pytheas, Galileo's wrong theory and Newton's 1687 answer. Explain the simple version (the Moon stretches Earth) before the advanced one (distance, spring and neap, the Moon leaving). Use the key numbers: 0.46, 2.7 to 1, 12 h 25 min, 16 m, 3.8 cm a year. Correct the mistakes, especially the single bulge. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The uneven pull.

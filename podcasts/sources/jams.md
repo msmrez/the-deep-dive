@@ -100,4 +100,4 @@ There is a best amount of traffic. When the road is nearly empty, adding cars me
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Sugiyama's 2008 experiment: 22 cars on a 230 m circle jam with no cause. Explain the simple version (one brake tap grows into a wave) before the advanced one (flow, density, capacity). Use the key numbers: 22 cars, 230 m, 54 km/h, about 21 cars. Correct the mistakes, especially that every jam has a cause. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Be the smooth driver.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Sugiyama's 2008 experiment: 22 cars on a 230 m circle jam with no cause. Explain the simple version (one brake tap grows into a wave) before the advanced one (flow, density, capacity). Use the key numbers: 22 cars, 230 m, 54 km/h. Correct the mistakes, especially that every jam has a cause. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Be the smooth driver.

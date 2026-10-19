@@ -109,4 +109,4 @@ None of these is free, and none is perfect alone. The economists Bengt Holmströ
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Goodhart's 1975 aside on monetary targets and Strathern's 1997 wording. Explain the simple version (pay on a number and people push the number) before the advanced one (the help-desk model and the five defences). Use the key numbers: 60 workers, r, 24 against 115 days, CoastRunners. Correct the mistakes, especially that the cobra story is documented. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Set a target.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Goodhart's 1975 aside and Strathern's wording. Explain the simple version (pay on a number and people push the number) before the advanced one (the help-desk model, five defences). Use the key numbers: 60 workers, r, 24 against 115 days. Correct the mistakes, especially that the cobra story is documented. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Set a target.

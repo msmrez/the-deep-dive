@@ -11,9 +11,9 @@
 
 In 1907 Albert Einstein was working at the Swiss patent office in Bern. There he had what he later called the happiest thought of his life: a person falling freely does not feel their own weight. Inside a closed, falling room, gravity seems to vanish. If falling cancels gravity, then gravity is no ordinary force, and whatever is true in a falling room must be true for light as well.
 
-Before this, gravity meant Newton: a pull between masses, acting instantly across any distance. It worked superbly, apart from a small extra drift in the orbit of Mercury that nobody could explain.
+Before this, gravity meant Newton: a pull between masses, acting instantly across any distance. It worked superbly, apart from a small extra drift in Mercury's orbit.
 
-Einstein finished general relativity in November 1915. In it, mass and energy curve spacetime, and falling things follow the straightest paths through it. The theory accounted for Mercury's extra drift of 43 arcseconds per century. It also predicted that starlight grazing the Sun bends by 1.75 arcseconds, twice what a Newtonian-style argument gives. You can only see stars beside the Sun during a total eclipse, and on 29 May 1919 there was one. Teams photographed the sky at Sobral in Brazil and on Príncipe, off West Africa. The results were announced in London on 6 and 7 November 1919, and The Times ran the headline "Revolution in Science".
+Einstein finished general relativity in November 1915. In it, mass and energy curve spacetime, and falling things follow the straightest paths through it. The theory accounted for Mercury's extra drift of 43 arcseconds per century. It also predicted that starlight grazing the Sun bends by 1.75 arcseconds, twice what a Newtonian-style argument gives. You can only see stars beside the Sun during a total eclipse, and on 29 May 1919 there was one.
 
 The timeline the game shows:
 
@@ -32,7 +32,7 @@ Picture a lift whose cable snaps. Everything inside falls together, so a dropped
 
 Think of a heavy ball on a stretchy sheet. It makes a dip, and marbles rolling past curve towards it. The sheet is only a picture, but mass really does bend the paths of light. A huge galaxy can bend light from something far behind it into arcs, double images, or even a ring.
 
-Clocks also tick a tiny bit slower the deeper they sit in gravity, so a clock up a mountain gains on one at sea level. Fast-moving clocks tick slower too. GPS satellites have to correct for both, or the positions they give would drift off by kilometres every day. And in 1919, during a total eclipse, astronomers checked whether starlight passing the Sun really bends.
+Clocks also tick a tiny bit slower the deeper they sit in gravity, so a clock up a mountain gains on one at sea level. Fast-moving clocks tick slower too, and GPS satellites have to correct for both.
 
 ## The idea, properly
 
@@ -100,4 +100,4 @@ GPS satellites orbit about 20,200 km up. Weaker gravity makes their clocks gain;
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein's 1907 "happiest thought" and the 1919 eclipse. Explain the simple version (falling feels weightless, so light bends) before the advanced one (curved time, lensing, clocks). Use the key numbers: 1.75 arcseconds, half value 0.87, 38 microseconds a day. Correct the mistakes, especially the rubber sheet. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein's 1907 "happiest thought" and the 1919 eclipse. Explain the simple version (falling feels weightless, so light bends) before the advanced one (curved time, lensing, clocks). Use the key numbers: 1.75 arcseconds, half value 0.87, 38 microseconds a day. Correct the mistakes, especially the rubber sheet. Give no verdicts. Close by inviting listeners to open the game and try chapter 4, The 1919 eclipse.

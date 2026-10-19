@@ -26,8 +26,6 @@ The timeline the game shows:
 
 ## The idea, simply
 
-Long ago, ships brought so much silver to Spain that silver coins became common, like pebbles on a beach. When something is common, people stop valuing it as much, so it took more coins to buy the same bread.
-
 Picture an island that makes the same pile of goods every year. If you print extra coins, people have more coins but there is nothing extra to buy. So shopkeepers ask for more coins for the same things, and prices go up. If the island makes more goods each year and you add coins at the same speed, prices stay put. Add coins faster than goods, and prices climb.
 
 How fast coins are spent matters too. If everyone tucks new coins under the mattress, prices hardly move. If everyone rushes to spend coins before they lose value, prices jump even with no new coins.
@@ -42,7 +40,7 @@ Rising prices quietly move value around. Coins you saved buy less. Someone who o
 
 **An identity, then a theory.** In real data nobody counts how often each coin changes hands. Velocity is worked out as V = P × Y / M, so MV = PY holds by definition, always. The quantity theory of money adds assumptions: that V is fairly stable and that Y is set by real factors. Only then does more M mean higher P. When V swings, in a panic or a hyperinflation, the simple forecast fails. In the game, "print and hoard" adds 50% more coins while velocity falls by a third, and prices do not move; "flight from money" prints nothing but people spend each coin three times as fast, and prices triple. After 2008, central banks in the United States, Britain and Japan greatly expanded the money they create directly, while consumer price inflation stayed low for years. Economists still debate how much of that was falling velocity, banks holding reserves, or weak demand.
 
-**Winners and losers.** The real value of a sum is nominal ÷ (1 + π)ⁿ, where π is the inflation rate and n the years. After 5 years of 10% inflation, 1,000 coins in a jar buy what 621 bought at the start, and a fixed debt shrinks the same way. A borrower at a fixed 4% gains what the lender loses. A fixed pension loses; an indexed wage, raised with prices, holds its value. If lenders saw the inflation coming, they would ask for (1 + 4%) × (1 + π) − 1, Fisher's adjustment, and the transfer would disappear. Surprise inflation moves wealth; expected inflation is priced in. There are also menu costs: reprinting price lists and time spent shopping around. Taxes often tax nominal gains, and poorer households tend to hold more of their wealth in cash.
+**Winners and losers.** The real value of a sum is nominal ÷ (1 + π)ⁿ, where π is the inflation rate and n the years. After 5 years of 10% inflation, 1,000 coins in a jar buy what 621 bought at the start, and a fixed debt shrinks the same way. A borrower at a fixed 4% gains what the lender loses. A fixed pension loses; an indexed wage, raised with prices, holds its value. If lenders saw the inflation coming, they would ask for (1 + 4%) × (1 + π) − 1, Fisher's adjustment, and the transfer would disappear. Surprise inflation moves wealth; expected inflation is priced in.
 
 **History.** Phillip Cagan, in a 1956 study, defined hyperinflation as prices rising more than 50% in a month. Most recorded cases came with governments paying their bills by creating money, often after war, defeat or a collapse in output, so M rises, Y falls, and velocity rises as people stop holding money. The game shows five episodes on a powers-of-ten scale:
 
@@ -58,7 +56,6 @@ Causes are debated in each case. Historians also stress population growth in six
 
 ### Key numbers
 
-- **M × V = P × Y:** the equation of exchange, true by definition.
 - **1,000 coins, velocity 4, 400 baskets, 10 coins a basket:** the starting island.
 - **Inflation ≈ m − g:** 10% money growth and 3% output growth give about 6.8%.
 - **1,000 → 621:** what a jar of coins buys after 5 years of 10% inflation.
@@ -67,7 +64,7 @@ Causes are debated in each case. Historians also stress population growth in six
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Read how silver from Potosí puzzled Salamanca and France, and the timeline from 1545 to Friedman and Schwartz in 1963.
+**Chapter 0, Origins.** Read how silver from Potosí puzzled Salamanca and France.
 
 **Chapter 1, The island.** Print +10%, +50% or double the coins, and watch the two rectangles, M × V and P × Y, keep the same area while the basket price rises.
 
@@ -88,7 +85,6 @@ Causes are debated in each case. Historians also stress population growth in six
 - **"MV = PY proves that money causes inflation."** It is an identity, true by definition. The theory lives in the extra assumptions: steady velocity and output set by real things.
 - **"More money always means higher prices right away."** If people hoard, velocity falls and prices may not move, as after 2008 when inflation stayed low for years.
 - **"Inflation hurts everyone equally."** It moves value from savers and lenders to borrowers, and from people on fixed pay to others. Expected inflation can be priced in; surprise inflation moves wealth.
-- **"Economists agree on one cause."** Friedman stressed money; others stress supply shocks, demand, wages, expectations or government budgets. The weight given to each is still argued over.
 
 ## What we don't know or simplified
 

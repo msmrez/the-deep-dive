@@ -107,4 +107,4 @@ A school's yes is only "maybe": it can drop a held student for a better one. Tha
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Gale and Shapley's 1962 paper and the 1952 medical match. Explain the simple version (ask, hold the best offer, turn down the rest) before the advanced one (who asks wins, the Boston rule). Use the key numbers: 1962, 4 students, 200 students and 10 schools, 2012. Correct the mistakes, especially that stable means happy. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Match by hand.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Gale and Shapley's 1962 paper and the 1952 medical match. Explain the simple version (ask, hold the best offer, turn down the rest) before the advanced one (who asks wins, the Boston rule). Use the key numbers: 1962, 200 students, 10 schools, 2012. Correct the mistakes, especially that stable means happy. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, Match by hand.

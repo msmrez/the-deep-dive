@@ -105,4 +105,4 @@ Computers use these notes all the time, to turn and resize pictures in games and
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Nine Chapters grain problem, then Sylvester's 1850 name and Cayley's 1858 memoir. Explain the simple version (two arrows move the whole grid) before the advanced one (order, determinant, eigenvectors). Use the key numbers: 2×2, ad − bc, 39, 34 and 26. Correct the mistakes, especially that order does not matter. No verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Doing two things.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Nine Chapters grain problem, then Sylvester's 1850 name and Cayley's 1858 memoir. Explain the simple version (two arrows move the whole grid) before the advanced one (order, determinant, eigenvectors). Use the key numbers: 2×2, ad − bc, 39, 34, 26. Correct the mistakes, especially that order never matters. No verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Doing two things.

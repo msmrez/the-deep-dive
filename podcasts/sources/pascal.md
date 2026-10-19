@@ -99,4 +99,4 @@ Daniel Bernoulli argued that an extra dollar means less the richer you are, and 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the 1654 letters between Pascal and Fermat on splitting an unfinished game's pot. Explain the simple version (weigh each outcome by its chance) before the advanced one (St Petersburg, log utility, the Wager). Use the key numbers: 48 : 16, −1/37, infinity against $4. Correct the mistakes, especially that EV is what you win once. Give no verdict on the Wager or other open questions. Close by inviting listeners to open the game and try chapter 3, St Petersburg.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pascal and Fermat's 1654 letters on splitting a pot. Explain the simple version (weigh each outcome by its chance) before the advanced one (St Petersburg, log utility, the Wager). Use the key numbers: 48 : 16, −1/37, infinity against $4. Correct the mistakes, especially that EV is what you win once. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, St Petersburg.

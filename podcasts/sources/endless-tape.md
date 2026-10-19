@@ -106,4 +106,4 @@ As far as anyone knows, a paper strip, a reader that sees one square, and a card
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the 1928 decision problem and Turing's 1936 paper. Explain the simple version (a tape, a head, a rule card) before the advanced one (the universal machine and halting). Use the key numbers: 2 states for even or odd, Minsky's 7 states, busy beaver 4 and 47,176,870. Correct the mistakes, especially endless memory. Give no verdicts on open questions. Close by inviting listeners to open the game and try level 5, One card, any program.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the 1928 decision problem and Turing's 1936 paper. Explain the simple version (a tape, a head, a rule card) before the advanced one (the universal machine and halting). Use the key numbers: 2 states, Minsky's 7 states, busy beaver 4 and 47,176,870. Correct the mistakes, especially endless memory. Give no verdicts on open questions. Close by inviting listeners to open the game and try level 5, One card, any program.

@@ -99,4 +99,4 @@ Every kind of clock slows by this same γ, including atoms and heartbeats. If on
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Michelson and Morley's 1887 search for the ether wind and Einstein's 1905 paper. Explain the simple version (a moving light clock ticks slower) before the advanced one (γ from one right triangle, the twins). Use the key numbers: γ = 1.25 at 0.6c, 4.24 light-years, 2.2 microseconds, 38.5 μs a day. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Two twins.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Michelson and Morley's 1887 ether search and Einstein's 1905 paper. Explain the simple version (a moving light clock ticks slower) before the advanced one (γ from one right triangle, the twins). Use the key numbers: γ = 1.25 at 0.6c, 4.24 light-years, 2.2 microseconds, 38.5 μs a day. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Two twins.

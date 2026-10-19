@@ -102,4 +102,4 @@ Order matters too. Goss and colleagues also tried putting the long bridge alone 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Grassé's termites in 1959 and the 1989 double bridge. Explain the simple version (ants follow and add scent) before the advanced one (feedback, evaporation and Dorigo's ant algorithms). Use the key numbers: (20 + scent)², 1 to 2, 1 in 4, 20 million trips, 10%. Correct the mistakes, especially that ants compare roads. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Fading and wandering.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Grassé's 1959 termites and the 1989 double bridge. Explain the simple version (ants follow and add scent) before the advanced one (feedback, evaporation, Dorigo's ants). Use the key numbers: (20 + scent)², 1 in 4, 20 million trips, 10%. Correct the mistakes, especially that ants compare roads. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Fading and wandering.

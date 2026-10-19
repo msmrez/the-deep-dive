@@ -104,4 +104,4 @@ Light, electrons, neutrons, atoms and even large molecules have all shown this p
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Thomas Young's 1803 fringes and the backlash. Explain the simple version (marbles make piles, waves make stripes) before the advanced one (add amplitudes, then square). Use the key numbers: path difference, λL/d, V² + D² ≤ 1, Tonomura's 1989 electrons. Correct the mistakes, especially that someone must look. Give no verdict between interpretations. Close by inviting listeners to open the game and try chapter 4, Which way?
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Thomas Young's 1803 fringes. Explain the simple version (marbles make piles, waves make stripes) before the advanced one (add amplitudes, then square). Use the key numbers: path difference, λL/d, V² + D² ≤ 1, Tonomura's 1989 electrons. Correct the mistakes, especially that someone must look. Give no verdict between interpretations. Close by inviting listeners to open the game and try chapter 4, Which way?

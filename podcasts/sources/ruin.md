@@ -98,4 +98,4 @@ In a fair game, your chance of winning everything is the same as your share of t
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pascal's 1656 puzzle for Fermat and Huygens's 1657 answer. Explain the simple version (your chance equals your share of the money) before the advanced one (edges, bold play, the infinite bank). Use the key numbers: a/N, 900 flips, 18/38, 0.0027%, 220 flips. Correct the mistakes, especially that fair means even chances. Keep it maths, not gambling advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Who goes broke.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pascal's 1656 puzzle and Huygens's 1657 answer. Explain the simple version (your chance is your share of the money) before the advanced one (edges, bold play, endless bank). Use the key numbers: a/N, 900 flips, 18/38, 0.0027%. Correct the mistakes, especially that fair means even. Keep it maths, not advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, Who goes broke.

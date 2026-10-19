@@ -100,4 +100,4 @@ Usually the numbers shrink more than they grow, so you might guess they always f
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Collatz posing the rule around 1937 and its spread by word of mouth. Explain the simple version (halve or triple and add one, and all tried numbers reach 1) before the advanced one (why averages and "almost all" are not proofs). Use the key numbers: 2^68, ¾, 5n + 1, 3n − 1 loops. Correct the mistakes, especially that checking is proving. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Why it's hard.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Collatz posing the rule around 1937. Explain the simple version (halve or triple and add one; every number tried reaches 1) before the advanced one (why averages and "almost all" are not proofs). Use the key numbers: 2^68, ¾, 5n + 1, 3n − 1 loops. Correct the mistakes, especially that checking is proving. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Why it's hard.

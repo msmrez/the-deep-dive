@@ -98,4 +98,4 @@ The farther you are from a pole, the slower the swing creeps round. At the pole 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Foucault's 1851 invitation to "come and see the Earth turn" and the Panthéon pendulum. Explain the simple version (the swing keeps its direction while the floor turns) before the advanced one (the sine law). Use the key numbers: 67 m, 28 kg, 23 h 56 min, 31.8 hours in Paris, never at the equator. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, The sine law.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Foucault's 1851 invitation to "come and see the Earth turn" and the Panthéon pendulum. Explain the simple version (the swing keeps its direction as the floor turns) before the advanced one (the sine law). Use the key numbers: 67 m, 28 kg, 23 h 56 min, 31.8 hours in Paris. Correct mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, The sine law.

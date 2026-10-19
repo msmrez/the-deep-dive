@@ -114,4 +114,4 @@ Why one horn must hold: say "almost" means within a margin ε. If neither horn 1
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the butterfly dream, Descartes's demon and Bostrom's 2003 counting turn. Explain the simple version (model towns, three ways out) before the advanced one (the formula, indifference). Use the key numbers: three horns, about a million simulations at 1%. Correct the mistakes, especially that it says we are simulated. Give no verdict on which horn holds. Close by inviting listeners to open the game and try chapter 2, The three horns.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the butterfly dream and Bostrom's 2003 counting turn. Explain the simple version (model towns, three ways out) before the advanced one (the formula, indifference). Use the key numbers: three horns, about a million simulations at 1%. Correct the mistakes, especially that it says we are simulated. Give no verdict on which horn holds. Close by inviting listeners to open the game and try chapter 2, The three horns.

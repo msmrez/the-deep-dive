@@ -101,4 +101,4 @@ Things usually get noticed when they are at an unusual high or low. Whatever you
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Galton's sweet peas in 1877 and his 1886 heights paper. Explain the simple version (scores are skill plus luck) before the advanced one (mean + r × gap, slope = r, control groups). Use the key numbers: 928 children, two-thirds, 200 sorties. Correct the mistakes, especially that the bounce back needs a cause. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The flight instructor.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Galton's sweet peas in 1877 and his 1886 heights. Explain the simple version (scores are skill plus luck) before the advanced one (mean + r × gap, control groups). Use the key numbers: 928 children, two-thirds, 200 sorties. Correct the mistakes, especially that the bounce back needs a cause. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The flight instructor.

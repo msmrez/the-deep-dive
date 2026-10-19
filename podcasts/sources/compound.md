@@ -98,4 +98,4 @@ Compounding works against you when you owe money. If you pay only a little on a 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Babylonian scribes' doubling problem and Bernoulli's 1683 question. Explain the simple version (interest on interest) before the advanced one (e and real rates). Use the key numbers: $7,612 vs $3,100, 72 ÷ 8 = 9, e ≈ 2.718, 15 years of minimums. Correct the mistakes. Keep it educational, not financial advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Debts grow too.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Babylonian doubling problem and Bernoulli's 1683 question. Explain the simple version (interest on interest) before the advanced one (e, real rates). Use the key numbers: $7,612 vs $3,100, 72 ÷ 8 = 9, e ≈ 2.718, 15 years of minimums. Correct the mistakes. Keep it educational, not financial advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Debts grow too.

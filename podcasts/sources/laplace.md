@@ -116,4 +116,4 @@ The game does not pick a winner. Each view has serious defenders and serious obj
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Laplace's 1814 intellect and his planetary clockwork. Explain the simple version (know now, know next) before the advanced one (chaos, announced forecasts and the free will views). Use the key numbers: 120 ticks, 6 to 12 digits, 5-gram, half a second. Correct the mistakes, especially that determinism means predictability. Give no verdicts on free will or other open questions. Close by inviting listeners to open the game and try chapter 3, Predict yourself.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Laplace's 1814 all-knowing intellect. Explain the simple version (know now, know next) before the advanced one (chaos, announced forecasts, free will). Use the key numbers: 120 ticks, 6 to 12 digits, 5-gram, half a second. Correct the mistakes, especially that determinism means predictability. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Predict yourself.

@@ -9,13 +9,11 @@
 
 ## Where the idea came from
 
-Auctions are very old. The Greek historian Herodotus wrote, around 430 BC, that Babylonian villages once held a yearly auction of brides. Romans sold war booty and estates at public sales, and the English word comes from the Latin auctio, an increase. Roman historians report that in AD 193 the Praetorian Guard sold the throne itself to the highest bidder.
-
-For most of that history nobody asked how bidders should think. The seller wanted a high price and each bidder wanted a bargain, so everyone bluffed. A sealed bid was a guessing game about the other envelopes.
+Auctions are very old. The Greek historian Herodotus wrote, around 430 BC, that Babylonian villages once held a yearly auction of brides. Romans sold war booty and estates at public sales, and the English word comes from the Latin auctio, an increase.
 
 In 1961 William Vickrey, an economist at Columbia University, studied sealed tenders. He showed that if the winner pays the second-highest bid, nobody gains by bidding anything but their true value. He also found that, in simple cases, the main formats raise the same money on average. Twenty years later, in 1981, Roger Myerson, and John Riley with William Samuelson, proved this in general.
 
-Stamp dealers had already run sales like this by post in the 19th century. Since 1994 governments have used auction theory to sell radio spectrum, and search engines run billions of small auctions for ads. Vickrey shared the Nobel prize in economics in 1996 with James Mirrlees. He died on 11 October 1996, three days after the prize was announced. In 2020 Paul Milgrom and Robert Wilson won the Nobel for auction theory and new formats.
+Stamp dealers had already run sales like this by post in the 19th century. Since 1994 governments have used auction theory to sell radio spectrum, and search engines run billions of small auctions for ads. Vickrey shared the 1996 Nobel prize in economics and died on 11 October 1996, three days after it was announced.
 
 The timeline the game shows:
 
@@ -30,7 +28,7 @@ The timeline the game shows:
 
 People have sold things to the highest bidder for thousands of years. In 1961 an economist asked a simple question: can you set the rules so that every bidder's best move is to say what the thing is really worth to them? He found that you can.
 
-Imagine everyone writes a price on a secret note. If the biggest note wins and pays what it says, writing down the full amount the thing is worth to you gains you nothing, so you write less and hope it is still enough. Now change one rule: the winner pays the second-biggest number, not their own. Your note then only decides whether you win, never how much you pay. So the best thing to write is exactly what the thing is worth to you.
+Imagine everyone writes a price on a secret note. If the biggest note wins and pays what it says, writing your full value gains you nothing, so you write less. Now change one rule: the winner pays the second-biggest number, not their own. Your note then only decides whether you win, never how much you pay. So the best thing to write is exactly what the thing is worth to you.
 
 Under simple conditions, the two rules earn the seller about the same money on average. And when nobody knows the true worth of what is for sale, the winner is usually the one who guessed highest, so winning often means paying too much. The fix is to bid less than your guess.
 
@@ -48,23 +46,19 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 
 **The winner's curse.** Now a jar of coins is worth the same to everyone, a common value, but nobody knows it. Each of six bidders gets an honest estimate that can be up to $30 off either way. Each estimate is right on average, but the winning estimate is not, because the sale picks out the highest one. If you win, you learn that five other people guessed lower than you, which is bad news about the jar. When everybody bids their estimate, the winner loses about $13 a jar on average. Engineers at Atlantic Richfield described this in 1971 for oil leases in the Gulf of Mexico, where companies kept winning tracts that turned out poorer than they had estimated. A sensible bidder asks: what is the jar worth, given that I won?
 
-**Spectrum.** Radio licences are worth similar amounts to each phone company, so the winner's curse is a real risk, and licences fit together in groups. For the FCC's first auctions in 1994, Milgrom and Wilson, with Preston McAfee, proposed the simultaneous multiple-round auction: all licences open at once, with prices rising round by round, so bidders can correct their estimates as the sale goes on. When several European countries sold 3G licences in 2000, similar licences fetched very different prices, and economists have tied part of the gap to how each sale was designed.
+**Spectrum.** Radio licences are worth similar amounts to each phone company, so the winner's curse is a real risk, and licences fit together in groups. For the FCC's first auctions in 1994, Milgrom and Wilson, with Preston McAfee, proposed the simultaneous multiple-round auction: all licences open at once, with prices rising round by round, so bidders can correct their estimates as the sale goes on.
 
 **Mechanism design.** Designing rules so that honesty is each player's best move is now a field of its own, mechanism design. Myerson's 1981 paper on the optimal auction is one of its foundations.
 
 ### Key numbers
 
 - **3/4:** the share of their value each rival bids in chapter 1, the textbook first-price strategy with four bidders.
-- **(n−1)/n:** the first-price textbook bid with n bidders.
 - **(n−1)/(n+1):** the seller's average take, as a share of the top possible value, under either rule.
 - **$60:** that average with four bidders and values from $0 to $100.
 - **$30:** the most a jar estimate can be off, either way.
 - **−$13:** the winner's average loss per jar when all six bidders bid their own guess.
-- **$15 to $20:** the range of shading the game suggests trying on the jars.
 
 ## What you can try in the game
-
-**Chapter 0, Origins.** A saleroom with an easel, a rostrum and paddles, and a timeline from Herodotus to the 2020 Nobel prize.
 
 **Chapter 1, Sealed bids.** Each lot is an old map worth a set amount to you. Set your bid, seal it and see the rivals' envelopes open. Press Show the odds to see your average profit for every bid against the rivals; the peak sits at three quarters of your value. Ties go to the envelope that arrived first, and yours always arrives last.
 
@@ -83,14 +77,13 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 - **"The second-price rule must cost the seller money."** Under the textbook conditions both rules raise the same money on average: (n−1)/(n+1) of the top value, $60 with four bidders.
 - **"If everyone's estimate is right on average, the winner's is too."** The sale picks out the highest estimate, so the winner's is biased upward. Bidding your guess loses about $13 a jar.
 - **"Truth-telling is always best in any second-price sale."** It holds for one item with private values. It can break with several items, with budgets, or when the seller can cheat by inventing a bid.
-- **"Ad auctions are Vickrey auctions."** They use a generalised second-price rule for several slots at once, and with more than one slot it does not make truthful bidding dominant.
 
 ## What we don't know or simplified
 
 - The bots bid by formula. Real bidders shade inconsistently, bid in round numbers, and sometimes overbid in second-price auctions in lab experiments.
 - Revenue equivalence needs alike, risk-neutral bidders with independent private values. With risk-averse bidders first price tends to raise more. With linked values, Milgrom and Weber showed in 1982 that rising and second-price auctions tend to raise more than first price.
+- Ad auctions use a generalised second-price rule for several slots at once, which does not make truthful bidding dominant.
 - Values are drawn evenly from $0 to $100, rounded to whole dollars in chapters 1 and 2. The jar estimates have evenly spread errors up to $30.
-- The part design played in the 2000 3G sales is something economists have tied to "part of the gap", not the whole of it.
 
 ## Sources
 
@@ -105,4 +98,4 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Vickrey's 1961 paper and his Nobel days before he died. Explain the simple version (pay the second bid and honesty is safe) before the advanced one (revenue equivalence, the winner's curse). Use the key numbers: 3/4, (n−1)/(n+1), $60, −$13. Correct the mistakes, especially that bidding below value is always wise. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Winner's curse.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Vickrey's 1961 paper and his 1996 Nobel. Explain the simple version (pay the second bid and honesty is safe) before the advanced one (revenue equivalence, the winner's curse). Use the key numbers: 3/4, (n−1)/(n+1), $60, −$13. Correct the mistakes, especially shading in second price. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Winner's curse.

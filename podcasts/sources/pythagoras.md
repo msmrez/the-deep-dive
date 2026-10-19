@@ -104,4 +104,4 @@ A picture can be a proof if you can check every piece of it. Maps, screens and b
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Babylonian tablets around 1800 BC and Euclid's proof around 300 BC. Explain the simple version (two small squares fill the big one) before the advanced one (Perigal's pieces and Euclid's windmill). Use the key numbers: 3, 4, 5; 9 + 16 = 25; 119, 120, 169. Correct the mistakes, especially that examples prove it. Give no verdicts on what Plimpton 322 was for. Close by inviting listeners to open the game and try chapter 3, Perigal's pieces.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Babylonian tablets around 1800 BC and Euclid's proof around 300 BC. Explain the simple version (two small squares fill the big one) before the advanced one (Perigal's pieces and Euclid's windmill). Use the key numbers: 3, 4, 5; 9 + 16 = 25; 119, 120, 169. Correct mistakes, especially that examples prove it. Give no verdict on Plimpton 322. Close by inviting listeners to open the game and try chapter 3, Perigal's pieces.

@@ -103,4 +103,4 @@ If you only meet once, being selfish pays. If you may meet again and again, bein
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Flood and Dresher's 1950 RAND experiment and Hobbes. Explain the simple version (help or grab, once versus again and again) before the advanced one (Axelrod's tournaments and the chance w). Use the key numbers: 3, 1, 5, 0; 14 and 62 entries; w ≥ 0.5. Correct the mistakes, especially that Tit for Tat beats its opponents. Give no verdicts on human nature. Close by inviting listeners to open the game and try chapter 2, The tournament.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Flood and Dresher's 1950 RAND experiment. Explain the simple version (help or grab, once versus again and again) before the advanced one (Axelrod's tournaments and the chance w). Use the key numbers: 3, 1, 5, 0; 14 and 62 entries; w ≥ 0.5. Correct mistakes, especially that Tit for Tat beats its rivals. Give no verdicts on human nature. Close by inviting listeners to open the game and try chapter 2, The tournament.

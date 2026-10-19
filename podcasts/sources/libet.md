@@ -102,4 +102,4 @@ The readings answer different questions. None of them settles whether you have f
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Kornhuber and Deecke's 1965 readiness potential and Libet's 1983 clock. Explain the simple version (a wave builds before the felt urge) before the advanced one (veto, fMRI, accumulator, timing worries). Use the key numbers: 2.56 s, −550 ms, −200 ms, 350 ms, 60% vs 50%. Correct the mistakes. Give no verdict on free will; present each reading fairly. Close by inviting listeners to open the game and try chapter 1, The clock.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the 1965 readiness potential and Libet's 1983 clock. Explain the simple version (a wave builds before the felt urge) before the advanced one (veto, fMRI, accumulator, timing worries). Use the key numbers: 2.56 s, −550 ms, −200 ms, 350 ms, 60% vs 50%. Correct the mistakes. Give no verdict on free will; present each reading fairly. Close by inviting listeners to open the game and try chapter 1, The clock.

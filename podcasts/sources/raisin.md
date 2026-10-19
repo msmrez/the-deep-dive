@@ -105,4 +105,4 @@ Today two kinds of measurement give about 67, from the early universe's afterglo
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Leavitt's Cepheids, Slipher's redshifts, Hubble and Lemaître. Explain the simple version (raisins in rising dough, no centre) before the advanced one (speed = H × distance, redshift, age). Use the key numbers: Hubble's ~500, today's 67 and 73, 13.8 billion years. Correct the mistakes, especially that we are central. Give no verdict on the Hubble tension. Close by inviting listeners to open the game and try chapter 1, The loaf.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Leavitt's Cepheids, Slipher's redshifts and Hubble. Explain the simple version (raisins in rising dough, no centre) before the advanced one (speed = H × distance, redshift, age). Use the key numbers: Hubble's ~500, today's 67 and 73, 13.8 billion years. Correct the mistakes, especially that we are central. No verdict on the Hubble tension. Close by inviting listeners to open the game and try chapter 1, The loaf.

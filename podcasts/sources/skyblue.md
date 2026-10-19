@@ -103,4 +103,4 @@ When the Sun is low, its light has to cross much more air to reach you. On that 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Tyndall's blue glass tube in 1869 and Rayleigh's 1871 rule. Explain the simple version (short waves bounce more) before the advanced one (why not violet, air mass at sunset, cloud drops and polarization). Use the key numbers: 1/λ⁴, 5.86 times, 44% and 1%, 38 air masses. Correct the mistakes, especially the violet puzzle. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Why not violet?
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Tyndall's blue glass tube in 1869 and Rayleigh's 1871 rule. Explain the simple version (short waves bounce more) before the advanced one (why not violet, sunsets, clouds, polarization). Use the key numbers: 1/λ⁴, 5.86 times, 44% and 1%, 38 air masses. Correct the mistakes, especially about violet. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Why not violet?

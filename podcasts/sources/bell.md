@@ -30,8 +30,6 @@ The timeline the game shows:
 
 Two friends sit in separate rooms and can't talk. Each is asked 0 or 1 and answers 0 or 1. They win if their answers match, except when both are asked 1, when the answers must differ. Whatever plan they agree on, they can win at most 3 rounds out of 4.
 
-Even if they write a big book of plans together and carry matching dice so they always open the same page, it doesn't help. Each page is just one plan, and mixing plans can't beat the best single plan.
-
 Now give each friend one of a pair of linked particles of light, and let it pick the answer. With the right dial settings, they win about 85 rounds out of 100, more than any plan could. So the particles' answers can't all have been decided ahead of time and carried along. Even so, the link can't be used to send a message: each friend's own results look like plain coin flips.
 
 ## The idea, properly
@@ -53,8 +51,6 @@ Now give each friend one of a pair of linked particles of light, and let it pick
 ### Key numbers
 
 - **75%:** the most any plan written in advance can win, with or without shared dice. Bell's limit in CHSH form.
-- **25%:** the other possible win rate for a single strategy pair.
-- **16:** the number of strategy pairs, 4 tables for each player.
 - **85.4%:** the quantum win rate at the best angles, cos²(22.5°). Tsirelson's bound.
 - **0°, 45°, 22.5° and −22.5°:** the best dial angles for Alice and Bob.
 - **50%:** how often each player's photon passes, whatever the other does.
@@ -63,7 +59,7 @@ Now give each friend one of a pair of linked particles of light, and let it pick
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Watch two labs receive photon pairs from a central source, with settings chosen afresh while each pair is in flight, and read the timeline from 1935 to the 2022 Nobel Prize.
+**Chapter 0, Origins.** Watch two labs receive photon pairs, with settings chosen while each pair is in flight.
 
 **Chapter 1, The game.** Set Alice's and Bob's answer tables and play a round, or 100. Press "Try all 16" to fill the grid of strategy pairs. The best reach exactly 75%, and none beat it.
 
@@ -78,7 +74,6 @@ Now give each friend one of a pair of linked particles of light, and let it pick
 ## Common mistakes
 
 - **"A clever enough plan could beat 75%."** No plan agreed in advance can. Every single plan wins 75% or 25%, and any mix of plans is an average that can't beat its best entry.
-- **"Shared dice or secret randomness change things."** They only pick a page from the book. That is exactly a local hidden variable, and it is still capped at 75%.
 - **"Entanglement lets you send messages faster than light."** It does not. Each side alone sees fair coins, 50% pass whatever the other dial does. The pattern only shows when the tapes are compared by ordinary means.
 - **"Quantum pairs can win every round."** They win about 85.4% at best. Tsirelson proved no quantum strategy does better; 100% belongs to the imaginary PR box.
 - **"Bell's theorem tells us which interpretation of quantum mechanics is right."** It rules out local hidden variables but leaves open which assumption to give up. Views where results don't exist before measurement, Bohm's nonlocal pilot-wave theory, and many-worlds all predict the same numbers, and the game doesn't decide between them.
@@ -89,7 +84,6 @@ Now give each friend one of a pair of linked particles of light, and let it pick
 - The quantum rounds are a simulation of quantum predictions from a seeded pseudo-random generator, not a quantum device. The game holds no photons.
 - The simulation itself is nonlocal: it reads both dial angles in one place, which two separated classical devices could not do. Real labs get these numbers from real particles.
 - The model is ideal: a perfect entangled state, perfect polarisers and detectors, no lost pairs. Real experiments win less often and need careful statistics.
-- CHSH is usually written with a number S rather than a win rate: classical S ≤ 2, quantum S ≤ 2√2, with S = 8p − 4.
 - The search in chapter 3 only explores dial angles for one entangled state. Tsirelson's proof covers every quantum strategy.
 
 ## Sources

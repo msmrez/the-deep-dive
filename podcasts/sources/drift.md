@@ -110,4 +110,4 @@ Variety is measured as the chance that two random beads differ. With six equal c
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fisher and Wright arguing for decades over chance in evolution. Explain the simple version (a jar of beads refilled by luck) before the advanced one (Kimura's formula, N × s). Use the key numbers: 2N beads, N × s near 1, 10% vs 10.8%, Buri's 107 jars. Correct the mistakes, especially that the better gene always wins. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Drift vs selection.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fisher and Wright arguing for decades over chance in evolution. Explain the simple version (a jar of beads refilled by luck) before the advanced one (Kimura's formula, N × s). Use the key numbers: N × s near 1, 10% vs 10.8%, Buri's 107 jars. Correct the mistakes, especially that the better gene wins. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Drift vs selection.

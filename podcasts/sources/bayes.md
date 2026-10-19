@@ -101,4 +101,4 @@ So the real question is: of everyone who tested positive, what share really has 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bayes's unpublished essay, found by Price in 1763. Explain the simple version (count 1,000 people) before the advanced one (odds and the formula). Use the key numbers: 1 in 100, 90%, 9%, 9 of 98, about 9.2%. Correct the mistakes, especially reading 90% as your chance. Keep it educational, not medical advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, You tested positive.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Bayes's essay, published by Price in 1763. Explain the simple version (count 1,000 people) before the advanced one (odds and the formula). Use the key numbers: 1 in 100, 90%, 9%, 9 of 98, about 9.2%. Correct the mistakes, especially reading 90% as your chance. Keep it educational, not medical advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, You tested positive.

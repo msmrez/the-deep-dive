@@ -101,4 +101,4 @@ So the biggest winner is not always the best, though the very best rarely lose b
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Yule's 1925 species counts and Merton's Matthew effect. Explain the simple version (popular things get more popular) before the advanced one (MusicLab, preferential attachment, fitness). Use the key numbers: 48 songs, about 14,000 people, Gini 0.77 vs 0.25, exponent near 3. Correct the mistakes, especially that the top hit is the best. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The chart.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Yule's 1925 species and the Matthew effect. Explain the simple version (popular things get more popular) before the advanced one (MusicLab, preferential attachment). Use the key numbers: 48 songs, about 14,000 people, Gini 0.77 vs 0.25, exponent near 3. Correct the mistakes, especially that the top hit is best. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 1, The chart.

@@ -106,4 +106,4 @@ Push a swing at just the right rhythm and small pushes build a big swing. Every 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Pythagorean string ratios, Mersenne's 1636 laws and Chladni's sand. Explain the simple version (waves add and only some fit) before the advanced one (Mersenne's formula and resonance). Use the key numbers: v = f × λ, L = nλ/2, the 440 Hz violin string. Correct the mistakes, especially Tacoma Narrows as resonance. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Standing waves.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with the Pythagorean string ratios and Mersenne's 1636 laws. Explain the simple version (waves add and only some fit) before the advanced one (Mersenne's formula and resonance). Use the key numbers: v = f × λ, L = nλ/2, the 440 Hz violin string. Correct mistakes, especially Tacoma Narrows as resonance. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Standing waves.

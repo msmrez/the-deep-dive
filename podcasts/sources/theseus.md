@@ -103,4 +103,4 @@ None of these views has won. Each still has serious defenders.
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Plutarch's account of the ship Athens kept repairing plank by plank. Explain the simple version (swap every plank) before the advanced one (Hobbes's rebuilt ship, four answers and Parfit's teleporter). Use the key numbers: 40 planks, 4 answers, 120-day blood cells, 2005 carbon-14. Correct the mistakes, especially that all cells are replaced. Give no verdict on which view is right. Close by inviting listeners to open the game and try chapter 2, The rebuilt ship.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Plutarch's ship that Athens repaired plank by plank. Explain the simple version (swap every plank) before the advanced one (Hobbes's rebuilt ship, four answers, Parfit). Use the key numbers: 40 planks, 4 answers, 120-day blood cells. Correct the mistakes, especially that all cells are replaced. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 2, The rebuilt ship.

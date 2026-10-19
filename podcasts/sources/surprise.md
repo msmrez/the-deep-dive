@@ -101,4 +101,4 @@ To shorten a message, give common letters short codes and rare letters long ones
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Morse's telegraph and Shannon's 1948 paper at Bell Labs. Explain the simple version (a bit is one fair yes-or-no answer) before the advanced one (entropy, English, Huffman codes). Use the key numbers: 16 items in 4 questions, 0.47 bits, 0.6 to 1.3 bits per letter. Correct the mistakes, especially that anything compresses. Give no verdicts. Close by inviting listeners to open the game and try chapter 3, Guess the next letter.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Morse's telegraph and Shannon's 1948 paper. Explain the simple version (a bit is one fair yes-or-no answer) before the advanced one (entropy, English, Huffman codes). Use the key numbers: 16 items in 4 questions, 0.47 bits, 0.6 to 1.3 bits per letter. Correct the mistakes, especially that anything compresses. Give no verdicts. Close by inviting listeners to open the game and try chapter 3, Guess the next letter.

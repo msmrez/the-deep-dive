@@ -99,4 +99,4 @@ But if one event could cause the other, because a signal could get from one to t
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein at the Bern patent office in 1905 asking what "at the same time" means. Explain the simple version (the watcher says together, the passenger says front first) before the advanced one (Lorentz, spacetime diagrams, light cones). Use the key numbers: 600 m, 1 µs, 45°, γ. Correct the mistakes, especially that causes could flip. No verdicts on open questions. Close by inviting listeners to try chapter 4, Can order flip?
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein at the Bern patent office in 1905 asking what "at the same time" means. Explain the simple version (the watcher says together, the passenger says front first) before the advanced one (Lorentz, spacetime diagrams, light cones). Use the key numbers: 600 m, 1 µs, 45°, γ. Correct the mistakes, especially that causes flip. No verdicts on open questions. Close by inviting listeners to try chapter 4, Can order flip?

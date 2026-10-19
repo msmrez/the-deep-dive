@@ -104,4 +104,4 @@ Only the two middle kinds surprise you, and only surprises can show a guess is w
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Wason's 1960 task and Popper's 1934 idea of refuting theories. Explain the simple version (only surprises show a guess is wrong) before the advanced one (yes-tests catch too-broad guesses, no-tests catch too-narrow ones). Use the key numbers: 2, 4, 6, 1697 black swans, 4 places, 1987. Correct the mistakes, especially that confirming is always a bias. No verdicts on open questions. Close by inviting listeners to try Part 3, Popper's move.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Wason's 1960 task and Popper's 1934 idea of refuting theories. Explain the simple version (only surprises show a guess is wrong) before the advanced one (yes-tests catch too-broad guesses, no-tests catch too-narrow ones). Use the key numbers: 2, 4, 6, 1697, 4 places, 1987. Correct the mistakes, especially that confirming is a bias. No verdicts on open questions. Close by inviting listeners to try Part 3, Popper's move.

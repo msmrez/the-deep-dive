@@ -104,4 +104,4 @@ That quiet repair work happens all around you: in computer memory, music discs, 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Hamming's lost weekend jobs at Bell Labs and his 1950 paper. Explain the simple version (overlapping circles point at the broken bit) before the advanced one (distance and perfect codes). Use the key numbers: 0.7%, rates 1/3 and 4/7, 101 = 5, 16 × 8 = 128, 64 + 8. Correct the mistakes, especially that parity catches everything. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Hamming(7,4).
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Hamming's lost weekend jobs at Bell Labs. Explain the simple version (overlapping circles point at the broken bit) before the advanced one (distance, perfect codes). Use the key numbers: 0.7%, rates 1/3 and 4/7, 101 = 5, 16 × 8 = 128, 64 + 8. Correct the mistakes, especially that parity catches everything. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, Hamming(7,4).

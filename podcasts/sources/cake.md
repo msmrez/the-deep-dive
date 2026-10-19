@@ -11,7 +11,7 @@
 
 Splitting things fairly is far older than mathematics. In Genesis 13, Abram and his nephew Lot have too many flocks to graze the same land. Abram proposes they part ways and lets Lot pick his direction first; Lot takes the well-watered plain of the Jordan.
 
-In Hesiod's Theogony, from around 700 BC, Prometheus divides an ox into two portions and lets Zeus choose. He hides the meat inside the ox's stomach and dresses the bare bones in shining fat. Zeus takes the fat. One side divides, the other chooses, and the divider tries to use what he knows about the chooser.
+In Hesiod's Theogony, from around 700 BC, Prometheus divides an ox into two portions and lets Zeus choose. He hides the meat inside the ox's stomach and dresses the bare bones in shining fat. Zeus takes the fat.
 
 The Polish mathematician Hugo Steinhaus asked how this could work for more than two people. He found a method for three, and credited Stefan Banach and Bronisław Knaster with one for any number. He set it out in "The problem of fair division" in the journal Econometrica in 1948. His key step was to let each person judge the cake by their own taste, with no shared price. Later work asked for something stronger than a fair share: that nobody envies anyone else. That proved much harder.
 
@@ -26,19 +26,17 @@ The timeline the game shows:
 
 ## The idea, simply
 
-When two children share a cake, a parent may say: one of you cuts, the other picks first. You can't know what the other person likes, so you cut where both pieces look equally good to you. Then whichever piece they take, you still have half of the cake as you see it.
+When two children share a cake, one cuts and the other picks first. You can't know what the other person likes, so you cut where both pieces look equally good to you. Then whichever piece they take, you still have half of the cake as you see it.
 
 Someone cuts a slice they think is a fair share. Anyone who thinks it is too big may shave it smaller. The last person to shave it takes it, and the rest start again with what is left. That way everyone gets enough.
 
 But everyone getting enough is not the same as nobody being jealous. Someone may still think another person's piece is bigger than theirs. For three people there is a clever five-cut recipe where nobody wants to swap. For many people, making sure nobody envies anyone takes far more cuts than you might guess.
 
-"Fair" can mean different things: everyone gets enough, nobody wants to swap, or everyone is equally happy. A sharing method can promise some of these but rarely all at once. Which one matters most is for the people sharing to decide.
-
 ## The idea, properly
 
 **The cake and the tastes.** In the game the cake has stripes of chocolate, strawberry and vanilla. Each person has a taste curve: taller means they value that part more. To each person, the whole cake is worth 100%, but they value the parts differently. Nobody has to reveal their tastes.
 
-**Cut and choose.** You cut, Bo takes the piece worth more to him, and you get the other. If you cut where the pieces read 50 : 50 to you, you get half by your own measure whatever Bo does. Any other cut gambles. Bo gets at least half by his own measure too, because he chooses. Neither would swap, so the result is also envy-free. If you knew Bo's tastes you could cut so he only just prefers one piece and keep more for yourself; the rule protects you without needing to know.
+**Cut and choose.** You cut, Bo takes the piece worth more to him, and you get the other. If you cut where the pieces read 50 : 50 to you, you get half by your own measure whatever Bo does. Any other cut gambles. Bo gets at least half by his own measure too, because he chooses. Neither would swap, so the result is also envy-free.
 
 **Four meanings of fair.** The game sets out four definitions:
 
@@ -65,11 +63,10 @@ But everyone getting enough is not the same as nobody being jealous. Someone may
 - **At most 5 cuts:** Selfridge–Conway, envy-free for 3 people.
 - **About n²/2 cuts:** last diminisher; about n log n for the Even–Paz method.
 - **A tower of six n's:** the Aziz–Mackenzie bound; for 4 people it has more digits than there are atoms in the observable universe.
-- **1948, 1961, 1995, 2016:** Steinhaus, Dubins–Spanier, Brams–Taylor, Aziz–Mackenzie.
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Read the stories of Abram and Lot and of Prometheus and Zeus, and the timeline from Hesiod to 2016.
+**Chapter 0, Origins.** Read the stories of Abram and Lot and of Prometheus and Zeus.
 
 **Chapter 1, Cut and choose.** Drag the knife and press "Cut here", then see which piece Bo takes. Cut at 50 : 50 by your taste and you are safe; cut anywhere else and you gamble. Switch to "Bo cuts" to be the chooser, and press "Show Bo's tastes" to see what he wanted.
 
@@ -79,7 +76,7 @@ But everyone getting enough is not the same as nobody being jealous. Someone may
 
 **Chapter 4, Beyond.** Compare how many cuts each method needs, from cut and choose to the Aziz–Mackenzie tower. Try "Chores" to split housework, and "Rent" to set room prices and find a split where three housemates each pick a different room.
 
-**Chapter 5, What it means.** Run four methods on the same tastes and see how proportional, envy-free, equitable and efficient rank them differently.
+**Chapter 5, What it means.** Run four methods on the same tastes and compare them.
 
 ## Common mistakes
 
@@ -87,7 +84,6 @@ But everyone getting enough is not the same as nobody being jealous. Someone may
 - **"Fair means everyone gets the same amount of cake."** People value parts differently. The methods give fair shares by each person's own taste, not equal sizes.
 - **"If everyone gets a fair share, nobody will be jealous."** A proportional share can still leave envy. Last diminisher for three almost always does.
 - **"Envy-free is easy for any number of people."** Selfridge–Conway handles three. For more, envy-free methods exist, but Brams–Taylor has no fixed limit and the Aziz–Mackenzie limit is astronomically large.
-- **"You need to know everyone's tastes to be fair."** None of the methods needs anyone to reveal their tastes up front. Each person protects themselves by acting on their own measure.
 - **"There is one right meaning of fair."** Proportional, envy-free, equitable and efficient can rank results differently, and people disagree about which matters most. The game does not choose.
 
 ## What we don't know or simplified
@@ -98,7 +94,6 @@ But everyone getting enough is not the same as nobody being jealous. Someone may
 - Selfridge–Conway's pieces come in bits, which real cakes may not allow.
 - The rent model gives each room a fixed money value to each person, which is simpler than the conditions Su needs.
 - Last diminisher in the game uses 1/n of the whole cake each round; other versions use a share of what is left.
-- Whether envy-free cutting for many people can be done with a far smaller fixed limit is still open.
 
 ## Sources
 

@@ -102,4 +102,4 @@ Many later writers have argued over this. Proposed explanations include unconsci
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Mendel counting peas in Brünn from 1856 and his forgotten 1866 paper. Explain the simple version (two copies, round wins, 1 in 4 wrinkled) before the advanced one (9 : 3 : 3 : 1, testcrosses and Fisher's chi-square). Use the key numbers: 3 : 1, 5,474 to 1,850, (1/2)^n. Correct the mistakes, especially blending. Give no verdict on Mendel's honesty or other open questions. Close by inviting listeners to open the game and try chapter 4, Testcross.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Mendel counting peas in Brünn from 1856. Explain the simple version (two copies, round wins, 1 in 4 wrinkled) before the advanced one (9 : 3 : 3 : 1, testcrosses, Fisher's chi-square). Use the key numbers: 3 : 1, 5,474 to 1,850, (1/2)^n. Correct the mistakes, especially blending. Give no verdict on Mendel's honesty or open questions. Close by inviting listeners to open the game and try chapter 4, Testcross.

@@ -98,4 +98,4 @@ On a street map, a walker who picks random turns will find their way home if the
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pascal's coin puzzle, Brown's jiggling pollen particles and Pearson's 1905 letter. Explain the simple version (coin-flip steps) before the advanced one (ruin, Pólya, Einstein and Perrin). Use the key numbers: √n, 99% ruin at 10 vs 990, 34% return in 3D, 6.022 × 10^23. Correct the mistakes. Keep it maths, not gambling advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Two and three dimensions.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Pascal's coin puzzle, Brown's pollen particles and Pearson's 1905 letter. Explain the simple version (coin-flip steps) before the advanced one (ruin, Pólya, Einstein, Perrin). Use the key numbers: √n, 99% ruin at 10 vs 990, 34% in 3D, 6.022 × 10^23. Correct the mistakes. Keep it maths, not advice. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Two and three dimensions.

@@ -109,4 +109,4 @@ In the threshold chapter, 400 oscillators use fixed frequencies, the 400 evenly 
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Huygens, ill in 1665, watching two clocks on one beam swing in step. Explain the simple version (each keeps its own beat, a small pull joins them) before the advanced one (Kuramoto's threshold). Use the key numbers: r from 0 to 1, K_c = 2γ, the bridge in June 2000. Correct the mistakes, especially that sync needs a leader. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, The bridge.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Huygens in 1665 watching two clocks on one beam keep time. Explain the simple version (each keeps its own beat, a small pull joins them) before the advanced one (Kuramoto's threshold). Use the key numbers: r from 0 to 1, K_c = 2γ, the bridge in June 2000. Correct the mistakes. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 4, The bridge.
