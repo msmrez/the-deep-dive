@@ -1,0 +1,1451 @@
+<title>Waiting in Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A supermarket floor and a telephone exchange: pale lino, steel, the red of a
+   "take a number" ticket, the amber of a till lamp, lane-light blue.
+   Separate lines are amber; one shared line is blue; simulation dots are ticket red. */
+:root {
+  --floor: #e8ebe5;
+  --floor-2: #dde2da;
+  --paper: #f8f9f5;
+  --paper-2: #eff2ec;
+  --ink: #1b2321;
+  --muted: #535f5b;
+  --rule: #b9c1b7;
+  --grid: #d3d9d0;
+  --ticket: #c42f28;
+  --ticket-2: #8f1f1a;
+  --amber: #d48a10;
+  --amber-ink: #8a5506;
+  --lane: #1c6684;
+  --lane-2: #8dbfd2;
+  --served: #2b7a4e;
+  --steel: #7b8985;
+  --steel-2: #a9b4b0;
+  --wood: #6b4a2f;
+  --wood-2: #4a321f;
+  --panel: #2b2723;
+  --lamp: #ffcf5a;
+  --coat1: #1c6684;
+  --coat2: #c42f28;
+  --coat3: #d48a10;
+  --coat4: #2b7a4e;
+  --coat5: #6d5a8c;
+  --coat6: #3d4b48;
+  --font-display: "Bowlby One SC", "Arial Black", "Helvetica Neue", Impact, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--floor); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--lane); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--lane); border-color: var(--lane); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+h1 { margin: 0; font: 400 clamp(36px, 6vw, 64px)/1 var(--font-display); color: var(--ink); letter-spacing: 0.005em; }
+h1 .tk { color: var(--ticket); }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 18px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px;
+  font: 500 12px var(--font-mono); color: var(--paper); background: var(--steel);
+}
+nav.chapters button:hover { color: var(--ink); border-color: var(--steel); }
+nav.chapters button[aria-current="true"] { border-color: var(--ink); color: var(--ink); background: var(--paper); box-shadow: inset 0 -3px 0 var(--ticket); }
+nav.chapters button[aria-current="true"] .n { background: var(--ticket); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--paper); border: 1px solid var(--rule); min-width: 0; }
+.cv { position: relative; min-width: 0; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(380px, 54vh, 520px); }
+.s1 .cv { height: clamp(400px, 56vh, 540px); }
+.s2 .cv { height: clamp(420px, 58vh, 560px); }
+.s3 .cv { height: clamp(520px, 66vh, 660px); }
+.s4 .cv { height: clamp(380px, 50vh, 480px); }
+@media (max-width: 480px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 420px; }
+  .s2 .cv { height: 420px; }
+  .s3 .cv { height: 600px; }
+  .s4 .cv { height: 440px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--paper-2);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn.primary:hover { background: #313c39; }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--ticket); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.meters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--grid); }
+.meters > div { padding: 10px 14px; border-right: 1px solid var(--grid); min-width: 0; }
+.meters > div:last-child { border-right: 0; }
+.meters .k { display: block; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.meters .v { display: block; font: 500 22px/1.2 var(--font-mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meters .v.red { color: var(--ticket); }
+@media (max-width: 700px) {
+  .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meters > div { border-bottom: 1px solid var(--grid); }
+  .meters > div:nth-child(2n) { border-right: 0; }
+}
+.warn { margin: 0; padding: 10px 14px; border-top: 1px solid var(--grid); color: var(--ticket-2); font-weight: 700; }
+
+table.cmp { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); }
+table.cmp th, table.cmp td { padding: 7px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; font-family: var(--font-body); font-size: 14px; }
+table.cmp td + td { white-space: nowrap; }
+table.cmp thead th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.sep-c { color: var(--amber-ink); } .pool-c { color: var(--lane); }
+.cmpwrap { padding: 4px 14px 12px; border-top: 1px solid var(--grid); overflow-x: auto; }
+.fastest { margin: 8px 0 0; font-size: 15px; }
+.fastest b { font-family: var(--font-mono); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 400 22px/1 var(--font-display); color: var(--ticket); margin-bottom: 4px; }
+@media (max-width: 1000px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--paper); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--ticket); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 400 28px/1.1 var(--font-display); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 400 18px/1.2 var(--font-display); margin: 16px 0 6px; color: var(--ink); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--paper-2); border: 1px solid var(--grid); padding: 0 5px; white-space: nowrap; }
+.eli5 { border-left: 4px solid var(--ticket); background: var(--paper-2); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ticket); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--ticket); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+table.rt { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); margin: 0 0 12px; }
+table.rt th, table.rt td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.rt th { color: var(--muted); font-weight: 500; }
+table.rt tr.hot td { color: var(--ticket); }
+
+/* chapter 4 calculators */
+.calcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--grid); }
+.calc { padding: 12px 14px 14px; border-right: 1px solid var(--grid); min-width: 0; }
+.calc:last-child { border-right: 0; }
+.calc h3 { margin: 0 0 4px; font: 400 17px/1.2 var(--font-display); }
+.calc .res { margin: 6px 0 0; font-size: 15px; }
+.calc .res b { font: 500 20px var(--font-mono); color: var(--ticket); }
+@media (max-width: 700px) { .calcs { grid-template-columns: minmax(0, 1fr); } .calc { border-right: 0; border-bottom: 1px solid var(--grid); } }
+
+/* chapter 5 */
+.board { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; align-content: start; }
+.board .entry { padding: 14px 16px 16px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); min-width: 0; }
+.board .entry:nth-child(2n) { border-right: 0; }
+.board .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.board .fig { font: 400 34px/1.1 var(--font-display); color: var(--ink); margin: 6px 0 4px; }
+.board .fig.red { color: var(--ticket); } .board .fig.blue { color: var(--lane); }
+.board p { margin: 0; font-size: 15px; }
+.board button { margin-top: 10px; }
+.board .wide { grid-column: 1 / -1; border-right: 0; }
+@media (max-width: 640px) { .board { grid-template-columns: minmax(0, 1fr); padding: 10px; } .board .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Waiting in <span class="tk">Line</span></h1>
+      <p class="tagline">Why queues explode near full capacity, and what a single shared line and one simple law tell you about waiting.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>One till</button>
+      <button data-go="2"><span class="n">2</span>The hockey stick</button>
+      <button data-go="3"><span class="n">3</span>One line or many</button>
+      <button data-go="4"><span class="n">4</span>Little's law</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="An early telephone switchboard. Lamps light as calls arrive at random, cords plug in to connect them, and when every cord is busy the waiting lamps blink. A sheet of paper beside it tallies how many calls arrive in each five seconds."></canvas></div>
+      <ol class="timeline">
+        <li><b>1908</b>Erlang joins the Copenhagen Telephone Company.</li>
+        <li><b>1909</b>He shows that calls made at random follow Poisson's law.</li>
+        <li><b>1917</b>He publishes formulas for lost calls and for calls that must wait.</li>
+        <li><b>1946</b>The unit of telephone traffic is named the erlang.</li>
+        <li><b>1953</b>David Kendall's shorthand for queues, such as M/M/1.</li>
+        <li><b>1961</b>John Little publishes a proof of L = λW.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="A shop with one till. Shoppers walk in from the left, join the line, are served at the till on the right and leave. Below, a trace of how many shoppers were in the shop over the last two hours of shop time."></canvas></div>
+      <div class="meters" aria-live="off">
+        <div><span class="k">Busy share ρ</span><span class="v" id="m1rho">80%</span></div>
+        <div><span class="k">In line now</span><span class="v" id="m1q">0</span></div>
+        <div><span class="k">Avg wait in line</span><span class="v red" id="m1wq">–</span></div>
+        <div><span class="k">Avg time in shop</span><span class="v" id="m1w">–</span></div>
+        <div><span class="k">Formula says</span><span class="v" id="m1f">–</span></div>
+      </div>
+      <p class="warn" id="warn1" hidden>The till cannot keep up: shoppers arrive faster than it serves them, so the line grows without limit.</p>
+      <div class="toolbar">
+        <div class="slider"><label for="lam1">Arrivals λ <b id="lam1o">0.80 per minute</b></label><input type="range" id="lam1" min="0.2" max="1.6" step="0.05" value="0.8"></div>
+        <div class="slider"><label for="mu1">Till speed μ <b id="mu1o">1.00 per minute</b></label><input type="range" id="mu1" min="0.5" max="2" step="0.05" value="1"></div>
+        <div class="grp" role="group" aria-label="Speed">
+          <span class="lbl">Speed</span>
+          <button class="btn small" data-speed1="2" aria-pressed="false">Slow</button>
+          <button class="btn small" data-speed1="8" aria-pressed="true">Fast</button>
+          <button class="btn small" data-speed1="40" aria-pressed="false">Faster</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="pause1" aria-pressed="false">Pause</button>
+          <button class="btn small" id="reset1">Reset</button>
+          <button class="btn small" id="seed1">New seed</button>
+          <span class="seed" id="seed1o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="A chart of average time in the shop against how busy the till is. The curve stays low until about 70 percent busy, then rises steeply like a hockey stick. Red dots from seeded simulations sit on the curve."></canvas></div>
+      <div class="meters">
+        <div><span class="k">Busy share ρ</span><span class="v" id="m2rho">80%</span></div>
+        <div><span class="k">In shop L</span><span class="v red" id="m2L">4.0</span></div>
+        <div><span class="k">Time in shop W</span><span class="v" id="m2W">5.0 min</span></div>
+        <div><span class="k">Wait in line</span><span class="v" id="m2Wq">4.0 min</span></div>
+        <div><span class="k">Spare capacity</span><span class="v" id="m2sp">20%</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="slider"><label for="rho2">How busy the till is <b id="rho2o">80%</b></label><input type="range" id="rho2" min="0" max="0.97" step="0.01" value="0.8"></div>
+        <div class="grp" role="group" aria-label="Jump to">
+          <span class="lbl">Jump</span>
+          <button class="btn small" data-rho="0.5">50%</button>
+          <button class="btn small" data-rho="0.8">80%</button>
+          <button class="btn small" data-rho="0.9">90%</button>
+          <button class="btn small" data-rho="0.95">95%</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="seed2">Re-run dots, new seed</button>
+          <span class="seed" id="seed2o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Two copies of the same shop with three tills and the same shoppers. Top: one line per till. Middle: one snake line that feeds whichever till is free. Bottom: histograms of how long shoppers waited in each."></canvas></div>
+      <div class="cmpwrap">
+        <table class="cmp">
+          <thead><tr><th scope="col">Same shoppers, same baskets</th><th scope="col" class="sep-c">3 lines</th><th scope="col" class="pool-c">1 shared line</th></tr></thead>
+          <tbody>
+            <tr><td>Average wait in line</td><td id="c3a1">–</td><td id="c3a2">–</td></tr>
+            <tr><td>Spread of waits (std dev)</td><td id="c3b1">–</td><td id="c3b2">–</td></tr>
+            <tr><td>Waited more than 5 min</td><td id="c3c1">–</td><td id="c3c2">–</td></tr>
+            <tr><td>Formula, average wait</td><td id="c3d1">–</td><td id="c3d2">–</td></tr>
+            <tr><td>Served per hour</td><td id="c3e1">–</td><td id="c3e2">–</td></tr>
+          </tbody>
+        </table>
+        <p class="fastest">With 3 lines, your line moved fastest for <b id="c3fast">–</b> of shoppers <span class="seed" id="c3fastn"></span></p>
+      </div>
+      <div class="toolbar">
+        <div class="slider"><label for="rho3">How busy the tills are <b id="rho3o">80%</b></label><input type="range" id="rho3" min="0.5" max="0.95" step="0.05" value="0.8"></div>
+        <div class="grp" role="group" aria-label="How shoppers pick a line">
+          <span class="lbl">Shoppers pick</span>
+          <button class="btn small" data-choose="random" aria-pressed="true">Any line</button>
+          <button class="btn small" data-choose="shortest" aria-pressed="false">Shortest line</button>
+        </div>
+        <div class="grp" role="group" aria-label="Speed">
+          <span class="lbl">Speed</span>
+          <button class="btn small" data-speed3="2" aria-pressed="false">Slow</button>
+          <button class="btn small" data-speed3="6" aria-pressed="true">Fast</button>
+        </div>
+        <div class="grp">
+          <button class="btn small" id="ff3">Skip 10,000 shoppers</button>
+          <button class="btn small" id="reset3">Reset</button>
+          <button class="btn small" id="seed3">New seed</button>
+          <span class="seed" id="seed3o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Little's law checked live. Top: the chosen setup with its tills and waiting shoppers. Middle: two bars, the measured average number in the system L and the arrival rate times the average time W. Bottom: the number in the system over time."></canvas></div>
+      <div class="meters">
+        <div><span class="k">L measured</span><span class="v red" id="m4L">–</span></div>
+        <div><span class="k">λ measured</span><span class="v" id="m4lam">–</span></div>
+        <div><span class="k">W measured</span><span class="v" id="m4W">–</span></div>
+        <div><span class="k">λ × W</span><span class="v" id="m4lw">–</span></div>
+        <div><span class="k">Gap</span><span class="v" id="m4gap">–</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Setup" id="setups"></div>
+        <div class="grp">
+          <button class="btn small" id="ff4">Skip 10,000 shoppers</button>
+          <button class="btn small" id="reset4">New run</button>
+        </div>
+      </div>
+      <div class="calcs">
+        <div class="calc">
+          <h3>Coffee shop</h3>
+          <div class="slider"><label for="cfA">Customers per hour <b id="cfAo">30</b></label><input type="range" id="cfA" min="6" max="120" step="2" value="30"></div>
+          <div class="slider"><label for="cfW">Minutes each one stays <b id="cfWo">6</b></label><input type="range" id="cfW" min="1" max="45" step="1" value="6"></div>
+          <p class="res">On average <b id="cfL">3</b> customers inside.</p>
+        </div>
+        <div class="calc">
+          <h3>Hospital ward</h3>
+          <div class="slider"><label for="hpA">Admissions per day <b id="hpAo">12</b></label><input type="range" id="hpA" min="2" max="60" step="1" value="12"></div>
+          <div class="slider"><label for="hpW">Average stay in days <b id="hpWo">5</b></label><input type="range" id="hpW" min="1" max="14" step="0.5" value="5"></div>
+          <p class="res">On average <b id="hpL">60</b> beds in use. Kept to 85% full, that needs about <b id="hpB">71</b> beds.</p>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="board">
+        <div class="entry"><span class="no">One till</span><div class="fig">ρ = λ / μ</div><p>How busy the till is. At 1 or more, the line never settles.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">The hockey stick</span><div class="fig red">4 → 9</div><p>Shoppers in the shop on average, going from 80% to 90% busy.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">One line or many</span><div class="fig blue">4.0 → 1.1 min</div><p>Average wait in line at 80% load with 3 tills: separate lines against one shared line.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Little's law</span><div class="fig">L = λW</div><p>Holds for long-run averages of almost any stable system, whatever the order or the randomness.</p><button class="btn small" data-go="4">Revisit</button></div>
+        <div class="entry wide"><span class="no">How busy is too busy? One till, M/M/1</span>
+          <table class="rt" aria-label="Average time in system, in multiples of one service time">
+            <thead><tr><th scope="col">Busy</th><th scope="col">50%</th><th scope="col">70%</th><th scope="col">80%</th><th scope="col">90%</th><th scope="col">95%</th><th scope="col">99%</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">In system</th><td>1</td><td>2.3</td><td>4</td><td>9</td><td>19</td><td>99</td></tr>
+              <tr class="hot"><th scope="row">Time ×</th><td>2</td><td>3.3</td><td>5</td><td>10</td><td>20</td><td>100</td></tr>
+            </tbody>
+          </table>
+          <p>"Time ×" is the average time in the system as a multiple of one service time. A web server that takes 10 ms per request answers in 20 ms on average at half load and in 100 ms at 90%.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A telephone exchange in Copenhagen</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When you phone someone or go to a shop, you sometimes wait for a free line or a free till. About a hundred years ago a Danish mathematician at a telephone company worked out how to predict those waits, even though people turn up at random. His maths still helps plan phone networks, shops and websites.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1908 the Copenhagen Telephone Company took on Agner Krarup Erlang, a mathematician who had spent years as a schoolteacher. Exchanges faced a hard question. How many lines and operators do you need? Too few and callers wait or get cut off. Too many and expensive equipment sits idle. Planners leaned on experience and rules of thumb.</p>
+        <p>Erlang treated calls as random events. In a 1909 paper he showed that calls placed independently by many subscribers follow Poisson's law: you cannot predict any single call, yet the pattern of counts is predictable. In 1917 he published formulas for the chance that a call is lost when every line is busy, and for the chance that a caller has to wait. Engineers used them for decades, and in 1946 the unit of telephone traffic was named the erlang.</p>
+        <p>The ideas grew into queueing theory. In 1953 David Kendall gave queues a compact shorthand of the form A/B/c, which is where labels like M/M/1 come from. In 1961 John Little published a proof that the average number in a system equals the arrival rate times the average time spent there.</p>
+        <p>The change was this: waiting became something you could calculate before building anything.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · One till</p>
+      <h2>Random shoppers, one till</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Shoppers turn up at random, and each one takes a different time at the till. Even when the till is fast enough on average, a few people arriving close together make a line. Move the sliders and watch the line grow and shrink.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Shoppers arrive at an average rate <span class="math">λ</span> (lambda) per minute. When the till is busy it serves them at an average rate <span class="math">μ</span> (mu) per minute. Bigger baskets take longer.</p>
+        <p>Both are random in the simplest way. Arrivals form a Poisson process, so the gaps between them are exponential, and each basket takes an exponential amount of time. In Kendall's shorthand this is <span class="math">M/M/1</span>: memoryless arrivals, memoryless service, one till.</p>
+        <p>The ratio <span class="math">ρ = λ/μ</span> (rho) is the utilisation, the share of time the till is busy. If ρ is 1 or more the till cannot keep up and the line grows without limit. Below 1 a line still forms, because arrivals come in clumps and some baskets are huge.</p>
+        <p>This is a discrete-event simulation: it jumps from one arrival or departure to the next. It is seeded, so the same seed always gives the same shoppers. The averages restart when you move a slider, and they need a few hundred shoppers to settle near the formula.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the hockey stick</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The hockey stick</p>
+      <h2>Busy is fine. Nearly full is not.</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When a till is busy half the time, lines stay short. As it gets close to busy all the time, the line shoots up like the blade of a hockey stick. Going from 80% busy to 90% busy more than doubles the crowd.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>For the M/M/1 till the long-run averages have a closed form:</p>
+        <p><span class="math">L = ρ / (1 − ρ)</span> shoppers in the shop, and <span class="math">W = 1 / (μ − λ)</span> time in the shop.</p>
+        <p>Here the till serves one shopper a minute on average, so <span class="math">W = 1 / (1 − ρ)</span> minutes.</p>
+        <table class="rt">
+          <thead><tr><th>ρ</th><th>L</th><th>W</th></tr></thead>
+          <tbody>
+            <tr><td>50%</td><td>1</td><td>2 min</td></tr>
+            <tr class="hot"><td>80%</td><td>4</td><td>5 min</td></tr>
+            <tr class="hot"><td>90%</td><td>9</td><td>10 min</td></tr>
+            <tr><td>95%</td><td>19</td><td>20 min</td></tr>
+            <tr><td>99%</td><td>99</td><td>100 min</td></tr>
+          </tbody>
+        </table>
+        <p>From 80% to 90% busy, arrivals rise by one eighth. The average number in the shop goes from 4 to 9 and the average time from 5 to 10 minutes.</p>
+        <p>The reason is spare capacity, <span class="math">1 − ρ</span>. It is the only thing that clears a clump of arrivals. Cut it from 20% to 10% and clumps take twice as long to clear, while new clumps keep coming.</p>
+        <p>Each red dot is its own seeded simulation: 20,000 shoppers, or 100,000 from 85% busy upwards. Dots at high load wobble more, because a busy queue remembers its bad spells for a long time.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: one line or many</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · One line or many</p>
+      <h2>The other line is faster</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Three tills, two ways to line up. With a line for each till, you can get stuck behind a slow shopper while another till sits empty. With one shared line, the next free till always takes the next person, so waits are shorter and fairer.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Both shops get exactly the same shoppers at the same moments, with the same baskets. Follow a coat colour to spot the same shopper in both. Both serve the same number of people per hour on average, because both have three tills at the same speed.</p>
+        <p>With separate lines and shoppers picking any line, each line is its own M/M/1 till at load ρ. At 80% your average wait in line is <span class="math">ρ/(μ − λ/3)</span> = 4 minutes.</p>
+        <p>One shared line feeding <span class="math">c</span> tills is M/M/c. Erlang's 1917 delay formula, now called Erlang C, gives the chance <span class="math">P</span> that you wait at all. The average wait in line is <span class="math">P / (cμ − λ)</span>. At 80% with 3 tills, <span class="math">P ≈ 0.65</span> and the wait is about 1.1 minutes.</p>
+        <p>The shared line also has a smaller spread. Nobody gets trapped behind a huge basket while another till is free.</p>
+        <p>"The other line is faster" is mostly arithmetic. With 3 lines that look alike, each is equally likely to move fastest, so yours wins only about 1 time in 3. Two times in 3 some other line beats you. Picking the shortest line helps a lot, yet it still loses to the shared line, because line length tells you nothing about the baskets ahead.</p>
+        <p class="note">Here shoppers never switch lines, never give up, and the snake line takes no extra time to walk.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: Little's law</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Little's law</p>
+      <h2>L = λW, nearly everywhere</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Count how many people are inside on average. It equals how many arrive each minute times how long each one stays. Two people a minute who each stay three minutes means about six people inside.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p><span class="math">L = λW</span>. <span class="math">L</span> is the average number in the system over time, <span class="math">λ</span> the arrival rate, <span class="math">W</span> the average time each arrival spends inside. John Little published a proof in 1961. It holds for long-run averages of almost any stable system.</p>
+        <p>It does not care about the arrival pattern, the service times, the number of tills or the order of service. Try the odd setups: a coach party arriving eight at a time, last in first out, a few enormous baskets, clockwork arrivals. The three numbers are measured separately, and they agree.</p>
+        <p>Early on they can differ a little, because some shoppers are still inside when you look. The gap shrinks as the run gets longer.</p>
+        <h3>Using it</h3>
+        <p>A coffee shop serving 30 customers an hour, each staying 6 minutes, has <span class="math">0.5 × 6 = 3</span> people inside on average. Run it backwards: if you count 12 people inside and 40 arrive an hour, each stays about 18 minutes.</p>
+        <p>A hospital ward admitting 12 patients a day with an average stay of 5 days has 60 beds in use on average. Planners add headroom on top, because running beds close to full puts emergency admissions on the steep part of the hockey stick. A 1999 simulation study in the BMJ found that risks appear when average occupancy goes above about 85%, with regular bed shortages at 90% or more.</p>
+        <p class="note">The ward and coffee shop numbers are worked examples, not data from a real hospital or shop.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Anything that serves people one at a time, like tills, phone lines, computers or hospital beds, gets jammed when it is kept almost fully busy. Leaving some spare room keeps waits short. Sharing one line between helpers helps too.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li><b>Server load.</b> A computer handling requests is a till. Response time grows like <span class="math">1/(1 − ρ)</span>, so engineers keep headroom and add capacity well before load nears 100%.</li>
+          <li><b>Traffic.</b> A busy road is not an M/M/1 till, yet the same lesson applies. Near capacity there is little spare room to absorb a clump of cars or a small incident, so delays grow fast and take a long time to clear.</li>
+          <li><b>Pooling.</b> One shared line, or one pool of call-centre agents, cuts waiting at no extra cost. Erlang C is still used to staff call centres.</li>
+          <li><b>Variability.</b> Randomness causes the line. J. F. C. Kingman's 1961 heavy-traffic work leads to a rule of thumb: waiting grows with load factor <span class="math">ρ/(1 − ρ)</span> times how variable arrivals and service are. Booking slots or steadier service times shorten lines.</li>
+          <li><b>Little's law</b> turns any two of "how many", "how fast" and "how long" into the third.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">The formulas assume steady state: the shop has run long enough that its starting point is forgotten. Real shops open empty and rush hours come and go. M/M/1 and M/M/c assume random arrivals with a steady rate, exponential service times, unlimited patience and space, and first come first served. Real people give up, switch lines and see a long line and leave. Little's law needs only long-run averages that exist, so it survives most of this. The simulations use a seeded pseudo-random generator, so a given seed always gives the same shoppers; short runs are noisy, especially near full load.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>A. K. Erlang, "Sandsynlighedsregning og Telefonsamtaler" (The theory of probabilities and telephone conversations), <i>Nyt Tidsskrift for Matematik B</i> 20 (1909), 33–39.</li>
+          <li>A. K. Erlang, "Løsning af nogle Problemer fra Sandsynlighedsregningen af Betydning for de automatiske Telefoncentraler", <i>Elektroteknikeren</i> 13 (1917).</li>
+          <li>D. G. Kendall, "Stochastic Processes Occurring in the Theory of Queues and their Analysis by the Method of the Imbedded Markov Chain", <i>Annals of Mathematical Statistics</i> 24(3) (1953), 338–354.</li>
+          <li>J. D. C. Little, "A Proof for the Queuing Formula: L = λW", <i>Operations Research</i> 9(3) (1961), 383–387.</li>
+          <li>J. D. C. Little, "Little's Law as Viewed on Its 50th Anniversary", <i>Operations Research</i> 59(3) (2011), 536–549.</li>
+          <li>J. F. C. Kingman, "The single server queue in heavy traffic", <i>Proceedings of the Cambridge Philosophical Society</i> 57 (1961), 902–904.</li>
+          <li>A. Bagust, M. Place, J. W. Posnett, "Dynamics of bed use in accommodating emergency admissions: stochastic simulation model", <i>BMJ</i> 319 (1999), 155–158.</li>
+          <li>M. Harchol-Balter, <i>Performance Modeling and Design of Computer Systems: Queueing Theory in Action</i>, Cambridge University Press, 2013.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+<script id="logic">
+"use strict";
+/* Pure queueing logic: no DOM. Time unit is minutes. */
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function expDraw(rng, rate) { return -Math.log(1 - rng()) / rate; }
+
+/* M/M/1 steady state. rho = lam / mu. */
+function mm1L(rho) { return rho / (1 - rho); }
+function mm1(lam, mu) {
+  const rho = lam / mu;
+  if (!(rho < 1)) return { rho, stable: false, L: Infinity, W: Infinity, Lq: Infinity, Wq: Infinity };
+  return { rho, stable: true, L: rho / (1 - rho), W: 1 / (mu - lam), Lq: rho * rho / (1 - rho), Wq: rho / (mu - lam) };
+}
+
+/* M/M/c with one shared line: Erlang C. */
+function erlangC(c, lam, mu) {
+  const a = lam / mu, rho = a / c;
+  if (!(rho < 1)) return { c, rho, stable: false, Pw: 1, L: Infinity, W: Infinity, Lq: Infinity, Wq: Infinity };
+  let term = 1, sum = 1;
+  for (let k = 1; k < c; k++) { term *= a / k; sum += term; }
+  const last = term * a / c / (1 - rho);       // a^c / c! / (1 - rho)
+  const Pw = last / (sum + last);              // chance an arrival has to wait
+  const Wq = Pw / (c * mu - lam);
+  const W = Wq + 1 / mu;
+  return { c, rho, stable: true, Pw, Wq, W, Lq: lam * Wq, L: lam * W };
+}
+/* Chance the wait in line exceeds t minutes. */
+function tailPooled(c, lam, mu, t) { const e = erlangC(c, lam, mu); return e.stable ? e.Pw * Math.exp(-(c * mu - lam) * t) : 1; }
+/* c separate lines, each shopper picks one at random: each line is M/M/1 with lam / c. */
+function separateRandom(c, lam, mu) { return mm1(lam / c, mu); }
+function tailSeparateRandom(c, lam, mu, t) { const l = lam / c, r = l / mu; return r < 1 ? r * Math.exp(-(mu - l) * t) : 1; }
+
+/* Little's law helper. */
+function little(lam, W) { return lam * W; }
+
+/*
+  Shop: a seeded discrete-event simulation.
+  opts: lam (arrivals per minute), mu (services per minute per till), c (tills),
+        mode "pooled" (one line feeds every till) or "separate" (one line per till),
+        choose "random" | "shortest" (separate mode only),
+        arrival "poisson" | "regular" | "batch", batch (size for batch arrivals),
+        service "exp" | "fixed" | "hyper", order "fifo" | "lifo",
+        seed, histMax, histBins.
+  Arrivals and baskets come from their own random streams, so two shops with the
+  same seed see exactly the same shoppers with exactly the same baskets.
+*/
+function Shop(o) {
+  this.lam = o.lam; this.mu = o.mu; this.c = o.c || 1;
+  this.mode = o.mode || "pooled"; this.choose = o.choose || "random";
+  this.arrival = o.arrival || "poisson"; this.batch = o.batch || 4;
+  this.service = o.service || "exp"; this.order = o.order || "fifo";
+  this.seed = o.seed >>> 0;
+  this.rngA = mulberry32(this.seed * 2654435761 + 1);
+  this.rngS = mulberry32(this.seed * 40503 + 77);
+  this.rngC = mulberry32(this.seed * 69069 + 5);
+  this.t = 0; this.id = 0;
+  this.lines = []; const nl = this.mode === "separate" ? this.c : 1;
+  for (let i = 0; i < nl; i++) this.lines.push([]);
+  this.servers = []; for (let i = 0; i < this.c; i++) this.servers.push({ until: Infinity, cust: null });
+  this.nSys = 0;
+  this.histMax = o.histMax || 20; this.histBins = o.histBins || 40;
+  this.nextArr = this.interarrival();
+  this.departed = []; this.keepDeparted = o.keepDeparted || 0;
+  this.onArrive = null; this.onStart = null; this.onDepart = null;
+  this.resetStats();
+}
+Shop.prototype.interarrival = function () {
+  if (this.arrival === "regular") return 1 / this.lam;
+  if (this.arrival === "batch") return expDraw(this.rngA, this.lam / this.batch);
+  return expDraw(this.rngA, this.lam);
+};
+Shop.prototype.drawService = function () {
+  const r = this.rngS();
+  if (this.service === "fixed") return 1 / this.mu;
+  if (this.service === "hyper") {
+    // 90% quick baskets (mean 0.5/mu), 10% huge ones (mean 5.5/mu): mean 1/mu, very spread out.
+    const big = r < 0.1;
+    return expDraw(this.rngS, (big ? 1 / 5.5 : 1 / 0.5) * this.mu);
+  }
+  return -Math.log(1 - r) / this.mu;
+};
+Shop.prototype.resetStats = function () {
+  this.s = {
+    t0: this.t, area: 0, nArr: 0, nDone: 0, sumW: 0, sumW2: 0, sumWq: 0, sumWq2: 0, over5: 0,
+    hist: new Array(this.histBins).fill(0), fastest: 0, fastestN: 0, maxN: this.nSys
+  };
+};
+Shop.prototype.setRates = function (lam, mu) { this.lam = lam; this.mu = mu; };
+Shop.prototype.lineOf = function (k) { return this.mode === "separate" ? this.lines[k] : this.lines[0]; };
+Shop.prototype.queued = function () { let n = 0; for (const l of this.lines) n += l.length; return n; };
+Shop.prototype.startService = function (k, cust) {
+  const sv = this.servers[k];
+  cust.start = this.t; cust.till = k; sv.cust = cust; sv.until = this.t + cust.svc;
+  if (this.onStart) this.onStart(cust);
+};
+Shop.prototype.arrive = function () {
+  const cust = { id: this.id++, arr: this.t, svc: this.drawService(), start: -1, till: -1, line: 0 };
+  this.nSys++; this.s.nArr++;
+  if (this.nSys > this.s.maxN) this.s.maxN = this.nSys;
+  if (this.mode === "separate") {
+    const c = this.c;
+    let pick;
+    if (this.choose === "shortest") {
+      let best = Infinity, ties = [];
+      for (let j = 0; j < c; j++) {
+        const n = this.lines[j].length + (this.servers[j].cust ? 1 : 0);
+        if (n < best) { best = n; ties = [j]; } else if (n === best) ties.push(j);
+      }
+      pick = ties[Math.floor(this.rngC() * ties.length)];
+    } else pick = Math.floor(this.rngC() * c);
+    if (this.order === "fifo") {
+      // When would a newcomer start service in each line? (exact under first-come-first-served)
+      const vs = [];
+      for (let j = 0; j < c; j++) {
+        const sv = this.servers[j];
+        let s = sv.cust ? sv.until : this.t;
+        for (const q of this.lines[j]) s += q.svc;
+        vs.push(s);
+      }
+      const m = Math.min.apply(null, vs);
+      let nt = 0; for (const v of vs) if (v <= m + 1e-9) nt++;
+      if (vs[pick] <= m + 1e-9) this.s.fastest += 1 / nt;
+      this.s.fastestN++;
+    }
+    cust.line = pick;
+    if (this.onArrive) this.onArrive(cust);
+    if (!this.servers[pick].cust) this.startService(pick, cust);
+    else this.lines[pick].push(cust);
+  } else {
+    cust.line = 0;
+    if (this.onArrive) this.onArrive(cust);
+    let free = -1;
+    for (let k = 0; k < this.c; k++) if (!this.servers[k].cust) { free = k; break; }
+    if (free >= 0) this.startService(free, cust); else this.lines[0].push(cust);
+  }
+};
+Shop.prototype.depart = function (k) {
+  const sv = this.servers[k], cust = sv.cust;
+  sv.cust = null; sv.until = Infinity; this.nSys--;
+  cust.done = this.t;
+  const W = this.t - cust.arr, Wq = cust.start - cust.arr, S = this.s;
+  if (cust.arr >= S.t0) {
+    S.nDone++; S.sumW += W; S.sumW2 += W * W; S.sumWq += Wq; S.sumWq2 += Wq * Wq;
+    if (Wq > 5) S.over5++;
+    const b = Math.min(this.histBins - 1, Math.floor(Wq / this.histMax * this.histBins));
+    S.hist[b]++;
+  }
+  if (this.keepDeparted) { this.departed.push(cust); if (this.departed.length > this.keepDeparted) this.departed.shift(); }
+  if (this.onDepart) this.onDepart(cust);
+  const line = this.lineOf(k);
+  if (line.length) this.startService(k, this.order === "lifo" ? line.pop() : line.shift());
+};
+Shop.prototype.nextDeparture = function () {
+  let k = -1, tD = Infinity;
+  for (let i = 0; i < this.c; i++) if (this.servers[i].until < tD) { tD = this.servers[i].until; k = i; }
+  return [tD, k];
+};
+/* Run the clock forward to time T. maxEvents guards against runaway loops. */
+Shop.prototype.advance = function (T, maxEvents) {
+  let ev = 0; maxEvents = maxEvents || 1e7;
+  while (ev++ < maxEvents) {
+    const [tD, k] = this.nextDeparture();
+    const tA = this.pendingBatch > 0 ? this.t : this.nextArr;
+    const tn = Math.min(tA, tD);
+    if (tn > T) break;
+    this.s.area += this.nSys * (tn - this.t);
+    this.t = tn;
+    if (tD <= tA) this.depart(k);
+    else {
+      if (this.arrival === "batch") {
+        if (!(this.pendingBatch > 0)) this.pendingBatch = this.batch;
+        this.pendingBatch--; this.arrive();
+        if (this.pendingBatch === 0) this.nextArr = this.t + this.interarrival();
+      } else { this.arrive(); this.nextArr = this.t + this.interarrival(); }
+    }
+  }
+  if (T > this.t && isFinite(T)) { this.s.area += this.nSys * (T - this.t); this.t = T; }
+};
+/* Run until n more shoppers have arrived (and stop the clock at that arrival). */
+Shop.prototype.runCustomers = function (n) {
+  const target = this.s.nArr + n;
+  while (this.s.nArr < target) {
+    const [tD] = this.nextDeparture();
+    const tA = this.pendingBatch > 0 ? this.t : this.nextArr;
+    this.advance(Math.min(tA, tD), 1);
+  }
+};
+Shop.prototype.stats = function () {
+  const S = this.s, T = this.t - S.t0, n = S.nDone;
+  const W = n ? S.sumW / n : 0, Wq = n ? S.sumWq / n : 0;
+  const sdWq = n > 1 ? Math.sqrt(Math.max(0, S.sumWq2 / n - Wq * Wq)) : 0;
+  const lamHat = T > 0 ? S.nArr / T : 0;
+  return {
+    T, n, W, Wq, sdWq, lamHat, L: T > 0 ? S.area / T : 0, lamW: lamHat * W,
+    over5: n ? S.over5 / n : 0, fastest: S.fastestN ? S.fastest / S.fastestN : NaN, fastestN: S.fastestN,
+    nSys: this.nSys, queued: this.queued(), served: n, maxN: S.maxN, hist: S.hist
+  };
+};
+
+/* Batch helper: simulate n shoppers after a warm-up, return stats. */
+function simulate(o, n, warm) {
+  const sh = new Shop(o);
+  sh.runCustomers(warm == null ? Math.min(5000, Math.floor(n / 20)) : warm);
+  sh.resetStats();
+  sh.runCustomers(n);
+  return sh.stats();
+}
+
+/* Hockey-stick dots: seeded simulations of M/M/1 with mu = 1 across utilisations (more shoppers at high load). */
+function hockeyDots(seed, rhos, n, nHigh) {
+  return rhos.map((r, i) => {
+    const st = simulate({ lam: r, mu: 1, c: 1, seed: seed * 101 + i }, r >= 0.85 && nHigh ? nHigh : n);
+    return { rho: r, W: st.W, L: st.L };
+  });
+}
+
+/* Simple Little's-law sizing examples. */
+function coffeeShop(perHour, minutes) { return little(perHour / 60, minutes); }
+function wardBeds(perDay, stayDays) { return little(perDay, stayDays); }
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["floor", "floor-2", "paper", "paper-2", "ink", "muted", "rule", "grid", "ticket", "ticket-2", "amber", "amber-ink", "lane", "lane-2", "served", "steel", "steel-2", "wood", "wood-2", "panel", "lamp", "coat1", "coat2", "coat3", "coat4", "coat5", "coat6"].forEach(n => C[n.replace(/-(\w)/g, (m, a) => a.toUpperCase())] = tok(n));
+  const COATS = [C.coat1, C.coat2, C.coat3, C.coat4, C.coat5, C.coat6];
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Bowlby One SC", "Arial Black", sans-serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  const fmtMin = v => !isFinite(v) ? "∞" : (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toString()) + " min";
+  const pct = (v, d) => (v * 100).toFixed(d == null ? 0 : d) + "%";
+  function floorTiles(ctx, x, y, w, h, s) {
+    ctx.fillStyle = C.floor; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = C.floor2;
+    for (let i = 0; i * s < w; i++) for (let j = 0; j * s < h; j++) if ((i + j) % 2 === 0) ctx.fillRect(x + i * s, y + j * s, Math.min(s, w - i * s), Math.min(s, h - j * s));
+  }
+
+  /* A shopper seen from the side: no face, a coat colour and a basket sized by how long they take. */
+  function shopper(ctx, x, y, s, colour, svc, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = "rgba(27,35,33,0.12)"; ctx.beginPath(); ctx.ellipse(x, y + s * 0.5, s * 0.36, s * 0.09, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = colour; rrect(ctx, x - s * 0.24, y - s * 0.22, s * 0.48, s * 0.7, s * 0.14); ctx.fill();
+    ctx.fillStyle = "#e9c9a8"; ctx.beginPath(); ctx.arc(x, y - s * 0.38, s * 0.17, 0, 7); ctx.fill();
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x, y - s * 0.43, s * 0.17, Math.PI, 0); ctx.fill();
+    if (svc != null) {
+      const bw = s * Math.min(0.62, 0.16 + 0.12 * svc), bh = s * Math.min(0.38, 0.12 + 0.07 * svc);
+      ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+      ctx.fillRect(x + s * 0.16, y + s * 0.12, bw, bh); ctx.strokeRect(x + s * 0.16 + 0.5, y + s * 0.12 + 0.5, bw - 1, bh - 1);
+    }
+    ctx.restore();
+  }
+  /* Smoothly moving positions keyed by shopper id. */
+  function Mover() { this.p = new Map(); }
+  Mover.prototype.go = function (id, tx, ty, dt, sx, sy) {
+    let q = this.p.get(id);
+    if (!q) { q = { x: sx == null ? tx : sx, y: sy == null ? ty : sy }; this.p.set(id, q); }
+    const k = reduceMotion ? 1 : Math.min(1, dt * 7);
+    q.x += (tx - q.x) * k; q.y += (ty - q.y) * k; q.seen = true;
+    return q;
+  };
+  Mover.prototype.sweep = function () { for (const [id, q] of this.p) { if (!q.seen) this.p.delete(id); else q.seen = false; } };
+
+  function pressGroup(sel, btn) { $$(sel).forEach(b => b.setAttribute("aria-pressed", String(b === btn))); }
+
+  /* ================= Chapter 0: the switchboard ================= */
+  const ch0 = (() => {
+    const rng = mulberry32(1909);
+    const COLS = 8, ROWS = 4, CORDS = 5;
+    const lines = []; for (let i = 0; i < COLS * ROWS; i++) lines.push({ state: 0, until: 0, cord: -1 }); // 0 idle, 1 waiting, 2 talking
+    const cords = []; for (let i = 0; i < CORDS; i++) cords.push({ line: -1, lift: 0 });
+    const waiting = [];
+    const tally = new Array(11).fill(0); let windowCount = 0, windowEnd = 5;
+    let t = 0, nextCall = expDraw(rng, 0.85);
+    function connect(li, ci) { lines[li].state = 2; lines[li].cord = ci; lines[li].until = t + expDraw(rng, 1 / 4.5); cords[ci].line = li; }
+    function step(dt) {
+      t += dt;
+      while (nextCall <= t) {
+        const idle = []; lines.forEach((l, i) => { if (l.state === 0) idle.push(i); });
+        if (idle.length) {
+          const li = idle[Math.floor(rng() * idle.length)];
+          const ci = cords.findIndex(c => c.line < 0);
+          if (ci >= 0) connect(li, ci); else { lines[li].state = 1; waiting.push(li); }
+        }
+        windowCount++;
+        nextCall += expDraw(rng, 0.85);
+      }
+      while (t >= windowEnd) { tally[Math.min(10, windowCount)]++; windowCount = 0; windowEnd += 5; }
+      lines.forEach((l, i) => {
+        if (l.state === 2 && l.until <= t) {
+          const ci = l.cord; cords[ci].line = -1; l.state = 0; l.cord = -1;
+          if (waiting.length) connect(waiting.shift(), ci);
+        }
+      });
+      cords.forEach(c => { const target = c.line >= 0 ? 1 : 0; c.lift += (target - c.lift) * Math.min(1, dt * 6); });
+    }
+    for (let i = 0; i < 600; i++) step(0.1); // start mid-shift
+    return {
+      step(dt) { if (!reduceMotion) step(dt); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const narrow = w < 560;
+        // wall
+        ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 46) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h * 0.78); ctx.stroke(); }
+        // desk
+        const deskY = h * 0.78;
+        ctx.fillStyle = C.wood; ctx.fillRect(0, deskY, w, h - deskY);
+        ctx.fillStyle = C.wood2; ctx.fillRect(0, deskY, w, 6);
+        // cabinet
+        const cx = w * (narrow ? 0.04 : 0.06), cw = w * (narrow ? 0.6 : 0.56), cy = h * 0.06, ch = deskY - cy;
+        ctx.fillStyle = C.wood2; ctx.fillRect(cx - 8, cy - 8, cw + 16, ch + 8);
+        ctx.fillStyle = C.wood; ctx.fillRect(cx, cy, cw, ch);
+        const px = cx + cw * 0.06, pw = cw * 0.88, py = cy + ch * 0.1, ph = ch * 0.62;
+        ctx.fillStyle = C.panel; ctx.fillRect(px, py, pw, ph);
+        // counter plate
+        const busy = cords.filter(c => c.line >= 0).length;
+        ctx.font = `500 ${narrow ? 10 : 12}px ${MONO}`; ctx.fillStyle = C.paper; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(`cords busy ${busy}/${CORDS} · waiting ${waiting.length}`, cx + cw / 2, cy + ch * 0.05);
+        // jacks and lamps
+        const gx = pw / COLS, gy = ph / ROWS;
+        const jackPos = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c, x = px + gx * (c + 0.5), y = py + gy * (r + 0.5);
+          const L = lines[i];
+          let on = L.state === 2 ? 0.55 : L.state === 1 ? (Math.sin(t * 9) > 0 ? 1 : 0.15) : 0;
+          ctx.fillStyle = on ? (L.state === 1 ? C.lamp : "#c99a3a") : "#4b4540";
+          if (on && L.state === 1) { ctx.save(); ctx.shadowColor = C.lamp; ctx.shadowBlur = 10; }
+          ctx.beginPath(); ctx.arc(x, y - gy * 0.2, Math.min(gx, gy) * 0.11, 0, 7); ctx.fill();
+          if (on && L.state === 1) ctx.restore();
+          ctx.fillStyle = "#151311"; ctx.beginPath(); ctx.arc(x, y + gy * 0.15, Math.min(gx, gy) * 0.1, 0, 7); ctx.fill();
+          ctx.strokeStyle = C.steel2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y + gy * 0.15, Math.min(gx, gy) * 0.14, 0, 7); ctx.stroke();
+          jackPos.push([x, y + gy * 0.15]);
+        }
+        // shelf with cords
+        const shY = py + ph + ch * 0.12;
+        ctx.fillStyle = C.wood2; ctx.fillRect(cx, shY, cw, ch * 0.05);
+        for (let k = 0; k < CORDS; k++) {
+          const c = cords[k], bx = cx + cw * (0.18 + 0.16 * k), by = shY;
+          ctx.strokeStyle = C.ticket2; ctx.lineWidth = 3;
+          if (c.line >= 0) {
+            const [jx, jy] = jackPos[c.line];
+            const lx = bx + (jx - bx) * c.lift, ly = by + (jy - by) * c.lift;
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo((bx + lx) / 2, Math.max(by, ly) + 30 * (1 - c.lift) + 20, lx, ly); ctx.stroke();
+            ctx.fillStyle = C.steel2; ctx.fillRect(lx - 3, ly - 6, 6, 8);
+          } else {
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 12); ctx.stroke();
+            ctx.fillStyle = C.steel2; ctx.fillRect(bx - 3, by - 20, 6, 9);
+          }
+          ctx.fillStyle = "#151311"; ctx.beginPath(); ctx.arc(bx, by + ch * 0.025, 3, 0, 7); ctx.fill();
+        }
+        // paper with tally
+        const qx = narrow ? w * 0.68 : w * 0.68, qw = narrow ? w * 0.29 : Math.min(w * 0.27, 300);
+        const qh = Math.min(h * 0.6, qw * 1.25), qy = Math.min(deskY - qh * 0.62, h - qh - 10);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(qx - qw * 0.1, deskY + (h - deskY) * 0.75); ctx.lineTo(qx + qw * 0.25, deskY + (h - deskY) * 0.45); ctx.stroke(); ctx.lineCap = "butt";
+        ctx.save(); ctx.translate(qx + qw / 2, qy + qh / 2); ctx.rotate(-0.03);
+        ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(-qw / 2 + 4, -qh / 2 + 6, qw, qh);
+        ctx.fillStyle = "#fbfaf3"; ctx.fillRect(-qw / 2, -qh / 2, qw, qh);
+        ctx.strokeStyle = "rgba(28,102,132,0.18)"; ctx.lineWidth = 1;
+        for (let y = -qh / 2 + 22; y < qh / 2; y += 12) { ctx.beginPath(); ctx.moveTo(-qw / 2 + 6, y); ctx.lineTo(qw / 2 - 6, y); ctx.stroke(); }
+        const fs = Math.max(9, Math.min(12, qw / 18));
+        txt(ctx, "calls in each 5 s", -qw / 2 + 8, -qh / 2 + 16, `500 ${fs}px ${MONO}`, C.ink, "left");
+        const tot = tally.reduce((a, b) => a + b, 0) || 1, mean = 0.85 * 5;
+        let pk = 0; for (let k = 0; k <= 10; k++) pk = Math.max(pk, tally[k] / tot, Math.exp(-mean) * Math.pow(mean, k) / fact(k));
+        const bx0 = -qw / 2 + 10, bw = (qw - 20) / 11, base = qh / 2 - 22, top = -qh / 2 + 30;
+        for (let k = 0; k <= 10; k++) {
+          const v = tally[k] / tot, bh = (base - top) * v / pk;
+          ctx.fillStyle = C.ink; ctx.fillRect(bx0 + k * bw + 1, base - bh, bw - 2, bh);
+        }
+        ctx.strokeStyle = C.ticket; ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let k = 0; k <= 10; k++) {
+          const v = Math.exp(-mean) * Math.pow(mean, k) / fact(k), y = base - (base - top) * v / pk, x = bx0 + (k + 0.5) * bw;
+          k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+        for (let k = 0; k <= 10; k += 2) txt(ctx, String(k), bx0 + (k + 0.5) * bw, base + 12, `400 ${fs - 1}px ${MONO}`, C.muted, "center");
+        txt(ctx, "red: Poisson's law", -qw / 2 + 8, qh / 2 - 2, `400 ${fs - 1}px ${MONO}`, C.ticket, "left");
+        ctx.restore();
+      }
+    };
+  })();
+  function fact(k) { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; }
+
+  /* ================= queue drawing shared by chapters 1 and 3 ================= */
+  // Lay out n slots along a snake of rows; returns [x, y] for slot i (0 = head of line).
+  function snake(i, headX, leftX, y0, rowGap, sp, maxRows) {
+    const per = Math.max(1, Math.floor((headX - leftX) / sp) + 1);
+    const r = Math.floor(i / per), k = i % per;
+    if (r >= maxRows) return null;
+    const x = r % 2 === 0 ? headX - k * sp : leftX + k * sp;
+    return [x, y0 + r * rowGap, per];
+  }
+
+  /* ================= Chapter 1: one till ================= */
+  const ch1 = (() => {
+    let seed = 1, speed = 8, paused = false, shop, trace = [], leaving = [];
+    const mv = new Mover();
+    function build() {
+      const lam = +$("#lam1").value, mu = +$("#mu1").value;
+      shop = new Shop({ lam, mu, c: 1, seed });
+      trace = [[0, 0]]; leaving = []; mv.p.clear();
+      shop.onArrive = () => trace.push([shop.t, shop.nSys]);
+      shop.onDepart = cust => { trace.push([shop.t, shop.nSys]); leaving.push({ id: cust.id, svc: cust.svc, age: 0 }); if (leaving.length > 24) leaving.shift(); };
+      $("#seed1o").textContent = "seed " + seed;
+      paused = false; $("#pause1").setAttribute("aria-pressed", "false"); $("#pause1").textContent = "Pause";
+    }
+    function labels() {
+      const lam = +$("#lam1").value, mu = +$("#mu1").value;
+      $("#lam1o").textContent = lam.toFixed(2) + " per minute";
+      $("#mu1o").textContent = mu.toFixed(2) + " per minute";
+      $("#m1rho").textContent = pct(lam / mu);
+      $("#warn1").hidden = lam < mu;
+    }
+    function onRate() { labels(); shop.setRates(+$("#lam1").value, +$("#mu1").value); shop.resetStats(); }
+    $("#lam1").addEventListener("input", onRate);
+    $("#mu1").addEventListener("input", onRate);
+    $$("[data-speed1]").forEach(b => b.addEventListener("click", () => { speed = +b.dataset.speed1; pressGroup("[data-speed1]", b); }));
+    $("#pause1").addEventListener("click", e => { paused = !paused; e.currentTarget.setAttribute("aria-pressed", String(paused)); e.currentTarget.textContent = paused ? "Play" : "Pause"; });
+    $("#reset1").addEventListener("click", () => build());
+    $("#seed1").addEventListener("click", () => { seed++; build(); });
+    labels(); build();
+    if (reduceMotion) shop.advance(240);
+    let lastUi = 0;
+    function updateMeters() {
+      const st = shop.stats(), f = mm1(shop.lam, shop.mu);
+      $("#m1q").textContent = String(shop.queued());
+      $("#m1wq").textContent = st.n ? fmtMin(st.Wq) : "–";
+      $("#m1w").textContent = st.n ? fmtMin(st.W) : "–";
+      $("#m1f").textContent = f.stable ? "W " + fmtMin(f.W) : "no limit";
+    }
+    return {
+      step(dt) {
+        if (!paused && !reduceMotion) {
+          shop.advance(shop.t + dt * speed);
+          if (shop.nSys > 400) { paused = true; $("#pause1").setAttribute("aria-pressed", "true"); $("#pause1").textContent = "Play"; }
+        }
+        if (trace.length > 4000) trace = trace.slice(-3000);
+        lastUi += dt; if (lastUi > 0.2) { lastUi = 0; updateMeters(); }
+        leaving.forEach(l => l.age += dt);
+        leaving = leaving.filter(l => l.age < 1.6);
+      },
+      draw(dt) {
+        const { ctx, w, h } = fit($("#cv1"));
+        const floorH = h * 0.7;
+        floorTiles(ctx, 0, 0, w, floorH, 28);
+        const s = Math.max(24, Math.min(40, w / 24));
+        const tillX = w - Math.max(56, w * 0.08), y0 = floorH * 0.3;
+        // door
+        ctx.fillStyle = C.steel; ctx.fillRect(0, y0 - s * 1.2, 10, s * 2);
+        txt(ctx, "IN", 14, y0 - s * 0.95, `500 11px ${MONO}`, C.muted);
+        // till counter
+        ctx.fillStyle = C.ink; ctx.fillRect(tillX - 8, y0 - s * 0.9, 34, s * 1.9);
+        ctx.fillStyle = C.steel2; ctx.fillRect(tillX - 4, y0 - s * 0.85, 26, s * 1.0);
+        const busy = !!shop.servers[0].cust;
+        ctx.fillStyle = busy ? C.amber : C.steel;
+        ctx.beginPath(); ctx.arc(tillX + 9, y0 - s * 1.25, 6, 0, 7); ctx.fill();
+        txt(ctx, "TILL", tillX + 9, y0 + s * 1.35, `500 11px ${MONO}`, C.muted, "center");
+        // stanchions
+        const sp = s * 1.0, headX = tillX - s * 2.2, leftX = 30 + s * 0.6, rowGap = s * 1.55, maxRows = 3;
+        ctx.strokeStyle = C.steel2; ctx.lineWidth = 2;
+        for (let r = 0; r < maxRows - 1; r++) {
+          const yy = y0 + r * rowGap + rowGap * 0.5 + s * 0.1;
+          ctx.beginPath(); ctx.moveTo(r % 2 ? leftX + sp : leftX - s * 0.5, yy); ctx.lineTo(r % 2 ? headX + s * 0.6 : headX - sp, yy); ctx.stroke();
+        }
+        // served shopper
+        const sv = shop.servers[0];
+        if (sv.cust) {
+          const c = sv.cust, q = mv.go(c.id, tillX - s * 1.0, y0, dt, 14, y0);
+          shopper(ctx, q.x, q.y, s, COATS[c.id % 6], c.svc);
+          const prog = Math.min(1, (shop.t - c.start) / c.svc);
+          ctx.strokeStyle = C.amber; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y - s * 0.9, 6, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); ctx.stroke();
+        }
+        // line
+        const line = shop.lines[0];
+        let shown = 0;
+        for (let i = 0; i < line.length; i++) {
+          const pos = snake(i, headX, leftX, y0, rowGap, sp, maxRows);
+          if (!pos) break;
+          const c = line[i], q = mv.go(c.id, pos[0], pos[1], dt, 14, y0);
+          shopper(ctx, q.x, q.y, s, COATS[c.id % 6], c.svc); shown++;
+        }
+        if (line.length > shown) {
+          const yy = y0 + maxRows * rowGap - s * 0.2;
+          txt(ctx, `+${line.length - shown} more waiting outside`, leftX - s * 0.5, Math.min(floorH - 8, yy), `700 ${Math.round(s * 0.5)}px ${BODY}`, C.ticket, "left");
+        }
+        // leaving shoppers walk off to the right
+        for (const l of leaving) {
+          const k = Math.min(1, l.age / 1.6);
+          const ex = tillX - s * 1.0, ey = y0 + s * 2.1;
+          const x = k < 0.3 ? ex : ex + (k - 0.3) / 0.7 * (w + s - ex), y = k < 0.3 ? y0 + (ey - y0) * k / 0.3 : ey;
+          shopper(ctx, x, y, s, COATS[l.id % 6], null, 1 - k * 0.6);
+        }
+        mv.sweep();
+        // clock
+        txt(ctx, `shop time ${Math.floor(shop.t / 60)}h ${String(Math.floor(shop.t % 60)).padStart(2, "0")}m · served ${shop.s.nDone}`, w - 10, 18, `500 12px ${MONO}`, C.muted, "right");
+        // trace
+        const ty = floorH, th = h - floorH;
+        ctx.fillStyle = C.paper; ctx.fillRect(0, ty, w, th);
+        ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(0, ty + 0.5); ctx.lineTo(w, ty + 0.5); ctx.stroke();
+        const win = 120, t1 = shop.t, t0 = t1 - win;
+        let ymax = 6; for (const [tt, n] of trace) if (tt >= t0 && n > ymax) ymax = n;
+        const f = mm1(shop.lam, shop.mu);
+        if (f.stable && f.L * 1.2 > ymax) ymax = Math.min(60, Math.ceil(f.L * 1.2));
+        const gx0 = 44, gx1 = w - 12, gy0 = ty + 22, gy1 = h - 18;
+        const X = tt => gx0 + (tt - t0) / win * (gx1 - gx0), Y = n => gy1 - Math.min(1, n / ymax) * (gy1 - gy0);
+        txt(ctx, "shoppers in the shop, last 2 hours", gx0, ty + 14, `500 11px ${MONO}`, C.muted);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        [0, ymax / 2, ymax].forEach(v => { const yy = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke(); txt(ctx, String(Math.round(v)), gx0 - 6, yy + 4, `400 11px ${MONO}`, C.muted, "right"); });
+        ctx.beginPath(); ctx.fillStyle = "rgba(196,47,40,0.14)"; ctx.strokeStyle = C.ticket; ctx.lineWidth = 1.5;
+        let prevN = 0, started = false;
+        for (const [tt, n] of trace) { if (tt < t0) { prevN = n; continue; } if (!started) { ctx.moveTo(X(t0), Y(prevN)); started = true; } ctx.lineTo(X(tt), Y(prevN)); ctx.lineTo(X(tt), Y(n)); prevN = n; }
+        if (!started) ctx.moveTo(X(Math.max(t0, 0)), Y(prevN));
+        ctx.lineTo(X(t1), Y(prevN)); ctx.stroke();
+        if (f.stable) {
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(gx0, Y(f.L)); ctx.lineTo(gx1, Y(f.L)); ctx.stroke(); ctx.setLineDash([]);
+          const fl = `formula average L = ${f.L.toFixed(1)}`; ctx.font = `500 11px ${MONO}`; const fw = ctx.measureText(fl).width;
+          ctx.fillStyle = C.paper; ctx.fillRect(gx0 + 4, Y(f.L) - 15, fw + 8, 13);
+          txt(ctx, fl, gx0 + 8, Y(f.L) - 4, `500 11px ${MONO}`, C.ink, "left");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 2: the hockey stick ================= */
+  const ch2 = (() => {
+    let seed = 1, dots = null, rho = 0.8, pulse = 0;
+    const RHOS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.93, 0.95];
+    function run() { dots = hockeyDots(seed, RHOS, 20000, 100000); $("#seed2o").textContent = "seed " + seed; }
+    function setRho(r) {
+      rho = Math.max(0, Math.min(0.97, r)); $("#rho2").value = rho;
+      const f = mm1(rho, 1);
+      $("#rho2o").textContent = pct(rho); $("#m2rho").textContent = pct(rho);
+      $("#m2L").textContent = f.L.toFixed(f.L < 10 ? 1 : 0);
+      $("#m2W").textContent = fmtMin(f.W); $("#m2Wq").textContent = fmtMin(f.Wq);
+      $("#m2sp").textContent = pct(1 - rho);
+    }
+    $("#rho2").addEventListener("input", e => setRho(+e.target.value));
+    $$("[data-rho]").forEach(b => b.addEventListener("click", () => setRho(+b.dataset.rho)));
+    $("#seed2").addEventListener("click", () => { seed++; run(); });
+    setRho(0.8);
+    return {
+      step(dt) { if (!dots) run(); if (!reduceMotion) pulse += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        const x0 = narrow ? 44 : 64, x1 = w - (narrow ? 14 : 28), y0 = 34, y1 = h - 44;
+        const YMAX = 25;
+        const X = r => x0 + r * (x1 - x0), Y = v => y1 - Math.min(v, YMAX) / YMAX * (y1 - y0);
+        // grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let v = 0; v <= YMAX; v += 5) { const yy = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke(); txt(ctx, String(v), x0 - 8, yy + 4, `400 12px ${MONO}`, C.muted, "right"); }
+        for (let r = 0; r <= 1.0001; r += 0.1) { const xx = Math.round(X(r)) + 0.5; ctx.beginPath(); ctx.moveTo(xx, y0); ctx.lineTo(xx, y1); ctx.stroke(); if (!narrow || Math.round(r * 10) % 2 === 0) txt(ctx, Math.round(r * 100) + "%", xx, y1 + 18, `400 12px ${MONO}`, C.muted, "center"); }
+        txt(ctx, "average time in the shop, minutes (till serves 1 a minute)", x0, 20, `500 12px ${MONO}`, C.muted);
+        txt(ctx, "how busy the till is, ρ", x1, h - 8, `500 12px ${MONO}`, C.muted, "right");
+        // full-capacity wall
+        ctx.fillStyle = "rgba(196,47,40,0.08)"; ctx.fillRect(X(0.97), y0, X(1) - X(0.97), y1 - y0);
+        ctx.strokeStyle = C.ticket; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(1), y0); ctx.lineTo(X(1), y1); ctx.stroke(); ctx.setLineDash([]);
+        // shaded wait under curve up to rho
+        ctx.beginPath(); ctx.moveTo(X(0), y1);
+        for (let r = 0; r <= rho + 1e-9; r += 0.002) ctx.lineTo(X(r), Y(1 / (1 - r)));
+        ctx.lineTo(X(rho), Y(1 / (1 - rho))); ctx.lineTo(X(rho), y1); ctx.closePath();
+        ctx.fillStyle = "rgba(28,102,132,0.10)"; ctx.fill();
+        // curve
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath();
+        let first = true;
+        for (let r = 0; r <= 0.999; r += 0.002) { const v = 1 / (1 - r); if (v > YMAX * 1.05) break; const x = X(r), y = Y(v); first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false; }
+        ctx.stroke();
+        txt(ctx, "W = 1 / (μ − λ)", X(narrow ? 0.05 : 0.3), Y(narrow ? 13 : 8), `500 ${narrow ? 12 : 14}px ${MONO}`, C.ink);
+        // 80 and 90 markers
+        [[0.8, 4], [0.9, 9]].forEach(([r, L]) => {
+          const x = X(r), y = Y(1 / (1 - r));
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+          ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+          const lab = `${Math.round(r * 100)}%: ${L} in shop, ${1 / (1 - r) | 0} min`;
+          ctx.font = `700 ${narrow ? 11 : 13}px ${BODY}`;
+          const tw = ctx.measureText(lab).width;
+          const lx = Math.max(x0 + 4, x - tw - 14), ly = y - 8;
+          ctx.fillStyle = C.paper; ctx.fillRect(lx - 3, ly - 13, tw + 6, 17);
+          txt(ctx, lab, lx, ly, `700 ${narrow ? 11 : 13}px ${BODY}`, C.ink);
+        });
+        // dots
+        if (dots) for (const d of dots) {
+          ctx.fillStyle = C.ticket; ctx.strokeStyle = C.paper; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(X(d.rho), Y(d.W), 5, 0, 7); ctx.fill(); ctx.stroke();
+        }
+        // legend
+        const lgx = x0 + 12, lgy = y0 + 18;
+        ctx.fillStyle = C.ticket; ctx.beginPath(); ctx.arc(lgx, lgy - 4, 5, 0, 7); ctx.fill();
+        txt(ctx, "simulations, 20,000 to 100,000 shoppers each", lgx + 10, lgy, `400 12px ${BODY}`, C.ink);
+        // selected point
+        const sx = X(rho), sy = Y(1 / (1 - rho));
+        const pr = 7 + (reduceMotion ? 0 : 3 * (0.5 + 0.5 * Math.sin(pulse * 4)));
+        ctx.strokeStyle = C.lane; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, pr, 0, 7); ctx.stroke();
+        ctx.fillStyle = C.lane; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, 7); ctx.fill();
+        const W = 1 / (1 - rho);
+        const lab = `${pct(rho)} busy → ${W > YMAX ? "off the chart: " : ""}${fmtMin(W)}`;
+        ctx.font = `700 13px ${BODY}`;
+        const tw = ctx.measureText(lab).width;
+        let lx = sx + 12; if (lx + tw > x1) lx = sx - tw - 12;
+        const ly = Math.max(y0 + 34, sy + 22);
+        ctx.fillStyle = C.paper; ctx.fillRect(lx - 3, ly - 13, tw + 6, 17);
+        txt(ctx, lab, lx, ly, `700 13px ${BODY}`, C.lane);
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: one line or many ================= */
+  const ch3 = (() => {
+    let seed = 1, speed = 6, choose = "random", sep, pool, mvA = new Mover(), mvB = new Mover();
+    let leavingA = [], leavingB = [], lastUi = 0;
+    function build() {
+      const rho = +$("#rho3").value, lam = rho * 3;
+      const o = { lam, mu: 1, c: 3, seed, histMax: 20, histBins: 40 };
+      sep = new Shop(Object.assign({ mode: "separate", choose }, o));
+      pool = new Shop(Object.assign({ mode: "pooled" }, o));
+      mvA.p.clear(); mvB.p.clear(); leavingA = []; leavingB = [];
+      sep.onDepart = c => { leavingA.push({ id: c.id, till: c.till, age: 0 }); if (leavingA.length > 20) leavingA.shift(); };
+      pool.onDepart = c => { leavingB.push({ id: c.id, till: c.till, age: 0 }); if (leavingB.length > 20) leavingB.shift(); };
+      $("#seed3o").textContent = "seed " + seed; $("#rho3o").textContent = pct(rho);
+      if (reduceMotion) { sep.advance(600); pool.advance(600); }
+      update();
+    }
+    function update() {
+      const a = sep.stats(), b = pool.stats();
+      const lam = sep.lam;
+      const fa = choose === "random" ? separateRandom(3, lam, 1).Wq : NaN, fb = erlangC(3, lam, 1).Wq;
+      $("#c3a1").textContent = a.n ? fmtMin(a.Wq) : "–"; $("#c3a2").textContent = b.n ? fmtMin(b.Wq) : "–";
+      $("#c3b1").textContent = a.n > 1 ? fmtMin(a.sdWq) : "–"; $("#c3b2").textContent = b.n > 1 ? fmtMin(b.sdWq) : "–";
+      $("#c3c1").textContent = a.n ? pct(a.over5, 1) : "–"; $("#c3c2").textContent = b.n ? pct(b.over5, 1) : "–";
+      $("#c3d1").textContent = isNaN(fa) ? "no simple formula" : fmtMin(fa); $("#c3d2").textContent = fmtMin(fb);
+      $("#c3e1").textContent = a.T > 0 ? (a.n / a.T * 60).toFixed(0) : "–"; $("#c3e2").textContent = b.T > 0 ? (b.n / b.T * 60).toFixed(0) : "–";
+      $("#c3fast").textContent = a.fastestN ? pct(a.fastest) : "–";
+      $("#c3fastn").textContent = a.fastestN ? `(${a.fastestN.toLocaleString("en-US")} shoppers)` : "";
+    }
+    $("#rho3").addEventListener("input", build);
+    $$("[data-choose]").forEach(b => b.addEventListener("click", () => { choose = b.dataset.choose; pressGroup("[data-choose]", b); build(); }));
+    $$("[data-speed3]").forEach(b => b.addEventListener("click", () => { speed = +b.dataset.speed3; pressGroup("[data-speed3]", b); }));
+    $("#ff3").addEventListener("click", () => {
+      const keepA = sep.onDepart, keepB = pool.onDepart; sep.onDepart = pool.onDepart = null;
+      sep.runCustomers(10000); pool.advance(sep.t); sep.onDepart = keepA; pool.onDepart = keepB;
+      mvA.p.clear(); mvB.p.clear(); update();
+    });
+    $("#reset3").addEventListener("click", build);
+    $("#seed3").addEventListener("click", () => { seed++; build(); });
+    build();
+
+    function band(ctx, shop, mv, leaving, x, y, w, h, title, colour, dt) {
+      floorTiles(ctx, x, y, w, h, 24);
+      ctx.fillStyle = colour; ctx.fillRect(x, y, 5, h);
+      txt(ctx, title, x + 14, y + 18, `400 ${w < 500 ? 13 : 15}px ${DISP}`, C.ink);
+      const s = Math.max(18, Math.min(28, w / 30));
+      const tillX = x + w - Math.max(40, s * 1.6);
+      const rows = [0.36, 0.62, 0.88].map(f => y + h * f);
+      for (let k = 0; k < 3; k++) {
+        const yy = rows[k];
+        ctx.fillStyle = C.ink; ctx.fillRect(tillX, yy - s * 0.6, s * 0.9, s * 1.1);
+        ctx.fillStyle = shop.servers[k].cust ? C.amber : C.steel;
+        ctx.beginPath(); ctx.arc(tillX + s * 0.45, yy - s * 0.8, 4, 0, 7); ctx.fill();
+      }
+      const sp = s * 0.95;
+      const leftX = x + 16 + s * 0.4;
+      if (shop.mode === "separate") {
+        for (let k = 0; k < 3; k++) {
+          const yy = rows[k], headX = tillX - s * 1.6, line = shop.lines[k];
+          ctx.strokeStyle = C.steel2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(leftX - s * 0.4, yy + s * 0.62); ctx.lineTo(tillX - s * 0.2, yy + s * 0.62); ctx.stroke();
+          const per = Math.max(1, Math.floor((headX - leftX) / sp) + 1);
+          for (let i = 0; i < Math.min(line.length, per); i++) {
+            const c = line[i], q = mv.go(c.id, headX - i * sp, yy, dt, x + 6, yy);
+            shopper(ctx, q.x, q.y, s, COATS[c.id % 6], c.svc);
+          }
+          if (line.length > per) txt(ctx, "+" + (line.length - per), leftX - s * 0.3, yy - s * 0.5, `700 12px ${BODY}`, C.ticket);
+        }
+      } else {
+        const headX = tillX - s * 2.4;
+        ctx.strokeStyle = C.steel2; ctx.lineWidth = 2;
+        for (let r = 0; r < 2; r++) { const yy = (rows[r] + rows[r + 1]) / 2 + s * 0.15; ctx.beginPath(); ctx.moveTo(r % 2 ? leftX + sp * 0.5 : leftX - s * 0.4, yy); ctx.lineTo(r % 2 ? headX + s * 0.5 : headX - sp * 0.5, yy); ctx.stroke(); }
+        const line = shop.lines[0]; let shown = 0;
+        for (let i = 0; i < line.length; i++) {
+          const pos = snake(i, headX, leftX, rows[0], rows[1] - rows[0], sp, 3);
+          if (!pos) break;
+          const c = line[i], q = mv.go(c.id, pos[0], pos[1], dt, x + 6, rows[0]);
+          shopper(ctx, q.x, q.y, s, COATS[c.id % 6], c.svc); shown++;
+        }
+        if (line.length > shown) txt(ctx, "+" + (line.length - shown), x + w * 0.5, y + 18, `700 12px ${BODY}`, C.ticket);
+      }
+      for (let k = 0; k < 3; k++) {
+        const c = shop.servers[k].cust; if (!c) continue;
+        const q = mv.go(c.id, tillX - s * 0.6, rows[k], dt, x + 6, rows[k]);
+        shopper(ctx, q.x, q.y, s, COATS[c.id % 6], c.svc);
+      }
+      mv.sweep();
+    }
+    function hist(ctx, x, y, w, h) {
+      ctx.fillStyle = C.paper; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(x, y + 0.5); ctx.lineTo(x + w, y + 0.5); ctx.stroke();
+      txt(ctx, "wait in line, minutes · share of shoppers", x + 12, y + 16, `500 11px ${MONO}`, C.muted);
+      const A = sep.stats(), B = pool.stats();
+      const agg = hh => { const out = []; for (let i = 0; i < 20; i++) out.push(hh[2 * i] + hh[2 * i + 1]); return out; };
+      const ha = agg(A.hist), hb = agg(B.hist);
+      const na = Math.max(1, A.n), nb = Math.max(1, B.n);
+      let mx = 0.05; for (let i = 0; i < 20; i++) mx = Math.max(mx, ha[i] / na, hb[i] / nb);
+      const gx0 = x + 34, gx1 = x + w - 10, gy0 = y + 40, gy1 = y + h - 20, bw = (gx1 - gx0) / 20;
+      for (let i = 0; i < 20; i++) {
+        const va = ha[i] / na, vb = hb[i] / nb;
+        const hA = (gy1 - gy0) * va / mx, hB = (gy1 - gy0) * vb / mx;
+        ctx.fillStyle = C.amber; ctx.fillRect(gx0 + i * bw + 1, gy1 - hA, bw / 2 - 1, hA);
+        ctx.fillStyle = C.lane; ctx.fillRect(gx0 + i * bw + bw / 2, gy1 - hB, bw / 2 - 1, hB);
+      }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx0, gy1 + 0.5); ctx.lineTo(gx1, gy1 + 0.5); ctx.stroke();
+      for (let m = 0; m <= 20; m += 5) txt(ctx, (m === 20 ? "20+" : String(m)), gx0 + m * bw, gy1 + 13, `400 11px ${MONO}`, C.muted, "center");
+      txt(ctx, pct(mx), gx0 - 4, gy0 + 4, `400 10px ${MONO}`, C.muted, "right");
+      const lx = x + w - 10;
+      ctx.font = `400 12px ${BODY}`;
+      const l2 = "1 shared line", l1 = "3 lines";
+      const w2 = ctx.measureText(l2).width, w1 = ctx.measureText(l1).width;
+      txt(ctx, l2, lx, y + 32, `400 12px ${BODY}`, C.lane, "right"); ctx.fillStyle = C.lane; ctx.fillRect(lx - w2 - 14, y + 23, 10, 10);
+      txt(ctx, l1, lx - w2 - 24, y + 32, `400 12px ${BODY}`, C.amberInk, "right"); ctx.fillStyle = C.amber; ctx.fillRect(lx - w2 - w1 - 38, y + 23, 10, 10);
+    }
+    return {
+      step(dt) {
+        if (!reduceMotion) { const T = sep.t + dt * speed; sep.advance(T); pool.advance(T); }
+        leavingA.forEach(l => l.age += dt); leavingA = leavingA.filter(l => l.age < 1.2);
+        leavingB.forEach(l => l.age += dt); leavingB = leavingB.filter(l => l.age < 1.2);
+        lastUi += dt; if (lastUi > 0.25) { lastUi = 0; update(); }
+      },
+      draw(dt) {
+        const { ctx, w, h } = fit($("#cv3"));
+        const bh = h * 0.36;
+        band(ctx, sep, mvA, leavingA, 0, 0, w, bh, choose === "random" ? "3 lines · pick any" : "3 lines · pick the shortest", C.amber, dt);
+        band(ctx, pool, mvB, leavingB, 0, bh, w, bh, "1 shared line", C.lane, dt);
+        ctx.fillStyle = C.rule; ctx.fillRect(0, bh, w, 1);
+        hist(ctx, 0, bh * 2, w, h - bh * 2);
+      }
+    };
+  })();
+
+  /* ================= Chapter 4: Little's law ================= */
+  const ch4 = (() => {
+    const SETUPS = [
+      { key: "plain", label: "Plain till", o: { lam: 0.8, mu: 1, c: 1 } },
+      { key: "coffee", label: "2 baristas", o: { lam: 1.5, mu: 1, c: 2 } },
+      { key: "coach", label: "Coach parties of 8", o: { lam: 0.6, mu: 1, c: 1, arrival: "batch", batch: 8 } },
+      { key: "lifo", label: "Last in, first out", o: { lam: 0.85, mu: 1, c: 1, order: "lifo" } },
+      { key: "huge", label: "A few huge baskets", o: { lam: 0.7, mu: 1, c: 1, service: "hyper" } },
+      { key: "clock", label: "Clockwork arrivals", o: { lam: 0.9, mu: 1, c: 1, arrival: "regular" } },
+      { key: "lines", label: "3 separate lines", o: { lam: 2.4, mu: 1, c: 3, mode: "separate", choose: "shortest" } }
+    ];
+    let cur = SETUPS[0], shop, trace = [], speed = 10, lastUi = 0, seed = 1;
+    const box = $("#setups");
+    SETUPS.forEach((s, i) => {
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = s.label; b.dataset.setup = s.key;
+      b.setAttribute("aria-pressed", String(i === 0));
+      b.addEventListener("click", () => { cur = s; pressGroup("[data-setup]", b); build(); });
+      box.appendChild(b);
+    });
+    function build() {
+      shop = new Shop(Object.assign({ seed }, cur.o));
+      trace = [[0, 0]];
+      shop.onArrive = shop.onDepart = () => trace.push([shop.t, shop.nSys]);
+      if (reduceMotion) shop.advance(2000);
+      update();
+    }
+    function update() {
+      const st = shop.stats();
+      if (!st.n) { ["#m4L", "#m4lam", "#m4W", "#m4lw", "#m4gap"].forEach(id => $(id).textContent = "–"); return; }
+      $("#m4L").textContent = st.L.toFixed(2);
+      $("#m4lam").textContent = st.lamHat.toFixed(3) + "/min";
+      $("#m4W").textContent = fmtMin(st.W);
+      $("#m4lw").textContent = st.lamW.toFixed(2);
+      $("#m4gap").textContent = pct(Math.abs(st.L - st.lamW) / Math.max(1e-9, st.L), 1);
+    }
+    $("#ff4").addEventListener("click", () => { const k = shop.onArrive; shop.onArrive = shop.onDepart = null; shop.runCustomers(10000); shop.onArrive = shop.onDepart = k; trace = [[shop.t, shop.nSys]]; update(); });
+    $("#reset4").addEventListener("click", () => { seed++; build(); });
+    build();
+
+    // calculators
+    function calc() {
+      const a = +$("#cfA").value, wv = +$("#cfW").value, ha = +$("#hpA").value, hw = +$("#hpW").value;
+      $("#cfAo").textContent = a; $("#cfWo").textContent = wv;
+      $("#hpAo").textContent = ha; $("#hpWo").textContent = hw;
+      const L = coffeeShop(a, wv), B = wardBeds(ha, hw);
+      $("#cfL").textContent = L < 10 ? L.toFixed(1).replace(/\.0$/, "") : Math.round(L);
+      $("#hpL").textContent = B % 1 ? B.toFixed(1) : B;
+      $("#hpB").textContent = Math.ceil(B / 0.85 - 1e-9);
+    }
+    ["#cfA", "#cfW", "#hpA", "#hpW"].forEach(id => $(id).addEventListener("input", calc));
+    calc();
+
+    return {
+      step(dt) {
+        if (!reduceMotion) shop.advance(shop.t + dt * speed);
+        if (trace.length > 5000) trace = trace.slice(-3000);
+        lastUi += dt; if (lastUi > 0.25) { lastUi = 0; update(); }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+        const narrow = w < 560;
+        // strip: tills and line as tokens
+        const sh = h * 0.24;
+        floorTiles(ctx, 0, 0, w, sh, 22);
+        txt(ctx, cur.label, 12, 20, `400 ${narrow ? 13 : 15}px ${DISP}`, C.ink);
+        txt(ctx, `shop time ${Math.floor(shop.t)} min`, w - 12, 20, `500 11px ${MONO}`, C.muted, "right");
+        const c = shop.c, tillX = w - 40, rr = Math.max(5, Math.min(8, w / 90));
+        for (let k = 0; k < c; k++) {
+          const yy = sh * (c === 1 ? 0.62 : 0.4 + 0.45 * k / Math.max(1, c - 1));
+          ctx.fillStyle = C.ink; ctx.fillRect(tillX, yy - 9, 18, 18);
+          const cu = shop.servers[k].cust;
+          if (cu) { ctx.fillStyle = COATS[cu.id % 6]; ctx.beginPath(); ctx.arc(tillX - 12, yy, rr, 0, 7); ctx.fill(); }
+          const line = shop.mode === "separate" ? shop.lines[k] : (k === 0 ? shop.lines[0] : []);
+          const ly = shop.mode === "separate" ? yy : sh * 0.62;
+          const maxN = Math.floor((tillX - 40) / (rr * 2.4));
+          for (let i = 0; i < Math.min(line.length, maxN); i++) { ctx.fillStyle = COATS[line[i].id % 6]; ctx.beginPath(); ctx.arc(tillX - 34 - i * rr * 2.4, ly, rr, 0, 7); ctx.fill(); }
+          if (line.length > maxN) txt(ctx, "+" + (line.length - maxN), 12, ly + 4, `700 12px ${BODY}`, C.ticket);
+        }
+        // bars
+        const st = shop.stats();
+        const by = sh + 14, bH = h * 0.3;
+        const bx0 = narrow ? 70 : 120, bx1 = w - 20;
+        const vmax = Math.max(2, st.L, st.lamW) * 1.15;
+        const rowH = Math.min(34, bH / 2 - 10);
+        txt(ctx, "L = λ × W, measured three separate ways", 12, by + 12, `500 12px ${MONO}`, C.muted);
+        [["L", st.L, C.ticket, "average number inside"], ["λ × W", st.lamW, C.ink, `${st.lamHat.toFixed(2)}/min × ${st.W.toFixed(2)} min`]].forEach(([nm, v, col, sub], i) => {
+          const yy = by + 22 + i * (rowH + 14);
+          txt(ctx, nm, bx0 - 10, yy + rowH * 0.7, `700 ${narrow ? 14 : 18}px ${MONO}`, col, "right");
+          const bw = st.n ? (bx1 - bx0) * v / vmax : 0;
+          ctx.fillStyle = col; ctx.fillRect(bx0, yy, bw, rowH);
+          const lab = st.n ? v.toFixed(2) + (narrow ? "" : "   " + sub) : "waiting for shoppers to finish";
+          ctx.font = `500 12px ${MONO}`;
+          const inside = ctx.measureText(lab).width + 16 < bw;
+          txt(ctx, lab, inside ? bx0 + 8 : bx0 + bw + 8, yy + rowH * 0.66, `500 12px ${MONO}`, inside ? C.paper : C.ink);
+        });
+        // trace of N(t)
+        const ty = by + bH + 14, gx0 = 44, gx1 = w - 12, gy0 = ty + 22, gy1 = h - 20;
+        ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(0, ty + 0.5); ctx.lineTo(w, ty + 0.5); ctx.stroke();
+        txt(ctx, "number inside over the last 4 hours · dashed: L so far", gx0, ty + 14, `500 11px ${MONO}`, C.muted);
+        const win = 240, t1 = shop.t, t0 = t1 - win;
+        let ymax = 5; for (const [tt, n] of trace) if (tt >= t0 && n > ymax) ymax = n;
+        const X = tt => gx0 + (tt - t0) / win * (gx1 - gx0), Y = n => gy1 - Math.min(1, n / ymax) * (gy1 - gy0);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        [0, ymax].forEach(v => { const yy = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke(); txt(ctx, String(v), gx0 - 6, yy + 4, `400 11px ${MONO}`, C.muted, "right"); });
+        ctx.beginPath();
+        let prevN = 0, started = false;
+        for (const [tt, n] of trace) { if (tt < t0) { prevN = n; continue; } if (!started) { ctx.moveTo(X(t0), gy1); ctx.lineTo(X(t0), Y(prevN)); started = true; } ctx.lineTo(X(tt), Y(prevN)); ctx.lineTo(X(tt), Y(n)); prevN = n; }
+        if (!started) { ctx.moveTo(X(Math.max(t0, 0)), gy1); ctx.lineTo(X(Math.max(t0, 0)), Y(prevN)); }
+        ctx.lineTo(X(t1), Y(prevN)); ctx.lineTo(X(t1), gy1); ctx.closePath();
+        ctx.fillStyle = "rgba(196,47,40,0.16)"; ctx.fill();
+        ctx.strokeStyle = C.ticket; ctx.lineWidth = 1.2; ctx.stroke();
+        if (st.n) { ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(gx0, Y(st.L)); ctx.lineTo(gx1, Y(st.L)); ctx.stroke(); ctx.setLineDash([]); }
+      }
+    };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

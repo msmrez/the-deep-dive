@@ -1,0 +1,1293 @@
+<title>Libet’s Clock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A physiology lab bench around 1980: grey-green instrument enamel, the phosphor of an
+   oscilloscope spot, chart-recorder paper and its red pen, an amber pilot lamp.
+   Phosphor green = the clock spot and practice trials; amber = the urge (W);
+   pen red = the readiness potential and the accumulator; cyan = the movement. */
+:root {
+  --bench: #11171a;
+  --panel: #182024;
+  --panel-2: #1f292e;
+  --panel-3: #283338;
+  --rule: #3a4a51;
+  --grid: #273238;
+  --text: #e6ebe4;
+  --muted: #9cadaa;
+  --phos: #8fe0b0;
+  --phos-2: #4f9b75;
+  --pen: #ec705b;
+  --pen-2: #9b4235;
+  --amber: #f2bb57;
+  --amber-2: #a97e30;
+  --cyan: #7fbde8;
+  --cyan-2: #477a9e;
+  --paper: #e8e3d2;
+  --paper-2: #c8c0a8;
+  --paper-ink: #2a2b33;
+  --enamel: #4a5a55;
+  --enamel-2: #33403c;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--bench); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px double var(--rule); }
+h1 { margin: 0; font: 800 clamp(44px, 7vw, 78px)/0.95 var(--font-display); color: var(--phos); letter-spacing: 0.01em; text-transform: uppercase; }
+.tagline { margin: 0; color: var(--muted); max-width: 60ch; font-size: 19px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--phos-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--phos-2); border-bottom-color: var(--panel); background: var(--panel); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--phos); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(460px, 64vh, 600px); }
+.s2 .cv { height: clamp(430px, 60vh, 580px); }
+.s4 .cv { height: clamp(500px, 68vh, 640px); }
+@media (max-width: 640px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 660px; }
+  .s2 .cv { height: 500px; }
+  .s4 .cv { height: 760px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--panel-3);
+  color: var(--text); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--phos); color: var(--phos); }
+.btn.big { min-height: 52px; min-width: 210px; font-size: 17px; font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--phos); background: var(--bench); color: var(--phos); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(220px, 100%); flex: 1 1 200px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--phos); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+.status { flex: 1 1 100%; margin: 0; font: 500 14px/1.45 var(--font-mono); color: var(--text); min-height: 1.45em; }
+.status .w { color: var(--amber); } .status .p { color: var(--phos); } .status .m { color: var(--cyan); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--phos-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 800 24px/1 var(--font-display); color: var(--phos); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--panel); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--phos); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 800 36px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 600 22px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--phos); text-transform: uppercase; letter-spacing: 0.02em; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--bench); padding: 1px 5px; }
+.eli5 { border-left: 3px solid var(--phos); background: var(--bench); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--phos); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--phos); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 14px/1.5 var(--font-mono); color: var(--text); background: var(--bench); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 800 28px/1.1 var(--font-display); color: var(--amber); }
+.readout .muted { color: var(--muted); }
+.w-col { color: var(--amber); } .p-col { color: var(--phos); } .m-col { color: var(--cyan); } .r-col { color: var(--pen); }
+
+/* chapter 3 readings */
+.readings { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: clamp(440px, 60vh, 600px); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pane { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .pane { grid-template-columns: minmax(0, 1fr); } }
+.fig { background: var(--bench); border: 1px solid var(--grid); padding: 10px; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig figcaption { font: 500 12px/1.4 var(--font-mono); color: var(--muted); margin-top: 6px; }
+.card { border: 1px solid var(--grid); padding: 12px 14px; background: var(--bench); }
+.card h3 { margin: 0 0 6px; font: 600 24px/1.1 var(--font-display); color: var(--phos); text-transform: uppercase; letter-spacing: 0.02em; }
+.card p { margin: 0 0 10px; }
+.card p:last-child { margin-bottom: 0; }
+.card .cite { font: 500 12px/1.45 var(--font-mono); color: var(--muted); }
+.card ul { margin: 0 0 10px; padding-left: 18px; }
+.card li { margin-bottom: 6px; }
+svg text { font-family: var(--font-mono); }
+.sv-axis { stroke: var(--rule); stroke-width: 1; fill: none; }
+.sv-grid { stroke: var(--grid); stroke-width: 1; fill: none; }
+.sv-pen { stroke: var(--pen); stroke-width: 2.5; fill: none; }
+.sv-amber { stroke: var(--amber); stroke-width: 2; fill: none; }
+.sv-cyan { stroke: var(--cyan); stroke-width: 2; fill: none; }
+.sv-phos { stroke: var(--phos); stroke-width: 2; fill: none; }
+.sv-muted { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.sv-dash { stroke-dasharray: 5 4; }
+.sf-pen { fill: var(--pen); } .sf-amber { fill: var(--amber); } .sf-cyan { fill: var(--cyan); } .sf-phos { fill: var(--phos); }
+.sf-muted { fill: var(--muted); } .sf-text { fill: var(--text); } .sf-panel { fill: var(--panel-3); } .sf-grid { fill: var(--grid); }
+.sf-veto { fill: var(--amber); fill-opacity: 0.18; }
+
+/* chapter 5 ledger */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: clamp(420px, 60vh, 600px); align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .figure { font: 800 42px/1.05 var(--font-display); color: var(--phos); margin: 6px 0 4px; }
+.ledger .entry .figure.w { color: var(--amber); }
+.ledger .entry .figure.r { color: var(--pen); }
+.ledger .entry .figure.m { color: var(--cyan); }
+.ledger .entry p { margin: 0; color: var(--text); font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; } }
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>Libet’s Clock</h1>
+      <p class="tagline">Does the brain decide before you do? Time your own urge, then look at what the brain signal can and cannot tell you.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The clock</button>
+      <button data-go="2"><span class="n">2</span>The signal</button>
+      <button data-go="3"><span class="n">3</span>Readings</button>
+      <button data-go="4"><span class="n">4</span>Accumulator</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A lab bench at night: an oscilloscope whose bright spot circles a clock face once every 2.56 seconds, a chart recorder whose red pen draws a brain-wave trace that dips before each press, and a small push key that is pressed now and then."></canvas></div>
+      <ol class="timeline">
+        <li><b>1965</b><span>Kornhuber and Deecke report the readiness potential (Bereitschaftspotential).</span></li>
+        <li><b>1983</b><span>Libet, Gleason, Wright and Pearl time the urge with a clock, in <i>Brain</i>.</span></li>
+        <li><b>1985</b><span>Libet sets out the result and his veto idea in <i>Behavioral and Brain Sciences</i>.</span></li>
+        <li><b>1999</b><span>Haggard and Eimer find the side-specific signal tracks the urge better.</span></li>
+        <li><b>2008</b><span>Soon and colleagues decode a left or right choice from fMRI seconds early.</span></li>
+        <li><b>2012</b><span>Schurger, Sitt and Dehaene propose the accumulator model.</span></li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" tabindex="-1" role="img" aria-label="A clock face with 60 marks and a spot that circles once every 2.56 seconds. Beside it, a strip showing each of your trials as a dot, in milliseconds relative to your key press."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Mode">
+          <span class="lbl">Mode</span>
+          <button class="btn small" data-mode="practice" aria-pressed="true">Practice: report the press</button>
+          <button class="btn small" data-mode="urge" aria-pressed="false">Urge trials: report W</button>
+        </div>
+        <button class="btn primary big" id="act">Start a trial</button>
+        <div class="slider" id="repWrap" hidden>
+          <label for="rep">Spot position <b id="repOut">0 of 60</b></label>
+          <input type="range" id="rep" min="0" max="359" step="1" value="0">
+        </div>
+        <button class="btn small" id="clear1">Clear trials</button>
+        <p class="status" id="status1" aria-live="polite">Choose a mode, then start a trial. Space works too.</p>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="An illustrative averaged readiness potential: a flat line that starts to rise several hundred milliseconds before the movement and peaks at it. Markers show the onset of the readiness potential, the reported urge W, your own W if you measured it, and the movement."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Kind of readiness potential">
+          <span class="lbl">Series</span>
+          <button class="btn small" data-rp="II" aria-pressed="true">Type II: spontaneous</button>
+          <button class="btn small" data-rp="I" aria-pressed="false">Type I: some pre-planning</button>
+        </div>
+        <button class="btn small" id="replay2">Replay sweep</button>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="readings">
+        <div class="tabs" role="group" aria-label="Reading" id="rtabs">
+          <button class="btn small" data-r="veto" aria-pressed="true">Libet’s veto</button>
+          <button class="btn small" data-r="soon" aria-pressed="false">Soon et al. 2008</button>
+          <button class="btn small" data-r="schurger" aria-pressed="false">Schurger et al. 2012</button>
+          <button class="btn small" data-r="timing" aria-pressed="false">Timing worries</button>
+        </div>
+        <div class="pane" data-pane="veto">
+          <figure class="fig" style="margin:0">
+            <svg viewBox="0 0 400 210" role="img" aria-label="Timeline from minus 1 second to the movement. The readiness potential begins near minus 550 milliseconds, the urge W near minus 200, and a shaded veto window lies between W and the movement.">
+              <line class="sv-axis" x1="20" y1="150" x2="390" y2="150"/>
+              <rect class="sf-veto" x="290" y="40" width="60" height="110"/>
+              <path class="sv-pen" d="M20 140 L170 140 C220 138 270 112 350 52"/>
+              <line class="sv-pen sv-dash" x1="167" y1="40" x2="167" y2="150"/>
+              <line class="sv-amber" x1="290" y1="40" x2="290" y2="150"/>
+              <line class="sv-cyan" x1="350" y1="40" x2="350" y2="150"/>
+              <text class="sf-pen" x="167" y="32" font-size="11" text-anchor="middle">RP onset</text>
+              <text class="sf-amber" x="290" y="32" font-size="11" text-anchor="end">W</text>
+              <text class="sf-cyan" x="352" y="32" font-size="11">move</text>
+              <text class="sf-amber" x="320" y="100" font-size="10" text-anchor="middle">veto?</text>
+              <g class="sf-muted" font-size="10" text-anchor="middle">
+                <text x="20" y="168">−1 s</text><text x="167" y="168">−550</text><text x="290" y="168">−200</text><text x="350" y="168">0</text>
+              </g>
+              <text class="sf-muted" x="20" y="198" font-size="10">times in ms, rounded, from Libet’s reports</text>
+            </svg>
+            <figcaption>The shaded strip is where Libet placed room for a conscious veto.</figcaption>
+          </figure>
+          <div class="card">
+            <h3>The veto</h3>
+            <p>Libet did not read his result as the end of conscious control. He argued that once you become aware of the urge, about 200 ms before the act, there is still time for the conscious mind to block it.</p>
+            <p>So on his view the brain may start the process, while awareness can still let it run or stop it. Subjects in his lab sometimes reported vetoing an urge.</p>
+            <p>Later tests looked at how late a stop can come. In a 2016 study, people playing a duel against a computer that read their brain signals could still cancel a movement until about 200 ms before it began.</p>
+            <p class="cite">Libet 1985, Behavioral and Brain Sciences 8. Schultze-Kraft et al. 2016, PNAS 113.</p>
+          </div>
+        </div>
+        <div class="pane" data-pane="soon" hidden>
+          <figure class="fig" style="margin:0">
+            <svg viewBox="0 0 400 210" role="img" aria-label="Bar chart: decoding accuracy around 60 percent compared with 50 percent chance, for brain activity up to about 10 seconds before the reported decision.">
+              <line class="sv-axis" x1="40" y1="170" x2="390" y2="170"/>
+              <line class="sv-axis" x1="40" y1="20" x2="40" y2="170"/>
+              <line class="sv-muted sv-dash" x1="40" y1="95" x2="390" y2="95"/>
+              <text class="sf-muted" x="386" y="89" font-size="10" text-anchor="end">chance 50%</text>
+              <g class="sf-pen">
+                <rect x="70" y="80" width="34" height="90"/><rect x="130" y="77" width="34" height="93"/><rect x="190" y="74" width="34" height="96"/><rect x="250" y="77" width="34" height="93"/>
+              </g>
+              <rect class="sf-amber" x="330" y="64" width="34" height="106"/>
+              <g class="sf-muted" font-size="10" text-anchor="middle">
+                <text x="87" y="186">−10 s</text><text x="147" y="186">−8 s</text><text x="207" y="186">−6 s</text><text x="267" y="186">−4 s</text><text x="347" y="186">decision</text>
+              </g>
+              <g class="sf-muted" font-size="10" text-anchor="end"><text x="36" y="25">100%</text><text x="36" y="98">50%</text><text x="36" y="172">0</text></g>
+              <text class="sf-muted" x="40" y="205" font-size="10">schematic bars, not the paper’s exact values</text>
+            </svg>
+            <figcaption>Above chance, far from certain.</figcaption>
+          </figure>
+          <div class="card">
+            <h3>Seconds early, a little better than a coin</h3>
+            <p>Soon, Brass, Heinze and Haynes had people choose freely to press with the left or the right hand, and note a letter on a screen at the moment they decided.</p>
+            <p>Pattern analysis of fMRI from frontopolar and parietal cortex predicted the hand up to about 10 s before the reported decision. Because the blood-flow signal lags, the authors put the lead at roughly 7 s or more.</p>
+            <p>Accuracy was modest, about 60% where guessing gives 50%. The signal may reflect a leaning, not a fixed outcome. The task was also a binary choice with no stakes.</p>
+            <p class="cite">Soon, Brass, Heinze, Haynes 2008, Nature Neuroscience 11: 543–545.</p>
+          </div>
+        </div>
+        <div class="pane" data-pane="schurger" hidden>
+          <figure class="fig" style="margin:0">
+            <svg viewBox="0 0 400 210" role="img" aria-label="Several noisy lines wander below a threshold; each ends when it touches the threshold. Their average, lined up at the touch, forms a smooth ramp.">
+              <line class="sv-muted sv-dash" x1="20" y1="40" x2="390" y2="40"/>
+              <text class="sf-muted" x="22" y="34" font-size="10">threshold</text>
+              <path class="sv-muted" style="stroke-opacity:.5" d="M20 150 l20 -8 l20 10 l20 -14 l20 6 l20 -18 l20 4 l20 -12 l20 10 l20 -20 l20 -6 l20 4 l20 -18 l20 -10 l20 -8 l20 -20 l20 -6"/>
+              <path class="sv-muted" style="stroke-opacity:.5" d="M20 130 l20 10 l20 -6 l20 12 l20 -4 l20 -8 l20 14 l20 -10 l20 -6 l20 8 l20 -12 l20 -4 l20 -16 l20 6 l20 -22 l20 -14 l20 -18"/>
+              <path class="sv-muted" style="stroke-opacity:.5" d="M20 120 l20 6 l20 4 l20 -10 l20 12 l20 6 l20 -8 l20 -2 l20 10 l20 -6 l20 -4 l20 -10 l20 -2 l20 -14 l20 -12 l20 -18 l20 -26"/>
+              <path class="sv-pen" d="M20 136 C120 136 220 128 280 108 C320 94 350 76 360 40"/>
+              <line class="sv-cyan" x1="360" y1="40" x2="360" y2="175"/>
+              <text class="sf-cyan" x="356" y="190" font-size="10" text-anchor="end">crossing = movement</text>
+            </svg>
+            <figcaption>Faint: single runs. Red: their average, lined up at the crossing.</figcaption>
+          </figure>
+          <div class="card">
+            <h3>A ramp made by lining up</h3>
+            <p>Schurger, Sitt and Dehaene modelled the timing of a self-paced move as a leaky accumulator: a weak steady push plus ongoing noise, with the movement made when the sum crosses a threshold.</p>
+            <p>If you take many such runs and average them backwards from each crossing, you get a slow ramp that looks like a readiness potential. Yet in the model no early decision exists: the crossing is set by whichever noise happened to arrive.</p>
+            <p>They also tested a prediction: when people were interrupted with a random cue, quick responses were preceded by a small RP-like drift. Chapter 4 lets you run a version of the model.</p>
+            <p class="cite">Schurger, Sitt, Dehaene 2012, PNAS 109(42): E2904–E2913.</p>
+          </div>
+        </div>
+        <div class="pane" data-pane="timing" hidden>
+          <figure class="fig" style="margin:0">
+            <svg viewBox="0 0 400 210" role="img" aria-label="Diagram of a clock report with error bars: where you think the spot was can move by tens of milliseconds depending on attention and on what happens after the press.">
+              <circle class="sv-axis" cx="110" cy="105" r="80"/>
+              <g class="sv-muted"><line x1="110" y1="25" x2="110" y2="35"/><line x1="190" y1="105" x2="180" y2="105"/><line x1="110" y1="185" x2="110" y2="175"/><line x1="30" y1="105" x2="40" y2="105"/></g>
+              <path class="sv-amber" style="stroke-width:6;stroke-opacity:.35" d="M152 37 A80 80 0 0 1 182 70"/>
+              <circle class="sf-amber" cx="168" cy="50" r="5"/>
+              <circle class="sf-phos" cx="183" cy="73" r="5"/>
+              <text class="sf-amber" x="210" y="50" font-size="11">reported W (spread)</text>
+              <text class="sf-phos" x="210" y="76" font-size="11">spot at the press</text>
+              <text class="sf-muted" x="210" y="120" font-size="10">one mark on the clock</text>
+              <text class="sf-muted" x="210" y="134" font-size="10">= 2560 / 60 ≈ 43 ms</text>
+              <text class="sf-muted" x="210" y="164" font-size="10">a report is a memory</text>
+              <text class="sf-muted" x="210" y="178" font-size="10">of a position, made later</text>
+            </svg>
+            <figcaption>Try the practice mode to see your own error.</figcaption>
+          </figure>
+          <div class="card">
+            <h3>How good is a clock report?</h3>
+            <ul>
+              <li>You split your attention between a moving spot and a feeling. Libet checked this with skin stimuli at known times, and the reports were off by tens of milliseconds.</li>
+              <li>The report is made after the act. Banks and Isham (2009) delayed a beep after the press and reported W moved later with it.</li>
+              <li>Paying attention to the urge itself changes brain activity (Lau and colleagues, 2004).</li>
+              <li>RP and W are both averages over many trials, so the two are never compared on a single act. Haggard and Eimer (1999) found the general RP did not track W across trials, while the lateralised RP did.</li>
+              <li>An “urge” is hard to define, and people may differ in what they report.</li>
+            </ul>
+            <p class="cite">Libet et al. 1983; Haggard and Eimer 1999, Exp Brain Res 126; Lau et al. 2004, Science 303; Banks and Isham 2009, Psychol Sci 20.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="cv"><canvas id="cv4" role="img" aria-label="Top: one accumulator run drawn live, wandering below a threshold until it crosses. Bottom left: many runs lined up at their crossing and averaged, which forms a ramp. Bottom right: the same runs averaged from random moments, which stays flat."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Runs">
+          <button class="btn primary" id="watch4">Watch one run</button>
+          <button class="btn small" id="add4">+100 runs</button>
+          <button class="btn small" id="reset4">Reset</button>
+          <button class="btn small" id="seed4">New seed</button>
+          <span class="seed" id="seed4o">seed 1</span>
+        </div>
+        <div class="slider"><label for="pI">Steady push I <b id="pIo">0.11</b></label><input type="range" id="pI" min="0.04" max="0.16" step="0.01" value="0.11"></div>
+        <div class="slider"><label for="pK">Leak k <b id="pKo">0.50</b></label><input type="range" id="pK" min="0.2" max="1" step="0.05" value="0.5"></div>
+        <div class="slider"><label for="pC">Noise c <b id="pCo">0.10</b></label><input type="range" id="pC" min="0.04" max="0.2" step="0.01" value="0.1"></div>
+        <div class="slider"><label for="pT">Threshold <b id="pTo">0.30</b></label><input type="range" id="pT" min="0.2" max="0.45" step="0.01" value="0.3"></div>
+        <p class="status" id="status4" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Reading 1 · The clock</span><div class="figure w" id="ledgerW">≈ −200 ms</div><p id="ledgerWtext">Libet’s subjects placed the urge (W) about 200 ms before the movement. Your own average appears here once you have run urge trials.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Reading 2 · The signal</span><div class="figure r">≈ −550 ms</div><p>Onset of the averaged readiness potential for spontaneous acts, roughly 350 ms before the average W.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Reading 3 · Prediction</span><div class="figure">~60%</div><p>How well fMRI patterns guessed left or right, seconds ahead, against 50% chance (Soon et al. 2008).</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Reading 4 · The accumulator</span><div class="figure m">ramp from noise</div><p>Line up random wanderings at the moment they cross a line and their average ramps up. Line them up anywhere else and it stays flat.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A spot of light and a flick of the wrist</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Scientists put sensors on people’s heads and asked them to move a hand whenever they liked. A slow wave in the brain started to build up before the person said they felt like moving. People still argue about what that wave means.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1965 Hans Helmut Kornhuber and Lüder Deecke, in Freiburg, recorded scalp EEG while people made self-paced finger movements. They stored the recordings and averaged them backwards from each movement. A slow negative shift appeared up to a second or more before the act. They called it the Bereitschaftspotential, the readiness potential (RP).</p>
+        <p>Many people had assumed a voluntary act starts with a conscious decision. Benjamin Libet, a physiologist in San Francisco, asked when that decision is felt. In a 1983 paper in <i>Brain</i> with Curtis Gleason, Elwood Wright and Dennis Pearl, subjects flexed their wrist whenever they wished while watching a spot circle an oscilloscope face every 2.56 s. Afterwards they reported where the spot was when they first felt the urge, which Libet called W.</p>
+        <p>For spontaneous acts the RP began about 550 ms before the movement, W about 200 ms before it. The brain’s build-up came first by roughly 350 ms. What that shows has been argued over ever since.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · The task</p>
+      <h2>Time your own urge</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Watch the dot go round. Press the key whenever you feel like it, with no plan. Then show where the dot was at the very moment you first felt like pressing.</p></div>
+      <div class="readout" id="readout1" aria-live="polite"><span class="muted">No urge trials yet.</span></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The spot goes round once every 2.56 s, as in Libet’s setup. Each of the 60 marks is about 43 ms. Let it circle at least once, then press <b>Space</b> or the button whenever you want. Try not to plan the moment.</p>
+        <p>The spot keeps going for a moment and vanishes. Then drag on the clock, or use the slider or the arrow keys, to place it where it was when you <i>first</i> felt the urge, and confirm with <b>Enter</b>.</p>
+        <p>Your W is the angle between that position and where the spot really was at the press, turned into time: <span class="math">W = Δangle / 360° × 2.56 s</span>. Earlier than the press is negative. Because the clock repeats, an answer can only be read within half a turn, ±1.28 s.</p>
+        <p><b>Practice</b> asks for the spot at the press itself. You know the true answer there, so it shows your reading error. Libet ran similar checks to correct his W values.</p>
+        <p class="note">Browser key timing adds a few milliseconds of jitter, and your screen refreshes every 8 to 17 ms. Those are small next to the 43 ms per mark.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the signal</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · The readiness potential</p>
+      <h2>Which came first?</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>The red line is a made-up picture of the brain wave from many presses, averaged. It starts to climb before people say they felt the urge, and well before the hand moves. The picture shows timing only, not what the wave means.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The curve is <b>illustrative, not your brain</b>. A real RP comes from averaging dozens of EEG trials aligned to the start of muscle activity. It is drawn here with negative voltage upwards, a common EEG convention.</p>
+        <p>Libet split his series in two. When subjects reported no pre-planning (type II), the main rise began about 550 ms before the movement. When some pre-planning crept in (type I), it began around a second or more before.</p>
+        <p>The reported W sat near −200 ms in both. So, on average, the measured build-up led the reported urge by about 350 ms for spontaneous acts. If you ran urge trials, your own average W is marked too.</p>
+        <p class="note">The figures here are rounded summaries. Libet’s individual series varied, and his W values move by tens of milliseconds depending on how they are corrected.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: readings</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Readings</p>
+      <h2>Four ways to read the gap</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>People have read the same result in very different ways. Some say you can still stop at the last moment. Some say the early wave is just background buzz that looks like a plan once you average it. Others ask whether anyone can time a feeling that precisely.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Use the tabs on the stage. Each reading comes with its source.</p>
+        <p>The readings do not all answer the same question. The veto is about what conscious will might still do. Soon et al. ask how early a choice can be predicted. Schurger et al. ask what the RP is. The timing worries ask whether W is measured well.</p>
+        <p>None of them settles whether you have free will. That depends also on what you mean by the term, which is a philosophical question as much as a lab one.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: the accumulator</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · A model</p>
+      <h2>Noise, a line, and an average</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture a cup slowly filling with water that also sloshes about. It spills when a wave happens to reach the rim. If you replay many spills and line them up at the moment of spilling, the water always seems to rise towards it, even though nothing planned the spill.</p></div>
+      <div class="readout" id="readout4" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each run follows <span class="math">dx = (I − k·x)·dt + c·√dt·ξ</span>, starting at 0, with fresh Gaussian noise ξ every 5 ms. The push I and leak k settle x near I/k, just under the threshold, so the moment of crossing is decided by the noise. That crossing is the movement.</p>
+        <p><b>Lined up at the crossing</b> (left), the average climbs for a second or more, much like an RP. <b>Lined up at random moments</b> (right), the same runs average to a flat line. The ramp is in the line-up, not in an early decision.</p>
+        <p>Runs that cross within the first 2 s are left out of the left panel, since they have no full 2 s before the crossing. Each run keeps going after its crossing, so the random moments sample the same noise.</p>
+        <p class="note">Simplifications: one accumulator, white noise and parameters picked to look like the paper’s, not fitted to data. The model shows that an RP-like ramp <i>can</i> arise without an early decision. It does not show that this is what happens in your brain.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · What it means</p>
+      <h2>What the clock can and cannot show</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A brain wave grows before people say they felt like moving. That is a real and repeated finding. Whether it means your brain decides before you do is still argued over, and this page does not pick a side.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <h3>Summary</h3>
+        <ul>
+          <li>Averaged over trials, scalp activity starts building before the reported urge. This has been replicated many times.</li>
+          <li>The size of the gap depends on how W is measured, and clock reports can be shifted by attention and by events after the act.</li>
+          <li>The RP may reflect preparation, or partly the averaging of background fluctuations, as the accumulator shows.</li>
+          <li>Early prediction from brain data exists but, in these tasks, is far from certain.</li>
+        </ul>
+        <h3>Small print</h3>
+        <ul>
+          <li>Your W here comes from a browser and your own judgement. It is not a lab measurement and records no brain signal.</li>
+          <li>The RP curve is drawn from rounded published numbers. It is not data.</li>
+          <li>The accumulator has a single unit, white noise and hand-picked parameters. Real models fit EEG and waiting times.</li>
+          <li>Flexing a wrist at a random moment is very unlike a choice that matters to you. Results may not carry over.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Kornhuber HH, Deecke L (1965). Hirnpotentialänderungen bei Willkürbewegungen und passiven Bewegungen des Menschen: Bereitschaftspotential und reafferente Potentiale. <i>Pflügers Archiv</i> 284: 1–17.</li>
+          <li>Libet B, Gleason CA, Wright EW, Pearl DK (1983). Time of conscious intention to act in relation to onset of cerebral activity (readiness-potential). <i>Brain</i> 106: 623–642.</li>
+          <li>Libet B (1985). Unconscious cerebral initiative and the role of conscious will in voluntary action. <i>Behavioral and Brain Sciences</i> 8: 529–566.</li>
+          <li>Haggard P, Eimer M (1999). On the relation between brain potentials and the awareness of voluntary movements. <i>Experimental Brain Research</i> 126: 128–133.</li>
+          <li>Lau HC, Rogers RD, Haggard P, Passingham RE (2004). Attention to intention. <i>Science</i> 303: 1208–1210.</li>
+          <li>Soon CS, Brass M, Heinze HJ, Haynes JD (2008). Unconscious determinants of free decisions in the human brain. <i>Nature Neuroscience</i> 11: 543–545.</li>
+          <li>Banks WP, Isham EA (2009). We infer rather than perceive the moment we decided to act. <i>Psychological Science</i> 20: 17–21.</li>
+          <li>Schurger A, Sitt JD, Dehaene S (2012). An accumulator model for spontaneous neural activity prior to self-initiated movement. <i>PNAS</i> 109(42): E2904–E2913.</li>
+          <li>Schultze-Kraft M et al. (2016). The point of no return in vetoing self-initiated movements. <i>PNAS</i> 113(4): 1080–1085.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to the start</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic: no DOM. Deterministic given seeds. */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gaussian(rng) {
+  let u = 0; while (u === 0) u = rng();
+  const v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* ---- the clock ---- */
+const CLOCK_PERIOD = 2.56; // seconds per revolution (Libet et al. 1983)
+const CLOCK_MARKS = 60;
+/* Angles are degrees clockwise from 12 o'clock. */
+function angleAt(tSec, startDeg, period) {
+  const P = period || CLOCK_PERIOD;
+  const a = (startDeg + tSec / P * 360) % 360;
+  return a < 0 ? a + 360 : a;
+}
+function angleToTime(deg, period) { return deg / 360 * (period || CLOCK_PERIOD); }
+function timeToAngle(sec, period) { return sec / (period || CLOCK_PERIOD) * 360; }
+function wrapDeg(d) { // into (-180, 180]
+  let x = ((d % 360) + 360) % 360;
+  return x > 180 ? x - 360 : x;
+}
+/* Reported time relative to the press, in ms. Negative = before the press. */
+function reportOffsetMs(pressDeg, reportDeg, period) {
+  return angleToTime(wrapDeg(reportDeg - pressDeg), period) * 1000;
+}
+function markMs(period) { return (period || CLOCK_PERIOD) / CLOCK_MARKS * 1000; }
+function summarize(xs) {
+  const n = xs.length;
+  if (!n) return { n: 0, mean: NaN, sd: NaN, sem: NaN };
+  const mean = xs.reduce((s, v) => s + v, 0) / n;
+  const sd = n > 1 ? Math.sqrt(xs.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (n - 1)) : 0;
+  return { n, mean, sd, sem: n > 1 ? sd / Math.sqrt(n) : NaN };
+}
+
+/* ---- illustrative readiness potential (rounded figures from Libet 1983/1985) ---- */
+const RP_TYPES = {
+  II: { onset: -0.55, w: -0.2, label: "Type II (no pre-planning)" },
+  I: { onset: -1.05, w: -0.2, label: "Type I (some pre-planning)" }
+};
+/* Negativity in arbitrary units (1 = peak), drawn upward. t in seconds, 0 = movement. */
+function rpCurve(t, onset) {
+  const wig = x => 0.02 * Math.sin(x * 23.0) + 0.014 * Math.sin(x * 41.3 + 1.3) + 0.01 * Math.sin(x * 67.9 + 0.4);
+  if (t < onset) return wig(t);
+  if (t <= 0) {
+    const u = (t - onset) / (-onset);
+    return wig(onset) * (1 - u) + 0.2 * u + 0.8 * u * u * u;
+  }
+  return Math.exp(-Math.pow(t / 0.12, 2)) * 1.0 - 0.12 * Math.sin(Math.min(Math.PI, t / 0.5 * Math.PI));
+}
+
+/* ---- leaky stochastic accumulator (after Schurger, Sitt & Dehaene 2012) ---- */
+const ACC_DEFAULT = { I: 0.11, k: 0.5, c: 0.1, theta: 0.3, dt: 0.005, maxT: 30 };
+function runSeed(seed, i) { return (Math.imul(seed >>> 0, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0; }
+/* One run from x = 0. It keeps going after the first crossing so that random-time
+   averages sample the same process; `cross` is the first sample at or above threshold. */
+function runAccumulator(p, seed) {
+  const rng = mulberry32(seed);
+  const n = Math.round(p.maxT / p.dt);
+  const xs = new Float32Array(n + 1);
+  const sd = p.c * Math.sqrt(p.dt);
+  let x = 0, cross = -1;
+  xs[0] = 0;
+  for (let i = 1; i <= n; i++) {
+    x += (p.I - p.k * x) * p.dt + sd * gaussian(rng);
+    xs[i] = x;
+    if (cross < 0 && x >= p.theta) cross = i;
+  }
+  return { xs, cross };
+}
+function simulateRuns(p, count, seed, from) {
+  const out = [];
+  const s0 = from || 0;
+  for (let i = 0; i < count; i++) out.push(runAccumulator(p, runSeed(seed, s0 + i)));
+  return out;
+}
+/* Average aligned to the crossing over the preceding window. Index 0 = -window, last = crossing. */
+function backAverage(runs, windowSec, dt) {
+  const W = Math.round(windowSec / dt);
+  const mean = new Float64Array(W + 1);
+  let n = 0;
+  for (const r of runs) {
+    if (r.cross < W) continue;
+    for (let j = 0; j <= W; j++) mean[j] += r.xs[r.cross - W + j];
+    n++;
+  }
+  if (n) for (let j = 0; j <= W; j++) mean[j] /= n;
+  return { mean, n, W };
+}
+/* Average aligned to random moments, over the window that follows each one. */
+function forwardAverage(runs, windowSec, dt, seed) {
+  const W = Math.round(windowSec / dt);
+  const rng = mulberry32(seed >>> 0);
+  const mean = new Float64Array(W + 1);
+  let n = 0;
+  for (const r of runs) {
+    const span = r.xs.length - 1 - W;
+    if (span < 1) continue;
+    const s = Math.floor(rng() * span);
+    for (let j = 0; j <= W; j++) mean[j] += r.xs[s + j];
+    n++;
+  }
+  if (n) for (let j = 0; j <= W; j++) mean[j] /= n;
+  return { mean, n, W };
+}
+function binMeans(arr, size) {
+  const out = [];
+  for (let i = 0; i + size <= arr.length; i += size) {
+    let s = 0; for (let j = 0; j < size; j++) s += arr[i + j];
+    out.push(s / size);
+  }
+  return out;
+}
+function isStrictlyIncreasing(a) { for (let i = 1; i < a.length; i++) if (!(a[i] > a[i - 1])) return false; return true; }
+function waitingTimes(runs, dt) { return runs.filter(r => r.cross > 0).map(r => r.cross * dt); }
+function median(xs) {
+  if (!xs.length) return NaN;
+  const s = xs.slice().sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue("--" + n).trim();
+  const C = {};
+  ["bench", "panel", "panel-2", "panel-3", "rule", "grid", "text", "muted", "phos", "phos-2", "pen", "pen-2", "amber", "amber-2", "cyan", "cyan-2", "paper", "paper-2", "paper-ink", "enamel", "enamel-2"].forEach(n => C[n.replace(/-(\w)/g, (m, c) => c.toUpperCase())] = tok(n));
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function rgba(hex, a) {
+    const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  const ms = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + " ms";
+  const rad = deg => (deg - 90) * Math.PI / 180; // clockwise from 12 o'clock
+
+  /* Clock face drawing, shared by chapters 0 and 1 */
+  function clockFace(ctx, cx, cy, r, opts) {
+    const o = opts || {};
+    const g = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.08);
+    g.addColorStop(0, "#14231d"); g.addColorStop(1, "#0b1210");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.06, 0, 7); ctx.fill();
+    ctx.strokeStyle = rgba(C.phos, 0.25); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    for (let i = 0; i < CLOCK_MARKS; i++) {
+      const a = rad(i * 6), big = i % 5 === 0;
+      const r1 = r * (big ? 0.86 : 0.92);
+      ctx.strokeStyle = rgba(C.phos, big ? 0.7 : 0.35); ctx.lineWidth = big ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
+      if (big && o.labels) {
+        txt(ctx, String(i), cx + Math.cos(a) * r * 0.74, cy + Math.sin(a) * r * 0.74, `500 ${Math.max(10, Math.round(r * 0.075))}px ${MONO}`, rgba(C.phos, 0.75), "center", "middle");
+      }
+    }
+  }
+  function spot(ctx, cx, cy, r, deg, col, size, trail) {
+    if (trail) {
+      for (let i = 14; i >= 1; i--) {
+        const a = rad(deg - i * 2.2);
+        ctx.fillStyle = rgba(col, 0.28 * (1 - i / 15));
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, size * 0.8, 0, 7); ctx.fill();
+      }
+    }
+    const a = rad(deg), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    const gl = ctx.createRadialGradient(x, y, 0, x, y, size * 3);
+    gl.addColorStop(0, rgba(col, 0.55)); gl.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, size * 3, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill();
+  }
+
+  /* ================= Chapter 0: the bench ================= */
+  const ch0 = (() => {
+    let t = 0;
+    const EVERY = 5.2, LEAD = 0.9;
+    function eeg(s) { // illustrative trace with a slow dip before each press
+      let v = 0.22 * Math.sin(s * 9.3) + 0.15 * Math.sin(s * 17.1 + 0.7) + 0.1 * Math.sin(s * 31.7 + 2.1) + 0.12 * Math.sin(s * 3.1 + 1.1);
+      const k = Math.floor((s + EVERY - 1.3) / EVERY); const e = k * EVERY + 1.3; // press times
+      const d = s - e;
+      if (d > -LEAD && d <= 0) v += 1.4 * Math.pow((d + LEAD) / LEAD, 2);
+      else if (d > 0 && d < 0.4) v += 1.4 * (1 - d / 0.4);
+      return v;
+    }
+    function lastPress(s) { const k = Math.floor((s - 1.3) / EVERY); return k * EVERY + 1.3; }
+    return {
+      step(dt) { if (!reduceMotion) t += dt; },
+      draw() {
+        const { ctx, w, h } = fit($("#cv0"));
+        const s = reduceMotion ? 4.0 : t;
+        const benchY = h * 0.72;
+        const wg = ctx.createLinearGradient(0, 0, 0, benchY);
+        wg.addColorStop(0, "#1a2328"); wg.addColorStop(1, "#11171a");
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, w, benchY);
+        // pegboard dots
+        ctx.fillStyle = "rgba(156,173,170,0.06)";
+        for (let y = 18; y < benchY - 10; y += 22) for (let x = 14 + ((y / 22) % 2) * 11; x < w; x += 22) { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill(); }
+        // bench
+        const bg = ctx.createLinearGradient(0, benchY, 0, h);
+        bg.addColorStop(0, "#3b4a46"); bg.addColorStop(1, "#1c2523");
+        ctx.fillStyle = bg; ctx.fillRect(0, benchY, w, h - benchY);
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(0, benchY, w, 3);
+
+        const narrow = w < 560;
+        // ---- oscilloscope ----
+        const oW = Math.min(w * (narrow ? 0.46 : 0.36), 330), oH = Math.min(benchY * 0.8, oW * 1.05);
+        const oX = w * (narrow ? 0.03 : 0.08), oY = benchY - oH + 6;
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(oX + 8, oY + 10, oW, oH);
+        ctx.fillStyle = C.enamel; ctx.fillRect(oX, oY, oW, oH);
+        ctx.fillStyle = C.enamel2; ctx.fillRect(oX + 6, oY + 6, oW - 12, oH * 0.74);
+        const R = Math.min(oW * 0.36, oH * 0.3);
+        const cx = oX + oW / 2, cy = oY + 6 + oH * 0.37;
+        clockFace(ctx, cx, cy, R, { labels: false });
+        const deg = angleAt(s, 0);
+        spot(ctx, cx, cy, R * 0.97, deg, C.phos, Math.max(3, R * 0.05), !reduceMotion);
+        // knobs
+        for (let i = 0; i < 4; i++) {
+          const kx = oX + oW * (0.18 + i * 0.21), ky = oY + oH * 0.88;
+          ctx.fillStyle = "#1a201f"; ctx.beginPath(); ctx.arc(kx, ky, Math.max(5, oW * 0.045), 0, 7); ctx.fill();
+          ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; const ka = i * 1.3 + 0.4;
+          ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.cos(ka) * oW * 0.04, ky + Math.sin(ka) * oW * 0.04); ctx.stroke();
+        }
+        txt(ctx, "2.56 s / rev", oX + oW - 10, oY + oH * 0.8, `500 ${Math.max(9, Math.round(oW * 0.04))}px ${MONO}`, rgba(C.text, 0.55), "right", "middle");
+
+        // ---- chart recorder ----
+        const rX = oX + oW + w * (narrow ? 0.04 : 0.06), rW = w - rX - w * (narrow ? 0.03 : 0.06);
+        const rH = Math.min(benchY * 0.62, rW * 0.7), rY = benchY - rH + 6;
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(rX + 8, rY + 10, rW, rH);
+        ctx.fillStyle = C.enamel; ctx.fillRect(rX, rY, rW, rH);
+        const pX = rX + 10, pY = rY + 12, pW = rW - 20, pH = rH * 0.7;
+        ctx.fillStyle = C.paper; ctx.fillRect(pX, pY, pW, pH);
+        // grid moving left
+        const secs = 6, pxs = pW * 0.86 / secs, penX = pX + pW * 0.86;
+        ctx.strokeStyle = "rgba(160,80,70,0.18)"; ctx.lineWidth = 1;
+        const off = (s * pxs) % (pxs / 4);
+        for (let x = penX - off; x > pX; x -= pxs / 4) { ctx.beginPath(); ctx.moveTo(x, pY); ctx.lineTo(x, pY + pH); ctx.stroke(); }
+        for (let y = pY + pH / 8; y < pY + pH; y += pH / 8) { ctx.beginPath(); ctx.moveTo(pX, y); ctx.lineTo(pX + pW, y); ctx.stroke(); }
+        // trace (channel 1) and press marks (channel 2)
+        const midY = pY + pH * 0.45, amp = pH * 0.18;
+        ctx.save(); ctx.beginPath(); ctx.rect(pX, pY, pW, pH); ctx.clip();
+        ctx.strokeStyle = C.pen2; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let x = pX; x <= penX; x += 1.5) {
+          const ss = s - (penX - x) / pxs;
+          const y = midY - eeg(ss) * amp;
+          x === pX ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const markY = pY + pH * 0.86;
+        ctx.strokeStyle = C.paperInk; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(pX, markY); ctx.lineTo(penX, markY); ctx.stroke();
+        for (let k = -2; k < 3; k++) {
+          const e = lastPress(s) + k * EVERY; if (e > s) continue;
+          const x = penX - (s - e) * pxs; if (x < pX) continue;
+          ctx.beginPath(); ctx.moveTo(x, markY); ctx.lineTo(x, markY - pH * 0.08); ctx.stroke();
+        }
+        ctx.restore();
+        // pen arm
+        ctx.strokeStyle = "#20272a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pX + pW + 4, pY + 4); ctx.lineTo(penX, midY - eeg(s) * amp); ctx.stroke();
+        ctx.fillStyle = C.pen; ctx.beginPath(); ctx.arc(penX, midY - eeg(s) * amp, 2.6, 0, 7); ctx.fill();
+        txt(ctx, "EEG  Cz", pX + 6, pY + 14, `500 ${Math.max(9, Math.round(pW * 0.035))}px ${MONO}`, rgba(C.paperInk, 0.7));
+        // ---- key box ----
+        const kW = Math.min(90, w * 0.16), kH = kW * 0.42;
+        const kx = rX + rW * 0.5 - kW / 2, ky = benchY + (h - benchY) * 0.38;
+        const since = s - lastPress(s);
+        const down = since >= 0 && since < 0.18;
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(kx + 5, ky + 6, kW, kH);
+        ctx.fillStyle = "#262e2c"; ctx.fillRect(kx, ky, kW, kH);
+        ctx.fillStyle = down ? C.amber2 : C.amber; ctx.fillRect(kx + kW * 0.3, ky + (down ? kH * 0.2 : kH * 0.08), kW * 0.4, kH * 0.55);
+        // cable from key to recorder
+        ctx.strokeStyle = "#0c0f10"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(kx + kW, ky + kH / 2); ctx.bezierCurveTo(kx + kW + 30, ky + kH, rX + rW + 10, benchY + 10, rX + rW - 10, rY + rH); ctx.stroke();
+        // pilot lamp
+        ctx.fillStyle = down ? C.amber : rgba(C.amber, 0.25);
+        ctx.beginPath(); ctx.arc(rX + rW - 16, rY + rH - 12, 5, 0, 7); ctx.fill();
+      }
+    };
+  })();
+
+  /* ================= Chapter 1: the clock task ================= */
+  let myW = NaN; // shared with chapter 2 and 5
+  const ch1 = (() => {
+    const rng = mulberry32(20231983);
+    const S = { mode: "practice", phase: "idle", t0: 0, startDeg: 0, pressT: 0, pressDeg: 0, coastUntil: 0, reportDeg: 0, trials: [], last: null, geom: null, msg: "" };
+    const act = $("#act"), rep = $("#rep"), repWrap = $("#repWrap"), status = $("#status1"), readout = $("#readout1"), cv = $("#cv1");
+    let pointerPressed = false;
+    function setStatus(html) { status.innerHTML = html; }
+    function setPhase(p) {
+      S.phase = p;
+      repWrap.hidden = p !== "report";
+      act.textContent = { idle: "Start a trial", spinning: "Press now (Space)", coast: "…", report: "Confirm position (Enter)", done: "Next trial (Space)" }[p];
+      act.disabled = p === "coast";
+    }
+    function start() {
+      S.startDeg = Math.floor(rng() * 360);
+      S.t0 = performance.now();
+      S.msg = "";
+      setPhase("spinning");
+      setStatus(S.mode === "practice"
+        ? "Let the spot go round once, then press when you like. Watch where it is <span class='p'>at the press</span>."
+        : "Let the spot go round once, then press when you feel like it. Notice where it is when you <span class='w'>first feel the urge</span>.");
+    }
+    function press(time) {
+      const el = (time - S.t0) / 1000;
+      if (el < CLOCK_PERIOD) { setStatus("Wait for the spot to go round once first."); return; }
+      S.pressT = time; S.pressDeg = angleAt(el, S.startDeg);
+      S.coastUntil = time + (500 + rng() * 700);
+      setPhase("coast");
+      setStatus("Pressed. Hold that moment in mind…");
+    }
+    function toReport() {
+      S.reportDeg = Math.floor(rng() * 60) * 6;
+      rep.value = String(S.reportDeg); updRep();
+      setPhase("report");
+      setStatus(S.mode === "practice"
+        ? "Drag the spot on the clock (or use the slider or ← →) to where it was <span class='p'>when you pressed</span>. Enter to confirm."
+        : "Drag the spot (or use the slider or ← →) to where it was when you <span class='w'>first felt the urge</span>. Enter to confirm.");
+    }
+    function updRep() { $("#repOut").textContent = (S.reportDeg / 6).toFixed(1).replace(/\.0$/, "") + " of 60"; }
+    function confirm() {
+      const off = reportOffsetMs(S.pressDeg, S.reportDeg);
+      const tr = { mode: S.mode, pressDeg: S.pressDeg, reportDeg: S.reportDeg, offset: off };
+      S.trials.push(tr); S.last = tr;
+      setPhase("done");
+      if (S.mode === "practice") {
+        setStatus(`Your report was <span class='p'>${ms(off)}</span> from the true press position (${(Math.abs(off) / markMs()).toFixed(1)} marks).`);
+      } else {
+        setStatus(`Your W this trial: <span class='w'>${ms(off)}</span> relative to the press.`);
+      }
+      updateReadout();
+    }
+    function updateReadout() {
+      const w = summarize(S.trials.filter(t => t.mode === "urge").map(t => t.offset));
+      const p = summarize(S.trials.filter(t => t.mode === "practice").map(t => t.offset));
+      myW = w.n ? w.mean : NaN;
+      let html = "";
+      if (w.n) html += `<div>Your average W</div><div class="big">${ms(w.mean)}</div><div class="muted">${w.n} urge trial${w.n > 1 ? "s" : ""}${w.n > 1 ? ", SD " + Math.round(w.sd) + " ms" : ""} · Libet: about −200 ms</div>`;
+      else html += `<span class="muted">No urge trials yet. Libet’s subjects averaged about −200 ms.</span>`;
+      if (p.n) html += `<div style="margin-top:8px">Practice error <span class="p-col">${ms(p.mean)}</span> <span class="muted">mean of ${p.n}${p.n > 1 ? ", SD " + Math.round(p.sd) + " ms" : ""}</span></div>`;
+      readout.innerHTML = html;
+      const lw = $("#ledgerW"), lt = $("#ledgerWtext");
+      if (w.n) { lw.textContent = ms(w.mean); lt.textContent = `Your own average W over ${w.n} urge trial${w.n > 1 ? "s" : ""}. Libet’s subjects placed the urge about 200 ms before the movement.`; }
+      else { lw.textContent = "≈ −200 ms"; lt.textContent = "Libet’s subjects placed the urge (W) about 200 ms before the movement. Your own average appears here once you have run urge trials."; }
+    }
+    function primary(time) {
+      if (S.phase === "idle" || S.phase === "done") start();
+      else if (S.phase === "spinning") press(time);
+      else if (S.phase === "report") confirm();
+    }
+    act.addEventListener("pointerdown", e => { if (S.phase === "spinning" && e.button === 0) { pointerPressed = true; press(e.timeStamp); } });
+    act.addEventListener("click", e => { if (pointerPressed) { pointerPressed = false; return; } primary(e.timeStamp || performance.now()); });
+    $$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+      S.mode = b.dataset.mode;
+      $$("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      setPhase("idle"); S.last = null;
+      setStatus(S.mode === "practice" ? "Practice: you will report where the spot was at the press. Start a trial." : "Urge trials: you will report where the spot was when you first felt the urge. Start a trial.");
+    }));
+    $("#clear1").addEventListener("click", () => { S.trials = []; S.last = null; setPhase("idle"); updateReadout(); setStatus("Trials cleared. Start a trial."); });
+    rep.addEventListener("input", () => { S.reportDeg = +rep.value; updRep(); });
+    // pointer on the clock
+    function angleFromEvent(e) {
+      const g = S.geom; if (!g) return null;
+      const r = cv.getBoundingClientRect();
+      const x = e.clientX - r.left - g.cx, y = e.clientY - r.top - g.cy;
+      if (Math.hypot(x, y) > g.r * 1.5) return null;
+      let d = Math.atan2(x, -y) * 180 / Math.PI; if (d < 0) d += 360;
+      return Math.round(d) % 360;
+    }
+    let dragging = false;
+    cv.addEventListener("pointerdown", e => {
+      if (S.phase !== "report") return;
+      const d = angleFromEvent(e); if (d === null) return;
+      dragging = true; cv.setPointerCapture(e.pointerId);
+      S.reportDeg = d; rep.value = String(d); updRep();
+    });
+    cv.addEventListener("pointermove", e => { if (!dragging) return; const d = angleFromEvent(e); if (d !== null) { S.reportDeg = d; rep.value = String(d); updRep(); } });
+    const endDrag = () => { dragging = false; };
+    cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+    function key(e) { // returns true if consumed
+      const tg = e.target, inRange = tg && tg.tagName === "INPUT";
+      if (e.key === " " || e.code === "Space") {
+        if (inRange && S.phase === "report") return false;
+        e.preventDefault();
+        if (e.type === "keydown" && !e.repeat && S.phase !== "report") primary(e.timeStamp);
+        return true;
+      }
+      if (e.type !== "keydown") return false;
+      if (e.key === "Enter" && S.phase === "report") { e.preventDefault(); confirm(); return true; }
+      if (S.phase === "report" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        if (inRange) return true; // the slider handles it; block chapter nav
+        e.preventDefault();
+        const step = e.shiftKey ? 30 : 6;
+        S.reportDeg = ((S.reportDeg + (e.key === "ArrowRight" ? step : -step)) % 360 + 360) % 360;
+        rep.value = String(S.reportDeg); updRep(); return true;
+      }
+      return false;
+    }
+    function drawResults(ctx, x0, y0, w, h) {
+      const lo = -1300, hi = 1300;
+      const X = v => x0 + 10 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (w - 20);
+      txt(ctx, "YOUR TRIALS (ms from the press)", x0 + 10, y0 + 14, `500 11px ${MONO}`, C.muted);
+      const axY = y0 + h - 26;
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 10, axY); ctx.lineTo(x0 + w - 10, axY); ctx.stroke();
+      for (let v = -1200; v <= 1200; v += 200) {
+        const x = X(v);
+        ctx.strokeStyle = v === 0 ? C.cyan2 : C.grid; ctx.beginPath(); ctx.moveTo(x, y0 + 24); ctx.lineTo(x, axY); ctx.stroke();
+        if (v % 400 === 0 || w > 520) txt(ctx, v === 0 ? "0" : (v < 0 ? "−" : "+") + Math.abs(v), x, axY + 14, `400 10px ${MONO}`, C.muted, "center");
+      }
+      txt(ctx, "press", X(0) + 4, y0 + 34, `500 11px ${MONO}`, C.cyan);
+      // Libet reference
+      const lx = X(-200);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.amber2; ctx.beginPath(); ctx.moveTo(lx, y0 + 40); ctx.lineTo(lx, axY); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, "Libet W ≈ −200", lx - 4, y0 + 50, `400 10px ${MONO}`, C.amber2, "right");
+      const rows = [["urge", C.amber, "urge (W)"], ["practice", C.phos, "practice"]];
+      const top = y0 + 64, rowH = (axY - top - 8) / 2;
+      rows.forEach(([m, col, label], ri) => {
+        const ry = top + ri * rowH;
+        txt(ctx, label, x0 + 10, ry + 12, `500 11px ${MONO}`, col);
+        const list = S.trials.filter(t => t.mode === m);
+        list.forEach((t, i) => {
+          const y = ry + 22 + (i % 8) * Math.max(3, (rowH - 30) / 8);
+          ctx.fillStyle = rgba(col, t === S.last ? 1 : 0.6);
+          ctx.beginPath(); ctx.arc(X(t.offset), y, t === S.last ? 5.5 : 4, 0, 7); ctx.fill();
+        });
+        const sm = summarize(list.map(t => t.offset));
+        if (sm.n) {
+          const mx = X(sm.mean);
+          ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(mx, ry + 16); ctx.lineTo(mx, ry + rowH - 4); ctx.stroke(); ctx.lineWidth = 1;
+          txt(ctx, "mean " + ms(sm.mean), Math.min(x0 + w - 10, Math.max(x0 + 80, mx + 6)), ry + 12, `500 11px ${MONO}`, col, mx > x0 + w - 110 ? "right" : "left");
+        }
+      });
+    }
+    return {
+      key,
+      draw() {
+        const { ctx, w, h } = fit(cv);
+        ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+        const stacked = w < 720;
+        const clockArea = stacked ? { x: 0, y: 0, w, h: Math.min(h * 0.6, w * 0.95) } : { x: 0, y: 0, w: w * 0.55, h };
+        const R = Math.min(clockArea.w, clockArea.h) * 0.4;
+        const cx = clockArea.x + clockArea.w / 2, cy = clockArea.y + clockArea.h / 2 + (stacked ? 4 : 0);
+        S.geom = { cx, cy, r: R };
+        clockFace(ctx, cx, cy, R, { labels: true });
+        const now = performance.now();
+        if (S.phase === "coast" && now >= S.coastUntil) toReport();
+        if (S.phase === "spinning" || S.phase === "coast") {
+          spot(ctx, cx, cy, R * 0.97, angleAt((now - S.t0) / 1000, S.startDeg), C.phos, Math.max(4, R * 0.04), true);
+          if (S.phase === "spinning" && now - S.t0 < CLOCK_PERIOD * 1000) {
+            const f = (now - S.t0) / (CLOCK_PERIOD * 1000);
+            ctx.strokeStyle = rgba(C.muted, 0.5); ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, R * 0.22, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
+            txt(ctx, "wait", cx, cy, `500 13px ${MONO}`, C.muted, "center", "middle");
+          } else if (S.phase === "spinning") {
+            txt(ctx, "press any time", cx, cy, `500 13px ${MONO}`, C.phos, "center", "middle");
+          }
+        } else if (S.phase === "report") {
+          const col = S.mode === "practice" ? C.phos : C.amber;
+          ctx.strokeStyle = rgba(col, 0.45); ctx.setLineDash([3, 4]);
+          const a = rad(S.reportDeg);
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97); ctx.stroke(); ctx.setLineDash([]);
+          spot(ctx, cx, cy, R * 0.97, S.reportDeg, col, Math.max(5, R * 0.05), false);
+          txt(ctx, S.mode === "practice" ? "where at the press?" : "where at the urge?", cx, cy, `500 13px ${MONO}`, col, "center", "middle");
+        } else if (S.phase === "done" && S.last) {
+          const L = S.last, rr = R * 0.97;
+          const col = L.mode === "practice" ? C.phos : C.amber;
+          const d = wrapDeg(L.reportDeg - L.pressDeg);
+          ctx.strokeStyle = rgba(col, 0.7); ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(cx, cy, rr * 0.86, rad(Math.min(L.pressDeg, L.pressDeg + d)), rad(Math.max(L.pressDeg, L.pressDeg + d))); ctx.stroke(); ctx.lineWidth = 1;
+          spot(ctx, cx, cy, rr, L.pressDeg, C.cyan, Math.max(4, R * 0.045), false);
+          spot(ctx, cx, cy, rr, L.reportDeg, col, Math.max(4, R * 0.045), false);
+          txt(ctx, ms(L.offset), cx, cy - 8, `800 ${Math.round(Math.max(22, R * 0.2))}px ${DISP}`, col, "center", "middle");
+          txt(ctx, L.mode === "practice" ? "report − true press" : "W relative to press", cx, cy + R * 0.14, `500 12px ${MONO}`, C.muted, "center", "middle");
+          txt(ctx, "● press", cx - R * 0.3, cy + R * 0.3, `500 11px ${MONO}`, C.cyan, "center", "middle");
+          txt(ctx, L.mode === "practice" ? "● your report" : "● your W", cx + R * 0.3, cy + R * 0.3, `500 11px ${MONO}`, col, "center", "middle");
+        } else {
+          spot(ctx, cx, cy, R * 0.97, 0, rgba(C.phos, 0.5), Math.max(4, R * 0.04), false);
+          txt(ctx, "1 mark ≈ 43 ms", cx, cy, `500 13px ${MONO}`, C.muted, "center", "middle");
+        }
+        // results area
+        if (stacked) drawResults(ctx, 0, clockArea.h, w, h - clockArea.h);
+        else {
+          ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(clockArea.w, 16); ctx.lineTo(clockArea.w, h - 16); ctx.stroke();
+          drawResults(ctx, clockArea.w + 6, h * 0.12, w - clockArea.w - 12, h * 0.76);
+        }
+      },
+      step() {},
+      init() { setPhase("idle"); updateReadout(); }
+    };
+  })();
+  ch1.init();
+
+  /* ================= Chapter 2: the signal ================= */
+  const ch2 = (() => {
+    let type = "II", sweep = 0;
+    const T0 = -2.0, T1 = 0.5, DUR = 4.5;
+    $$("[data-rp]").forEach(b => b.addEventListener("click", () => {
+      type = b.dataset.rp; $$("[data-rp]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); sweep = 0;
+    }));
+    $("#replay2").addEventListener("click", () => { sweep = 0; });
+    return {
+      step(dt) { sweep = reduceMotion ? DUR + 2 : (sweep + dt) % (DUR + 2.5); },
+      draw() {
+        const { ctx, w, h } = fit($("#cv2"));
+        ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+        const ty = RP_TYPES[type];
+        const padL = w < 500 ? 34 : 54, padR = 18, top = 46, bandH = Math.min(150, h * 0.32), plotB = h - bandH - 34;
+        const X = t => padL + (t - T0) / (T1 - T0) * (w - padL - padR);
+        const Y = v => plotB - (v + 0.35) / 1.5 * (plotB - top);
+        // label
+        ctx.fillStyle = rgba(C.amber, 0.12); ctx.fillRect(padL, 10, Math.min(w - padL - padR, 290), 26);
+        txt(ctx, "ILLUSTRATIVE, NOT YOUR BRAIN", padL + 10, 28, `500 ${w < 420 ? 11 : 13}px ${MONO}`, C.amber);
+        // grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let t = -2; t <= 0.5; t += 0.5) { const x = X(t); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, plotB); ctx.stroke(); txt(ctx, (t === 0 ? "0" : (t < 0 ? "−" : "+") + Math.abs(t).toFixed(1)) + (t === T1 ? " s" : ""), x, plotB + 16, `400 11px ${MONO}`, C.muted, t === T1 ? "right" : t === T0 ? "left" : "center"); }
+        ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(w - padR, Y(0)); ctx.stroke();
+        ctx.save(); ctx.translate(14, (top + plotB) / 2); ctx.rotate(-Math.PI / 2);
+        txt(ctx, "negativity ↑", 0, 0, `400 11px ${MONO}`, C.muted, "center", "middle"); ctx.restore();
+        // curve up to the sweep
+        const tc = T0 + Math.min(1, sweep / DUR) * (T1 - T0);
+        ctx.strokeStyle = C.pen; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath();
+        let first = true;
+        for (let t = T0; t <= tc + 1e-9; t += 0.005) { const x = X(t), y = Y(rpCurve(t, ty.onset)); first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false; }
+        ctx.stroke(); ctx.lineWidth = 1;
+        if (sweep < DUR) { ctx.strokeStyle = rgba(C.text, 0.4); ctx.beginPath(); ctx.moveTo(X(tc), top); ctx.lineTo(X(tc), plotB); ctx.stroke(); }
+        // markers
+        const marks = [
+          { t: ty.onset, col: C.pen, name: "RP onset", sub: `≈ ${Math.round(ty.onset * 1000)} ms` },
+          { t: ty.w, col: C.amber, name: "W, Libet’s subjects", sub: "≈ −200 ms" },
+          ...(isFinite(myW) ? [{ t: Math.max(T0, Math.min(T1, myW / 1000)), col: C.amber, name: "W, yours", sub: ms(myW), dash: true }] : []),
+          { t: 0, col: C.cyan, name: "Movement (EMG)", sub: "0 ms" }
+        ];
+        const bandTop = plotB + 30, rowH = (h - bandTop - 8) / marks.length;
+        ctx.fillStyle = C.bench; ctx.fillRect(padL, bandTop - 4, w - padL - padR, h - bandTop);
+        marks.forEach((m, i) => {
+          const x = X(m.t), lit = tc >= m.t;
+          ctx.strokeStyle = rgba(m.col, lit ? 0.9 : 0.25); ctx.lineWidth = m.dash ? 1.5 : 2;
+          if (m.dash) ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bandTop + i * rowH + rowH * 0.5); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = rgba(m.col, lit ? 1 : 0.3); ctx.beginPath(); ctx.arc(x, bandTop + i * rowH + rowH * 0.5, 4.5, 0, 7); ctx.fill();
+          const right = x < w * 0.55;
+          const fs = w < 420 ? 11 : 12;
+          txt(ctx, m.name + "  " + m.sub, right ? x + 10 : x - 10, bandTop + i * rowH + rowH * 0.5, `500 ${fs}px ${MONO}`, rgba(m.col, lit ? 1 : 0.4), right ? "left" : "right", "middle");
+        });
+        // gap bracket
+        if (tc >= ty.w) {
+          const y = top + 12; const x1 = X(ty.onset), x2 = X(ty.w);
+          ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(x1, y + 6); ctx.lineTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2, y + 6); ctx.stroke();
+          txt(ctx, `≈ ${Math.round((ty.w - ty.onset) * 1000)} ms`, (x1 + x2) / 2, y - 4, `500 11px ${MONO}`, C.text, "center");
+        }
+      }
+    };
+  })();
+
+  /* ================= Chapter 3: readings ================= */
+  $$("[data-r]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-r]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $$("[data-pane]").forEach(p => { p.hidden = p.dataset.pane !== b.dataset.r; });
+  }));
+  const ch3 = { step() {}, draw() {} };
+
+  /* ================= Chapter 4: accumulator ================= */
+  const ch4 = (() => {
+    const WIN = 2.0;
+    let seed = 1, p = Object.assign({}, ACC_DEFAULT), runs = [], back = null, fwd = null, live = null, liveT = 0;
+    function recompute() {
+      back = backAverage(runs, WIN, p.dt);
+      fwd = forwardAverage(runs, WIN, p.dt, seed * 7919 + 13);
+      const wt = waitingTimes(runs, p.dt);
+      const crossed = wt.length;
+      const b = back.n ? back.mean : null, f = fwd.n ? fwd.mean : null;
+      const W1 = Math.round(1 / p.dt);
+      $("#readout4").innerHTML = `<div>${runs.length} runs · ${crossed} crossed within ${p.maxT} s</div>` +
+        `<div class="muted">median wait ${isFinite(median(wt)) ? median(wt).toFixed(1) + " s" : "n/a"}</div>` +
+        (b ? `<div style="margin-top:6px"><span class="r-col">At the crossing</span> (n=${back.n}): last 1 s rises ${b[back.W - W1].toFixed(3)} → ${b[back.W].toFixed(3)}</div>` : "") +
+        (f ? `<div><span class="m-col">Random moments</span> (n=${fwd.n}): 1 s after goes ${f[0].toFixed(3)} → ${f[W1].toFixed(3)}</div>` : "");
+      $("#seed4o").textContent = "seed " + seed;
+    }
+    function reset(n) { runs = simulateRuns(p, n, seed, 0); live = null; recompute(); setStatus(); }
+    function setStatus(s) { $("#status4").textContent = s || "Press “Watch one run” to see a single run cross the threshold, or add 100 runs at once."; }
+    function add(n) { runs = runs.concat(simulateRuns(p, n, seed, runs.length)); recompute(); }
+    const sliders = [["pI", "I", 2], ["pK", "k", 2], ["pC", "c", 2], ["pT", "theta", 2]];
+    let deb = 0;
+    sliders.forEach(([id, key, dp]) => {
+      const el = $("#" + id);
+      el.addEventListener("input", () => {
+        p[key] = +el.value; $("#" + id + "o").textContent = (+el.value).toFixed(dp);
+        clearTimeout(deb); deb = setTimeout(() => reset(200), 120);
+      });
+    });
+    $("#watch4").addEventListener("click", () => {
+      const r = runAccumulator(p, runSeed(seed, runs.length));
+      live = { r, idx: runs.length, done: false };
+      liveT = 0;
+      if (reduceMotion) { liveT = r.cross > 0 ? r.cross * p.dt : p.maxT; }
+      setStatus("Watching run " + (runs.length + 1) + "…");
+    });
+    $("#add4").addEventListener("click", () => add(100));
+    $("#reset4").addEventListener("click", () => reset(200));
+    $("#seed4").addEventListener("click", () => { seed++; reset(200); });
+
+    function panel(ctx, x, y, w, h, title, xs0, xs1, ymin, ymax, xlabel) {
+      ctx.fillStyle = C.bench; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = C.grid; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      txt(ctx, title, x + 10, y + 18, `500 ${w < 360 ? 11 : 12}px ${MONO}`, C.text);
+      const L = x + 36, R = x + w - 12, T = y + 30, B = y + h - 26;
+      const X = t => L + (t - xs0) / (xs1 - xs0) * (R - L);
+      const Y = v => B - (v - ymin) / (ymax - ymin) * (B - T);
+      // threshold
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(L, Y(p.theta)); ctx.lineTo(R, Y(p.theta)); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, "threshold", R, Y(p.theta) - 4, `400 10px ${MONO}`, C.muted, "right");
+      ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(R, B); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.stroke();
+      txt(ctx, "0", L - 4, Y(0), `400 10px ${MONO}`, C.muted, "right", "middle");
+      ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(R, Y(0)); ctx.stroke();
+      txt(ctx, xlabel[0], L, B + 15, `400 10px ${MONO}`, C.muted, "left");
+      txt(ctx, xlabel[1], R, B + 15, `400 10px ${MONO}`, C.muted, "right");
+      return { X, Y, L, R, T, B };
+    }
+    function trace(ctx, xs, i0, i1, X0, P, col, lw) {
+      ctx.save(); ctx.beginPath(); ctx.rect(P.L, P.T - 6, P.R - P.L, P.B - P.T + 6); ctx.clip();
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      const step = Math.max(1, Math.floor((i1 - i0) / 400));
+      for (let i = i0, k = 0; i <= i1; i += step, k++) { const x = P.X(X0 + (i - i0) * p.dt), y = P.Y(xs[i]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); ctx.lineWidth = 1; ctx.restore();
+    }
+    return {
+      init() { reset(200); },
+      step(dt) {
+        if (live && !live.done && !reduceMotion) {
+          liveT += dt * 2;
+          const ct = live.r.cross > 0 ? live.r.cross * p.dt : p.maxT;
+          if (liveT >= ct) { liveT = ct; }
+        }
+        if (live && !live.done) {
+          const ct = live.r.cross > 0 ? live.r.cross * p.dt : p.maxT;
+          if (liveT >= ct) {
+            live.done = true;
+            if (live.idx === runs.length) { runs.push(live.r); recompute(); }
+            setStatus(live.r.cross > 0 ? `Run ${live.idx + 1} crossed at ${ct.toFixed(2)} s: that is the “movement”. It now joins the averages below.` : `Run ${live.idx + 1} never crossed within ${p.maxT} s.`);
+          }
+        }
+      },
+      draw() {
+        const { ctx, w, h } = fit($("#cv4"));
+        ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
+        const ymin = -0.1, ymax = Math.max(p.theta + 0.12, p.I / p.k + 0.15);
+        const stacked = w < 640, g = 10;
+        const topH = stacked ? h * 0.3 : h * 0.4;
+        // live run
+        const span = live ? Math.max(8, Math.ceil((live.r.cross > 0 ? live.r.cross * p.dt : p.maxT) + 0.5)) : 8;
+        const P0 = panel(ctx, g, g, w - 2 * g, topH - g, "One run as it happens", 0, span, ymin, ymax, ["0 s", span + " s"]);
+        if (live) {
+          const i1 = Math.min(live.r.xs.length - 1, Math.floor(liveT / p.dt));
+          trace(ctx, live.r.xs, 0, i1, 0, P0, C.pen, 2);
+          if (live.done && live.r.cross > 0) {
+            const x = P0.X(live.r.cross * p.dt);
+            ctx.strokeStyle = C.cyan; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, P0.T); ctx.lineTo(x, P0.B); ctx.stroke(); ctx.lineWidth = 1;
+            txt(ctx, "crossing = movement", x - 6, P0.T + 12, `500 11px ${MONO}`, C.cyan, "right");
+          }
+        } else {
+          txt(ctx, "Press “Watch one run”", (P0.L + P0.R) / 2, (P0.T + P0.B) / 2, `500 13px ${MONO}`, C.muted, "center", "middle");
+        }
+        // averages
+        let r1, r2;
+        if (stacked) { const hh = (h - topH - 2 * g) / 2; r1 = [g, topH + g, w - 2 * g, hh - g / 2]; r2 = [g, topH + g + hh + g / 2, w - 2 * g, hh - g / 2]; }
+        else { const ww = (w - 3 * g) / 2; r1 = [g, topH + g, ww, h - topH - 2 * g]; r2 = [2 * g + ww, topH + g, ww, h - topH - 2 * g]; }
+        const P1 = panel(ctx, ...r1, "Lined up at the crossing", -WIN, 0, ymin, ymax, ["−2 s", "crossing"]);
+        const P2 = panel(ctx, ...r2, "Same runs, from random moments", 0, WIN, ymin, ymax, ["random moment", "+2 s"]);
+        if (back && back.n) {
+          let shown = 0;
+          for (const r of runs) { if (r.cross < back.W) continue; trace(ctx, r.xs, r.cross - back.W, r.cross, -WIN, P1, rgba(C.muted, 0.16), 1); if (++shown >= 40) break; }
+          trace(ctx, back.mean, 0, back.W, -WIN, P1, C.pen, 3);
+          txt(ctx, `average of ${back.n}`, P1.L + 6, P1.T + 12, `500 11px ${MONO}`, C.pen);
+        }
+        if (fwd && fwd.n) {
+          // show a few of the random slices
+          const rng = mulberry32(seed * 7919 + 13);
+          let shown = 0;
+          for (const r of runs) { const span2 = r.xs.length - 1 - fwd.W; const s = Math.floor(rng() * span2); if (shown++ < 40) trace(ctx, r.xs, s, s + fwd.W, 0, P2, rgba(C.muted, 0.16), 1); }
+          trace(ctx, fwd.mean, 0, fwd.W, 0, P2, C.cyan, 3);
+          txt(ctx, `average of ${fwd.n}`, P2.L + 6, P2.T + 12, `500 11px ${MONO}`, C.cyan);
+        }
+      }
+    };
+  })();
+  ch4.init();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  function onKey(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (current === 1 && ch1.key(e)) return;
+    if (e.type !== "keydown") return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  }
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("keyup", e => { if (current === 1) ch1.key(e); });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    if ($("#cv" + current)) sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
