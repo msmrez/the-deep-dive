@@ -1,0 +1,1340 @@
+<title>The Popularity Snowball</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A winter chart room: snow-white chart paper, slate ink, a record-sleeve red for
+   whatever is running away with it, and an ice blue for the calm, independent case.
+   Red = influence on / preferential attachment / hits. Blue = influence off / random attachment. */
+:root {
+  --snow: #edf1f3;
+  --snow-2: #f8fafb;
+  --snow-3: #e1e7eb;
+  --rule: #b3bfc6;
+  --grid: #d4dce1;
+  --ink: #15212b;
+  --muted: #53626d;
+  --hit: #c23a22;
+  --hit-2: #8e2a17;
+  --hit-3: #f1d3ca;
+  --ice: #276a89;
+  --ice-2: #8db5c9;
+  --ice-3: #d2e3eb;
+  --wood: #6e4c33;
+  --wood-2: #4d3423;
+  --wood-3: #8b6547;
+  --brass: #b28a3a;
+  --lamp: #ffe3a6;
+  --card: #fcfcf8;
+  --card-2: #e3e1d8;
+  --wall: #c9d3d9;
+  --wall-2: #b5c2ca;
+  --font-display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--snow); color: var(--ink); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--ice); text-underline-offset: 2px; }
+
+.wrap {
+  max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-top: 20px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: var(--snow-2);
+  color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em;
+}
+.fulltoggle[aria-pressed="true"] { color: var(--hit); border-color: var(--hit); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+h1 { margin: 0; font: 800 clamp(44px, 7vw, 84px)/0.92 var(--font-display); color: var(--ink); letter-spacing: 0.005em; text-transform: uppercase; }
+h1 span { color: var(--hit); }
+.tagline { margin: 0; color: var(--muted); max-width: 52ch; font-size: 18px; line-height: 1.35; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-bottom-color: var(--rule);
+  background: transparent; color: var(--muted); font-size: 15px;
+}
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--hit-2); }
+nav.chapters button:hover { color: var(--ink); }
+nav.chapters button[aria-current="true"] { border-color: var(--ink); background: var(--snow-2); color: var(--ink); }
+nav.chapters button[aria-current="true"] .n { color: var(--hit); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--snow-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { display: flex; flex-direction: column; min-height: 0; }
+.cv { position: relative; min-width: 0; flex: none; }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.s0 .cv { height: clamp(360px, 54vh, 520px); }
+.s1 .cv { height: clamp(460px, 64vh, 600px); }
+.s2 .cv { height: clamp(500px, 66vh, 620px); }
+.s3 .cv { height: clamp(460px, 64vh, 600px); }
+.s4 .cv { height: clamp(380px, 52vh, 500px); }
+@media (max-width: 760px) {
+  .s0 .cv { height: 320px; }
+  .s1 .cv { height: 760px; }
+  .s2 .cv { height: 600px; }
+  .s3 .cv { height: 720px; }
+  .s4 .cv { height: 600px; }
+  .s4 .cv.race { height: 440px; }
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.btn {
+  min-height: 42px; padding: 8px 13px; border: 1px solid var(--rule); background: var(--snow);
+  color: var(--ink); font-size: 15px; border-radius: 0;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--hit); color: var(--hit-2); background: var(--snow-2); }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--snow-2); }
+.btn.on[aria-pressed="true"] { background: var(--hit); border-color: var(--hit); }
+.btn.off[aria-pressed="true"] { background: var(--ice); border-color: var(--ice); }
+.btn.small { min-height: 40px; min-width: 40px; padding: 6px 10px; font: 500 13px var(--font-mono); }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: min(240px, 100%); flex: 1 1 220px; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--ink); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--hit); background: transparent; }
+.seed { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 800 26px/1 var(--font-display); color: var(--hit); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.brief { background: var(--snow-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--hit); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 800 38px/1 var(--font-display); text-transform: uppercase; }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 800 22px/1.1 var(--font-display); text-transform: uppercase; margin: 16px 0 6px; color: var(--ink); }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--snow-3); padding: 1px 5px; white-space: nowrap; }
+.eli5 { border-left: 4px solid var(--hit); background: var(--snow); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--hit); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--hit); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.next { margin-top: 6px; }
+.readout { font: 500 13px/1.55 var(--font-mono); color: var(--ink); background: var(--snow); border: 1px solid var(--grid); padding: 10px 12px; margin: 0 0 12px; }
+.readout .big { font: 800 28px/1.05 var(--font-display); color: var(--hit); }
+.readout .row { display: flex; justify-content: space-between; gap: 10px; }
+.readout .row span:last-child { text-align: right; }
+.hit { color: var(--hit); } .ice { color: var(--ice); }
+
+/* chapter 4 table */
+.tablewrap { padding: 4px 14px 14px; overflow-x: auto; }
+table.cmp { width: 100%; border-collapse: collapse; font: 500 13px var(--font-mono); min-width: 520px; }
+table.cmp th, table.cmp td { padding: 6px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+table.cmp th { color: var(--muted); font-weight: 500; font-size: 12px; }
+table.cmp tr.cur td { background: var(--snow-3); }
+.cap { margin: 0; padding: 10px 14px 0; font: 500 12px var(--font-mono); color: var(--muted); }
+
+/* chapter 5 */
+.ledger { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; align-content: start; }
+.ledger .entry { padding: 16px 16px 18px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+.ledger .entry:nth-child(2n) { border-right: 0; }
+.ledger .entry .no { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.ledger .entry .fig { font: 800 44px/1 var(--font-display); color: var(--hit); margin: 6px 0 4px; }
+.ledger .entry .fig.ice { color: var(--ice); }
+.ledger .entry p { margin: 0; font-size: 15px; }
+.ledger .entry button { margin-top: 10px; }
+.related { padding: 0 18px 20px; }
+.related h3 { font: 800 22px/1.1 var(--font-display); text-transform: uppercase; margin: 8px 0 8px; }
+.related ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.related li { border-top: 3px solid var(--ink); padding-top: 8px; font-size: 15px; }
+.related a { font-weight: 700; }
+@media (max-width: 640px) {
+  .ledger { grid-template-columns: minmax(0, 1fr); } .ledger .entry { border-right: 0; }
+  .related ul { grid-template-columns: minmax(0, 1fr); }
+}
+.sources { font-size: 14px; }
+.sources li { margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of the Atlas</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Popularity <span>Snowball</span></h1>
+      <p class="tagline">Why hits and hubs run away: when being popular makes you more popular, a small early lead can grow into a landslide.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The chart</button>
+      <button data-go="2"><span class="n">2</span>MusicLab</button>
+      <button data-go="3"><span class="n">3</span>Growing networks</button>
+      <button data-go="4"><span class="n">4</span>Fighting the snowball</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene s0" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A scholar's desk under a lamp with seven stacks of index cards, one stack per paper. New citation cards drop in one at a time, more often onto stacks that are already tall, and a chart pinned to the wall ranks the stacks."></canvas></div>
+      <ol class="timeline">
+        <li><b>1925</b>Udny Yule models why a few genera hold most species.</li>
+        <li><b>1955</b>Herbert Simon applies the idea to word counts and city sizes.</li>
+        <li><b>1965</b>Derek de Solla Price maps citations between papers.</li>
+        <li><b>1968</b>Robert Merton names the Matthew effect in science.</li>
+        <li><b>1976</b>Price models "cumulative advantage".</li>
+        <li><b>1999</b>Barabási and Albert: preferential attachment in growing networks.</li>
+      </ol>
+    </div>
+    <!-- 1 -->
+    <div class="scene s1" data-scene="1" hidden>
+      <div class="cv"><canvas id="cv1" role="img" aria-label="Eight parallel song markets with the same 48 songs. Each panel lists its top five songs and shows a strip of all 48 songs ordered by hidden quality, with bar height for downloads."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Social influence">
+          <span class="lbl">Social influence</span>
+          <button class="btn small on" id="inflOn" aria-pressed="true">On</button>
+          <button class="btn small off" id="inflOff" aria-pressed="false">Off</button>
+        </div>
+        <div class="grp" role="group" aria-label="Run">
+          <button class="btn small" id="play1" aria-pressed="true">Pause</button>
+          <button class="btn small" id="finish1">Finish</button>
+          <button class="btn small" id="reset1">Restart</button>
+          <button class="btn small" id="seed1">New songs</button>
+          <span class="seed" id="seed1o">songs #1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="scene s2" data-scene="2" hidden>
+      <div class="cv"><canvas id="cv2" role="img" aria-label="The design of the MusicLab experiment: participants randomly split into one independent world and eight social influence worlds. Below, an illustrative chart from this page's model: each song's share in the influence worlds plotted against its share in the independent world."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Experiment">
+          <span class="lbl">Model of</span>
+          <button class="btn small" data-exp="1" aria-pressed="false">Experiment 1: grid</button>
+          <button class="btn small" data-exp="2" aria-pressed="true">Experiment 2: ranked list</button>
+        </div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="scene s3" data-scene="3" hidden>
+      <div class="cv"><canvas id="cv3" role="img" aria-label="Left: a network growing one node at a time, with node size showing the number of links. Right: the degree distribution of a 20,000-node network on log-log axes, preferential attachment in red and random attachment in blue."></canvas></div>
+      <div class="toolbar">
+        <div class="grp" role="group" aria-label="Attachment rule">
+          <span class="lbl">Newcomers link</span>
+          <button class="btn small on" data-rule="pref" aria-pressed="true">to the popular</button>
+          <button class="btn small off" data-rule="random" aria-pressed="false">at random</button>
+        </div>
+        <div class="grp" role="group" aria-label="Links per newcomer">
+          <span class="lbl">Links each, m</span>
+          <button class="btn small" data-m="1" aria-pressed="false">1</button>
+          <button class="btn small" data-m="2" aria-pressed="true">2</button>
+          <button class="btn small" data-m="3" aria-pressed="false">3</button>
+        </div>
+        <div class="grp" role="group" aria-label="Run">
+          <button class="btn small" id="play3" aria-pressed="true">Pause</button>
+          <button class="btn small" id="reset3">Restart</button>
+          <button class="btn small" id="seed3">New seed</button>
+          <span class="seed" id="seed3o">seed 1</span>
+        </div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="scene s4" data-scene="4" hidden>
+      <div class="toolbar" style="border-top:0;border-bottom:1px solid var(--grid)">
+        <div class="grp" role="group" aria-label="View">
+          <button class="btn small" data-v4="fix" aria-pressed="true">Test the fixes</button>
+          <button class="btn small" data-v4="race" aria-pressed="false">Rich or fit?</button>
+        </div>
+      </div>
+      <div id="v4fix">
+        <div class="cv"><canvas id="cv4" role="img" aria-label="Eight parallel markets of the same 48 songs under the chosen chart design. Each strip orders songs by hidden quality and shows downloads as bar height."></canvas></div>
+        <div class="toolbar">
+          <div class="grp" role="group" aria-label="Chart design">
+            <span class="lbl">Chart</span>
+            <button class="btn small" data-mode="ranked" aria-pressed="true">Ranked, counts shown</button>
+            <button class="btn small" data-mode="grid" aria-pressed="false">Shuffled order</button>
+            <button class="btn small" data-mode="hidden" aria-pressed="false">Counts hidden</button>
+            <button class="btn small" data-mode="inverted" aria-pressed="false">Flipped once</button>
+          </div>
+          <div class="slider"><label for="social">How much listeners follow the counts <b id="socialO">80%</b></label><input type="range" id="social" min="0" max="100" step="5" value="80"></div>
+          <div class="grp" role="group" aria-label="Run">
+            <button class="btn small" id="finish4">Finish</button>
+            <button class="btn small" id="reset4">Restart</button>
+          </div>
+        </div>
+        <p class="cap">All four designs, same 48 songs, 8 worlds of 2,000 listeners each:</p>
+        <div class="tablewrap">
+          <table class="cmp" id="cmp">
+            <thead><tr><th scope="col">Chart design</th><th scope="col">Inequality (Gini)</th><th scope="col">Unpredictability</th><th scope="col">Quality match</th><th scope="col">Best song, worst rank</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="v4race" hidden>
+        <div class="cv race"><canvas id="cv4b" role="img" aria-label="Number of links over time for three founding nodes and one newcomer that arrives as node 50, under rich-get-richer or fit-get-richer growth."></canvas></div>
+        <div class="toolbar">
+          <div class="grp" role="group" aria-label="Growth rule">
+            <span class="lbl">Growth rule</span>
+            <button class="btn small" data-race="rich" aria-pressed="false">Rich get richer</button>
+            <button class="btn small" data-race="fit" aria-pressed="true">Fit get richer</button>
+          </div>
+          <div class="grp" role="group" aria-label="Run">
+            <button class="btn small" id="replay4">Replay</button>
+            <button class="btn small" id="seed4">New run</button>
+            <span class="seed" id="seed4o">run 1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div class="scene s5" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">1 · The chart</span><div class="fig" id="f5a">0.77 vs 0.25</div><p>Inequality of downloads in this page's model with social influence on, then off. Same songs, same listeners.</p><button class="btn small" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">2 · MusicLab</span><div class="fig ice">48 songs, 9 worlds</div><p>One independent world and eight influence worlds, about 14,000 people. Influence raised inequality and unpredictability.</p><button class="btn small" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">3 · Growing networks</span><div class="fig" id="f5c">k⁻³</div><p>Preferential attachment gives a power-law tail with exponent near 3. Random attachment gives an exponential tail and no giant hubs.</p><button class="btn small" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">4 · Fighting the snowball</span><div class="fig ice">shuffle, hide, judge</div><p>Shuffling and hiding counts calm the snowball. Fitness lets a better newcomer catch up, though luck still counts.</p><button class="btn small" data-go="4">Revisit</button></div>
+      </div>
+      <div class="related">
+        <h3>Related in the Atlas</h3>
+        <ul>
+          <li><a href="https://claude.ai/artifact/SDPG4NC4PdVoVXTsC4oHzT" target="_blank" rel="noopener">Six Handshakes</a><br>How a few shortcuts make a big network small.</li>
+          <li><a href="https://claude.ai/artifact/HrVKoucyR2J98o9GqMz72q" target="_blank" rel="noopener">The Yard Sale</a><br>How fair-looking trades pile up wealth.</li>
+          <li><a href="https://claude.ai/artifact/K77RLjDfBHDiiPzEawLFVj" target="_blank" rel="noopener">First Digits</a><br>Why so many numbers start with 1.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>Success breeds success</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Roll a snowball down a hill and the bigger it gets, the more snow it picks up. Scientists kept finding the same thing with species, words, cities and famous papers: things that are already big tend to grow fastest. A few end up huge and most stay small.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>In 1925 the statistician Udny Yule tried to explain a pattern in data gathered by the botanist J. C. Willis. Most genera of plants and animals hold one or two species, yet a few hold hundreds. Yule's model was simple: a genus with more species has more chances to give rise to another one, so big groups grow fastest.</p>
+        <p>In 1955 Herbert Simon showed that the same kind of process produces the same lopsided counts in other places, such as how often words appear in a text and how big cities are.</p>
+        <p>Derek de Solla Price, a historian of science, counted citations. In 1965 he mapped how papers cite each other and found a few papers cited far more than the rest. In 1976 he modelled this as <b>cumulative advantage</b>: a paper gets cited partly because it is already cited. In 1968 the sociologist Robert Merton had described the social side, where well-known scientists get more credit for similar work. He called it the <b>Matthew effect</b>.</p>
+        <p>The usual reading had been that a big lead shows big merit. These models showed that a lead can also grow out of a head start plus copying. In 1999 Albert-László Barabási and Réka Albert applied the idea to growing networks and named it <b>preferential attachment</b>.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · A song market</p>
+      <h2>The chart</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Imagine eight music shops with the same 48 new songs. In each shop people can see how many others bought each song, and they tend to try the popular ones. Watch how each shop ends up with a different hit, even though the songs are the same.</p></div>
+      <div class="readout" id="r1" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Each song has a hidden <b>quality</b>: the chance that someone who listens to it downloads it. The strips order the 48 songs by that quality, worst on the left, best on the right. Bar height is downloads.</p>
+        <p>Listeners arrive one at a time. Each picks three different songs to hear, and downloads each one with probability equal to its quality.</p>
+        <ul>
+          <li><b class="hit">Influence on:</b> songs are listed by download count, with counts shown. A listener is more likely to pick a song near the top and a song with more downloads. Of the pull, 80% comes from the counts.</li>
+          <li><b class="ice">Influence off:</b> no counts, and the list is shuffled for each listener. Every song is equally likely to be heard, so downloads follow quality.</li>
+        </ul>
+        <p>Every world runs the same songs with its own stream of listeners. With influence on, a few early lucky downloads push a song up the list, where it gets heard more, so it gets more downloads. The <b>Gini</b> coefficient measures inequality: 0 if every song gets the same, close to 1 if one song gets everything.</p>
+        <p class="note">Simplifications: exactly three listens per listener, fixed qualities, and an invented pull from the counts and from list position. Real listeners chose how many songs to hear, and real songs and bands are not modelled.</p>
+      </div>
+      <button class="btn next" data-go="2">Next: the real experiment</button>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · An experiment, 2006</p>
+      <h2>MusicLab</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Scientists built a real music website and split thousands of visitors into separate groups, like parallel worlds. Where people could see what others downloaded, the hits got bigger and harder to predict. Great songs rarely flopped and bad songs rarely won, but anything else could happen.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Matthew Salganik, Peter Dodds and Duncan Watts built a website called MusicLab with <b>48 songs by unknown bands</b>. About <b>14,000 people</b> (14,341 in all) could listen to songs and download the ones they liked.</p>
+        <p>Each arriving participant was randomly placed in one world. In the <b>independent world</b> people saw only band and song names. In each of the <b>8 social influence worlds</b> they also saw how many times each song had been downloaded, but only by people in their own world. All worlds started from zero.</p>
+        <p>The study ran twice. In experiment 1 the songs appeared in a 16 &times; 3 grid in random order. In experiment 2 they appeared in one column sorted by downloads, a stronger social signal.</p>
+        <h3>What they found</h3>
+        <ul>
+          <li>Inequality of success was higher in the influence worlds than in the independent world, and higher in experiment 2 than experiment 1.</li>
+          <li>Success was less predictable: the same song did very differently from one influence world to the next.</li>
+          <li>Quality, measured by a song's share in the independent world, still mattered: the best songs rarely did badly and the worst rarely did well. Anything in between was possible.</li>
+        </ul>
+        <p class="note">The chart on the stage is <b>illustrative</b>. It comes from this page's model with 2,000 simulated listeners per world, not from the study's data. It shows the shape of the finding, not its numbers.</p>
+      </div>
+      <button class="btn next" data-go="3">Next: growing networks</button>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · Barabási–Albert, 1999</p>
+      <h2>Growing networks</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Picture a new kid joining a playground and making friends. If newcomers like to befriend kids who already have many friends, a few kids end up with huge friend groups. If newcomers pick friends at random, nobody gets that popular.</p></div>
+      <div class="readout" id="r3" aria-live="polite"></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The network starts as a small cluster. Each step adds one node, which links to <b>m</b> existing nodes. Under <b class="hit">preferential attachment</b> a node with degree <i>k</i> (k links) is chosen with probability <span class="math">k / Σk</span>. Under <b class="ice">random attachment</b> every existing node is equally likely.</p>
+        <p>Old nodes have had longer to collect links, so both rules favour age. Preferential attachment adds feedback: every link makes the next one likelier. A node's degree then grows like the square root of time, and a few early or lucky nodes become hubs.</p>
+        <p>The right panel counts degrees in a 20,000-node network grown by each rule with the same seed, binned on log-log axes. A power law <span class="math">p(k) ∝ k<sup>−γ</sup></span> is a straight line there. Preferential attachment gives γ = 3 in theory; the fitted slope over the mid range comes out near 3. Random attachment gives an exponential tail, <span class="math">p(k) ∝ e<sup>−k/m</sup></span> roughly, which plunges downward and has no giant hubs.</p>
+        <p>Barabási and Albert showed both ingredients matter: with growth but random choice the tail is exponential, and preferential attachment without growth does not keep a power law either.</p>
+        <p class="note">Simplifications: links never break, nodes never leave, and the slope from a single finite network is noisy. Real networks rarely follow a clean power law; a 2019 survey by Broido and Clauset found strong power laws are rare.</p>
+      </div>
+      <button class="btn next" data-go="4">Next: fighting the snowball</button>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Interventions</p>
+      <h2>Fighting the snowball</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>If the snowball comes from people copying each other, you can make copying harder: mix up the order of the list, or hide how many people chose each song. Then quality matters more. And if better things grow faster, a great newcomer can still catch up with an early leader.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Test four chart designs on the chapter 1 market, each over the same 48 songs and 8 worlds:</p>
+        <ul>
+          <li><b>Ranked, counts shown:</b> the strongest snowball, like MusicLab's experiment 2.</li>
+          <li><b>Shuffled order:</b> counts are shown but the order is random for each listener, like experiment 1. The top slot no longer gives a free boost.</li>
+          <li><b>Counts hidden:</b> no social signal at all. Success tracks quality.</li>
+          <li><b>Flipped once:</b> after 300 listeners the chart is turned upside down, so the least popular song shows the top count. Salganik and Watts ran a test like this in 2008: many songs then lived up to their false rank, though the best songs tended to climb back over time.</li>
+        </ul>
+        <p>The slider sets how much listeners follow counts. <b>Quality match</b> is the rank correlation between quality and downloads, averaged over worlds (1 is a perfect match). <b>Unpredictability</b> is MusicLab's measure: how much a song's share differs between worlds, averaged over songs.</p>
+        <h3>Rich get richer, or fit get richer?</h3>
+        <p>In the Barabási–Albert model the only thing that matters is how many links you have, so the earliest nodes almost always stay on top. In 2001 Ginestra Bianconi and Barabási gave each node a <b>fitness</b> and made the chance of a new link proportional to fitness &times; degree. Now a fitter latecomer can overtake older hubs. The "Rich or fit?" view races a newcomer of fitness 1 against three founders of fitness 0.5.</p>
+        <p class="note">Fitness does not remove luck. In some runs the newcomer stays small because nobody linked to it early. Shuffling and hiding counts also have costs: people lose a useful hint about what others liked, and in the model total downloads can change.</p>
+      </div>
+      <button class="btn next" data-go="5">Next: what it means</button>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5 · Summary</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>When people copy what others chose, small early luck can grow into a giant hit. So the biggest winner is not always the best, though the very best rarely lose badly. How a chart is shown can make the snowball bigger or smaller.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <ul>
+          <li>Cumulative advantage turns small, random early differences into large, lasting ones.</li>
+          <li>Under social influence, success is more unequal and harder to predict. Quality sets limits but does not pick the winner.</li>
+          <li>In growing networks, preferential attachment produces hubs and a heavy tail. Random attachment does not.</li>
+          <li>Design choices such as ranking, showing counts and shuffling change how strong the snowball is. Fitness lets quality compete with a head start.</li>
+        </ul>
+        <h3>Small print</h3>
+        <p class="note">Every simulation here uses a seeded pseudo-random generator, so a given seed always gives the same result. The song market is a toy: three listens per person, fixed qualities, and an invented pull from counts and list position. The MusicLab chart is illustrative and is not the study's data. Network slopes come from one finite run and are noisy; real networks are messier, and many do not follow a clean power law. Real popularity also depends on marketing, networks of friends and much else left out here.</p>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>G. U. Yule, "A Mathematical Theory of Evolution, based on the Conclusions of Dr. J. C. Willis, F.R.S.", <i>Philosophical Transactions of the Royal Society B</i> 213 (1925) 21–87.</li>
+          <li>H. A. Simon, "On a Class of Skew Distribution Functions", <i>Biometrika</i> 42 (1955) 425–440.</li>
+          <li>D. J. de Solla Price, "Networks of Scientific Papers", <i>Science</i> 149 (1965) 510–515.</li>
+          <li>R. K. Merton, "The Matthew Effect in Science", <i>Science</i> 159 (1968) 56–63.</li>
+          <li>D. de Solla Price, "A General Theory of Bibliometric and Other Cumulative Advantage Processes", <i>Journal of the American Society for Information Science</i> 27 (1976) 292–306.</li>
+          <li>A.-L. Barabási and R. Albert, "Emergence of Scaling in Random Networks", <i>Science</i> 286 (1999) 509–512.</li>
+          <li>G. Bianconi and A.-L. Barabási, "Competition and Multiscaling in Evolving Networks", <i>Europhysics Letters</i> 54 (2001) 436–442.</li>
+          <li>M. J. Salganik, P. S. Dodds and D. J. Watts, "Experimental Study of Inequality and Unpredictability in an Artificial Cultural Market", <i>Science</i> 311 (2006) 854–856.</li>
+          <li>M. J. Salganik and D. J. Watts, "Leading the Herd Astray: An Experimental Study of Self-fulfilling Prophecies in an Artificial Cultural Market", <i>Social Psychology Quarterly</i> 71 (2008) 338–355.</li>
+          <li>A. D. Broido and A. Clauset, "Scale-free networks are rare", <i>Nature Communications</i> 10 (2019) 1017.</li>
+        </ul>
+      </div>
+      <button class="btn next" data-go="0">Back to Origins</button>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+/* Pure logic, no DOM. Deterministic: every random draw comes from a seeded generator. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mixSeed(a, b) { return (Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) + Math.imul(b + 1, 0xC2B2AE35)) >>> 0; }
+
+/* ---------- inequality and agreement measures ---------- */
+function gini(xs) {
+  const a = xs.slice().sort((p, q) => p - q);
+  const n = a.length; let s = 0, w = 0;
+  for (let i = 0; i < n; i++) { s += a[i]; w += (i + 1) * a[i]; }
+  if (s === 0) return 0;
+  return (2 * w) / (n * s) - (n + 1) / n;
+}
+function ranks(xs) {
+  const idx = xs.map((v, i) => i).sort((i, j) => xs[i] - xs[j]);
+  const r = new Array(xs.length);
+  let i = 0;
+  while (i < idx.length) {
+    let j = i; while (j + 1 < idx.length && xs[idx[j + 1]] === xs[idx[i]]) j++;
+    for (let k = i; k <= j; k++) r[idx[k]] = (i + j) / 2;
+    i = j + 1;
+  }
+  return r;
+}
+function pearson(x, y) {
+  const n = x.length; let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { mx += x[i]; my += y[i]; }
+  mx /= n; my /= n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const a = x[i] - mx, b = y[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
+  return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
+}
+function spearman(x, y) { return pearson(ranks(x), ranks(y)); }
+function shares(d) { const t = d.reduce((s, v) => s + v, 0) || 1; return d.map(v => v / t); }
+/* Salganik et al.'s unpredictability: for each song, the mean absolute difference
+   in market share over all pairs of worlds, then averaged over songs. */
+function unpredictability(worldDownloads) {
+  const S = worldDownloads.map(shares), W = S.length, n = S[0].length;
+  if (W < 2) return 0;
+  let tot = 0;
+  for (let i = 0; i < n; i++) {
+    let s = 0, c = 0;
+    for (let a = 0; a < W; a++) for (let b = a + 1; b < W; b++) { s += Math.abs(S[a][i] - S[b][i]); c++; }
+    tot += s / c;
+  }
+  return tot / n;
+}
+
+/* ---------- the song market ---------- */
+const SONG_COUNT = 48;
+const NAME_A = ["Paper", "Glass", "Velvet", "Static", "Copper", "Neon", "Quiet", "Hollow", "Silver", "Winter", "Broken", "Golden", "Lucky", "Electric", "Midnight", "Amber", "Wild", "Distant", "Little", "Burning", "Northern", "Second", "Empty", "Crooked"];
+const NAME_B = ["Lanterns", "Harbour", "Signals", "Engines", "Orchard", "Satellite", "Rooftops", "Weather", "Tigers", "Letters", "Mirrors", "Rivers", "Arcade", "Comets", "Postcards", "Ferris", "Lighthouse", "Telephone", "Avalanche", "Parade", "Snowfall", "Atlas", "Kites", "Cinema"];
+/* 48 songs with a hidden quality: the chance a listener who hears it downloads it. */
+function makeSongs(seed, n) {
+  n = n || SONG_COUNT;
+  const rng = mulberry32(mixSeed(seed, 7));
+  const used = new Set(), songs = [];
+  for (let i = 0; i < n; i++) {
+    let name;
+    do { name = NAME_A[Math.floor(rng() * NAME_A.length)] + " " + NAME_B[Math.floor(rng() * NAME_B.length)]; } while (used.has(name));
+    used.add(name);
+    // evenly spread qualities between 0.15 and 0.75, with a little jitter
+    const q = 0.15 + 0.6 * ((i + 0.2 + 0.6 * rng()) / n);
+    songs.push({ id: i, name, q });
+  }
+  // shuffle so id order says nothing about quality
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = songs[i]; songs[i] = songs[j]; songs[j] = t; }
+  songs.forEach((s, i) => { s.id = i; });
+  return songs;
+}
+/* Display modes:
+   ranked   counts shown, list sorted by downloads (influence on, like MusicLab experiment 2)
+   grid     counts shown, order shuffled for every listener (like experiment 1)
+   hidden   no counts, order shuffled (influence off, the independent world)
+   inverted counts shown and sorted, but after a while the chart is flipped once (after Salganik and Watts 2008) */
+const MARKET_DEFAULTS = { mode: "ranked", social: 0.8, c: 3, posScale: 10, invertAt: 300, listens: 3 };
+function makeMarket(songs, seed, opts) {
+  const o = Object.assign({}, MARKET_DEFAULTS, opts || {});
+  const n = songs.length;
+  return { songs, o, n, d: new Array(n).fill(0), shown: new Array(n).fill(0), listens: new Array(n).fill(0), listeners: 0, total: 0, rng: mulberry32(seed), tie: Array.from({ length: n }, (_, i) => i), flipped: false, history: [] };
+}
+function marketOrder(M) {
+  // display order (best-selling first) by shown counts; ties broken by a fixed per-world order
+  if (!M.tieRank) { const r = M.rng; M.tieRank = M.tie.map(() => r()); }
+  const idx = M.tie.slice();
+  idx.sort((a, b) => (M.shown[b] - M.shown[a]) || (M.tieRank[a] - M.tieRank[b]));
+  return idx;
+}
+function marketStep(M, k) {
+  const { o, n, songs } = M;
+  const w = new Array(n);
+  for (let t = 0; t < k; t++) {
+    if (o.mode === "inverted" && !M.flipped && M.listeners >= o.invertAt) {
+      // flip the chart once: the song at rank r is shown with the count of rank n-1-r
+      const ord = marketOrder(M), vals = ord.map(i => M.shown[i]);
+      for (let r = 0; r < n; r++) M.shown[ord[r]] = vals[n - 1 - r];
+      M.flipped = true;
+    }
+    const counts = o.mode !== "hidden";
+    const sorted = o.mode === "ranked" || o.mode === "inverted";
+    let mean = 0;
+    for (let i = 0; i < n; i++) mean += M.shown[i];
+    mean /= n;
+    let pos = null;
+    if (sorted) { pos = new Array(n); marketOrder(M).forEach((id, r) => { pos[id] = 1 / (1 + r / o.posScale); }); }
+    let tot = 0;
+    for (let i = 0; i < n; i++) {
+      let a = 1;
+      if (counts) a = (1 - o.social) + o.social * (M.shown[i] + o.c) / (mean + o.c);
+      if (sorted) a *= pos[i];
+      w[i] = a; tot += a;
+    }
+    // each listener hears o.listens different songs, and downloads each with chance = quality
+    for (let l = 0; l < o.listens; l++) {
+      let u = M.rng() * tot, pick = -1;
+      for (let i = 0; i < n; i++) { u -= w[i]; if (u < 0) { pick = i; break; } }
+      if (pick < 0) for (let i = n - 1; i >= 0; i--) if (w[i] > 0) { pick = i; break; }
+      M.listens[pick]++;
+      if (M.rng() < songs[pick].q) { M.d[pick]++; M.shown[pick]++; M.total++; }
+      tot -= w[pick]; w[pick] = 0;
+    }
+    M.listeners++;
+  }
+  return M;
+}
+function runWorlds(songs, worlds, listeners, seed, opts) {
+  const out = [];
+  for (let wi = 0; wi < worlds; wi++) out.push(marketStep(makeMarket(songs, mixSeed(seed, 100 + wi), opts), listeners));
+  return out;
+}
+function marketSummary(songs, worlds) {
+  const D = worlds.map(M => M.d);
+  const q = songs.map(s => s.q);
+  const g = D.reduce((s, d) => s + gini(d), 0) / D.length;
+  const rho = D.reduce((s, d) => s + spearman(q, d), 0) / D.length;
+  const tops = new Set(D.map(d => d.indexOf(Math.max(...d))));
+  return { gini: g, U: unpredictability(D), rho, distinctTop: tops.size };
+}
+/* Average Gini over several seeds, with influence on (ranked) versus off (hidden). */
+function giniBySeeds(mode, seeds, listeners, opts) {
+  let s = 0;
+  for (const sd of seeds) {
+    const songs = makeSongs(sd);
+    const ws = runWorlds(songs, 8, listeners, sd, Object.assign({}, opts || {}, { mode }));
+    s += marketSummary(songs, ws).gini;
+  }
+  return s / seeds.length;
+}
+
+/* ---------- growing networks ---------- */
+/* Each new node links to m distinct existing nodes.
+   "pref": chance proportional to degree (Barabasi-Albert). "random": uniform. */
+function makeGrower(m, mode, seed) {
+  const G = { m, mode, rng: mulberry32(seed), deg: [], born: [], edges: [], ends: [], n: 0 };
+  const m0 = m + 1; // start from a small complete graph
+  for (let i = 0; i < m0; i++) { G.deg.push(0); G.born.push(0); }
+  G.n = m0;
+  for (let i = 0; i < m0; i++) for (let j = i + 1; j < m0; j++) { G.edges.push([i, j]); G.deg[i]++; G.deg[j]++; G.ends.push(i, j); }
+  return G;
+}
+function growOne(G) {
+  const v = G.n, chosen = [];
+  const limit = Math.min(G.m, v);
+  while (chosen.length < limit) {
+    const t = G.mode === "pref" ? G.ends[Math.floor(G.rng() * G.ends.length)] : Math.floor(G.rng() * v);
+    if (chosen.indexOf(t) < 0) chosen.push(t);
+  }
+  G.deg.push(0); G.born.push(v); G.n++;
+  for (const t of chosen) { G.edges.push([v, t]); G.deg[v]++; G.deg[t]++; G.ends.push(v, t); }
+  return chosen;
+}
+function growNetwork(N, m, mode, seed) {
+  const G = makeGrower(m, mode, seed);
+  while (G.n < N) growOne(G);
+  return G;
+}
+function degreeCounts(deg) {
+  const c = new Map();
+  for (const k of deg) c.set(k, (c.get(k) || 0) + 1);
+  return c;
+}
+/* Log-binned degree density: points [k, p(k)] with bins growing by a fixed factor. */
+function logBinned(deg, factor) {
+  factor = factor || 1.5;
+  const N = deg.length, maxK = Math.max(...deg), minK = Math.min(...deg);
+  const c = degreeCounts(deg), pts = [];
+  let lo = minK;
+  while (lo <= maxK) {
+    const hi = Math.max(lo + 1, Math.ceil(lo * factor));
+    let cnt = 0, width = 0, ksum = 0;
+    for (let k = lo; k < hi; k++) { width++; const x = c.get(k) || 0; cnt += x; ksum += x * k; }
+    if (cnt > 0) pts.push([Math.sqrt(lo * (hi - 1)) || lo, cnt / (N * width), cnt]);
+    lo = hi;
+  }
+  return pts;
+}
+/* Least-squares slope of log p against log k for points with kmin <= k <= kmax. */
+function fitSlope(pts, kmin, kmax) {
+  const xs = [], ys = [];
+  for (const [k, p] of pts) if (k >= kmin && k <= kmax && p > 0) { xs.push(Math.log(k)); ys.push(Math.log(p)); }
+  const n = xs.length; if (n < 2) return { slope: NaN, icpt: NaN, n };
+  let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; } mx /= n; my /= n;
+  let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); }
+  const slope = sxy / sxx;
+  return { slope, icpt: my - slope * mx, n };
+}
+/* The mid range used for the exponent: from 3m up to a tenth of the largest degree. */
+function midRange(G) { const mx = Math.max(...G.deg); return [3 * G.m, Math.max(6 * G.m, mx / 10)]; }
+function degreeExponent(G) {
+  const [a, b] = midRange(G);
+  return -fitSlope(logBinned(G.deg, 1.4), a, b).slope;
+}
+/* Fitness model (Bianconi and Barabasi 2001): chance proportional to fitness x degree.
+   fit(index, rng) gives each node's fitness. Records the degree of the tracked nodes over time.
+   A Fenwick tree keeps each draw fast. */
+function growFitness(N, m, seed, fit, track, every) {
+  const rng = mulberry32(seed);
+  const deg = new Array(N).fill(0), eta = new Array(N).fill(0), tree = new Float64Array(N + 1);
+  const add = (i, x) => { for (let j = i + 1; j <= N; j += j & -j) tree[j] += x; };
+  let top = 1; while (top * 2 <= N) top *= 2;
+  const find = u => { // smallest index whose prefix sum exceeds u
+    let pos = 0;
+    for (let step = top; step > 0; step >>= 1) { const nx = pos + step; if (nx <= N && tree[nx] <= u) { pos = nx; u -= tree[nx]; } }
+    return pos;
+  };
+  const series = track.map(() => []);
+  const m0 = m + 1;
+  let wsum = 0;
+  for (let i = 0; i < m0; i++) { deg[i] = m; eta[i] = fit(i, rng); add(i, eta[i] * m); wsum += eta[i] * m; }
+  every = every || 10;
+  for (let v = m0; v < N; v++) {
+    const chosen = [];
+    let guard = 0;
+    while (chosen.length < m && guard++ < 1000) {
+      const t = Math.min(v - 1, find(rng() * wsum));
+      if (chosen.indexOf(t) < 0) chosen.push(t);
+    }
+    eta[v] = fit(v, rng);
+    for (const t of chosen) { deg[t]++; add(t, eta[t]); wsum += eta[t]; }
+    deg[v] = m; add(v, eta[v] * m); wsum += eta[v] * m;
+    if ((v + 1) % every === 0 || v === N - 1) track.forEach((id, j) => series[j].push([v + 1, id <= v ? deg[id] : null]));
+  }
+  return { deg, eta, series };
+}
+
+/* The newcomer race used on the page: three founders of fitness 0.5, everyone else
+   between 0.3 and 0.7, and node 50 arrives with fitness 1. "rich": everyone has the same fitness. */
+const RACE = { N: 20000, m: 2, late: 50, every: 100 };
+function fitnessRace(rule, seed) {
+  const fit = rule === "fit"
+    ? (i, r) => { const u = r(); return i === RACE.late ? 1 : (i < 3 ? 0.5 : 0.3 + 0.4 * u); }
+    : (i, r) => { r(); return 1; };
+  return growFitness(RACE.N, RACE.m, seed, fit, [0, 1, 2, RACE.late], RACE.every);
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["snow", "snow-2", "snow-3", "rule", "grid", "ink", "muted", "hit", "hit-2", "hit-3", "ice", "ice-2", "ice-3", "wood", "wood-2", "wood-3", "brass", "lamp", "card", "card-2", "wall", "wall-2"].forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const BODY = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const DISP = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+
+  /* ---------- storage-safe prefs ---------- */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function txt(ctx, s, x, y, font, col, align, base) {
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y);
+  }
+  function fitText(ctx, s, maxW) {
+    if (ctx.measureText(s).width <= maxW) return s;
+    let t = s;
+    while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t + "…";
+  }
+  const fmt = (v, d) => v.toFixed(d == null ? 2 : d);
+  const pct = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
+  const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+  function pressed(sel, test) { $$(sel).forEach(b => b.setAttribute("aria-pressed", String(test(b)))); }
+
+  /* ================= Chapter 0: the citation desk ================= */
+  const ch0 = (() => {
+    const K = 7, CAP = 26;
+    let seed = 1, rng, stacks, flying, wait, done, t = 0;
+    function reset() {
+      rng = mulberry32(mixSeed(seed++, 3));
+      stacks = new Array(K).fill(1); flying = null; wait = 0.6; done = 0;
+    }
+    function pick() { // chance proportional to stack height: cumulative advantage
+      const tot = stacks.reduce((a, b) => a + b, 0);
+      let u = rng() * tot;
+      for (let i = 0; i < K; i++) { u -= stacks[i]; if (u < 0) return i; }
+      return K - 1;
+    }
+    function full() { return Math.max(...stacks) >= CAP || stacks.reduce((a, b) => a + b, 0) >= 70; }
+    reset();
+    if (reduceMotion) { while (!full()) stacks[pick()]++; }
+    function step(dt) {
+      t += dt;
+      if (reduceMotion) return;
+      if (done > 0) { done -= dt; if (done <= 0) reset(); return; }
+      if (flying) {
+        flying.p += dt / 0.55;
+        if (flying.p >= 1) { stacks[flying.to]++; flying = null; wait = 0.12; if (full()) done = 3; }
+        return;
+      }
+      wait -= dt;
+      if (wait <= 0) flying = { to: pick(), p: 0, from: rng() };
+    }
+    function card(ctx, x, y, w, h, tilt) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+      ctx.fillStyle = C.card; ctx.strokeStyle = C.card2; ctx.lineWidth = 1;
+      ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1);
+      ctx.restore();
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv0"));
+      const deskY = h * 0.66;
+      // wall
+      ctx.fillStyle = C.wall; ctx.fillRect(0, 0, w, deskY);
+      ctx.strokeStyle = C.wall2; ctx.lineWidth = 1;
+      for (let x = 30; x < w; x += 46) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, deskY); ctx.stroke(); }
+      // window with falling snow (top right)
+      const wx = w * 0.70, wy = h * 0.06, ww = w * 0.24, wh = deskY * 0.52;
+      ctx.fillStyle = "#3d5566"; ctx.fillRect(wx, wy, ww, wh);
+      ctx.fillStyle = "#e9eef1";
+      const sr = mulberry32(99);
+      for (let i = 0; i < 40; i++) {
+        const sx = wx + sr() * ww, sp = 12 + sr() * 18, sy = wy + ((sr() * wh + t * sp) % wh);
+        ctx.beginPath(); ctx.arc(sx + Math.sin(t + i) * 2, sy, 1 + sr() * 1.4, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = "#e9eef1"; ctx.fillRect(wx, wy + wh - 8, ww, 8);
+      ctx.strokeStyle = C.wood2; ctx.lineWidth = 6; ctx.strokeRect(wx, wy, ww, wh);
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+      // pinned chart: stacks ranked
+      const px = w * 0.06, py = h * 0.07, pw = Math.min(w * 0.30, 230), ph = deskY * 0.5;
+      ctx.fillStyle = C.card; ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = C.hit; ctx.beginPath(); ctx.arc(px + pw / 2, py + 6, 4, 0, 7); ctx.fill();
+      txt(ctx, "CITATIONS, RANKED", px + 10, py + 24, `500 ${w < 500 ? 9 : 11}px ${MONO}`, C.muted);
+      const sorted = stacks.slice().sort((a, b) => b - a), mx = Math.max(CAP * 0.6, sorted[0]);
+      const bx = px + 10, bw = (pw - 20) / K, by = py + ph - 10, bh = ph - 44;
+      sorted.forEach((v, i) => { ctx.fillStyle = i === 0 ? C.hit : C.ink; const hh = bh * v / mx; ctx.fillRect(bx + i * bw + 2, by - hh, bw - 4, hh); });
+      // lamp glow
+      const lx = w * 0.5, g = ctx.createRadialGradient(lx, deskY, 10, lx, deskY, w * 0.55);
+      g.addColorStop(0, "rgba(255,227,166,0.55)"); g.addColorStop(1, "rgba(255,227,166,0)");
+      // desk
+      ctx.fillStyle = C.wood; ctx.fillRect(0, deskY, w, h - deskY);
+      ctx.strokeStyle = C.wood3; ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) { const yy = deskY + i * (h - deskY) / 6; ctx.beginPath(); ctx.moveTo(0, yy); ctx.bezierCurveTo(w * 0.3, yy + 3, w * 0.6, yy - 3, w, yy + 1); ctx.stroke(); }
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = C.wood2; ctx.fillRect(0, deskY, w, 5);
+      // lamp (arm from the top)
+      ctx.strokeStyle = C.brass; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(lx - 30, 0); ctx.lineTo(lx - 10, deskY * 0.18); ctx.lineTo(lx, deskY * 0.26); ctx.stroke();
+      ctx.fillStyle = C.brass; ctx.beginPath(); ctx.moveTo(lx - 26, deskY * 0.34); ctx.lineTo(lx + 26, deskY * 0.34); ctx.lineTo(lx + 12, deskY * 0.24); ctx.lineTo(lx - 12, deskY * 0.24); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = C.lamp; ctx.fillRect(lx - 24, deskY * 0.34, 48, 3);
+      // stacks of index cards
+      const left = w * 0.08, span = w * 0.84, cw = Math.min(64, span / K * 0.7), ch = Math.max(3, Math.min(7, (deskY * 0.7) / CAP));
+      const top = Math.max(...stacks);
+      for (let i = 0; i < K; i++) {
+        const cx = left + span * (i + 0.5) / K;
+        const jr = mulberry32(i * 31 + 7);
+        for (let j = 0; j < stacks[i]; j++) card(ctx, cx + (jr() - 0.5) * 3, deskY + 18 - j * ch, cw, ch * 1.3, (jr() - 0.5) * 0.04);
+        if (stacks[i] === top) { ctx.fillStyle = C.hit; ctx.fillRect(cx - cw / 2, deskY + 18 - (stacks[i] - 1) * ch - ch * 0.65, cw, 2); }
+        const lab = String(stacks[i]);
+        txt(ctx, lab, cx, deskY + 44, `500 ${w < 500 ? 12 : 14}px ${MONO}`, stacks[i] === top ? C.lamp : C.card, "center");
+        txt(ctx, (w < 560 ? "" : "paper ") + "ABCDEFG"[i], cx, deskY + 62, `400 ${w < 500 ? 10 : 12}px ${MONO}`, C.card2, "center");
+      }
+      // a card in flight
+      if (flying) {
+        const tx = left + span * (flying.to + 0.5) / K, ty = deskY + 18 - stacks[flying.to] * ch;
+        const sx = w * (0.2 + 0.6 * flying.from), sy = -20;
+        const p = flying.p, e = 1 - (1 - p) * (1 - p);
+        card(ctx, sx + (tx - sx) * e, sy + (ty - sy) * p * p + Math.sin(p * Math.PI) * -10, cw, ch * 1.3, (1 - p) * 0.6);
+      }
+      txt(ctx, w < 560 ? "Taller stacks catch more new cards" : "Each new citation card lands on a stack with chance proportional to its height", w / 2, h - 12, `400 ${w < 500 ? 10 : 12}px ${MONO}`, C.card2, "center");
+    }
+    return { step, draw };
+  })();
+
+  /* ================= shared: drawing eight song markets ================= */
+  function drawWorlds(ctx, x0, y0, w, h, songs, worlds, opts) {
+    const cols = w >= 720 ? 4 : 2, rows = Math.ceil(worlds.length / cols), gap = 10;
+    const pw = (w - gap * (cols - 1)) / cols, ph = (h - gap * (rows - 1)) / rows;
+    const qOrder = songs.map(s => s.id).sort((a, b) => songs[a].q - songs[b].q);
+    let maxShare = 0.05;
+    for (const M of worlds) { const t = M.total || 1; for (const v of M.d) maxShare = Math.max(maxShare, v / t); }
+    const small = pw < 200;
+    worlds.forEach((M, wi) => {
+      const x = x0 + (wi % cols) * (pw + gap), y = y0 + Math.floor(wi / cols) * (ph + gap);
+      ctx.fillStyle = C.snow; ctx.fillRect(x, y, pw, ph);
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, pw - 1, ph - 1);
+      ctx.fillStyle = C.ink; ctx.fillRect(x, y, pw, 3);
+      txt(ctx, "WORLD " + (wi + 1), x + 8, y + 20, `800 ${small ? 15 : 17}px ${DISP}`, C.ink);
+      txt(ctx, M.listeners.toLocaleString("en-US") + " listeners", x + pw - 8, y + 19, `400 ${small ? 10 : 11}px ${MONO}`, C.muted, "right");
+      const order = M.d.map((v, i) => i).sort((a, b) => (M.d[b] - M.d[a]) || (a - b));
+      const t = M.total || 1;
+      const nTop = opts.top;
+      let yy = y + 30;
+      const rowH = small ? 16 : 18;
+      for (let r = 0; r < nTop; r++) {
+        const id = order[r], v = M.d[id];
+        const bw = (pw - 16) * (v / t) / maxShare;
+        ctx.fillStyle = r === 0 && v > 0 ? C.hit3 : C.snow3; ctx.fillRect(x + 8, yy, Math.max(0, bw), rowH - 3);
+        ctx.font = `400 ${small ? 11 : 12}px ${BODY}`;
+        const name = v > 0 ? songs[id].name : "–";
+        txt(ctx, (r + 1) + "", x + 11, yy + rowH - 7, `500 ${small ? 10 : 11}px ${MONO}`, r === 0 ? C.hit : C.muted);
+        ctx.font = `${r === 0 ? 700 : 400} ${small ? 11 : 12}px ${BODY}`;
+        txt(ctx, fitText(ctx, name, pw - (small ? 62 : 70)), x + 26, yy + rowH - 6, ctx.font, C.ink);
+        txt(ctx, v + "", x + pw - 10, yy + rowH - 7, `500 ${small ? 10 : 11}px ${MONO}`, C.muted, "right");
+        yy += rowH;
+      }
+      // strip of all songs ordered by quality
+      const sx = x + 8, sw = pw - 16, sy = yy + 8, sh = y + ph - 22 - sy;
+      if (sh > 16) {
+        ctx.fillStyle = C.snow2; ctx.fillRect(sx, sy, sw, sh);
+        const bwid = sw / songs.length, topId = order[0];
+        qOrder.forEach((id, i) => {
+          const v = M.d[id] / t, bh = sh * Math.min(1, v / maxShare);
+          ctx.fillStyle = id === topId && M.d[id] > 0 ? C.hit : (M.o.mode === "hidden" ? C.ice : C.ink);
+          ctx.fillRect(sx + i * bwid + 0.5, sy + sh - bh, Math.max(1, bwid - 1), bh);
+        });
+        ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(sx, sy + sh + 0.5); ctx.lineTo(sx + sw, sy + sh + 0.5); ctx.stroke();
+        txt(ctx, "worse", sx, y + ph - 8, `400 10px ${MONO}`, C.muted);
+        txt(ctx, "quality →  better", sx + sw, y + ph - 8, `400 10px ${MONO}`, C.muted, "right");
+      }
+    });
+  }
+  function bestWorst(songs, worlds) {
+    let best = 0, worst = 0;
+    songs.forEach((s, i) => { if (s.q > songs[best].q) best = i; if (s.q < songs[worst].q) worst = i; });
+    const rankOf = (M, id) => 1 + M.d.filter(v => v > M.d[id]).length;
+    return { best, worst, bestRanks: worlds.map(M => rankOf(M, best)), worstRanks: worlds.map(M => rankOf(M, worst)) };
+  }
+
+  /* ================= Chapter 1: the chart ================= */
+  const TARGET = 2000;
+  const ch1 = (() => {
+    const S = { seed: 1, influence: true, playing: true, songs: null, worlds: null, tick: 0 };
+    function reset() {
+      S.songs = makeSongs(S.seed);
+      const mode = S.influence ? "ranked" : "hidden";
+      S.worlds = Array.from({ length: 8 }, (_, wi) => makeMarket(S.songs, mixSeed(S.seed, 100 + wi), { mode }));
+      $("#seed1o").textContent = "songs #" + S.seed;
+      if (reduceMotion) finish();
+      readout();
+    }
+    function finish() { S.worlds.forEach(M => marketStep(M, TARGET - M.listeners)); readout(); }
+    function readout() {
+      const sum = marketSummary(S.songs, S.worlds);
+      const bw = bestWorst(S.songs, S.worlds);
+      const n = S.worlds[0].listeners;
+      $("#r1").innerHTML =
+        `<div class="row"><span>Influence</span><span class="${S.influence ? "hit" : "ice"}">${S.influence ? "on" : "off"}</span></div>` +
+        `<div class="row"><span>Listeners per world</span><span>${n.toLocaleString("en-US")} / ${TARGET.toLocaleString("en-US")}</span></div>` +
+        `<div class="row"><span>Inequality (Gini)</span><span class="big">${fmt(sum.gini)}</span></div>` +
+        `<div class="row"><span>Different number ones</span><span>${sum.distinctTop} of 8 worlds</span></div>` +
+        `<div class="row"><span>Best song finished</span><span>${Math.min(...bw.bestRanks)}–${Math.max(...bw.bestRanks)} of 48</span></div>` +
+        `<div class="row"><span>Worst song finished</span><span>${Math.min(...bw.worstRanks)}–${Math.max(...bw.worstRanks)} of 48</span></div>`;
+    }
+    function setInfluence(on) { S.influence = on; pressed("#inflOn", () => on); pressed("#inflOff", () => !on); reset(); }
+    $("#inflOn").addEventListener("click", () => setInfluence(true));
+    $("#inflOff").addEventListener("click", () => setInfluence(false));
+    const play = $("#play1");
+    play.addEventListener("click", () => { S.playing = !S.playing; play.textContent = S.playing ? "Pause" : "Play"; play.setAttribute("aria-pressed", String(S.playing)); });
+    $("#finish1").addEventListener("click", finish);
+    $("#reset1").addEventListener("click", reset);
+    $("#seed1").addEventListener("click", () => { S.seed++; reset(); });
+    reset();
+    function step(dt) {
+      if (!S.playing || S.worlds[0].listeners >= TARGET) return;
+      const k = Math.max(1, Math.round(dt * 60 * 8));
+      S.worlds.forEach(M => marketStep(M, Math.min(k, TARGET - M.listeners)));
+      if (++S.tick % 8 === 0 || S.worlds[0].listeners >= TARGET) readout();
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv1"));
+      ctx.fillStyle = C.snow2; ctx.fillRect(0, 0, w, h);
+      const head = 30;
+      txt(ctx, "Same 48 songs, 8 separate worlds", 12, 21, `800 ${w < 500 ? 17 : 20}px ${DISP}`, C.ink);
+      txt(ctx, S.influence ? "INFLUENCE ON" : "INFLUENCE OFF", w - 12, 20, `500 11px ${MONO}`, S.influence ? C.hit : C.ice, "right");
+      drawWorlds(ctx, 10, head + 6, w - 20, h - head - 16, S.songs, S.worlds, { top: 5 });
+    }
+    return { step, draw, S };
+  })();
+
+  /* ================= Chapter 2: MusicLab (illustrative) ================= */
+  const ch2 = (() => {
+    const SEED = 2006;
+    const songs = makeSongs(SEED);
+    const indep = marketStep(makeMarket(songs, mixSeed(SEED, 999), { mode: "hidden" }), TARGET);
+    const data = {
+      1: runWorlds(songs, 8, TARGET, SEED, { mode: "grid" }),
+      2: runWorlds(songs, 8, TARGET, SEED, { mode: "ranked" })
+    };
+    const giniIndep = gini(indep.d);
+    let exp = 2;
+    $$("[data-exp]").forEach(b => b.addEventListener("click", () => { exp = +b.dataset.exp; pressed("[data-exp]", x => x === b); }));
+    function draw() {
+      const { ctx, w, h } = fit($("#cv2"));
+      ctx.fillStyle = C.snow2; ctx.fillRect(0, 0, w, h);
+      const narrow = w < 560;
+      // --- design diagram
+      const dh = narrow ? 150 : 140;
+      txt(ctx, "The design", 14, 24, `800 20px ${DISP}`, C.ink);
+      const bx = 14, bw = narrow ? 104 : 150, by = 40, bh = 64;
+      ctx.fillStyle = C.ink; ctx.fillRect(bx, by, bw, bh);
+      txt(ctx, "14,341", bx + bw / 2, by + 30, `800 ${narrow ? 24 : 30}px ${DISP}`, C.snow2, "center");
+      txt(ctx, "participants", bx + bw / 2, by + 50, `400 ${narrow ? 10 : 12}px ${MONO}`, C.snow3, "center");
+      txt(ctx, "48 songs by unknown bands", bx, by + bh + 18, `400 ${narrow ? 10 : 12}px ${MONO}`, C.muted);
+      const gx = bx + bw + (narrow ? 22 : 40), gw = w - gx - 14;
+      const cell = Math.min(54, (gw - 8 * 6) / 9), ch = Math.min(46, cell * 0.95);
+      const gy = by + 6;
+      const cxOf = i => gx + i * (cell + 6) + (i === 0 ? 0 : 8);
+      ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(bx + bw, by + bh / 2); ctx.bezierCurveTo(gx - 14, by + bh / 2, gx - 14, gy + ch + 4, cxOf(i) + cell / 2, gy + ch); ctx.stroke(); }
+      for (let i = 0; i < 9; i++) {
+        const cx = cxOf(i);
+        const ind = i === 0;
+        ctx.fillStyle = ind ? C.ice : C.hit; ctx.fillRect(cx, gy, cell, ch);
+        txt(ctx, ind ? "IND" : String(i), cx + cell / 2, gy + ch / 2 + 5, `800 ${cell < 30 ? 12 : 16}px ${DISP}`, C.snow2, "center");
+      }
+      txt(ctx, "1 independent world", gx, gy + ch + 18, `400 ${narrow ? 10 : 12}px ${MONO}`, C.ice);
+      txt(ctx, "8 social influence worlds", gx + (narrow ? 0 : cell + 14), gy + ch + (narrow ? 33 : 18) + (narrow ? 0 : 16), `400 ${narrow ? 10 : 12}px ${MONO}`, C.hit);
+      txt(ctx, "random assignment", gx, by - 6, `400 ${narrow ? 10 : 11}px ${MONO}`, C.muted);
+      // --- illustrative chart
+      const top = by + dh;
+      ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(10, top - 14); ctx.lineTo(w - 10, top - 14); ctx.stroke();
+      txt(ctx, "Illustrative: this page's model, not the study's data", 14, top + 8, `500 ${narrow ? 10 : 12}px ${MONO}`, C.hit);
+      const worlds = data[exp];
+      const sum = marketSummary(songs, worlds);
+      const giniLine = `Gini: independent ${fmt(giniIndep)} · influence ${fmt(sum.gini)}`;
+      txt(ctx, giniLine, 14, top + 26, `500 ${narrow ? 10 : 12}px ${MONO}`, C.ink);
+      const L = narrow ? 46 : 58, R = 14, T = top + 44, B = 48;
+      const pw = w - L - R, ph = h - T - B;
+      const is = shares(indep.d), ws = worlds.map(M => shares(M.d));
+      let maxX = Math.max(...is) * 1.1, maxY = 0;
+      ws.forEach(s => s.forEach(v => { maxY = Math.max(maxY, v); }));
+      maxY = Math.max(maxY * 1.05, maxX);
+      const X = v => L + pw * v / maxX, Y = v => T + ph - ph * v / maxY;
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const vy = maxY * i / 4; ctx.beginPath(); ctx.moveTo(L, Y(vy)); ctx.lineTo(L + pw, Y(vy)); ctx.stroke();
+        txt(ctx, pct(vy), L - 6, Y(vy) + 4, `400 10px ${MONO}`, C.muted, "right");
+        const vx = maxX * i / 4; txt(ctx, pct(vx), X(vx), T + ph + 16, `400 10px ${MONO}`, C.muted, "center");
+      }
+      ctx.strokeStyle = C.ice2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(Math.min(maxX, maxY)), Y(Math.min(maxX, maxY))); ctx.stroke(); ctx.setLineDash([]);
+      songs.forEach((s, i) => {
+        const vals = ws.map(sh => sh[i]);
+        const lo = Math.min(...vals), hi = Math.max(...vals), x = X(is[i]);
+        ctx.strokeStyle = C.hit3; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, Y(lo)); ctx.lineTo(x, Y(hi)); ctx.stroke();
+        ctx.fillStyle = C.hit;
+        vals.forEach(v => { ctx.beginPath(); ctx.arc(x, Y(v), 2.2, 0, 7); ctx.fill(); });
+      });
+      txt(ctx, "Market share in the independent world (a stand-in for quality) →", L + pw / 2, h - 14, `400 ${narrow ? 10 : 12}px ${BODY}`, C.ink, "center");
+      ctx.save(); ctx.translate(14, T + ph / 2); ctx.rotate(-Math.PI / 2);
+      txt(ctx, "Share in each influence world", 0, 0, `400 ${narrow ? 10 : 12}px ${BODY}`, C.ink, "center", "middle"); ctx.restore();
+      txt(ctx, "dashed: same share in both", L + 8, T + 12, `400 10px ${MONO}`, C.ice);
+    }
+    return { step() {}, draw };
+  })();
+
+  /* ================= Chapter 3: growing networks ================= */
+  const ch3 = (() => {
+    const CAP = 260;
+    const S = { m: 2, rule: "pref", seed: 1, playing: true, G: null, x: [], y: [], vx: [], vy: [], acc: 0, cache: new Map() };
+    function reset() {
+      S.G = makeGrower(S.m, S.rule, mixSeed(S.seed, 41));
+      S.x = []; S.y = []; S.vx = []; S.vy = [];
+      for (let i = 0; i < S.G.n; i++) { const a = i / S.G.n * Math.PI * 2; S.x.push(Math.cos(a) * 20); S.y.push(Math.sin(a) * 20); S.vx.push(0); S.vy.push(0); }
+      $("#seed3o").textContent = "seed " + S.seed;
+      if (reduceMotion) { while (S.G.n < CAP) addNode(); for (let i = 0; i < 300; i++) layout(); }
+      readout();
+    }
+    function addNode() {
+      const tg = growOne(S.G), v = S.G.n - 1, a = v * 2.39996;
+      const t = tg[0];
+      S.x.push(S.x[t] + Math.cos(a) * 14); S.y.push(S.y[t] + Math.sin(a) * 14); S.vx.push(0); S.vy.push(0);
+    }
+    function layout() {
+      const n = S.G.n, fx = new Float64Array(n), fy = new Float64Array(n);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        let dx = S.x[i] - S.x[j], dy = S.y[i] - S.y[j]; let d2 = dx * dx + dy * dy + 0.01;
+        if (d2 > 40000) continue;
+        const f = 220 / d2; fx[i] += dx * f; fy[i] += dy * f; fx[j] -= dx * f; fy[j] -= dy * f;
+      }
+      for (const [a, b] of S.G.edges) {
+        const dx = S.x[b] - S.x[a], dy = S.y[b] - S.y[a], d = Math.sqrt(dx * dx + dy * dy) + 0.01;
+        const f = (d - 16) * 0.05; fx[a] += dx / d * f; fy[a] += dy / d * f; fx[b] -= dx / d * f; fy[b] -= dy / d * f;
+      }
+      for (let i = 0; i < n; i++) {
+        fx[i] -= S.x[i] * 0.004; fy[i] -= S.y[i] * 0.004;
+        S.vx[i] = (S.vx[i] + fx[i]) * 0.55; S.vy[i] = (S.vy[i] + fy[i]) * 0.55;
+        const sp = Math.hypot(S.vx[i], S.vy[i]); if (sp > 6) { S.vx[i] *= 6 / sp; S.vy[i] *= 6 / sp; }
+        S.x[i] += S.vx[i]; S.y[i] += S.vy[i];
+      }
+    }
+    function dist() {
+      const key = S.m + ":" + S.seed;
+      if (!S.cache.has(key)) {
+        const out = {};
+        for (const rule of ["pref", "random"]) {
+          const G = growNetwork(20000, S.m, rule, mixSeed(S.seed, 77));
+          const pts = logBinned(G.deg, 1.4), [a, b] = midRange(G);
+          out[rule] = { pts, fit: fitSlope(pts, a, b), range: [a, b], max: Math.max(...G.deg) };
+        }
+        S.cache.set(key, out);
+      }
+      return S.cache.get(key);
+    }
+    function readout() {
+      const d = dist(), degs = S.G.deg.slice().sort((a, b) => b - a);
+      $("#r3").innerHTML =
+        `<div class="row"><span>Nodes on screen</span><span>${S.G.n} / ${CAP}</span></div>` +
+        `<div class="row"><span>Biggest hubs now</span><span class="${S.rule === "pref" ? "hit" : "ice"}">${degs.slice(0, 3).join(", ")} links</span></div>` +
+        `<div class="row"><span>20,000 nodes, fitted exponent</span><span class="big">${fmt(-d.pref.fit.slope, 2)}</span></div>` +
+        `<div class="row"><span>Top degree, 20,000 nodes</span><span><span class="hit">${d.pref.max}</span> / <span class="ice">${d.random.max}</span></span></div>`;
+    }
+    $$("[data-rule]").forEach(b => b.addEventListener("click", () => { S.rule = b.dataset.rule; pressed("[data-rule]", x => x === b); reset(); }));
+    $$("[data-m]").forEach(b => b.addEventListener("click", () => { S.m = +b.dataset.m; pressed("[data-m]", x => x === b); reset(); }));
+    const play = $("#play3");
+    play.addEventListener("click", () => { S.playing = !S.playing; play.textContent = S.playing ? "Pause" : "Play"; play.setAttribute("aria-pressed", String(S.playing)); });
+    $("#reset3").addEventListener("click", reset);
+    $("#seed3").addEventListener("click", () => { S.seed++; reset(); });
+    let started = false;
+    function step(dt) {
+      if (!started) { started = true; reset(); }
+      if (S.playing && S.G.n < CAP) {
+        S.acc += dt;
+        if (S.acc > 0.04) { S.acc = 0; addNode(); if (S.G.n % 5 === 0 || S.G.n === CAP) readout(); }
+      }
+      if (!reduceMotion) { layout(); layout(); }
+    }
+    function plot(ctx, x0, y0, w, h) {
+      const d = dist();
+      txt(ctx, "Degree distribution, 20,000 nodes", x0, y0 + 16, `800 ${w < 400 ? 17 : 19}px ${DISP}`, C.ink);
+      const L = x0 + 46, T = y0 + 34, R = x0 + w - 8, B = y0 + h - 40;
+      const kMin = 1, kMax = 2000, pMin = 1e-7, pMax = 1;
+      const X = k => L + (R - L) * Math.log10(k / kMin) / Math.log10(kMax / kMin);
+      const Y = p => T + (B - T) * (1 - Math.log10(p / pMin) / Math.log10(pMax / pMin));
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      [1, 10, 100, 1000].forEach(k => { ctx.beginPath(); ctx.moveTo(X(k), T); ctx.lineTo(X(k), B); ctx.stroke(); txt(ctx, String(k), X(k), B + 14, `400 10px ${MONO}`, C.muted, "center"); });
+      [1, 1e-2, 1e-4, 1e-6].forEach(p => { ctx.beginPath(); ctx.moveTo(L, Y(p)); ctx.lineTo(R, Y(p)); ctx.stroke(); txt(ctx, p === 1 ? "1" : "10" + ["⁻²", "⁻⁴", "⁻⁶", "⁻⁸"][[1e-2, 1e-4, 1e-6, 1e-8].indexOf(p)], L - 6, Y(p) + 4, `400 10px ${MONO}`, C.muted, "right"); });
+      txt(ctx, "links per node, k →", (L + R) / 2, B + 30, `400 11px ${BODY}`, C.ink, "center");
+      ctx.save(); ctx.translate(x0 + 10, (T + B) / 2); ctx.rotate(-Math.PI / 2); txt(ctx, "share of nodes, p(k)", 0, 0, `400 11px ${BODY}`, C.ink, "center", "middle"); ctx.restore();
+      const series = [["random", C.ice], ["pref", C.hit]];
+      for (const [rule, col] of series) {
+        const s = d[rule], cur = rule === S.rule;
+        ctx.strokeStyle = col; ctx.globalAlpha = cur ? 1 : 0.55; ctx.lineWidth = 1.2; ctx.beginPath();
+        s.pts.forEach(([k, p], i) => { if (i) ctx.lineTo(X(k), Y(p)); else ctx.moveTo(X(k), Y(p)); }); ctx.stroke();
+        ctx.fillStyle = col;
+        s.pts.forEach(([k, p]) => { ctx.beginPath(); ctx.arc(X(k), Y(p), cur ? 3.4 : 2.4, 0, 7); ctx.fill(); });
+        ctx.globalAlpha = 1;
+      }
+      // fitted power law over the mid range
+      const f = d.pref.fit, [a, b] = d.pref.range;
+      const k1 = a / 1.6, k2 = Math.min(kMax, b * 4);
+      ctx.strokeStyle = C.ink; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2; ctx.beginPath();
+      ctx.moveTo(X(k1), Y(Math.exp(f.icpt) * Math.pow(k1, f.slope))); ctx.lineTo(X(k2), Y(Math.max(pMin, Math.exp(f.icpt) * Math.pow(k2, f.slope)))); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(194,58,34,0.08)"; ctx.fillRect(X(a), T, X(b) - X(a), B - T);
+      const lx = R - 4, ly = T + 14;
+      txt(ctx, "● to the popular", lx, ly, `500 11px ${MONO}`, C.hit, "right");
+      txt(ctx, `slope ≈ −${fmt(-f.slope, 2)} (shaded range)`, lx, ly + 16, `400 11px ${MONO}`, C.ink, "right");
+      txt(ctx, "● at random: curves down", lx, ly + 34, `500 11px ${MONO}`, C.ice, "right");
+    }
+    function draw() {
+      const { ctx, w, h } = fit($("#cv3"));
+      ctx.fillStyle = C.snow2; ctx.fillRect(0, 0, w, h);
+      const side = w >= 720;
+      const nw = side ? w * 0.52 : w, nh = side ? h : h * 0.5;
+      // network
+      txt(ctx, S.rule === "pref" ? "Newcomers link to the popular" : "Newcomers link at random", 12, 22, `800 ${w < 500 ? 17 : 19}px ${DISP}`, S.rule === "pref" ? C.hit : C.ice);
+      const n = S.G.n;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < n; i++) { minX = Math.min(minX, S.x[i]); maxX = Math.max(maxX, S.x[i]); minY = Math.min(minY, S.y[i]); maxY = Math.max(maxY, S.y[i]); }
+      const pad = 24, top = 34;
+      const sc = Math.min((nw - pad * 2) / Math.max(60, maxX - minX), (nh - top - pad) / Math.max(60, maxY - minY));
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      const PX = i => nw / 2 + (S.x[i] - cx) * sc, PY = i => top + (nh - top) / 2 + (S.y[i] - cy) * sc;
+      ctx.strokeStyle = "rgba(21,33,43,0.18)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (const [a, b] of S.G.edges) { ctx.moveTo(PX(a), PY(a)); ctx.lineTo(PX(b), PY(b)); }
+      ctx.stroke();
+      const sorted = S.G.deg.map((v, i) => i).sort((a, b) => S.G.deg[b] - S.G.deg[a]);
+      const hubs = new Set(sorted.slice(0, 3));
+      const col = S.rule === "pref" ? C.hit : C.ice;
+      for (let i = 0; i < n; i++) {
+        const r = 1.6 + Math.sqrt(S.G.deg[i]) * 1.25;
+        ctx.fillStyle = hubs.has(i) ? col : (i === n - 1 ? C.ink : C.muted);
+        ctx.beginPath(); ctx.arc(PX(i), PY(i), r, 0, 7); ctx.fill();
+      }
+      sorted.slice(0, 3).forEach(i => txt(ctx, String(S.G.deg[i]), PX(i), PY(i) - 5 - Math.sqrt(S.G.deg[i]) * 1.25, `500 11px ${MONO}`, C.ink, "center"));
+      if (side) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(nw + 0.5, 10); ctx.lineTo(nw + 0.5, h - 10); ctx.stroke(); plot(ctx, nw + 12, 6, w - nw - 18, h - 12); }
+      else { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(10, nh + 0.5); ctx.lineTo(w - 10, nh + 0.5); ctx.stroke(); plot(ctx, 8, nh + 6, w - 14, h - nh - 10); }
+    }
+    return { step, draw, S, dist };
+  })();
+
+  /* ================= Chapter 4: fighting the snowball ================= */
+  const MODE_NAMES = { ranked: "Ranked, counts shown", grid: "Shuffled order", hidden: "Counts hidden", inverted: "Flipped once" };
+  const ch4 = (() => {
+    const S = { view: "fix", mode: "ranked", social: 0.8, seed: 1, songs: makeSongs(1), worlds: null, table: null, race: "fit", raceSeed: 1, raceData: null, raceT: 0 };
+    function reset() {
+      S.worlds = Array.from({ length: 8 }, (_, wi) => makeMarket(S.songs, mixSeed(S.seed, 100 + wi), { mode: S.mode, social: S.social }));
+      if (reduceMotion) finish();
+    }
+    function finish() { S.worlds.forEach(M => marketStep(M, TARGET - M.listeners)); }
+    function table() {
+      const rows = Object.keys(MODE_NAMES).map(mode => {
+        const ws = runWorlds(S.songs, 8, TARGET, S.seed, { mode, social: S.social });
+        const sum = marketSummary(S.songs, ws), bw = bestWorst(S.songs, ws);
+        return `<tr class="${mode === S.mode ? "cur" : ""}"><td>${MODE_NAMES[mode]}</td><td>${fmt(sum.gini)}</td><td>${fmt(sum.U * 100, 2)}</td><td>${fmt(sum.rho)}</td><td>${ordinal(Math.max(...bw.bestRanks))}</td></tr>`;
+      });
+      $("#cmp tbody").innerHTML = rows.join("");
+    }
+    $$("[data-mode]").forEach(b => b.addEventListener("click", () => { S.mode = b.dataset.mode; pressed("[data-mode]", x => x === b); reset(); table(); }));
+    const sl = $("#social");
+    sl.addEventListener("input", () => { S.social = +sl.value / 100; $("#socialO").textContent = sl.value + "%"; reset(); });
+    sl.addEventListener("change", table);
+    $("#finish4").addEventListener("click", finish);
+    $("#reset4").addEventListener("click", reset);
+    $$("[data-v4]").forEach(b => b.addEventListener("click", () => {
+      S.view = b.dataset.v4; pressed("[data-v4]", x => x === b);
+      $("#v4fix").hidden = S.view !== "fix"; $("#v4race").hidden = S.view !== "race";
+      if (S.view === "race") raceReset();
+    }));
+    function raceReset() {
+      S.raceData = fitnessRace(S.race, S.raceSeed);
+      S.raceT = reduceMotion ? 1 : 0;
+      $("#seed4o").textContent = "run " + S.raceSeed;
+    }
+    $$("[data-race]").forEach(b => b.addEventListener("click", () => { S.race = b.dataset.race; pressed("[data-race]", x => x === b); raceReset(); }));
+    $("#replay4").addEventListener("click", () => { S.raceT = reduceMotion ? 1 : 0; });
+    $("#seed4").addEventListener("click", () => { S.raceSeed++; raceReset(); });
+    let started = false;
+    function step(dt) {
+      if (!started) { started = true; reset(); table(); }
+      if (S.view === "fix") {
+        if (S.worlds[0].listeners < TARGET) { const k = Math.max(1, Math.round(dt * 60 * 10)); S.worlds.forEach(M => marketStep(M, Math.min(k, TARGET - M.listeners))); }
+      } else if (S.raceData && S.raceT < 1) S.raceT = Math.min(1, S.raceT + dt / 5);
+    }
+    function drawRace() {
+      const { ctx, w, h } = fit($("#cv4b"));
+      ctx.fillStyle = C.snow2; ctx.fillRect(0, 0, w, h);
+      const D = S.raceData; if (!D) return;
+      const fitMode = S.race === "fit";
+      txt(ctx, fitMode ? "Fit get richer: chance ∝ fitness × links" : "Rich get richer: chance ∝ links", 12, 24, `800 ${w < 500 ? 17 : 20}px ${DISP}`, C.ink);
+      const L = 52, R = w - 16, T = 46, B = h - 46;
+      const len = D.series[0].length, upto = Math.max(1, Math.round(len * S.raceT));
+      let maxY = 10; D.series.forEach(s => s.forEach(([, v]) => { if (v != null) maxY = Math.max(maxY, v); }));
+      maxY = Math.ceil(maxY / 50) * 50;
+      const X = t => L + (R - L) * t / RACE.N, Y = v => B - (B - T) * v / maxY;
+      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) { const v = maxY * i / 4; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); txt(ctx, String(Math.round(v)), L - 6, Y(v) + 4, `400 10px ${MONO}`, C.muted, "right"); }
+      for (let i = 0; i <= 4; i++) { const t = RACE.N * i / 4; txt(ctx, t.toLocaleString("en-US"), X(t), B + 15, `400 10px ${MONO}`, C.muted, i === 4 ? "right" : i === 0 ? "left" : "center"); }
+      txt(ctx, "nodes in the network →", (L + R) / 2, B + 32, `400 11px ${BODY}`, C.ink, "center");
+      ctx.save(); ctx.translate(14, (T + B) / 2); ctx.rotate(-Math.PI / 2); txt(ctx, "links", 0, 0, `400 11px ${BODY}`, C.ink, "center", "middle"); ctx.restore();
+      const cols = [C.ice, C.ice2, C.muted, C.hit];
+      D.series.forEach((s, j) => {
+        ctx.strokeStyle = cols[j]; ctx.lineWidth = j === 3 ? 3 : 2; ctx.beginPath();
+        let first = true, last = null;
+        for (let i = 0; i < upto; i++) { const [t, v] = s[i]; if (v == null) continue; if (first) { ctx.moveTo(X(t), Y(v)); first = false; } else ctx.lineTo(X(t), Y(v)); last = [t, v]; }
+        ctx.stroke();
+        if (last) { ctx.fillStyle = cols[j]; ctx.beginPath(); ctx.arc(X(last[0]), Y(last[1]), j === 3 ? 4.5 : 3.5, 0, 7); ctx.fill(); }
+      });
+      const fin = D.series.map(s => s[upto - 1][1] || 0);
+      const lx = L + 10; let ly = T + 6;
+      const lab = (s, c) => { txt(ctx, s, lx, ly, `500 ${w < 500 ? 10 : 12}px ${MONO}`, c); ly += 17; };
+      lab(`founders${fitMode ? " (fitness 0.5)" : ""}: ${fin[0]}, ${fin[1]}, ${fin[2]} links`, C.ice);
+      lab(`newcomer, node 50${fitMode ? " (fitness 1.0)" : ""}: ${fin[3]} links`, C.hit);
+      if (S.raceT >= 1) {
+        const lead = fin[3] > Math.max(fin[0], fin[1], fin[2]);
+        lab(lead ? "The newcomer overtook every founder." : "The founders stayed ahead this time.", C.ink);
+      }
+    }
+    function draw() {
+      if (S.view === "race") return drawRace();
+      const { ctx, w, h } = fit($("#cv4"));
+      ctx.fillStyle = C.snow2; ctx.fillRect(0, 0, w, h);
+      txt(ctx, MODE_NAMES[S.mode], 12, 21, `800 ${w < 500 ? 17 : 20}px ${DISP}`, C.ink);
+      txt(ctx, `follow counts ${Math.round(S.social * 100)}%`, w - 12, 20, `500 11px ${MONO}`, C.muted, "right");
+      drawWorlds(ctx, 10, 36, w - 20, h - 46, S.songs, S.worlds, { top: w >= 720 ? 3 : 1 });
+    }
+    return { step, draw, S };
+  })();
+
+  const ch5 = { step() {}, draw() {} };
+
+  /* ================= navigation and loop ================= */
+  const scenes = [ch0, ch1, ch2, ch3, ch4, ch5];
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  // chapter 5 figures from the model
+  (() => {
+    const on = giniBySeeds("ranked", [1, 2, 3], TARGET), off = giniBySeeds("hidden", [1, 2, 3], TARGET);
+    $("#f5a").textContent = fmt(on) + " vs " + fmt(off);
+  })();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const sc = scenes[current];
+    sc.step(dt);
+    sc.draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

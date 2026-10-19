@@ -87,8 +87,8 @@ nav.chapters button[aria-current="true"] .n { color: var(--orange); }
 @media (max-width: 700px) {
   .s0 .cv { height: 300px; }
   .s1 .cv { height: 420px; }
-  .s2 .cv { height: 560px; }
-  .s3 .cv { height: 600px; }
+  .s2 .cv { height: 600px; }
+  .s3 .cv { height: 520px; }
   .s4 .cv { height: 640px; }
 }
 
@@ -354,7 +354,7 @@ table.outs tr.sum td { border-bottom: 0; color: var(--orange); }
       <div class="more" hidden>
         <p>Each butterfly's pattern is three numbers between 0 and 1: ground colour (sky blue to yellow to orange to red), width of the black bands, and white spots. The toxic model is fixed at (0.75, 0.85, 0.70). The harmless population of 120 starts near (0.05, 0.15, 0.20). Its <b>distance</b> to the model is the root-mean-square difference of the three numbers.</p>
         <p>Birds <b>generalise</b>. Their aversion to a pattern at distance <i>d</i> from the model is <span class="math">A* &middot; e<sup>&minus;d&sup2;/(2&middot;0.35&sup2;)</sup></span>. <i>A*</i> comes from the chapter 2 rule, with the number of mimics counted by how close they are, so copies that get good also weaken the lesson. A butterfly survives a generation with chance <span class="math">1 &minus; h(1 &minus; aversion)</span>, where <i>h</i> is the hunting pressure.</p>
-        <p>Each generation, 120 offspring pick parents by survival chance, using a seeded random draw, and each number mutates a little. The same seed always gives the same history. With pressure at 0 the patterns only wander.</p>
+        <p>Each generation, 120 offspring pick parents by survival chance, using a seeded random draw, and each number mutates a little. The same seed always gives the same history. With pressure at 0 the patterns only wander; spreading out from the start brings the average a little closer by chance, much less than selection does.</p>
         <p class="note">Simplifications: asexual breeding, a fixed model that does not evolve away, three-number patterns, and predators that see all three numbers equally. Real mimicry often begins with a large mutation that gives a rough resemblance, then fine-tuning.</p>
       </div>
       <button class="btn next" data-go="5">Next: what it means</button>
@@ -777,7 +777,7 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
     function spawn() {
       const type = spawnType(rng);
       return { id: nextId++, type, bx: 0.08 + rng() * 0.84, by: 0.1 + rng() * 0.62, ax: 0.03 + rng() * 0.06, ay: 0.02 + rng() * 0.05,
-        ph: rng() * 6.28, sp: 0.5 + rng() * 0.6, born: t, leaving: 0, x: 0, y: 0 };
+        ph: rng() * 6.28, sp: 0.5 + rng() * 0.6, born: t, life: 6 + rng() * 7, leaving: 0, x: 0, y: 0 };
     }
     function reset() {
       rng = mulberry32(seed * 7919 + 13); flies = []; log = []; t = 0; nextId = 0; fx = null; target = -1;
@@ -883,7 +883,7 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
     }
     function draw() {
       const { ctx, w, h } = fit(cv);
-      geom = { w, h, s: Math.max(18, Math.min(30, w / 26)) };
+      geom = { w, h, s: Math.max(22, Math.min(30, w / 26)) };
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, "#1d3324"); g.addColorStop(1, "#122017");
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -905,7 +905,7 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
       // leaving
       flies.filter(f => f.leaving).forEach(f => {
         const k = (t - f.leftAt) / 1.2;
-        if (f.leaving === 1) drawButterfly(ctx, f.x + k * w * 0.3, f.y - k * h * 0.4, s, PREY_TYPES[f.type].p, Math.abs(Math.cos(t * 14)), 0.5, Math.max(0, 1 - k));
+        if (f.leaving !== 2) drawButterfly(ctx, f.x + k * w * 0.3, f.y - k * h * 0.4, s, PREY_TYPES[f.type].p, Math.abs(Math.cos(t * 14)), 0.5, Math.max(0, 1 - k));
       });
       // effect
       const bs = Math.max(20, Math.min(34, w / 22));
@@ -916,9 +916,9 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
           mood = fx.kind;
           if (fx.kind === "yuck") {
             ctx.fillStyle = `rgba(167,196,60,${0.22 * (1 - k)})`; ctx.fillRect(0, 0, w, h);
-            txt(ctx, "Bleugh!", fx.x, fx.y - s * 1.3 - k * 20, `400 ${Math.round(s * 1.1)}px ${DISP}`, C.sick, "center");
+            txt(ctx, "Bleugh!", fx.x, Math.max(s * 1.4, fx.y - s * 1.3 - k * 20), `400 ${Math.round(s * 1.1)}px ${DISP}`, C.sick, "center");
           } else {
-            txt(ctx, "Tasty", fx.x, fx.y - s - k * 20, `400 ${Math.round(s * 0.8)}px ${DISP}`, C.label, "center");
+            txt(ctx, "Tasty", fx.x, Math.max(s * 1.2, fx.y - s - k * 20), `400 ${Math.round(s * 0.8)}px ${DISP}`, C.label, "center");
             ctx.fillStyle = C.label;
             for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(fx.x + Math.cos(a) * k * 30, fx.y + Math.sin(a) * k * 30, 2, 0, 6.29); ctx.fill(); }
             ctx.globalAlpha = 1;
@@ -930,8 +930,11 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
     }
     function step(dt) {
       t += dt;
+      const vis = visible();
+      flies.forEach(f => { if (!f.leaving && !vis.includes(f)) f.born = t; });
       for (let i = flies.length - 1; i >= 0; i--) {
         const f = flies[i];
+        if (!f.leaving && t - f.born > f.life) { f.leaving = 3; f.leftAt = t; if (f.id === target) target = -1; }
         if (f.leaving && t - f.leftAt > 1.2) { flies.splice(i, 1); flies.push(spawn()); }
       }
     }
@@ -987,11 +990,12 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
       const mx = x1 + ratio / 5 * w1, my = y1 + h1 - mimicSurvival(ratio, P) * h1;
       ctx.strokeStyle = C.text; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mx, y1 + h1); ctx.lineTo(mx, my); ctx.stroke();
       ctx.fillStyle = C.orange; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 6.29); ctx.fill(); ctx.strokeStyle = C.night; ctx.lineWidth = 2; ctx.stroke();
-      txt(ctx, "season average", x1 + w1 - 4, y1 + h1 * 0.5 - 4 + (1 - mimicSurvival(3.5, P)) * 0, `500 11px ${MONO}`, C.orange, "right");
+      txt(ctx, "season average", x1 + w1 - 4, y1 + h1 - mimicSurvival(5, P) * h1 + 18, `500 11px ${MONO}`, C.orange, "right");
       txt(ctx, "dashed: long-run A*", x1 + w1 - 4, y1 + 14, `500 11px ${MONO}`, C.muted, "right");
       // panel 2
-      let x2 = wide ? w / 2 + pad - 10 : pad, y2 = wide ? 40 : h * 0.4 + 40, w2 = wide ? w / 2 - pad - 10 : w - pad - 20;
-      let h2 = wide ? h - 200 : h * 0.6 - 150;
+      let x2 = wide ? w / 2 + pad - 10 : pad, y2 = wide ? 40 : h * 0.4 + 54, w2 = wide ? w / 2 - pad - 10 : w - pad - 20;
+      const cols = wide ? 20 : 15, cw = w2 / cols, chh = Math.min(cw, 30), rows = Math.ceil(BATES.season / cols);
+      let h2 = wide ? h - 200 : h - y2 - (62 + rows * chh + 30);
       const tr = batesTrajectory(ratio, P), run = batesRun(ratio, P, seed), S = BATES.season;
       frame(ctx, x2, y2, w2, h2, S, 1, "encounters this season →", "The bird's aversion A to the pattern", [0, 20, 40, 60], [0, 0.5, 1], v => v.toFixed(1));
       ctx.strokeStyle = C.sky; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -1002,8 +1006,8 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
       txt(ctx, "average", x2 + w2 - 4, y2 + h2 - tr[S] * h2 - 8, `500 11px ${MONO}`, C.orange, "right");
       txt(ctx, "this season (seeded)", x2 + 6, y2 + 14, `500 11px ${MONO}`, C.sky, "left");
       // encounter strip
-      const sy = y2 + h2 + 46, cols = wide ? 20 : 15, rows = Math.ceil(S / cols), cw = w2 / cols, chh = Math.min(cw, 30);
-      txt(ctx, "Each encounter: model or mimic, and whether the bird struck", x2, sy - 8, `500 11px ${MONO}`, C.muted);
+      const sy = y2 + h2 + 62;
+      txt(ctx, wide ? "Each encounter: model or mimic, and whether the bird struck" : "Each encounter this season", x2, sy - 8, `500 11px ${MONO}`, C.muted);
       run.forEach((e, i) => {
         const cx = x2 + (i % cols) * cw + cw / 2, cy = sy + Math.floor(i / cols) * chh + chh / 2;
         drawButterfly(ctx, cx, cy, Math.min(cw, chh) * 0.36, PREY_TYPES[0].p, 1, 0, e.attacked ? 1 : 0.55);
@@ -1013,7 +1017,7 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
       const ly = sy + rows * chh + 18;
       if (ly < h - 4) {
         ctx.font = `500 11px ${MONO}`;
-        txt(ctx, "blue dot = tasty mimic · slash = struck · faded = left alone", x2, ly, `500 11px ${MONO}`, C.muted);
+        txt(ctx, wide ? "blue dot = tasty mimic · slash = struck · faded = left alone" : "blue dot = mimic · slash = struck", x2, ly, `500 11px ${MONO}`, C.muted);
       }
     }
     sync();
@@ -1034,12 +1038,12 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
         <tr><td>A loses</td><td>${f1(S.lossA)} (${p1(S.rateA)})</td><td>${f1(J.lossA)} (${p1(J.rateA)})</td></tr>
         <tr><td>B loses</td><td>${f1(S.lossB)} (${p1(S.rateB)})</td><td>${f1(J.lossB)} (${p1(J.rateB)})</td></tr>
         <tr class="sum"><td>total</td><td>${f1(S.total)}</td><td>${f1(J.total)}</td></tr></table>
-        <div style="margin-top:8px">Shared: each loses n·k/(a+b). Saved per butterfly: A ${p1(g.gainA)}, B ${p1(g.gainB)}.</div>`;
+        <div style="margin-top:8px">Shared: each loses n·k/(a+b). Saved per butterfly: A ${p1(g.gainA)}, B ${p1(g.gainB)}.<br>On the stage, each dot is 20 butterflies; struck dots were eaten.</div>`;
       need = true;
     }
     [["#mA", v => a = v], ["#mB", v => b = v], ["#mN", v => n = v]].forEach(([id, set]) => $(id).addEventListener("input", e => { set(+e.target.value); sync(); }));
     function field(ctx, x, y, w, count, lost, pat, rim, label, lossTxt) {
-      const per = 20, dots = Math.round(count / per), r = 4.2, gap = 11;
+      const per = 20, dots = Math.round(count / per), gap = w > 380 ? 16 : 11, r = gap * 0.36;
       const cols = Math.max(5, Math.floor(w / gap)); const rows = Math.ceil(dots / cols);
       txt(ctx, label, x, y, `700 13px ${BODY}`, C.text);
       txt(ctx, lossTxt, x + w, y, `500 12px ${MONO}`, C.muted, "right");
@@ -1067,7 +1071,7 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
       let maxY = 0;
       panels.forEach(([title, shared, L], i) => {
         const px = wide ? 20 + i * (pw + 20) : 16;
-        let py = wide ? 24 : 18 + i * (h / 2);
+        let py = wide ? 24 : 14 + i * ((h - 20) / 2);
         ctx.font = fitFont(ctx, title, pw - 70, 22, DISP); ctx.fillStyle = shared ? C.orange : C.text; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
         ctx.fillText(title, px, py + 20);
         drawButterfly(ctx, px + pw - 50, py + 10, 13, PA, 1, 0, 1);
@@ -1077,10 +1081,11 @@ function evoRun(P, seed, gens) { const st = evoInit(P, seed); for (let g = 0; g 
         py += field(ctx, px, py, pw, a, L.lossA, PA, null, `A · ${a}`, fmt(L.lossA, a));
         py += field(ctx, px, py, pw, b, L.lossB, shared ? PA : PB, shared ? C.red : null, `B · ${b}` + (shared ? " (now in A's colours)" : ""), fmt(L.lossB, b));
         const tl = shared ? `Birds still need ${n} tastes, now shared: ${n}·k/(a+b)` : `Birds need ${n} tastes of each pattern: ${2 * n} in all`;
-        ctx.font = fitFont(ctx, tl, pw, 13, MONO, 500); ctx.fillStyle = shared ? C.orange : C.muted; ctx.fillText(tl, px, py);
+        ctx.font = fitFont(ctx, tl, pw, 13, MONO, 500); ctx.fillStyle = shared ? C.orange : C.muted; ctx.textAlign = "left"; ctx.fillText(tl, px, py);
+        txt(ctx, `${L.total.toFixed(0)} lost in all`, px, py + (wide ? 40 : 30), `400 ${wide ? 30 : 20}px ${DISP}`, shared ? C.orange : C.text);
         maxY = Math.max(maxY, py);
       });
-      txt(ctx, "each dot = 20 butterflies · faded and struck = eaten while teaching birds", 16, h - 10, `500 11px ${MONO}`, C.muted);
+      if (wide) txt(ctx, "each dot = 20 butterflies · faded and struck = eaten while teaching birds", 16, h - 10, `500 11px ${MONO}`, C.muted);
     }
     sync();
     return { step() {}, draw };
