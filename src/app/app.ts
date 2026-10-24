@@ -508,7 +508,7 @@ export class App {
   private onKey(e: KeyboardEvent): void {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const target = e.target as HTMLElement;
-    const onControl = target.tagName === 'BUTTON' || target.tagName === 'INPUT';
+    const onControl = target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'AUDIO';
     if (onControl && (e.key === ' ' || e.key === 'Enter' || target.tagName === 'INPUT')) return;
     const help = $('help');
     const pan = 4 / this.cam.zoom;
@@ -597,6 +597,11 @@ export class App {
     on('btn-help', () => { $('help').hidden = !$('help').hidden; });
     on('btn-sound', () => this.toggleSound());
     on('help-close', () => { $('help').hidden = true; });
+    // The episode is served by the Deep Dive site, not by the dev server.
+    const listen = $('listen-audio') as HTMLAudioElement;
+    const noEpisode = () => { listen.hidden = true; $('listen-missing').hidden = false; };
+    if (listen.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) noEpisode();
+    listen.addEventListener('error', noEpisode);
     on('shelf-close', () => { $('shelf').hidden = true; });
     this.scrub.addEventListener('input', () => {
       this.seek(parseInt(this.scrub.value, 10) || 0);

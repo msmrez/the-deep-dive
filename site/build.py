@@ -93,7 +93,8 @@ def main():
     if audio:
         os.makedirs(os.path.join(OUT, "podcasts"))
         for a in audio:
-            shutil.copy2(a, os.path.join(OUT, "podcasts"))
+            # Hard links: the episodes are large and already on disk.
+            os.link(a, os.path.join(OUT, "podcasts", os.path.basename(a)))
 
     print(f"site/dist: {len(pages) - 1} games, the atlas, The Unwritten, {len(audio)} episode(s)")
 

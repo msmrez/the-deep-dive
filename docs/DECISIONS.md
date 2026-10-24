@@ -137,6 +137,11 @@ per browser autoplay rules.
   one-paragraph "Simply put" statement of the rule in everyday words (matching the explainers'
   simple-first layer), and ends with a short note on where the rule comes from (von Neumann and Ulam, Conway 1970,
   Gardner's column): history only, no instructions, and no claim about what the rule can compute.
+  Below "Simply put", a "Listen" player plays the series' podcast episode,
+  `/podcasts/unwritten.m4a` on thedeepdive.cls9.com (`explainers/podcasts/unwritten.m4a`).
+  It looks like the explainers' "Listen · podcast" player and never plays by itself; where the
+  file isn't served (the dev server) it says "Episode not available yet." The episode must not
+  claim anything about what the rule can compute, like the overlay itself.
 - Click flips a cell; drag pans; wheel or +/− zooms; F follow; M sound; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
   `[` `]` speed.
