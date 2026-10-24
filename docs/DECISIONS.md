@@ -141,7 +141,8 @@ per browser autoplay rules.
   `/podcasts/unwritten.m4a` on thedeepdive.cls9.com (`explainers/podcasts/unwritten.m4a`).
   It looks like the explainers' "Listen · podcast" player and never plays by itself; where the
   file isn't served (the dev server) it says "Episode not available yet." The episode must not
-  claim anything about what the rule can compute, like the overlay itself.
+  claim anything about what the rule can compute, like the overlay itself. The overlay's last
+  line links back to The Deep Dive's hub (`/`).
 - Click flips a cell; drag pans; wheel or +/− zooms; F follow; M sound; S select, D copy, B branch,
   C compare, Z undo, K keep, O kept, R back to the start, space play/pause, `.` `,` step,
   `[` `]` speed.
