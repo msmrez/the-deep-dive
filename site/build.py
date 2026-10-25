@@ -157,7 +157,7 @@ def main():
         with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
             f.write(out)
 
-    audio = glob.glob(os.path.join(EXPLAINERS, "podcasts", "*.m4a"))
+    audio = [a for ext in ("m4a", "mp3") for a in glob.glob(os.path.join(EXPLAINERS, "podcasts", "*." + ext))]
     if audio:
         os.makedirs(os.path.join(OUT, "podcasts"))
         for a in audio:
