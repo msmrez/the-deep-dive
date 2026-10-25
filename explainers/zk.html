@@ -1,0 +1,993 @@
+<title>The Secret Door</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A cave at night, lit by one lantern. Stone greys, lantern amber for the player's
+   moves, wax red for anything sealed or failed, verdigris for "checked and fine".
+   The three map colours are amber, sky and rose, each with its own symbol. */
+:root {
+  --stone: #121418;
+  --stone-2: #191c22;
+  --stone-3: #23272f;
+  --rock: #2e333c;
+  --rule: #3b414c;
+  --grid: #272b33;
+  --text: #ebe6da;
+  --muted: #a7a395;
+  --parch: #efe6d2;
+  --parch-ink: #2a2620;
+  --lamp: #f2b54a;
+  --lamp-2: #9a7330;
+  --wax: #d4553f;
+  --wax-2: #84362a;
+  --ok: #6cc4a1;
+  --ok-2: #3d7a63;
+  --c0: #f2b54a;
+  --c1: #6db7e3;
+  --c2: #e48fb3;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--stone); color: var(--text); }
+body { margin: 0; font: 400 16px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--c1); }
+a:hover { color: var(--text); }
+
+.wrap { max-width: 1340px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header .wrap { padding-top: 22px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.atlas { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.fulltoggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
+.fulltoggle[aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp-2); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font: 700 clamp(40px, 6.4vw, 68px)/1 var(--font-display); color: var(--parch); letter-spacing: -0.01em; }
+.tagline { margin: 0; color: var(--muted); max-width: 62ch; font-size: 18px; line-height: 1.4; }
+
+nav.chapters { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+nav.chapters button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 13px;
+  border: 1px solid transparent; border-bottom-color: var(--rule); background: transparent; color: var(--muted); font-size: 15px; }
+nav.chapters button .n { font: 500 12px var(--font-mono); color: var(--lamp-2); }
+nav.chapters button:hover { color: var(--text); }
+nav.chapters button[aria-current="true"] { border-color: var(--rule); border-bottom-color: var(--stone-2); background: var(--stone-2); color: var(--text); }
+nav.chapters button[aria-current="true"] .n { color: var(--lamp); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; padding-bottom: 40px; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: var(--stone-2); border: 1px solid var(--rule); min-width: 0; }
+.scene { min-width: 0; }
+.cv { position: relative; height: clamp(340px, 52vh, 500px); }
+.cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 480px) { .cv { height: 300px; } }
+
+.timeline { list-style: none; margin: 0; padding: 14px 14px 16px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.timeline li { border-top: 2px solid var(--lamp-2); padding-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.timeline li b { display: block; font: 700 22px/1 var(--font-display); color: var(--parch); margin-bottom: 4px; }
+@media (max-width: 980px) {
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .timeline li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; border-top-width: 1px; padding-top: 6px; }
+}
+
+.pane { padding: 16px 16px 12px; }
+.svgbox svg { width: 100%; height: auto; display: block; max-height: 460px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.toolbar .lbl { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.btn { min-height: 42px; padding: 8px 14px; border: 1px solid var(--rule); background: var(--stone-3); color: var(--text); font-size: 15px; border-radius: 0; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { border-color: var(--lamp); color: var(--lamp); }
+.btn[aria-pressed="true"] { border-color: var(--lamp); background: var(--stone); color: var(--lamp); }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 12px 14px; border-top: 1px solid var(--grid); }
+.stat { min-width: 0; }
+.stat .k { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.stat .v { display: block; font: 700 24px/1.15 var(--font-display); color: var(--parch); font-variant-numeric: tabular-nums; }
+.stat .v.ok { color: var(--ok); } .stat .v.bad { color: var(--wax); }
+.stat .s { display: block; font-size: 13px; color: var(--muted); }
+.say { margin: 0; padding: 10px 14px; border-top: 1px solid var(--grid); min-height: 3.2em; font-size: 15px; }
+.say b { color: var(--lamp); font-weight: 700; }
+.say .ok { color: var(--ok); } .say .bad { color: var(--wax); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 14px 12px; }
+.chip { font: 500 12px var(--font-mono); padding: 2px 6px; border: 1px solid var(--rule); color: var(--muted); }
+.chip.ok { color: var(--ok); border-color: var(--ok-2); } .chip.bad { color: var(--wax); border-color: var(--wax-2); }
+
+/* the cave */
+.cave .tunnel { fill: none; stroke: var(--rock); }
+.cave .tunnel-edge { fill: none; stroke: #444a55; }
+.cave .lbl { font: 700 34px var(--font-display); fill: var(--parch); }
+.cave .small { font: 500 12px var(--font-mono); fill: var(--muted); letter-spacing: 0.06em; }
+.cave .bar { stroke: var(--lamp); stroke-width: 4; transition: opacity .3s; }
+.cave .fog { fill: var(--stone); opacity: 0.86; transition: opacity .35s; }
+.token { transition: transform .32s ease-in-out; }
+.token circle { stroke: var(--stone); stroke-width: 3; }
+.token text { font: 700 15px var(--font-body); fill: var(--stone); text-anchor: middle; dominant-baseline: central; }
+.trail { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 8; }
+
+/* the graph */
+.graph .edge { stroke: #5a6170; stroke-width: 3; }
+.graph .edge.picked { stroke: var(--lamp); stroke-width: 6; }
+.graph .edge.clash { stroke: var(--wax); stroke-width: 7; }
+.graph .hit { stroke: transparent; stroke-width: 30; cursor: pointer; }
+.graph g.e:focus-visible .edge { stroke: var(--lamp); stroke-width: 6; }
+.graph g.e:focus { outline: none; }
+.graph .env { stroke: var(--stone); stroke-width: 3; }
+.graph .seal { fill: var(--wax); }
+.graph .sym { font: 700 18px var(--font-body); fill: var(--stone); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.graph .nid { font: 500 12px var(--font-mono); fill: var(--muted); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+/* the tapes */
+.tapes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+@media (max-width: 640px) { .tapes { grid-template-columns: minmax(0, 1fr); } }
+.tape { border: 1px solid var(--rule); background: var(--stone); min-width: 0; }
+.tape h3 { margin: 0; padding: 10px 12px; font: 700 20px var(--font-display); color: var(--parch); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tape h3 span { font: 500 12px var(--font-mono); color: var(--muted); }
+.film { list-style: none; margin: 0; padding: 8px 12px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px;
+  background-image: repeating-linear-gradient(90deg, transparent 0 10px, rgba(255,255,255,0.04) 10px 14px); }
+.film li { border: 1px solid var(--rule); background: var(--stone-3); padding: 6px; font: 500 12px/1.35 var(--font-mono); color: var(--text); text-align: center; }
+.film li .o { color: var(--ok); }
+.film li.cut { text-decoration: line-through; color: var(--wax); border-color: var(--wax-2); background: transparent; }
+.film li.cut .o { color: var(--wax); }
+.tape .verdict { margin: 0; padding: 0 12px 12px; font-size: 14px; color: var(--muted); }
+.tape .verdict b { color: var(--parch); }
+.tape.real { border-color: var(--ok-2); } .tape.fake { border-color: var(--wax-2); }
+
+/* one message */
+.fs { padding: 16px; display: grid; gap: 14px; }
+.slider { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.slider label { font: 500 12px var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.slider label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; min-height: 40px; accent-color: var(--lamp); background: transparent; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 700px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--rule); background: var(--stone); padding: 12px 14px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font: 700 20px var(--font-display); color: var(--parch); }
+.card p { margin: 0 0 8px; font-size: 15px; }
+.mono { font: 500 13px/1.5 var(--font-mono); word-break: break-all; color: var(--muted); }
+.mono b { color: var(--text); font-weight: 500; }
+.bits { font: 500 15px var(--font-mono); letter-spacing: 0.08em; word-break: break-all; }
+.bits .m { color: var(--ok); } .bits .x { color: var(--wax); }
+table.cost { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.cost th, table.cost td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+table.cost th { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+table.cost td:first-child { font-family: var(--font-mono); }
+table.cost tr.now td { color: var(--lamp); }
+
+/* chapter 5 */
+.ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 18px; }
+@media (max-width: 640px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
+.entry { background: var(--parch); color: var(--parch-ink); padding: 14px 16px; box-shadow: 0 6px 16px rgba(0,0,0,0.35); border-top: 4px solid var(--wax); }
+.entry .no { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: #6b6253; }
+.entry .fig { font: 700 30px/1.1 var(--font-display); margin: 4px 0; }
+.entry p { margin: 0 0 10px; font-size: 15px; }
+.entry .btn { background: transparent; color: var(--parch-ink); border-color: #a59a84; }
+.uses { padding: 0 18px 6px; }
+.uses h3, .links h3 { font: 700 22px var(--font-display); margin: 4px 0 8px; color: var(--parch); }
+.uses ul, .links ul { margin: 0; padding-left: 20px; }
+.uses li, .links li { margin-bottom: 8px; }
+.links { padding: 6px 18px 18px; }
+
+/* brief panel */
+.brief { background: var(--stone-2); border: 1px solid var(--rule); padding: 18px 18px 20px; min-width: 0; }
+.brief .kicker { margin: 0; font: 500 12px var(--font-mono); color: var(--lamp); letter-spacing: 0.1em; text-transform: uppercase; }
+.brief h2 { margin: 4px 0 12px; font: 700 30px/1.1 var(--font-display); color: var(--parch); }
+.brief p { margin: 0 0 12px; }
+.brief ul, .brief ol { margin: 0 0 12px; padding-left: 20px; }
+.brief li { margin-bottom: 6px; }
+.brief .note { color: var(--muted); font-size: 14px; }
+.brief h3 { font: 700 20px/1.15 var(--font-display); margin: 16px 0 6px; color: var(--parch); }
+.eli5 { border-left: 3px solid var(--lamp); background: var(--stone); padding: 10px 14px 12px; margin: 0 0 12px; }
+.eli5-label { display: block; font: 500 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lamp); margin-bottom: 4px; }
+.eli5 p { margin: 0; font-size: 17px; line-height: 1.5; }
+.more-toggle { min-height: 40px; padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font-size: 14px; margin-bottom: 12px; }
+.more-toggle::before { content: "+ "; color: var(--lamp); font-family: var(--font-mono); }
+.more-toggle[aria-expanded="true"]::before { content: "\2212  "; }
+.more { border-top: 1px solid var(--grid); padding-top: 12px; }
+.math { font-family: var(--font-mono); font-size: 14px; background: var(--stone); padding: 1px 5px; white-space: nowrap; }
+.sources { font-size: 14px; color: var(--muted); padding-left: 18px; }
+.sources li { margin-bottom: 8px; }
+.next { margin-top: 6px; }
+
+@media (max-width: 480px) {
+  .pane { padding: 10px 8px 6px; }
+  .stat .v { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <p class="atlas">Part of The Deep Dive</p>
+      <button class="fulltoggle" id="fullAll" aria-pressed="false">Full explanations: off</button>
+    </div>
+    <div class="masthead">
+      <h1>The Secret Door</h1>
+      <p class="tagline">Convince someone you know a secret without telling them one thing about it: the idea behind zero-knowledge proofs.</p>
+    </div>
+    <nav class="chapters" aria-label="Chapters">
+      <button data-go="0"><span class="n">0</span>Origins</button>
+      <button data-go="1"><span class="n">1</span>The cave</button>
+      <button data-go="2"><span class="n">2</span>Sealed colours</button>
+      <button data-go="3"><span class="n">3</span>The forger's tape</button>
+      <button data-go="4"><span class="n">4</span>One message</button>
+      <button data-go="5"><span class="n">5</span>What it means</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stage" aria-label="Interactive stage">
+    <!-- 0 -->
+    <div class="scene" data-scene="0">
+      <div class="cv"><canvas id="cv0" role="img" aria-label="A ring-shaped cave seen from above, lit by a lantern. A path enters at the bottom and splits left and right; the two halves meet at a locked door at the back. A small figure walks the ring and the door opens for her."></canvas></div>
+      <ol class="timeline">
+        <li><b>1985</b><span>Goldwasser, Micali and Rackoff define interactive proofs and "knowledge complexity" at STOC.</span></li>
+        <li><b>1986</b><span>Goldreich, Micali and Wigderson: every NP statement has a zero-knowledge proof, given secure encryption. Fiat and Shamir show how to drop the conversation.</span></li>
+        <li><b>1989</b><span>Quisquater and colleagues explain it to children with a cave and a magic door.</span></li>
+        <li><b>2012</b><span>Goldwasser and Micali receive the Turing Award for foundations of cryptography and interactive proofs.</span></li>
+        <li><b>2016</b><span>Zcash launches, using zk-SNARKs to hide who paid whom and how much.</span></li>
+        <li><b>2018</b><span>zk-STARKs: proofs with no secret setup, built from hash functions.</span></li>
+      </ol>
+    </div>
+
+    <!-- 1 -->
+    <div class="scene" data-scene="1" hidden>
+      <div class="pane svgbox" id="cave"></div>
+      <div class="toolbar">
+        <span class="lbl">Peggy</span>
+        <div class="seg" role="group" aria-label="Does Peggy know the word?">
+          <button class="btn" id="knows1" aria-pressed="true">knows the word</button>
+          <button class="btn" id="bluff1" aria-pressed="false">is bluffing</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="enter1">Peggy goes in</button>
+        <button class="btn" id="callA" disabled>Shout "come out at A"</button>
+        <button class="btn" id="callB" disabled>Shout "come out at B"</button>
+        <button class="btn" id="auto1">Run 20 rounds</button>
+        <button class="btn" id="reset1">Start again</button>
+      </div>
+      <p class="say" id="say1" aria-live="polite"></p>
+      <div class="readout">
+        <div class="stat"><span class="k">Rounds</span><span class="v" id="n1">0</span></div>
+        <div class="stat"><span class="k">Passed</span><span class="v ok" id="p1">0</span></div>
+        <div class="stat"><span class="k">Failed</span><span class="v" id="f1">0</span></div>
+        <div class="stat"><span class="k">A bluffer passes all of them</span><span class="v" id="odds1">1 in 1</span><span class="s" id="odds1s">no rounds yet</span></div>
+      </div>
+      <div class="chips" id="log1" aria-label="Round log"></div>
+    </div>
+
+    <!-- 2 -->
+    <div class="scene" data-scene="2" hidden>
+      <div class="pane svgbox graph" id="graph"></div>
+      <div class="toolbar">
+        <span class="lbl">Peggy</span>
+        <div class="seg" role="group" aria-label="Does Peggy know a colouring?">
+          <button class="btn" id="knows2" aria-pressed="true">knows a colouring</button>
+          <button class="btn" id="bluff2" aria-pressed="false">is guessing</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="auto2">Run 50 rounds</button>
+        <button class="btn" id="reset2">Start again</button>
+        <span class="lbl">Pick any line on the map to open its two envelopes.</span>
+      </div>
+      <p class="say" id="say2" aria-live="polite"></p>
+      <div class="readout">
+        <div class="stat"><span class="k">Rounds</span><span class="v" id="n2">0</span></div>
+        <div class="stat"><span class="k">Clash found</span><span class="v" id="c2">no</span></div>
+        <div class="stat"><span class="k">Guesser survives so far</span><span class="v" id="odds2">100%</span><span class="s" id="odds2s"></span></div>
+        <div class="stat"><span class="k">Rounds for 1 in a million</span><span class="v" id="need2"></span><span class="s">with one clash in 14 lines</span></div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="scene" data-scene="3" hidden>
+      <div class="tapes" id="tapes"></div>
+      <div class="toolbar">
+        <button class="btn primary" id="guessL">The left tape is real</button>
+        <button class="btn primary" id="guessR">The right tape is real</button>
+        <button class="btn" id="new3">New pair of tapes</button>
+      </div>
+      <p class="say" id="say3" aria-live="polite">Both tapes show Victor shouting a side and Peggy coming out of it, eight times in a row. One was filmed with the real Peggy. The other was made by Mallory, who does not know the word. Which is which?</p>
+      <div class="readout">
+        <div class="stat"><span class="k">Your guesses</span><span class="v" id="g3">0</span></div>
+        <div class="stat"><span class="k">Right</span><span class="v" id="r3">0</span><span class="s" id="r3s">pure chance would get about half</span></div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="scene" data-scene="4" hidden>
+      <div class="fs">
+        <div class="slider"><label for="k4">Rounds packed into one proof (challenge bits) <b id="k4o"></b></label><input type="range" id="k4" min="1" max="20" value="12"></div>
+        <div class="cols2">
+          <div class="card">
+            <h3>Peggy, who knows the word</h3>
+            <p>She picks her sides, hashes them with SHA-256, and reads her challenges from the hash. Whatever they say, she can obey. One try.</p>
+            <button class="btn primary" id="honest4">Make the proof</button>
+            <div id="honestOut" aria-live="polite"></div>
+          </div>
+          <div class="card">
+            <h3>Mallory, who does not</h3>
+            <p>She can only come out where she went in, so she needs a hash whose challenges match her own picks. She keeps trying fresh picks until one fits.</p>
+            <button class="btn primary" id="forge4">Search for a lucky hash</button>
+            <button class="btn" id="stop4" hidden>Stop</button>
+            <div id="forgeOut" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>What forging would cost</h3>
+          <p class="note" style="color:var(--muted);font-size:14px">Expected tries are 2 to the power of the challenge bits. Times assume a billion SHA-256 tries a second, a fast single machine. Large rigs go faster, and the rows still grow out of reach.</p>
+          <table class="cost" id="cost4"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="scene" data-scene="5" hidden>
+      <div class="ledger">
+        <div class="entry"><span class="no">Card 1 · The cave</span><div class="fig">1 in 2<sup>n</sup></div><p>Each round a bluffer has an even chance. Twenty rounds leave about one in a million.</p><button class="btn" data-go="1">Revisit</button></div>
+        <div class="entry"><span class="no">Card 2 · Sealed colours</span><div class="fig">any NP claim</div><p>Fresh shuffles each round mean Victor only ever sees "two different colours". The same trick covers every puzzle whose answer is easy to check.</p><button class="btn" data-go="2">Revisit</button></div>
+        <div class="entry"><span class="no">Card 3 · The forger's tape</span><div class="fig">no proof for others</div><p>Anyone could fake the recording. That is exactly why it gives nothing away.</p><button class="btn" data-go="3">Revisit</button></div>
+        <div class="entry"><span class="no">Card 4 · One message</span><div class="fig">2<sup>k</sup> tries</div><p>A hash plays Victor. Forging means beating the hash, and the cost doubles with every bit.</p><button class="btn" data-go="4">Revisit</button></div>
+      </div>
+      <div class="uses">
+        <h3>Where it is used</h3>
+        <ul>
+          <li><b>Private payments.</b> Zcash (2016) lets a payment prove that it balances and spends real, unspent money, without showing the sender, the receiver or the amount on its public ledger.</li>
+          <li><b>Checking big computations cheaply.</b> "zk-rollups" bundle thousands of Ethereum transactions and post one short proof that they were all processed correctly. Here the main point is succinctness: the check is far cheaper than redoing the work.</li>
+          <li><b>Showing one fact from a credential.</b> Anonymous-credential systems let you prove a statement about a signed document, such as "over 18", without handing over the document itself.</li>
+        </ul>
+      </div>
+      <div class="links">
+        <h3>Elsewhere in The Deep Dive</h3>
+        <ul>
+          <li><a href="https://claude.ai/artifact/Skpmt9LPCNXMoJiCmR61N9" target="_blank" rel="noopener">Easy to Check, Hard to Solve</a>: P versus NP, the class of puzzles that zero-knowledge proofs cover.</li>
+          <li><a href="https://claude.ai/artifact/4KwfJLX8riv6k56R3sfF8s" target="_blank" rel="noopener">Four Colours</a>: the map-colouring puzzle that Chapter 2 hides in envelopes.</li>
+          <li><a href="https://claude.ai/artifact/3Nh7a7jbYDpWnsqHJw52jz" target="_blank" rel="noopener">Mixing Paint</a>: public-key cryptography, the other way to share a secret in the open.</li>
+          <li><a href="https://claude.ai/artifact/ViVbjFDUPBBFUMrWkoZXwV" target="_blank" rel="noopener">The Endless Tape</a>: what a computation is, which modern proof systems turn into puzzles like these.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <aside class="briefs">
+    <!-- 0 -->
+    <section class="brief" data-brief="0">
+      <p class="kicker">Chapter 0 · Origins</p>
+      <h2>A proof that teaches nothing, 1985</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Usually, to prove you know something, you show it. Three computer scientists asked a strange question: could you convince someone that a claim is true while telling them nothing else at all? They found that you can, if the proof is a conversation and a little luck is allowed.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>For most of history a proof was a written argument: anyone who reads it can check every step, and anyone who reads it also learns the argument. In the early 1980s Shafi Goldwasser and Silvio Micali, working on how to make encryption provably secure, began asking how much a proof <i>gives away</i>.</p>
+        <p>With Charles Rackoff they published "The Knowledge Complexity of Interactive Proof Systems" at the 1985 Symposium on Theory of Computing. They changed two things about proof. It became a conversation: a prover answers questions a verifier picks at random. And it became probabilistic: a false claim may slip through, but only with a chance the verifier can make as small as they like. Within that frame they could measure the knowledge a proof leaks, and showed that it can be zero.</p>
+        <p>The idea spread fast. In 1986 Oded Goldreich, Micali and Avi Wigderson showed that every statement in the class NP, every claim whose answer can be checked quickly, has a zero-knowledge proof, assuming secure encryption exists; later work showed that one-way functions are enough. That same year Amos Fiat and Adi Shamir showed how to replace the live verifier with a hash function, so a proof could be a single message. Goldwasser and Micali received the 2012 Turing Award for their foundational work in cryptography and interactive proofs.</p>
+        <p>The best-known picture of the idea came later, in a 1989 paper by Jean-Jacques Quisquater and Louis Guillou, written with Thomas Berson and crediting both their families: a ring-shaped cave with a magic door. That is where we start.</p>
+      </div>
+      <button class="btn primary next" data-go="1">Begin</button>
+    </section>
+    <!-- 1 -->
+    <section class="brief" data-brief="1" hidden>
+      <p class="kicker">Chapter 1 · Quisquater and Guillou, 1989</p>
+      <h2>The cave</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A cave is shaped like a ring, with a locked door at the back. Peggy says she knows the magic word that opens it. She goes in while you wait outside, then you shout which side she must come out of. If she knows the word she can always do it. If she is bluffing, she has to be lucky every single time.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>You are Victor, the verifier. Press <b>Peggy goes in</b>: she walks in and secretly picks the left (A) or right (B) passage. The fog marks what you cannot see. Then shout a side. If she entered on that side, she just walks back. If not, she must pass through the door, which needs the word.</p>
+        <p>An honest Peggy passes every round. A bluffing Peggy passes only when your shout happens to match the side she picked, which is half the time. After <span class="math">n</span> rounds her chance of passing them all is <span class="math">(1/2)<sup>n</sup></span>: about 1 in 1,000 after 10 rounds and about 1 in a million after 20.</p>
+        <p>These are the three properties every zero-knowledge proof needs:</p>
+        <ul>
+          <li><b>Completeness:</b> if the claim is true and Peggy follows the protocol, she convinces you.</li>
+          <li><b>Soundness:</b> if the claim is false, she is caught except with a small chance you control.</li>
+          <li><b>Zero knowledge:</b> you learn nothing except that the claim is true. You never hear the word. All you see is Peggy coming out where you asked.</li>
+        </ul>
+        <p>Your shouts must be unpredictable. If Peggy could guess them in advance, a bluffer would always pick the right side. That is why the challenges are random: here they are yours, and in Run 20 rounds they come from a fixed, seeded coin so the same run always replays the same way.</p>
+        <p class="note">The original story by Quisquater and colleagues told it with Ali Baba's cave. The names Peggy and Victor, for prover and verifier, are a later convention.</p>
+      </div>
+    </section>
+    <!-- 2 -->
+    <section class="brief" data-brief="2" hidden>
+      <p class="kicker">Chapter 2 · Goldreich, Micali and Wigderson, 1986</p>
+      <h2>Sealed colours</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Peggy says she can colour this map with three colours so that no two joined dots match. Each round she secretly swaps her colours around and seals every dot in an envelope. You pick one line, and she opens just its two envelopes. They are always different, but because the colours are shuffled every time, you learn nothing about her whole colouring.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>The cave works for one special kind of secret. Goldreich, Micali and Wigderson found a method that works for any claim that is easy to check once you see the answer. They used 3-colouring because every such claim can be translated into a 3-colouring puzzle.</p>
+        <p>Each round has three steps:</p>
+        <ol>
+          <li><b>Commit.</b> Peggy relabels her three colours at random (amber might become rose, and so on) and seals each dot's colour. A seal must hide the colour, and must stop her changing it afterwards. Real protocols use cryptographic commitments for this.</li>
+          <li><b>Challenge.</b> You pick one line at random.</li>
+          <li><b>Open.</b> She opens the two envelopes at its ends. You check they differ.</li>
+        </ol>
+        <p>What you see in a round is always "two different colours", chosen at random by the shuffle. Look at the small dots beside each node: they record every colour you have seen there. After a few rounds most nodes have shown every colour, so the record says nothing about the real colouring.</p>
+        <p>A guesser who does not know a colouring has at least one line whose ends clash. Switch to <b>is guessing</b>: here she has exactly one clash among 14 lines, so each round catches her with chance 1 in 14. After <span class="math">k</span> rounds she survives with chance <span class="math">(13/14)<sup>k</sup></span>. Reaching 1 in a million takes 187 rounds. Repeating rounds is how the proof gets strong.</p>
+        <p class="note">Finding a colouring for a large map can be extremely hard, so "not knowing" is realistic. This tiny map is easy to solve by hand; it only shows the moves.</p>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="brief" data-brief="3" hidden>
+      <p class="kicker">Chapter 3 · The simulator</p>
+      <h2>The forger's tape</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Mallory doesn't know the word, but she can still make a perfect-looking video. She films lots of tries and cuts out every one where she came out the wrong side. Her edited tape looks exactly like the real one. So the tape can't prove anything to anyone else, and that shows the real Peggy gave nothing away.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>How can you be sure Victor learned nothing? Goldwasser, Micali and Rackoff's answer: if everything Victor saw could have been produced <i>without</i> the secret, then seeing it cannot have taught him the secret. A program that produces such fake records is called a <b>simulator</b>.</p>
+        <p>Here, Mallory is the simulator. For each frame she picks a side, has a partner shout at random, and keeps the frame only if the two match, which happens about half the time. Since the shout is a fair coin in both tapes, the kept frames look exactly like the real ones: same shouts, same exits, same odds. The two tapes come from the same distribution, so no test can tell them apart. Your guesses should hover around half.</p>
+        <p>This gives two lessons:</p>
+        <ul>
+          <li><b>The real Victor was convinced</b> because he chose each shout himself, live, after Peggy was inside. The tape has lost that guarantee.</li>
+          <li><b>The proof is not transferable.</b> Victor cannot use the conversation to convince anyone else, which is a feature for privacy.</li>
+        </ul>
+        <p class="note">Formal definitions ask that a simulator's output be identical to, statistically close to, or computationally indistinguishable from the real conversation. These are perfect, statistical and computational zero knowledge. The cave is an idealised picture of perfect zero knowledge; the sealed-colours proof is computational, because it relies on seals that only resist realistic computers.</p>
+      </div>
+    </section>
+    <!-- 4 -->
+    <section class="brief" data-brief="4" hidden>
+      <p class="kicker">Chapter 4 · Fiat and Shamir, 1986</p>
+      <h2>One message</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Peggy can't always wait for Victor to shout. So she lets a scrambling machine, a hash function, do the shouting: it turns her moves into challenges nobody can predict. Honest Peggy needs one try. A faker has to keep trying until the machine happens to agree with her, and every extra round doubles the work.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>A conversation needs both people online. Amos Fiat and Adi Shamir proposed replacing Victor's random challenges with the output of a hash function applied to everything Peggy has committed to. Because the hash is computed <i>after</i> her moves are fixed, she cannot pick moves to suit challenges she already knows. Anyone can recompute the hash later and check the whole proof.</p>
+        <p>This page uses real SHA-256. Peggy writes down her <span class="math">k</span> sides, hashes them, and reads the first <span class="math">k</span> bits as shouts: 0 means A, 1 means B. Mallory cannot pass the door, so her proof works only if every shout equals the side she picked. Each fresh try succeeds with chance <span class="math">2<sup>−k</sup></span>, so she needs about <span class="math">2<sup>k</sup></span> tries. Search live up to 20 bits; the table shows why real systems aim for around 128.</p>
+        <p>Modern proof systems go much further than the cave. <b>zk-SNARKs</b> (succinct non-interactive arguments of knowledge) prove that a whole computation ran correctly with a proof of roughly 100 to 200 bytes that checks in milliseconds. Many need a one-time setup whose secret randomness must be destroyed. <b>zk-STARKs</b> avoid that setup and rely only on hash functions, at the cost of larger proofs.</p>
+        <p class="note">Fiat–Shamir is proven secure when the hash is treated as an ideal random function. Real hashes are not ideal, and implementations must hash everything the prover sent. In 2022 Trail of Bits found several proof libraries, and the original Bulletproofs paper, that left public values out of the hash, which let forgers fake proofs. They called the bugs "Frozen Heart".</p>
+      </div>
+    </section>
+    <!-- 5 -->
+    <section class="brief" data-brief="5" hidden>
+      <p class="kicker">Chapter 5</p>
+      <h2>What it means</h2>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>A zero-knowledge proof shows that something is true and nothing more. It works by making a cheater rely on luck, then making the luck needed impossibly large. It hides the secret, not the claim itself, and it is only as strong as the maths and the code behind it.</p></div>
+      <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
+      <div class="more" hidden>
+        <p>Zero-knowledge proofs turned a philosophical puzzle, how to prove without revealing, into working engineering. They rest on randomness that the prover cannot predict, on commitments that hide and bind, and on repetition that shrinks a cheater's chances exponentially.</p>
+        <h3>Common mistakes</h3>
+        <ul>
+          <li><b>"The proof encrypts the secret."</b> Nothing about the secret is sent, encrypted or otherwise. The verifier gets only the fact that the claim is true.</li>
+          <li><b>"Zero knowledge means everything is hidden."</b> The claim itself is public. So is anything outside the proof, such as timing, who is talking and network traffic.</li>
+          <li><b>"It's certain."</b> Soundness is probabilistic. A cheater's chance is tiny, not zero. Many practical systems are "arguments": sound only against cheaters with realistic computing power.</li>
+          <li><b>"Non-interactive means no assumptions."</b> One-message proofs rely on a hash behaving like a random function, and many SNARKs on a trusted setup.</li>
+          <li><b>"It's quantum-safe."</b> SNARKs built on elliptic-curve pairings are not expected to survive large quantum computers. Hash-based systems such as STARKs are believed to be safer.</li>
+        </ul>
+        <h3>Small print</h3>
+        <ul class="note">
+          <li>The cave is a teaching story: a real door could be spied on, and Peggy's side choice stands in for a cryptographic commitment.</li>
+          <li>The map has 8 nodes and 14 lines. Real reductions from other NP problems produce enormous maps. Practical systems use far more efficient proofs than 3-colouring.</li>
+          <li>Chapter 4 uses one bit per challenge so the forger's search is visible. Real systems draw challenges from huge sets and set soundness to around 2<sup>−128</sup>. The billion-per-second rate is an assumption for scale.</li>
+          <li>All randomness on this page is seeded, so the same choices replay the same way. The "Where it is used" list is illustrative, not complete.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li>Goldwasser, S., Micali, S., &amp; Rackoff, C. (1985). The knowledge complexity of interactive proof-systems. <i>Proceedings of the 17th ACM STOC</i>; journal version <i>SIAM Journal on Computing</i> 18(1), 1989.</li>
+          <li>Goldreich, O., Micali, S., &amp; Wigderson, A. (1991). Proofs that yield nothing but their validity, or all languages in NP have zero-knowledge proof systems. <i>Journal of the ACM</i> 38(3). First presented at FOCS 1986.</li>
+          <li>Fiat, A., &amp; Shamir, A. (1987). How to prove yourself: practical solutions to identification and signature problems. <i>CRYPTO '86</i>, LNCS 263.</li>
+          <li>Quisquater, J.-J., Guillou, L. C., &amp; Berson, T. A. (1990). How to explain zero-knowledge protocols to your children. <i>CRYPTO '89</i>, LNCS 435.</li>
+          <li>Blum, M., Feldman, P., &amp; Micali, S. (1988). Non-interactive zero-knowledge and its applications. <i>Proceedings of the 20th ACM STOC</i>.</li>
+          <li>Ben-Sasson, E., Chiesa, A., Garman, C., Green, M., Miers, I., Tromer, E., &amp; Virza, M. (2014). Zerocash: decentralized anonymous payments from Bitcoin. <i>IEEE Symposium on Security and Privacy</i>.</li>
+          <li>Groth, J. (2016). On the size of pairing-based non-interactive arguments. <i>EUROCRYPT 2016</i>.</li>
+          <li>Ben-Sasson, E., Bentov, I., Horesh, Y., &amp; Riabzev, M. (2018). Scalable, transparent, and post-quantum secure computational integrity. IACR ePrint 2018/046.</li>
+          <li>Goldreich, O. (2001). <i>Foundations of Cryptography, Volume 1: Basic Tools</i>, chapter 4. Cambridge University Press.</li>
+          <li>ACM: <a href="https://amturing.acm.org/award_winners/goldwasser_8627889.cfm">Shafi Goldwasser, A.M. Turing Award 2012</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script id="logic">
+const ZK = (() => {
+  "use strict";
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* ---------- the cave ---------- */
+  // Peggy entered on `side`; Victor calls `call`. She exits where she can.
+  function caveRound(knows, side, call) {
+    const exit = knows ? call : side;
+    return { side, call, exit, door: knows && side !== call, pass: exit === call };
+  }
+  const bluffAll = n => Math.pow(0.5, n);
+
+  /* ---------- 3-colouring ---------- */
+  // 8 nodes on a ring; ring lines plus six chords two steps apart.
+  const N = 8;
+  const EDGES = [];
+  for (let i = 0; i < N; i++) EDGES.push([i, (i + 1) % N]);
+  for (const i of [0, 1, 2, 3, 4, 5]) EDGES.push([i, i + 2]);
+  const VALID = [0, 1, 2, 0, 1, 2, 0, 1];
+  const GUESS = [2, 1, 2, 0, 1, 2, 0, 1]; // node 0 recoloured: one clash, on line 0–2
+  const clashes = col => EDGES.filter(([u, v]) => col[u] === col[v]).length;
+  function perm3(rnd) { const p = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; }
+  function openEdge(col, perm, e) { const [u, v] = EDGES[e]; const a = perm[col[u]], b = perm[col[v]]; return { u, v, a, b, ok: a !== b }; }
+  const survive = (k, bad, total) => Math.pow(1 - bad / total, k);
+  const roundsFor = (target, bad, total) => Math.ceil(Math.log(target) / Math.log(1 - bad / total));
+
+  /* ---------- tapes ---------- */
+  // Real: Victor's coin decides each call; Peggy always matches it.
+  function realTape(n, seed) { const r = mulberry32(seed); const f = []; for (let i = 0; i < n; i++) { const c = r() < 0.5 ? "A" : "B"; f.push({ call: c, exit: c }); } return { frames: f, cut: [] }; }
+  // Forged: Mallory picks a side, a fair coin calls, and she keeps only the matches.
+  function forgedTape(n, seed) {
+    const r = mulberry32(seed); const f = [], cut = [];
+    while (f.length < n) {
+      const side = r() < 0.5 ? "A" : "B", call = r() < 0.5 ? "A" : "B";
+      if (side === call) f.push({ call, exit: side }); else cut.push({ call, exit: side });
+    }
+    return { frames: f, cut };
+  }
+
+  /* ---------- SHA-256 (FIPS 180-4) ---------- */
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const W = new Uint32Array(64);
+  function sha256(str) {
+    const bytes = new TextEncoder().encode(str);
+    const len = bytes.length, blocks = ((len + 9 + 63) >> 6);
+    const m = new Uint8Array(blocks * 64); m.set(bytes); m[len] = 0x80;
+    const bits = len * 8; const dv = new DataView(m.buffer);
+    dv.setUint32(m.length - 4, bits >>> 0); dv.setUint32(m.length - 8, Math.floor(bits / 4294967296));
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    for (let o = 0; o < m.length; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const a = W[i - 15], b = W[i - 2];
+        const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+        const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const mj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + mj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+
+  /* ---------- Fiat–Shamir ---------- */
+  // The first k bits of the hash become the shouts: 0 = A, 1 = B.
+  function challenges(hex, k) {
+    let s = "";
+    for (let i = 0; s.length < k; i++) { const nib = parseInt(hex[i], 16); for (let b = 3; b >= 0 && s.length < k; b--) s += (nib >> b) & 1 ? "B" : "A"; }
+    return s;
+  }
+  const transcript = (k, sides, salt) => `secret-door|k=${k}|sides=${sides}|salt=${salt}`;
+  function picks(k, seed) { const r = mulberry32(seed); let s = ""; for (let i = 0; i < k; i++) s += r() < 0.5 ? "A" : "B"; return s; }
+  function prove(k) {
+    const sides = picks(k, 7001), salt = 1;
+    const hex = sha256(transcript(k, sides, salt)), calls = challenges(hex, k);
+    return { sides, salt, hex, calls, exits: calls, doors: [...sides].filter((s, i) => s !== calls[i]).length };
+  }
+  function verify(k, p) { return challenges(sha256(transcript(k, p.sides, p.salt)), k) === p.calls && p.exits === p.calls; }
+  // Mallory's t-th try: fresh picks and fresh salt; she wins only if the hash agrees with every pick.
+  function forgeTry(k, t) {
+    const sides = picks(k, 100000 + t), salt = t;
+    const hex = sha256(transcript(k, sides, salt)), calls = challenges(hex, k);
+    return { sides, salt, hex, calls, win: calls === sides };
+  }
+
+  return { mulberry32, caveRound, bluffAll, N, EDGES, VALID, GUESS, clashes, perm3, openEdge, survive, roundsFor,
+    realTape, forgedTape, sha256, challenges, transcript, picks, prove, verify, forgeTry };
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {};
+  ["stone", "stone-2", "stone-3", "rock", "rule", "grid", "text", "muted", "parch", "lamp", "lamp-2", "wax", "ok", "c0", "c1", "c2"].forEach(n => C[n.replace("-", "")] = css.getPropertyValue("--" + n).trim());
+  const COLS = [C.c0, C.c1, C.c2], SYMS = ["●", "▲", "■"], NAMES = ["amber", "sky", "rose"];
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const fmt = n => n.toLocaleString("en-GB");
+  function oneIn(p) { if (p >= 1) return "1 in 1"; const x = 1 / p; return "1 in " + (x < 1e7 ? fmt(Math.round(x)) : x.toExponential(1).replace("e+", " × 10^")); }
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- "Simply put" toggles ---------- */
+  function setMore(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide the full explanation" : "Read the full explanation";
+    const m = btn.nextElementSibling; if (m && m.classList.contains("more")) m.hidden = !open;
+  }
+  $$(".more-toggle").forEach((b, i) => {
+    const id = "more" + i; b.nextElementSibling.id = id; b.setAttribute("aria-controls", id);
+    b.addEventListener("click", () => setMore(b, b.getAttribute("aria-expanded") !== "true"));
+  });
+  const fullBtn = $("#fullAll");
+  function setAll(open, save) {
+    fullBtn.setAttribute("aria-pressed", String(open));
+    fullBtn.textContent = "Full explanations: " + (open ? "on" : "off");
+    $$(".more-toggle").forEach(b => setMore(b, open));
+    if (save) store.set("atlas-full-explanations", open ? "1" : "0");
+  }
+  fullBtn.addEventListener("click", () => setAll(fullBtn.getAttribute("aria-pressed") !== "true", true));
+  setAll(store.get("atlas-full-explanations") === "1", false);
+
+  /* ================= Chapter 1: the cave ================= */
+  const CX = 300, CY = 190, R = 120;
+  const ring = (deg, side) => { const a = deg * Math.PI / 180; return [CX + (side === "A" ? -1 : 1) * R * Math.sin(a), CY + R * Math.cos(a)]; };
+  const P = { out: [CX, 405], mouth: [CX, 352], fork: [CX, 318] };
+  const branch = side => [20, 50, 80].map(d => ring(d, side));
+  const deep = side => ring(80, side);
+  const toDoor = side => [110, 140, 165].map(d => ring(d, side));
+  const DOOR = [CX, CY - R];
+  $("#cave").innerHTML = `<svg class="cave" viewBox="0 0 600 430" role="img" aria-labelledby="caveT">
+    <title id="caveT">The cave from above. The entrance is at the bottom. The path splits into passage A on the left and passage B on the right, which meet at a locked door at the top.</title>
+    <circle class="tunnel-edge" cx="${CX}" cy="${CY}" r="${R}" stroke-width="54"/>
+    <line class="tunnel-edge" x1="${CX}" y1="${CY + R}" x2="${CX}" y2="430" stroke-width="54"/>
+    <circle class="tunnel" cx="${CX}" cy="${CY}" r="${R}" stroke-width="46"/>
+    <line class="tunnel" x1="${CX}" y1="${CY + R}" x2="${CX}" y2="430" stroke-width="46"/>
+    <g id="bars">${[-14, -5, 4, 13].map(x => `<line class="bar" x1="${CX + x}" y1="${CY - R - 24}" x2="${CX + x}" y2="${CY - R + 24}"/>`).join("")}</g>
+    <text class="small" x="${CX}" y="${CY - R - 36}" text-anchor="middle">LOCKED DOOR</text>
+    <text class="lbl" x="${CX - R - 58}" y="${CY + 12}" text-anchor="middle">A</text>
+    <text class="lbl" x="${CX + R + 58}" y="${CY + 12}" text-anchor="middle">B</text>
+    <path id="trail" class="trail" stroke="${C.lamp}" d=""/>
+    <circle class="fog" id="fog" cx="${CX}" cy="${CY}" r="${R + 34}" opacity="0"/>
+    <text class="small" id="fogT" x="${CX}" y="${CY + 4}" text-anchor="middle" opacity="0">OUT OF VICTOR'S SIGHT</text>
+    <g class="token" id="victor"><circle r="15" fill="${C.c1}"/><text>V</text></g>
+    <g class="token" id="peggy"><circle r="15" fill="${C.lamp}"/><text>P</text></g>
+    <text class="small" x="${CX}" y="424" text-anchor="middle">ENTRANCE</text>
+  </svg>`;
+  const peg = $("#peggy"), vic = $("#victor");
+  const place = (el, [x, y]) => el.style.transform = `translate(${x}px, ${y}px)`;
+  const fog = on => { $("#fog").style.opacity = on ? 0.86 : 0; $("#fogT").style.opacity = on ? 1 : 0; };
+  const bars = open => $$("#bars line").forEach(l => l.style.opacity = open ? 0.15 : 1);
+  const trail = pts => $("#trail").setAttribute("d", pts.length ? "M" + pts.map(p => p.join(",")).join(" L") : "");
+
+  const cave = { knows: true, rnd: ZK.mulberry32(1989), callRnd: ZK.mulberry32(20), side: null, phase: "out", n: 0, pass: 0, fail: 0, log: [], timers: [] };
+  function clearTimers() { cave.timers.forEach(clearTimeout); cave.timers = []; }
+  function walk(el, pts, done) {
+    clearTimers();
+    if (reduceMotion) { place(el, pts[pts.length - 1]); if (done) done(); return; }
+    pts.forEach((p, i) => cave.timers.push(setTimeout(() => place(el, p), i * 330)));
+    if (done) cave.timers.push(setTimeout(done, pts.length * 330 + 80));
+  }
+  function say1(html) { $("#say1").innerHTML = html; }
+  function stats1() {
+    $("#n1").textContent = cave.n; $("#p1").textContent = cave.pass; $("#f1").textContent = cave.fail;
+    $("#f1").className = "v" + (cave.fail ? " bad" : "");
+    const p = ZK.bluffAll(cave.pass);
+    $("#odds1").textContent = oneIn(p);
+    $("#odds1s").textContent = cave.pass ? `chance (1/2)^${cave.pass} = ${(p * 100).toPrecision(2)}%` : "no rounds passed yet";
+    $("#log1").innerHTML = cave.log.slice(-40).map(r => `<span class="chip ${r.pass ? "ok" : "bad"}">in ${r.side} · call ${r.call} · out ${r.exit}</span>`).join("");
+  }
+  function buttons1() {
+    const inside = cave.phase === "inside", busy = cave.phase === "busy";
+    $("#enter1").disabled = inside || busy;
+    $("#callA").disabled = $("#callB").disabled = !inside;
+    $("#auto1").disabled = inside || busy;
+  }
+  function home1() { clearTimers(); place(peg, [CX - 20, 405]); place(vic, [CX + 20, 405]); fog(false); bars(false); trail([]); }
+  function reset1() {
+    Object.assign(cave, { rnd: ZK.mulberry32(1989), callRnd: ZK.mulberry32(20), side: null, phase: "out", n: 0, pass: 0, fail: 0, log: [] });
+    home1(); stats1(); buttons1();
+    say1(cave.knows ? "Peggy says she knows the word that opens the door. Send her in, then shout a side." : "This Peggy does <b>not</b> know the word. Can she still fool you?");
+  }
+  function setKnows(k) {
+    cave.knows = k; $("#knows1").setAttribute("aria-pressed", String(k)); $("#bluff1").setAttribute("aria-pressed", String(!k)); reset1();
+  }
+  $("#knows1").addEventListener("click", () => setKnows(true));
+  $("#bluff1").addEventListener("click", () => setKnows(false));
+  $("#reset1").addEventListener("click", reset1);
+  $("#enter1").addEventListener("click", () => {
+    cave.side = cave.rnd() < 0.5 ? "A" : "B"; cave.phase = "busy"; buttons1();
+    home1(); fog(true);
+    say1("Peggy walks in and picks a passage. You can't see which.");
+    walk(peg, [P.mouth, P.fork, ...branch(cave.side)], () => { cave.phase = "inside"; buttons1(); place(vic, P.mouth); say1("You walk up to the fork. Now shout which side she must come out of."); });
+  });
+  function call(c) {
+    const r = ZK.caveRound(cave.knows, cave.side, c);
+    cave.phase = "busy"; buttons1();
+    const path = r.door ? [...toDoor(r.side), DOOR, ...toDoor(r.call).reverse(), ...branch(r.call).reverse(), P.fork]
+      : [...branch(r.side).reverse(), P.fork];
+    if (r.door) bars(true);
+    walk(peg, path, () => {
+      fog(false);
+      trail([P.fork, ...branch(r.side), ...(r.door ? [...toDoor(r.side), DOOR, ...toDoor(r.call).reverse(), ...branch(r.call).reverse()] : branch(r.side).reverse()), P.fork]);
+      cave.n++; if (r.pass) cave.pass++; else cave.fail++; cave.log.push(r); cave.phase = "out"; stats1(); buttons1();
+      if (r.pass && r.door) say1(`You shouted <b>${c}</b>. She had gone in on ${r.side}, so she <span class="ok">opened the door</span> and came out at ${c}. You never heard the word.`);
+      else if (r.pass) say1(`You shouted <b>${c}</b>. She had gone in on ${r.side}, so she simply walked back. <span class="ok">Passed</span>, but this round would have fooled you even if she were bluffing.`);
+      else say1(`You shouted <b>${c}</b>, but she had gone in on ${r.side} and <span class="bad">cannot open the door</span>. She comes out on the wrong side: caught.`);
+    });
+  }
+  $("#callA").addEventListener("click", () => call("A"));
+  $("#callB").addEventListener("click", () => call("B"));
+  $("#auto1").addEventListener("click", () => {
+    home1();
+    let caught = 0;
+    for (let i = 0; i < 20; i++) {
+      const side = cave.rnd() < 0.5 ? "A" : "B", c = cave.callRnd() < 0.5 ? "A" : "B";
+      const r = ZK.caveRound(cave.knows, side, c);
+      cave.n++; if (r.pass) cave.pass++; else { cave.fail++; caught++; } cave.log.push(r);
+    }
+    stats1();
+    say1(cave.knows ? `Twenty random shouts, twenty correct exits. A bluffer would manage that about <b>1 time in 1,048,576</b>.`
+      : `A bluffer against twenty random shouts: caught <span class="bad">${caught} times</span>. One failure is enough to expose her.`);
+  });
+  reset1();
+
+  /* ================= Chapter 2: sealed colours ================= */
+  const G = { cx: 300, cy: 220, r: 158 };
+  const pos = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / ZK.N; return [G.cx + G.r * Math.cos(a), G.cy + G.r * Math.sin(a)]; };
+  const col2 = { knows: true, rnd: ZK.mulberry32(1986), edgeRnd: ZK.mulberry32(14), n: 0, caught: false, open: null, seen: Array.from({ length: ZK.N }, () => new Set()) };
+  function drawGraph() {
+    let s = `<svg viewBox="0 0 600 440" role="group" aria-label="A map of 8 sealed envelopes joined by 14 lines. Choose a line to open the envelopes at its ends.">`;
+    ZK.EDGES.forEach(([u, v], e) => {
+      const [x1, y1] = pos(u), [x2, y2] = pos(v);
+      const o = col2.open && col2.open.e === e;
+      const cls = "edge" + (o ? (col2.open.ok ? " picked" : " clash") : "");
+      s += `<g class="e" data-e="${e}" tabindex="0" role="button" aria-label="Line from node ${u + 1} to node ${v + 1}"><line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`;
+    });
+    for (let i = 0; i < ZK.N; i++) {
+      const [x, y] = pos(i);
+      const shown = col2.open && (col2.open.u === i || col2.open.v === i);
+      const c = shown ? (col2.open.u === i ? col2.open.a : col2.open.b) : null;
+      s += `<g aria-hidden="true">`;
+      if (shown) s += `<circle class="env" cx="${x}" cy="${y}" r="24" fill="${COLS[c]}"/><text class="sym" x="${x}" y="${y}">${SYMS[c]}</text>`;
+      else s += `<circle class="env" cx="${x}" cy="${y}" r="24" fill="${C.parch}"/><circle class="seal" cx="${x}" cy="${y}" r="8"/>`;
+      // Victor's notebook: colours seen at this node so far
+      const dx = (x - G.cx) / G.r, dy = (y - G.cy) / G.r;
+      [0, 1, 2].forEach((k, j) => {
+        const off = (j - 1) * 12, bx = x + dx * 40 - dy * off, by = y + dy * 40 + dx * off;
+        s += `<circle cx="${bx}" cy="${by}" r="4.5" fill="${col2.seen[i].has(k) ? COLS[k] : "none"}" stroke="${COLS[k]}" stroke-width="1.2" opacity="${col2.seen[i].has(k) ? 1 : 0.45}"/>`;
+      });
+      s += `<text class="nid" x="${x - dx * 40}" y="${y - dy * 40}">${i + 1}</text></g>`;
+    }
+    s += `<text x="12" y="430" font-family="IBM Plex Mono, monospace" font-size="12" fill="${C.muted}">dots beside each node: colours Victor has seen there</text></svg>`;
+    $("#graph").innerHTML = s;
+    $$("#graph g.e").forEach(g => {
+      const go = () => openRound(+g.dataset.e);
+      g.addEventListener("click", go);
+      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    });
+  }
+  function stats2() {
+    $("#n2").textContent = col2.n;
+    $("#c2").textContent = col2.caught ? "yes" : "no"; $("#c2").className = "v" + (col2.caught ? " bad" : "");
+    const s = ZK.survive(col2.n, 1, ZK.EDGES.length);
+    $("#odds2").textContent = (s * 100 < 0.01 ? (s * 100).toExponential(1) : (s * 100).toPrecision(3)) + "%";
+    $("#odds2s").textContent = `(13/14)^${col2.n}`;
+    $("#need2").textContent = ZK.roundsFor(1e-6, 1, ZK.EDGES.length);
+  }
+  function openRound(e, quiet) {
+    const colouring = col2.knows ? ZK.VALID : ZK.GUESS;
+    const perm = ZK.perm3(col2.rnd);
+    const o = ZK.openEdge(colouring, perm, e);
+    col2.open = { e, ...o }; col2.n++;
+    col2.seen[o.u].add(o.a); col2.seen[o.v].add(o.b);
+    if (!o.ok) col2.caught = true;
+    if (!quiet) {
+      drawGraph(); stats2();
+      $("#say2").innerHTML = o.ok
+        ? `Round ${col2.n}: node ${o.u + 1} is <b style="color:${COLS[o.a]}">${NAMES[o.a]} ${SYMS[o.a]}</b>, node ${o.v + 1} is <b style="color:${COLS[o.b]}">${NAMES[o.b]} ${SYMS[o.b]}</b>. <span class="ok">Different</span>. Next round she reshuffles and reseals everything.`
+        : `Round ${col2.n}: both ends are <b style="color:${COLS[o.a]}">${NAMES[o.a]} ${SYMS[o.a]}</b>. <span class="bad">Clash: caught.</span> Her colouring was wrong on this line.`;
+      const g = $(`#graph g.e[data-e="${e}"]`); if (g && document.activeElement && document.activeElement.closest && document.activeElement.closest("#graph")) g.focus();
+    }
+    return o;
+  }
+  function reset2() {
+    Object.assign(col2, { rnd: ZK.mulberry32(1986), edgeRnd: ZK.mulberry32(14), n: 0, caught: false, open: null, seen: Array.from({ length: ZK.N }, () => new Set()) });
+    drawGraph(); stats2();
+    $("#say2").innerHTML = col2.knows ? "Peggy has a correct colouring. Every envelope is sealed. Pick a line to open its two ends." : "This Peggy is guessing: her colouring has <b>one clash</b> somewhere among the 14 lines. Can you find it?";
+  }
+  function setKnows2(k) { col2.knows = k; $("#knows2").setAttribute("aria-pressed", String(k)); $("#bluff2").setAttribute("aria-pressed", String(!k)); reset2(); }
+  $("#knows2").addEventListener("click", () => setKnows2(true));
+  $("#bluff2").addEventListener("click", () => setKnows2(false));
+  $("#reset2").addEventListener("click", reset2);
+  $("#auto2").addEventListener("click", () => {
+    let first = 0;
+    for (let i = 0; i < 50; i++) { const e = Math.floor(col2.edgeRnd() * ZK.EDGES.length); const o = openRound(e, true); if (!o.ok && !first) { first = col2.n; break; } }
+    drawGraph(); stats2();
+    const full = col2.seen.filter(s => s.size === 3).length;
+    $("#say2").innerHTML = first ? `Random lines: the clash turned up in round <b>${first}</b>. <span class="bad">Caught.</span>`
+      : `${col2.n} rounds so far, every line opened showed two different colours. Victor's notebook: <b>${full} of 8</b> nodes have shown all three colours, so it says nothing about the real colouring.`;
+  });
+  reset2();
+
+  /* ================= Chapter 3: the forger's tape ================= */
+  const t3 = { pair: 0, guesses: 0, right: 0, realLeft: true, done: false };
+  function frames(list, cls) { return list.map(f => `<li class="${cls || ""}">call ${f.call}<br><span class="o">out ${f.exit}</span></li>`).join(""); }
+  function deal3() {
+    const seed = 300 + t3.pair * 2;
+    const real = ZK.realTape(8, seed), fake = ZK.forgedTape(8, seed + 1);
+    t3.realLeft = ZK.mulberry32(seed + 7)() < 0.5; t3.done = false; t3.real = real; t3.fake = fake;
+    const [L, Rt] = t3.realLeft ? [real, fake] : [fake, real];
+    $("#tapes").innerHTML = [["Left tape", L], ["Right tape", Rt]].map(([name, t]) =>
+      `<div class="tape"><h3>${name}<span>8 rounds</span></h3><ol class="film">${frames(t.frames)}</ol><p class="verdict"></p></div>`).join("");
+    $("#guessL").disabled = $("#guessR").disabled = false;
+    $("#say3").innerHTML = "Both tapes show Victor shouting a side and Peggy coming out of it, eight times in a row. One was filmed with the real Peggy. The other was made by Mallory, who does not know the word. Which is which?";
+  }
+  function guess(left) {
+    if (t3.done) return; t3.done = true; t3.guesses++;
+    const ok = left === t3.realLeft; if (ok) t3.right++;
+    const tapes = $$("#tapes .tape");
+    tapes.forEach((el, i) => {
+      const isReal = (i === 0) === t3.realLeft;
+      el.classList.add(isReal ? "real" : "fake");
+      el.querySelector(".verdict").innerHTML = isReal
+        ? `<b>Real.</b> Filmed live: Victor's coin chose each shout, and Peggy used the door when she needed to.`
+        : `<b>Forged.</b> Mallory filmed ${t3.fake.frames.length + t3.fake.cut.length} runs and cut these ${t3.fake.cut.length}:` +
+          `<ol class="film" style="padding:6px 0 0">${frames(t3.fake.cut, "cut")}</ol>`;
+    });
+    $("#g3").textContent = t3.guesses; $("#r3").textContent = t3.right;
+    $("#r3s").textContent = `${Math.round(100 * t3.right / t3.guesses)}% so far; pure chance would get about half`;
+    $("#say3").innerHTML = (ok ? `<span class="ok">Right this time</span>, but by luck: ` : `<span class="bad">Not this time.</span> `) +
+      `nothing on the kept frames differs. Every shout is a fair coin in both tapes, and every exit matches. Only the cutting-room floor gives the forgery away, and a viewer never sees it.`;
+    $("#guessL").disabled = $("#guessR").disabled = true;
+  }
+  $("#guessL").addEventListener("click", () => guess(true));
+  $("#guessR").addEventListener("click", () => guess(false));
+  $("#new3").addEventListener("click", () => { t3.pair++; deal3(); });
+  deal3();
+
+  /* ================= Chapter 4: one message ================= */
+  const k4 = $("#k4");
+  let job = null;
+  function bitsHTML(calls, sides) { return [...calls].map((c, i) => `<span class="${c === sides[i] ? "m" : "x"}">${c}</span>`).join(""); }
+  function costTable() {
+    const k = +k4.value;
+    const rows = [...new Set([k, 20, 40, 64, 80, 128])].sort((a, b) => a - b);
+    const human = s => {
+      if (s < 1) return "under a second";
+      if (s < 120) return Math.round(s) + " seconds";
+      if (s < 7200) return Math.round(s / 60) + " minutes";
+      if (s < 172800) return Math.round(s / 3600) + " hours";
+      const y = s / 31557600;
+      if (y < 2) return Math.round(s / 86400) + " days";
+      if (y < 1e6) return fmt(Math.round(y)) + " years";
+      return "about 10^" + Math.round(Math.log10(y)) + " years";
+    };
+    $("#cost4").innerHTML = `<tr><th>Bits</th><th>Expected tries</th><th>At 10<sup>9</sup> a second</th></tr>` +
+      rows.map(b => `<tr class="${b === k ? "now" : ""}"><td>${b}</td><td>2^${b} ≈ ${Math.pow(2, b) < 1e7 ? fmt(Math.pow(2, b)) : Math.pow(2, b).toExponential(1).replace("e+", " × 10^")}</td><td>${human(Math.pow(2, b) / 1e9)}</td></tr>`).join("") +
+      `<tr><td colspan="3" style="color:var(--muted)">For scale, the universe is about 1.4 × 10^10 years old.</td></tr>`;
+  }
+  function stopJob() { if (job) { cancelAnimationFrame(job.raf); job = null; } $("#stop4").hidden = true; $("#forge4").disabled = false; }
+  k4.addEventListener("input", () => { $("#k4o").textContent = k4.value + (+k4.value === 1 ? " bit" : " bits"); stopJob(); $("#honestOut").innerHTML = ""; $("#forgeOut").innerHTML = ""; costTable(); });
+  $("#honest4").addEventListener("click", () => {
+    const k = +k4.value, p = ZK.prove(k), ok = ZK.verify(k, p);
+    $("#honestOut").innerHTML = `<p class="mono">hash input: <b>${ZK.transcript(k, p.sides, p.salt)}</b></p>
+      <p class="mono">SHA-256: ${p.hex.slice(0, 16)}…</p>
+      <p class="mono">her sides: <span class="bits">${p.sides}</span><br>shouts: <span class="bits">${p.calls}</span></p>
+      <p>She obeys every shout, using the door ${p.doors} time${p.doors === 1 ? "" : "s"}. Anyone can recompute the hash: <b style="color:var(--ok)">${ok ? "proof checks" : "proof fails"}</b>. One try.</p>`;
+  });
+  $("#forge4").addEventListener("click", () => {
+    stopJob();
+    const k = +k4.value, t0 = performance.now();
+    job = { t: 0, raf: 0 };
+    $("#forge4").disabled = true; $("#stop4").hidden = false;
+    const step = () => {
+      const end = performance.now() + 14;
+      let last = null;
+      while (performance.now() < end) {
+        job.t++; last = ZK.forgeTry(k, job.t);
+        if (last.win) break;
+      }
+      const secs = (performance.now() - t0) / 1000;
+      $("#forgeOut").innerHTML = `<p class="mono">try <b>${fmt(job.t)}</b> · expected about ${fmt(Math.pow(2, k))} · ${secs.toFixed(1)} s</p>
+        <p class="mono">her sides: <span class="bits">${last.sides}</span><br>shouts: <span class="bits">${bitsHTML(last.calls, last.sides)}</span></p>` +
+        (last.win ? `<p><b style="color:var(--wax)">Forged after ${fmt(job.t)} tries.</b> At ${k} bits a forger only needs patience. Raise the bits and watch the work double each time.</p>` : "");
+      if (last.win) { stopJob(); return; }
+      job.raf = requestAnimationFrame(step);
+    };
+    job.raf = requestAnimationFrame(step);
+  });
+  $("#stop4").addEventListener("click", stopJob);
+  $("#k4o").textContent = k4.value + " bits"; costTable();
+
+  /* ================= Chapter 0: the cave at night (canvas) ================= */
+  const cv0 = $("#cv0");
+  let t0 = 0;
+  function fit(cv) {
+    const r = cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function draw0(dt) {
+    if (cv0.closest("[hidden]")) return;
+    const { ctx, w, h } = fit(cv0);
+    if (!reduceMotion) t0 += dt;
+    ctx.fillStyle = C.stone; ctx.fillRect(0, 0, w, h);
+    // speckled rock
+    const rnd = ZK.mulberry32(7);
+    for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,255,255,${0.015 + rnd() * 0.03})`; ctx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+    const cx = w / 2, cy = h * 0.45, r = Math.min(w * 0.3, h * 0.33), tw = Math.max(18, r * 0.24);
+    // lantern glow at the entrance
+    const glow = ctx.createRadialGradient(cx, h * 0.92, 4, cx, h * 0.92, Math.max(w, h) * 0.7);
+    glow.addColorStop(0, "rgba(242,181,74,0.28)"); glow.addColorStop(0.45, "rgba(242,181,74,0.07)"); glow.addColorStop(1, "rgba(242,181,74,0)");
+    // tunnels
+    ctx.strokeStyle = "#444a55"; ctx.lineWidth = tw + 8;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy + r); ctx.lineTo(cx, h); ctx.stroke();
+    ctx.strokeStyle = C.rock; ctx.lineWidth = tw;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy + r); ctx.lineTo(cx, h); ctx.stroke();
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+    // walker: goes in on A, through the door, out on B, and around again
+    const cyc = 9, ph = (t0 % cyc) / cyc;
+    const ang = Math.PI / 2 + ph * Math.PI * 2; // start at the bottom of the ring, clockwise on screen via A
+    const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+    const nearDoor = Math.abs(((ph * 2) % 2) - 1) < 0.08;
+    // door at the top
+    ctx.strokeStyle = C.lamp; ctx.lineWidth = 3;
+    ctx.globalAlpha = nearDoor ? 0.2 : 1;
+    for (const dx of [-0.36, -0.12, 0.12, 0.36]) { ctx.beginPath(); ctx.moveTo(cx + dx * tw, cy - r - tw * 0.55); ctx.lineTo(cx + dx * tw, cy - r + tw * 0.55); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    if (nearDoor) { const g2 = ctx.createRadialGradient(cx, cy - r, 2, cx, cy - r, tw * 2); g2.addColorStop(0, "rgba(242,181,74,0.6)"); g2.addColorStop(1, "rgba(242,181,74,0)"); ctx.fillStyle = g2; ctx.fillRect(cx - tw * 2, cy - r - tw * 2, tw * 4, tw * 4); }
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(px, py, Math.max(6, tw * 0.28), 0, Math.PI * 2); ctx.fill();
+    // labels
+    ctx.fillStyle = C.parch; ctx.font = `700 ${Math.round(Math.max(18, r * 0.2))}px Fraunces, Georgia, serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("A", cx - r - tw * 1.6, cy); ctx.fillText("B", cx + r + tw * 1.6, cy);
+    ctx.fillStyle = C.muted; ctx.font = `500 ${w < 600 ? 11 : 12}px "IBM Plex Mono", monospace`;
+    ctx.fillText("the door opens only for the word", cx, cy - r - tw * 1.3);
+    ctx.textAlign = "left"; ctx.fillText(w < 600 ? "Prove it. Reveal nothing." : "How do you prove you know the word without saying it?", 12, h - 14);
+  }
+
+  /* ================= navigation and loop ================= */
+  const COUNT = 6;
+  let current = 0;
+  function show(n, focusNav) {
+    current = n;
+    $$("[data-scene]").forEach(el => { el.hidden = +el.dataset.scene !== n; });
+    $$("[data-brief]").forEach(el => { el.hidden = +el.dataset.brief !== n; });
+    $$("nav.chapters button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === n)));
+    if (focusNav) { const b = $(`nav.chapters button[data-go="${n}"]`); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (n !== 4) stopJob();
+    if (n === 0) draw0(0);
+  }
+  $$("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const inNav = !!b.closest("nav.chapters");
+    show(+b.dataset.go, !inNav);
+    if (!inNav) $(".stage").scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+    if (tg && tg.closest && tg.closest("#graph")) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    show((current + (e.key === "ArrowRight" ? 1 : COUNT - 1)) % COUNT, true);
+  });
+  const fromHash = () => { const m = /^#(?:ch(?:apter)?-?)?([0-5])$/i.exec(location.hash || ""); return m ? +m[1] : null; };
+  show(fromHash() ?? 0, false);
+  window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== null) show(n, false); });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (current === 0) draw0(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (current === 0) draw0(0); });
+})();
+</script>

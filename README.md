@@ -7,7 +7,7 @@ turning a dial, breaking a rule, running it again with one thing changed.
 **Start here:** [thedeepdive.cls9.com](https://thedeepdive.cls9.com) lists every
 game by field, with links.
 
-149 games so far:
+150 games so far:
 
 | Field | Games |
 |---|---|
@@ -17,7 +17,7 @@ game by field, with links.
 | Society & economics | 21 |
 | Life & complexity | 19 |
 | Chance & evidence | 17 |
-| Computation & information | 16 |
+| Computation & information | 17 |
 
 ## What every game does
 
