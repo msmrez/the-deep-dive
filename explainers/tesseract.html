@@ -612,10 +612,10 @@ function slice(n, nrm, t) {
   /* a slice through a whole face of the cube meets it from two sides; keep each piece once */
   const segSeen = new Set(), segments = [];
   for (const f of cubeFaces(n, 2)) { const ids = idsOn(f.verts), key = ids.join(","); if (ids.length === 2 && !segSeen.has(key)) { segSeen.add(key); segments.push(ids); } }
-  const facetSeen = new Set(), facets = [];
-  if (n >= 4) for (const c of cubeFaces(n, n - 1)) { const ids = idsOn(c.verts), key = ids.join(","); if (ids.length >= 3 && !facetSeen.has(key)) { facetSeen.add(key); facets.push({ cell: c.pat, ids: orderLoop(local, ids) }); } }
+  const facetSeen = new Set(), facets = []; let cellsHit = 0;
+  if (n >= 4) for (const c of cubeFaces(n, n - 1)) { const ids = idsOn(c.verts), key = ids.join(","); if (ids.length >= 3) { cellsHit++; if (!facetSeen.has(key)) { facetSeen.add(key); facets.push({ cell: c.pat, ids: orderLoop(local, ids) }); } } }
   const loop = n === 3 && pts.length >= 3 ? orderLoop(local, pts.map((_, i) => i)) : null;
-  return { points: pts, local, segments, facets, loop, basis };
+  return { points: pts, local, segments, facets, cellsHit, loop, basis };
 }
 function polygonName(sl) {
   const k = sl.loop ? sl.loop.length : sl.points.length;
@@ -1133,7 +1133,7 @@ function distinctPoints(points, tol) {
       posO.textContent = Math.round(u * 100) + "%";
       const s = current();
       const nm = polyhedronName(s.sl);
-      ro.innerHTML = `<span class="big">${nm}</span>${s.sl.points.length} corners · ${s.sl.segments.length} edges · ${s.sl.facets.length} faces<br>faces come from ${s.sl.facets.length} of the tesseract's 8 cubes`;
+      ro.innerHTML = `<span class="big">${nm}</span>${s.sl.points.length} corners · ${s.sl.segments.length} edges · ${s.sl.facets.length} faces<br>the slice cuts ${s.sl.cellsHit} of the tesseract's 8 cubes${s.sl.cellsHit > s.sl.facets.length ? ". Some faces are shared by two cubes." : ""}`;
     }
     pos.addEventListener("input", () => { u = pos.value / 1000; updateText(); });
     $$("#slPick [data-sl]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.sl; press("#slPick", "data-sl", mode); updateText(); }));

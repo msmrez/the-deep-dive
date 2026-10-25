@@ -71,7 +71,7 @@ Having more votes does not always mean having more say. What counts is how often
 ## Common mistakes
 
 - **"More votes means more power."** With 49, 49 and 2, the 2-seat party has the same power as each large one. In Nassau County, 7 votes did as much as 9.
-- **"Every member with votes has some say."** Luxembourg in 1958 and three Nassau supervisors had votes that could never change a result.
+- **"Every member with votes has some say."** On a Commission proposal, Luxembourg's vote in 1958 could never change a result. Neither could the votes of three Nassau supervisors.
 - **"Banzhaf and Shapley–Shubik must give the same number."** They count different things, 60% against 67% in the game's example. Neither is the one true measure.
 - **"Weights proportional to population are fairest."** In Penrose's model they over-reward big states; that is why he proposed square-root weights.
 - **"The EU adopted the square-root rule."** It was one proposal among several; the EU adopted a double majority under the Lisbon Treaty.

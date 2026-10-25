@@ -34,7 +34,7 @@ The same idea explains why an insurer can set a price and a casino almost never 
 
 ## The idea, properly
 
-**The wobble fades.** After n flips the share of heads is heads ÷ n. For a fair coin, its standard deviation is 1/(2√n). The game draws a band of ½ ± 1/√n, two standard deviations, which holds roughly 95% of runs at any n. To halve the wobble you need four times the flips. The game's own checks: at n = 10,000, all of 1,000 seeded runs land within 3/√n = 0.03 of one half, and about 96% land within 1/√n = 0.01. The exact chance is 95.6%.
+**The wobble fades.** After n flips the share of heads is heads ÷ n. For a fair coin, its standard deviation is 1/(2√n). The game draws a band of ½ ± 1/√n, two standard deviations, which holds roughly 95% of runs at any n. To halve the wobble you need four times the flips. The game's own checks: at n = 10,000, all of 1,000 seeded runs land within 3/√n = 0.03 of one half, and about 97% land within 1/√n = 0.01. The exact chance is 95.6%, so this batch of 1,000 runs landed a little high.
 
 This is the weak law of large numbers: for any margin you choose, the chance that the average misses it shrinks to zero. The strong law, proved by Borel for coins in 1909, says more: with probability one, a single endless run settles on one half.
 

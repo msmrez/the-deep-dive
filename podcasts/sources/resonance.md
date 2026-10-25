@@ -98,7 +98,7 @@ Hang lots of swings of different lengths from one bar and jiggle the bar, and on
 
 - G. Galilei, Discorsi e dimostrazioni matematiche intorno a due nuove scienze, Leiden, 1638, First Day. English: Dialogues Concerning Two New Sciences, trans. H. Crew and A. de Salvio, 1914.
 - K. Y. Billah and R. H. Scanlan, "Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks", American Journal of Physics 59 (1991).
-- I. I. Rabi, S. Millman, P. Kusch and J. R. Zacharias, "A New Method of Measuring Nuclear Magnetic Moment", Physical Review 53, 318 (1938).
+- I. I. Rabi, J. R. Zacharias, S. Millman and P. Kusch, "A New Method of Measuring Nuclear Magnetic Moment", Physical Review 53, 318 (1938).
 - F. Bloch, W. W. Hansen and M. Packard, "Nuclear Induction", Physical Review 69 (1946); E. M. Purcell, H. C. Torrey and R. V. Pound, "Resonance Absorption by Nuclear Magnetic Moments in a Solid", Physical Review 69 (1946).
 - P. C. Lauterbur, "Image Formation by Induced Local Interactions", Nature 242 (1973).
 - P. Dallard et al., "The London Millennium Footbridge", The Structural Engineer 79 (2001).

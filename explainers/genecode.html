@@ -1100,7 +1100,8 @@ const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTG
     const seq = s3.str(), origin = s3.mut.map(x => x.o);
     const status = frameStatus(origin);
     const res = classify(HBB, seq);
-    if ((res.type === "missense" || res.type === "silent") && status.includes(false)) res.type = "restored";
+    const shifted = status.some((s, i) => !s && [0, 1, 2].some(k => { const o = origin[3 * i + k]; return o >= 0 && o % 3 !== k; }));
+    if ((res.type === "missense" || res.type === "silent") && status.includes(false)) res.type = shifted ? "restored" : "inframe";
     const p1 = res.p1, p0 = res.p0;
     const box = $("#codons"); box.innerHTML = "";
     const stopAt = p1.indexOf("*");
@@ -1151,7 +1152,15 @@ const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTG
         t = "Frameshift"; d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letter${n === 1 ? "" : "s"}, not a multiple of three. Every codon after the change is read in a new frame (shaded red), so the amino acids from there on are different.`;
         break;
       }
-      case "inframe": { const n = Math.abs(res.lengthChange); t = "In-frame " + (res.lengthChange > 0 ? "insertion" : "deletion"); d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letters, a multiple of three. Amino acids near the change differ, but the frame after it is kept.`; break; }
+      case "inframe": {
+        const n = Math.abs(res.lengthChange);
+        if (n === 0) {
+          const sw = (res.swaps || []).map(s => `${AA[s.from][0]} &rarr; ${AA[s.to][0]} at ${lbl(s.pos)}`).join(", ");
+          t = "In-frame changes";
+          d = "Letters were added and removed in equal numbers, but no codon was shifted. The codons with new letters are shaded red. The frame around them is kept." + (sw ? ` Amino acids changed: ${sw}.` : " The amino acids happen to come out the same.");
+        } else { t = "In-frame " + (res.lengthChange > 0 ? "insertion" : "deletion"); d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letters, a multiple of three. Amino acids near the change differ, but the frame after it is kept.`; }
+        break;
+      }
       case "restored": {
         const sw = (res.swaps || []).map(s => `${AA[s.from][0]} &rarr; ${AA[s.to][0]} at ${lbl(s.pos)}`).join(", ");
         t = "Shifted, then back in frame";

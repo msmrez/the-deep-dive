@@ -40,7 +40,7 @@ A crowd is clever because people make different mistakes that cancel out. If the
 
 **Herding.** In the first model, one juror votes on their own, right with chance 0.6. Every other juror copies that leader with chance one minus the independence setting, and otherwise judges alone, also right with chance 0.6. At full copying the whole jury is just the leader, right 60% of the time at any size.
 
-In the second model, 100 people guess the ox in turn. Each has a private estimate with a 55 lb spread, but writes down a blend of the average so far and their own estimate. The first few guesses get copied again and again, so their errors never cancel. Something odd happens: with some copying, each person's miss shrinks a lot, but the crowd's miss grows much more, so the crowd's advantage shrinks from both ends. At full copying everyone just repeats the first guess, and the crowd is no better than one person.
+In the second model, 100 people guess the ox in turn. Each has a private estimate with a 55 lb spread, but writes down a blend of the average so far and their own estimate. The first few guesses get copied again and again, so their errors never cancel. Something odd happens: with some copying, each person's miss shrinks, while the crowd's miss grows, slowly at first and then steeply as copying takes over, so the crowd's advantage shrinks from both ends. At full copying everyone just repeats the first guess, and the crowd is no better than one person.
 
 **The diversity prediction theorem.** Take a set of guesses, their average, and the truth. Measure error as squared distance. Then, for any numbers at all, the crowd's error equals the average individual error minus the diversity, which is how spread out the guesses are around their own average. Scott Page named it the diversity prediction theorem. It is an algebraic identity, the same one that splits a mean squared error into bias and variance.
 
@@ -76,7 +76,7 @@ Two consequences follow. If every guess is pulled a third of the way to the aver
 
 - **"Bigger crowds are always wiser."** Only when each member does better than chance. With jurors right 45% of the time, a big jury is almost sure to be wrong.
 - **"Averaging removes any error."** Only errors that point different ways cancel. A shared bias survives any amount of averaging.
-- **"Copying good people makes the crowd better."** With some copying, each person's miss shrinks, but the crowd's miss grows much more. At full copying the crowd is no better than one person, and a jury is only as good as its leader.
+- **"Copying good people makes the crowd better."** With some copying, each person's miss shrinks while the crowd's miss grows, so the crowd's edge narrows. At full copying the crowd is no better than one person, and a jury is only as good as its leader.
 - **"Diversity is good on its own."** The theorem does not say that. Add a wild guess and diversity rises, but so does average error. The crowd only gains if diversity rises by more.
 - **"The crowd beats every expert."** Beating the crowd median is hard unless you know something the crowd doesn't. Someone with real information can still do better.
 - **"Galton's numbers are beyond question."** Kenneth Wallis re-examined Galton's papers in 2014 and argues the median guess was 1208 lb and the dressed weight 1197 lb.

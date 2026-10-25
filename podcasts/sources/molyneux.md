@@ -30,7 +30,7 @@ Imagine you have never seen anything, but you know a ball and a block by holding
 
 A picture is made of light and shade, and a touch is made of bumps and pushes. Nothing in one obviously says what the other means. Some thinkers said no: you would have to learn that the pointy feel goes with the pointy look. Others said yes: if you think carefully, you could work out which one has corners.
 
-Doctors in India later helped children who were born unable to see. Right after their eyes were fixed, the children could not pick out by looking the shape they had just felt. A few days later, the three who were tested again did much better. People still argue about what that means, and both sides have good reasons.
+Doctors in India later helped children who were born unable to see. Right after their eyes were fixed, the children could not pick out by looking the shape they had just felt. Three of them were tested again later. Two were retested within a week, and one months afterwards. All three did much better. People still argue about what that means, and both sides have good reasons.
 
 ## The idea, properly
 

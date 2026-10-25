@@ -86,7 +86,7 @@ The price of anarchy is the selfish average divided by the best average. Tim Rou
 - The numbers (4,000 drivers, 45 minutes, drivers ÷ 100) are a common teaching version, not Braess's own example.
 - Real cases such as Stuttgart, 42nd Street and Cheonggyecheon involve many other changes, and drivers also change when and whether they travel.
 - On the map, the zero-minute shortcut is given a short crossing time so you can see dots on it.
-- The 4/3 limit treats traffic as many tiny drivers. If each driver is a sizeable share of the traffic, the limit with straight-line delays is 5/2.
+- The 4/3 limit treats traffic as many tiny drivers. Suppose instead there are a few drivers of equal size, each a sizeable share of the traffic. If each sends all of its traffic down one route, the limit with straight-line delays is 5/2. If the drivers differ in size, it rises to about 2.62.
 - The springs are an ideal set-up: weightless string, springs that stretch in proportion to load, and the small sideways offsets ignored.
 
 ## Sources
@@ -97,6 +97,8 @@ The price of anarchy is the selfish average divided by the best average. Tim Rou
 - J. G. Wardrop, "Some theoretical aspects of road traffic research", Proceedings of the Institution of Civil Engineers, Part II, 1 (1952).
 - J. F. Nash, "Equilibrium points in n-person games", Proceedings of the National Academy of Sciences 36 (1950).
 - T. Roughgarden, É. Tardos, "How bad is selfish routing?", Journal of the ACM 49 (2002).
+- B. Awerbuch, Y. Azar, A. Epstein, "The price of routing unsplittable flow", Proceedings of the 37th ACM STOC (2005).
+- G. Christodoulou, E. Koutsoupias, "The price of anarchy of finite congestion games", Proceedings of the 37th ACM STOC (2005).
 - J. E. Cohen, P. Horowitz, "Paradoxical behaviour of mechanical and electrical networks", Nature 352 (1991).
 
 ## Customize prompt

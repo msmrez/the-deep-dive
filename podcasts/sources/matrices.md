@@ -48,7 +48,7 @@ Computers use these notes all the time, to turn and resize pictures in games and
 
 **The determinant.** A unit square starts with area 1. After the move its area is the determinant, ad − bc. Every shape's area is scaled by the same number. If the arrows swap sides, the plane has flipped and the determinant is negative. If it is zero, the plane collapses onto a line or a point, and no move can undo it.
 
-**Eigenvectors.** These are directions that the move only stretches or shrinks, never turns. The stretch factor is the eigenvalue, λ. In the game a grey test arrow sweeps round a circle while its image follows; when the two point along the same line, you have found an eigenvector. A rotation has none in the plane, except a half turn, which flips every direction.
+**Eigenvectors.** These are directions that the move only stretches or shrinks, never turns. The stretch factor is the eigenvalue, λ. In the game a grey test arrow sweeps round a circle while its image follows; when the two point along the same line, you have found an eigenvector. A rotation has none in the plane, except a half turn, which flips every direction, and no turn at all, which leaves every direction alone.
 
 **Where it is used.** In graphics, every corner of every shape in a game or film is multiplied by matrices to turn, scale and project it onto the screen, and graphics chips are built to do this very fast. In data, a table of measurements is a matrix. The eigenvectors of its spread point along the main directions in which the data varies; this is principal component analysis. The layers of a neural network are mostly matrix products with a simple bend between them.
 
