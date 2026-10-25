@@ -94,7 +94,7 @@ But to win a real contest you need to be one step deeper than the crowd, not as 
 - R. Nagel (1995). Unraveling in guessing games: an experimental study. American Economic Review 85(5).
 - A. Bosch-Domènech, J. G. Montalvo, R. Nagel, A. Satorra (2002). One, two, (three), infinity, …: newspaper and lab beauty-contest experiments. American Economic Review 92(5).
 - C. F. Camerer, T.-H. Ho, J.-K. Chong (2004). A cognitive hierarchy model of games. Quarterly Journal of Economics 119(3).
-- R. H. Thaler (1997). The beauty contest run in the Financial Times.
+- R. H. Thaler (1997). Giving markets a human dimension. Financial Times, 16 June 1997.
 
 ## Customize prompt
 

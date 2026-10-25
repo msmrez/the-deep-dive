@@ -38,7 +38,7 @@ To prove a tangle really is knotted, colour each piece of string red, yellow or 
 
 **Reidemeister's three moves.** Move I adds or removes a twist: one crossing. Move II pushes one strand over another or pulls it back: two crossings. Move III slides a strand over or under a crossing: three crossings stay three. The theorem says two drawings show the same knot exactly when a chain of these moves joins them, plus stretching the drawing without changing its crossings. The chain can be long and may have to pass through more complicated drawings on the way. This is what makes knot theory work: to prove two knots are different, find a quantity that none of the three moves can change. Then you only have to check three small pictures, not every possible way to move a rope.
 
-**The colour test.** A drawing breaks into strands: pieces that run from one undercrossing to the next. At each crossing three strands meet: the one passing over and the two ends of the one passing under. They must be all the same colour or all different. Colouring everything one colour always works, which gives 3 trivial colourings. The unknot has 3 colourings, the trefoil 9, the figure-eight 3. None of the moves changes the count, and the game also checks it by computer on over a thousand moves. So no chain of moves turns a trefoil into the unknot. These are known as Fox colourings, after the topologist Ralph Fox; a colouring is a solution of one equation per crossing, counted modulo 3.
+**The colour test.** A drawing breaks into strands: pieces that run from one undercrossing to the next. At each crossing three strands meet: the one passing over and the two ends of the one passing under. They must be all the same colour or all different. Colouring everything one colour always works, which gives 3 trivial colourings. The unknot has 3 colourings, the trefoil 9, the figure-eight 3. None of the moves changes the count; each move can be checked by hand. So no chain of moves turns a trefoil into the unknot. These are known as Fox colourings, after the topologist Ralph Fox; a colouring is a solution of one equation per crossing, counted modulo 3.
 
 **Crossing number and the table.** The crossing number is the fewest crossings any drawing of a knot can have: 0 for the unknot, 3 for the trefoil, 4 for the figure-eight. A name like 5₂ means crossing number 5, second in the list. There is one knot with 3 crossings, one with 4, two with 5, three with 6 and seven with 7, with mirror images not listed separately. The figure-eight 4₁ has only the 3 one-colour colourings, like the unknot, so the colour test cannot see that it is knotted. A stronger invariant, the determinant, is 1 for the unknot and 5 for the figure-eight. A knot passes the colour test exactly when 3 divides its determinant. Even the determinant fails: 4₁ and 5₁ both have 5. Tait guessed that drawings crossing over and under in turn, which can't be undone by flipping part of them, use the fewest crossings. That was proved in 1987 by Kauffman, Murasugi and Thistlethwaite, using the Jones polynomial.
 
@@ -63,9 +63,9 @@ To prove a tangle really is knotted, colour each piece of string red, yellow or 
 
 **Chapter 2, The three moves.** Watch the three moves animate, or move each strand by hand.
 
-**Chapter 3, Colour test.** Choose the Drawing, Look-alike, Trefoil or Figure-eight. Find one colouring, or count all of them, and see 3 against 9.
+**Chapter 3, Colour test.** Choose a drawing: the Look-alike, the Trefoil or the Figure-eight. Find one colouring, or count all of them, and see 3 against 9.
 
-**Chapter 4, The knot table.** Browse the table up to seven crossings with the colour test on, and read each knot's determinant.
+**Chapter 4, The knot table.** Browse the table up to six crossings with the colour test on, and read each knot's determinant.
 
 **Chapter 5, Cut and rejoin.** Choose the trefoil, figure-eight or cinquefoil, tap a crossing to swap it, then press Simplify to see whether it becomes the unknot.
 

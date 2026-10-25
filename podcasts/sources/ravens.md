@@ -97,7 +97,7 @@ Goodman called predicates we are willing to extend to new cases "projectible". T
 - The sorting game treats "raven" and "black" as sharp. Real colours shade into each other.
 - The Bayesian model assumes known, fixed class sizes, random sampling from a named class, and a single rival hypothesis. Change how you sample and the numbers change; Vranas's paper is about exactly such assumptions.
 - Good's worlds follow his published numbers, with the background knowledge that one of the two worlds is real.
-- The emerald record and the years on the timeline are made up for illustration.
+- The emerald record, including the years its emeralds were examined, is made up for illustration.
 - The paradox is about confirmation. Which reply is right remains disputed, and the game does not choose.
 
 ## Sources

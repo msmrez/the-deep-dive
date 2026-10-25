@@ -48,7 +48,7 @@ Your body keeps swapping old cells for new ones, some within days and some hardl
 
 None of these views has won. Each still has serious defenders.
 
-**You are a ship too.** The body's pace of renewal differs hugely between tissues. The lining of the gut renews in days. The outer layer of skin renews over weeks. A red blood cell lasts about 120 days. The skeleton is remodelled slowly, over years. Most neurons in the cerebral cortex are about as old as you are, and the centre of the eye lens is kept for life. Spalding and colleagues found this by measuring carbon-14 that nuclear bomb tests left in the air, which ended up in cells made at the time. Even after decades, you are a mix of old and new.
+**You are a ship too.** The body's pace of renewal differs hugely between tissues. The lining of the gut renews in days. The outer layer of skin renews over weeks. A red blood cell lasts about 120 days. The skeleton is remodelled slowly, over years. Most neurons in the cerebral cortex are about as old as you are, and the centre of the eye lens is kept for life. Spalding and colleagues found the cortex result by measuring carbon-14 that nuclear bomb tests left in the air, which ended up in cells made at the time. Lynnerup and colleagues used the same carbon-14 to date the lens. Even after decades, you are a mix of old and new.
 
 **The teleporter.** Derek Parfit made the puzzle personal. A machine scans you on Earth, recording every cell, and destroys your body. On Mars, a second machine builds an exact copy from local matter. The copy wakes with your memories and plans. Would you step in? Then the machine on Earth fails to destroy you, and you walk out on Earth while the copy walks out on Mars. Which one is you? Parfit argued that in cases like this identity is not what matters. What matters, he said, is being psychologically connected to who you were and will be.
 
@@ -100,6 +100,7 @@ None of these views has won. Each still has serious defenders.
 - D. Lewis, On the Plurality of Worlds (1986). Objects with temporal parts.
 - T. Sider, Four-Dimensionalism (2001). The stage view.
 - K. L. Spalding, R. D. Bhardwaj, B. A. Buchholz, H. Druid, J. Frisén, "Retrospective birth dating of cells in humans", Cell 122 (2005).
+- N. Lynnerup et al., "Radiocarbon dating of the human eye lens crystallines reveal proteins without carbon turnover throughout life", PLoS ONE 3 (2008).
 
 ## Customize prompt
 

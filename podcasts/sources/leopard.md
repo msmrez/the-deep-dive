@@ -40,7 +40,7 @@ Change the recipe a little and you get stripes, holes or nothing at all. Change 
 
 **Why it is surprising.** Spreading usually blurs things. Turing showed that two substances spreading at different rates can do the opposite and turn a smooth start into a pattern. The pattern needs no map. A short-range activator and a long-range inhibitor are enough.
 
-**The Gray–Scott model.** Chapter 2 runs a different model, first written in 1983 by Gray and Scott for a self-feeding reaction in a stirred tank. A chemical V feeds on a chemical U and makes more V. U is topped up at the feed rate F, and V is removed at the kill rate k. U spreads twice as fast as V. Different values of F and k grow different patterns. The game's presets include Spots (F = 0.030, k = 0.062), Stripes (F = 0.029, k = 0.057), Holes (F = 0.039, k = 0.058), Mitosis and Coral.
+**The Gray–Scott model.** Chapter 2 runs a different model, first written in 1983 by Gray and Scott for a self-feeding reaction in a stirred tank. A chemical V feeds on a chemical U and makes more V. U is topped up at the feed rate F, and V is removed at the kill rate k. U spreads twice as fast as V. Different values of F and k grow different patterns. The game's presets include Spots (F = 0.030, k = 0.062), Stripes (F = 0.029, k = 0.057), Holes (F = 0.039, k = 0.059), Mitosis and Coral.
 
 **The map.** In 1993 John Pearson ran this model across a range of F and k and sorted what grew: spots, stripes and mazes, holes, patterns that keep moving, ones that fill in evenly, and ones that fade to plain. Small moves on the map change the coat completely. A dashed curve marks where a second even mix of U and V stops existing, and the patterns live in a thin band along it.
 

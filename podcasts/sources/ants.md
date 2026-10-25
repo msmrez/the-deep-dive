@@ -69,7 +69,7 @@ Order matters too. Goss and colleagues also tried putting the long bridge alone 
 
 **Chapter 2, The double bridge.** Choose short and long branches or equal ones, and watch the chart of the share of ants leaving on each branch. Early on, ants split about evenly. Within a couple of round trips the short branch pulls ahead. Try "Long one first", let the trail form, then add the short bridge, and see whether the colony switches.
 
-**Chapter 3, Fading and wandering.** Set the evaporation and randomness dials, then press "Test 12 colonies". Try the far left, the middle and the far right, and compare the dots in the notebook. The game reports how many of the 12 colonies mostly used a longer road.
+**Chapter 3, Fading and wandering.** Set the evaporation and randomness dials, then press "Test 12 colonies". Try the far left, the middle and the far right, and compare the dots in the notebook. The game reports how many of the 12 colonies put less than half their trips on the shortest road.
 
 **Chapter 4, Ants as computers.** Let eight ants work each round on a small map. Compare their best trip with the dashed line, the shortest possible trip found by exact search, and with the greedy trip. Tap the map to add a city, or tap a city to remove it.
 

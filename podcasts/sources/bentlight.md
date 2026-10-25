@@ -46,12 +46,12 @@ The rubber sheet shows curved space. But for slow things like marbles and planet
 
 GPS satellites orbit about 20,200 km up. Weaker gravity makes their clocks gain; their speed makes them lose. The net is a gain of about 38 microseconds a day. Without a correction, computed positions would drift by roughly 10 km a day, so the satellite clocks are set to tick slow before launch. For a clock in orbit, speed wins below about half Earth's radius in height, and height wins above it. The speed effect is special relativity, the subject of another game in The Deep Dive, The Light Clock.
 
-**The 1919 test.** The shift of a star's image falls off as 1/distance from the Sun's centre. Plot shift against (Sun's radius ÷ distance) and the points lie on a line through zero. Its height at 1, the Sun's edge, is the number to compare: 1.75 arcseconds for Einstein, about 0.87 arcseconds for the half value. The real 1919 plates were hard. Heat, focus and plate scale all had to be handled, and the shifts were a fraction of the star images' own width. The Sobral 4-inch telescope gave about 1.98 arcseconds and the Príncipe plates about 1.61. A third set, from Sobral's larger telescope, gave blurred images and a lower value, and the team set it aside, a choice historians have argued about since. Later tests settled it: radio telescopes tracking quasars near the Sun agree with Einstein's value to a few parts in 10,000, and the Gaia satellite must correct for the Sun's bending of starlight across the whole sky.
+**The 1919 test.** The shift of a star's image falls off as 1/distance from the Sun's centre. Plot shift against (Sun's radius ÷ distance) and the points lie on a line through zero. Its height at 1, the Sun's edge, is the number to compare: 1.75 arcseconds for Einstein, about 0.88 arcseconds for the half value. The real 1919 plates were hard. Heat, focus and plate scale all had to be handled, and the shifts were a fraction of the star images' own width. The Sobral 4-inch telescope gave about 1.98 arcseconds and the Príncipe plates about 1.61. A third set, from Sobral's larger telescope, gave blurred images and a lower value, and the team set it aside, a choice historians have argued about since. Later tests settled it: radio telescopes tracking quasars near the Sun agree with Einstein's value to a few parts in 10,000, and the Gaia satellite must correct for the Sun's bending of starlight across the whole sky.
 
 ### Key numbers
 
 - **43 arcseconds per century:** Mercury's extra drift, explained by general relativity.
-- **1.75 arcseconds:** Einstein's bend for starlight grazing the Sun; the half value is about 0.87.
+- **1.75 arcseconds:** Einstein's bend for starlight grazing the Sun; the half value is about 0.88.
 - **1.98 and 1.61 arcseconds:** the Sobral 4-inch and Príncipe results in 1919.
 - **22.5 m:** the height of the Pound–Rebka tower at Harvard.
 - **About 38 microseconds a day:** the net gain of GPS satellite clocks, worth roughly 10 km a day of position error.
@@ -59,7 +59,7 @@ GPS satellites orbit about 20,200 km up. Weaker gravity makes their clocks gain;
 
 ## What you can try in the game
 
-**Chapter 0, Origins.** Watch a total eclipse over a field telescope, with the stars beside the dark Sun shifted outward, exaggerated many thousands of times, then read the timeline.
+**Chapter 0, Origins.** Watch a total eclipse over a field telescope, with the stars beside the dark Sun shifted outward, exaggerated about 750 times, then read the timeline.
 
 **Chapter 1, The falling lift.** Compare a falling lift with a rocket at 1 g. Switch the left box between the view from inside and the view from the ground, and the right box between the rocket and a lift at rest on Earth, then let go and shine again.
 
@@ -100,4 +100,4 @@ GPS satellites orbit about 20,200 km up. Weaker gravity makes their clocks gain;
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein's 1907 "happiest thought" and the 1919 eclipse. Explain the simple version (falling feels weightless, so light bends) before the advanced one (curved time, lensing, clocks). Use the key numbers: 1.75 arcseconds, half value 0.87, 38 microseconds a day. Correct the mistakes, especially the rubber sheet. Give no verdicts. Close by inviting listeners to open the game and try chapter 4, The 1919 eclipse.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Einstein's 1907 "happiest thought" and the 1919 eclipse. Explain the simple version (falling feels weightless, so light bends) before the advanced one (curved time, lensing, clocks). Use the key numbers: 1.75 arcseconds, half value 0.88, 38 microseconds a day. Correct the mistakes, especially the rubber sheet. Give no verdicts. Close by inviting listeners to open the game and try chapter 4, The 1919 eclipse.

@@ -178,6 +178,7 @@ nav.chapters button[aria-current="true"] .n { color: var(--accent); }
 .verdict.nonsense, .verdict.frameshift, .verdict.start-lost { border-color: var(--bad); }
 .verdict.nonsense b, .verdict.frameshift b, .verdict.start-lost b { color: var(--bad); }
 .verdict.inframe { border-color: var(--c); } .verdict.inframe b { color: var(--c); }
+.verdict.restored { border-color: var(--c); } .verdict.restored b { color: var(--c); }
 .chains { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; align-items: start; }
 .chain { display: flex; flex-wrap: wrap; gap: 3px; font: 500 12px var(--font-mono); }
 .chain span { padding: 2px 5px; background: var(--paper-3); }
@@ -417,7 +418,7 @@ nav.chapters button[aria-current="true"] .n { color: var(--accent); }
       <button class="more-toggle" aria-expanded="false">Read the full explanation</button>
       <div class="more" hidden>
         <p>A ribosome clamps onto the RNA, finds the first AUG and from there reads three letters, a <b>codon</b>, at a time. Each codon names one of twenty amino acids, and the ribosome joins them in order into a chain that folds into a protein. Three codons, UAA, UAG and UGA, name no amino acid. They mean stop.</p>
-        <p>The same letters can be split into threes in three different ways, called <b>reading frames</b>. Try starting at letter 1, 2 or 3 on the short gene: one frame gives the intended protein, the others give a different chain or hit a stop almost at once. Starting at AUG is how the cell picks the right frame.</p>
+        <p>The same letters can be split into threes in three different ways, called <b>reading frames</b>. Try starting at letter 1, 2 or 3 on the short gene. Letter 3 is in step with the AUG, so it reads the intended protein with two extra amino acids in front. Letters 1 and 2 give quite different chains. Starting at AUG is how the cell picks the right frame.</p>
         <p><b>Poly-U</b> is Nirenberg and Matthaei's 1961 message: nothing but U. Their cell-free mix from <i>E. coli</i> made a chain of phenylalanine from it, the first codon read: UUU means Phe. Their test tube did not need an AUG to begin. In the "At AUG" mode this page will not start on it.</p>
         <p><b>Beta-globin</b> is the start of the human gene for the beta chain of haemoglobin, which carries oxygen in red blood cells. It comes back in the next chapter.</p>
         <p class="note">Simplifications: real ribosomes also use the letters around the AUG to choose where to start, and AUG is read as methionine, which is often trimmed off later. Amino acids are brought in by transfer RNAs, not shown.</p>
@@ -440,7 +441,7 @@ nav.chapters button[aria-current="true"] .n { color: var(--accent); }
         </ul>
         <h3>Sickle cell</h3>
         <p>In the coding strand of the beta-globin gene, codon 6 is GAG, glutamate. In sickle-cell haemoglobin one letter differs: GAG becomes GTG (GUG in the RNA), valine. Vernon Ingram showed in 1957 that normal and sickle haemoglobin differ by a single amino acid. With two copies of this variant a person has sickle-cell disease. One copy, sickle-cell trait, gives some protection against malaria, which is why the variant is common where malaria is.</p>
-        <p class="note">Numbering follows the usual convention for this protein: the first methionine is not counted, so valine is position 1. Only the first 15 codons are shown, so frameshifts here run off the end of the fragment instead of reaching a real stop.</p>
+        <p class="note">Numbering follows the usual convention for this protein: the first methionine is not counted, so valine is position 1. Only the first 15 codons are shown. A frameshift often hits a stop within a few codons; if it does not, it runs off the end of the fragment before reaching one.</p>
       </div>
       <button class="btn next" data-go="4">Next: why threes</button>
     </section>
@@ -1099,6 +1100,7 @@ const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTG
     const seq = s3.str(), origin = s3.mut.map(x => x.o);
     const status = frameStatus(origin);
     const res = classify(HBB, seq);
+    if ((res.type === "missense" || res.type === "silent") && status.includes(false)) res.type = "restored";
     const p1 = res.p1, p0 = res.p0;
     const box = $("#codons"); box.innerHTML = "";
     const stopAt = p1.indexOf("*");
@@ -1139,7 +1141,7 @@ const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTG
       case "silent": t = "Silent"; d = "The DNA changed, but every codon still names the same amino acid. The protein is identical."; break;
       case "missense": {
         const sw = res.swaps.map(s => `${AA[s.from][0]} &rarr; ${AA[s.to][0]} at ${lbl(s.pos)}`).join(", ");
-        t = "Missense"; d = `One amino acid swapped for another: ${sw}.`;
+        t = "Missense"; d = res.swaps.length === 1 ? `One amino acid swapped for another: ${sw}.` : `Amino acids swapped: ${sw}.`;
         if (seq === HBB.slice(0, SICKLE_INDEX) + "T" + HBB.slice(SICKLE_INDEX + 1)) d += " This is the sickle-cell change: GAG to GTG in the coding strand, glutamate to valine at position 6.";
         break;
       }
@@ -1150,6 +1152,12 @@ const PAIR_STRANDS = ["ATGCCAGTAGGT", "ATGTTTGGCAAA", "ATGGAGTGGTAA", "ATGCATCTG
         break;
       }
       case "inframe": { const n = Math.abs(res.lengthChange); t = "In-frame " + (res.lengthChange > 0 ? "insertion" : "deletion"); d = `You ${res.lengthChange > 0 ? "added" : "removed"} ${n} letters, a multiple of three. Amino acids near the change differ, but the frame after it is kept.`; break; }
+      case "restored": {
+        const sw = (res.swaps || []).map(s => `${AA[s.from][0]} &rarr; ${AA[s.to][0]} at ${lbl(s.pos)}`).join(", ");
+        t = "Shifted, then back in frame";
+        d = "Letters were added and removed in equal numbers. Codons between the edits are read in a new frame (shaded red). After the last edit the frame is back." + (sw ? ` Amino acids changed: ${sw}.` : " The amino acids happen to come out the same.");
+        break;
+      }
       case "start-lost": t = "Start lost"; d = "The first codon is no longer ATG (AUG in RNA), so a ribosome would not start reading here."; break;
     }
     v.innerHTML = `<b>${t}</b>${d}`;

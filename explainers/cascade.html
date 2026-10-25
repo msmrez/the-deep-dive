@@ -388,7 +388,7 @@ input[type=range] { width: 100%; min-height: 40px; accent-color: var(--plant); b
 H' = eaPH &minus; mH &minus; bHZ
 Z' = cbHZ &minus; dZ</div>
         <p>P is plants, H grazers, Z predators. Plants grow towards a ceiling K. Grazers eat plants at rate a and turn a share e into young. Predators eat grazers at rate b and turn a share c into young. Each animal dies at its own rate, m or d. Here r = 1, K = 100, a = 0.02, e = 0.5, m = 0.4, b = 0.02, c = 0.5, d = 0.15.</p>
-        <p>The model has four resting points. With all three present it settles at plants 70, grazers 15, predators 15. The predators pin the grazers at d/(cb) = 15, whatever the plants do. Remove the predators and it settles at plants 40, grazers 30. Both resting points are stable for every death rate on the slider, so after a nudge the numbers spiral back. The grazer-only state is open to invasion: a few predators released there will grow.</p>
+        <p>The model has four resting points. With all three present it settles at plants 70, grazers 15, predators 15. The predators pin the grazers at d/(cb) = 15, whatever the plants do. Remove the predators and it settles at plants 40, grazers 30. With all three present, the resting point is stable for every death rate on the slider, so after a nudge the numbers spiral back. Without predators, the grazer-only state is stable too. But it is open to invasion: a few predators released there will grow.</p>
         <p>The slider changes the predator death rate. Raise it and predators hold the grazers less tightly, so the gap between the two states shrinks. For simple two-species cycles of hunter and hunted, see <a href="https://claude.ai/artifact/7PQXFVR5cVEgtwChuTJNWs" target="_blank" rel="noopener">Foxes and Rabbits</a>.</p>
         <p class="note">Units are arbitrary. Real food webs have many species at each level, and animals eat across levels.</p>
       </div>
@@ -565,7 +565,8 @@ function predatorInvasion(p) {
    dM/dt  = rM M (1 - M) - pred M          (pred: the starfish eating mussels)
    dxj/dt = rj xj (1 - xj / kj) - gj M xj  (mussels crowd species j off the rock)
    Each other species has its own small niche kj. It survives only while
-   rj > gj M. Covers are fractions of the rock. */
+   rj > gj M. Covers are fractions of the rock.
+   A species whose cover falls below the counting threshold is gone for good; it does not regrow. */
 const SHORE = Object.freeze({
   names: ["California mussel", "Goose barnacle", "Acorn barnacle", "Small barnacle", "Coralline alga", "Red alga", "Sea anemone", "Sponge", "Limpet", "Chiton", "Whelk", "Sea palm", "Turban snail", "Brown alga"],
   r: [1.0, 0.60, 0.80, 0.90, 0.50, 0.70, 0.40, 0.45, 0.70, 0.55, 0.50, 0.75, 0.60, 0.65],
@@ -581,6 +582,7 @@ function shoreStep(x, starfish, h) {
   out[0] = Math.max(0, M + h * (SHORE.r[0] * M * (1 - M) - (starfish ? SHORE.pred : 0) * M));
   for (let j = 1; j < x.length; j++) {
     out[j] = Math.max(0, x[j] + h * (SHORE.r[j] * x[j] * (1 - x[j] / SHORE.k[j]) - SHORE.g[j] * M * x[j]));
+    if (out[j] < SHORE.present) out[j] = 0;
   }
   return out;
 }

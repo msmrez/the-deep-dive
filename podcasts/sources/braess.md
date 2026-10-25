@@ -44,7 +44,7 @@ When everyone picks the best path just for themselves, the result can be bad for
 
 **Selfish versus planned.** A planner who tells each driver which route to take can do better. In Braess's network the best plan sends 500 drivers through the shortcut, where they take 45 minutes, and 1,750 down each outer route at 67.5 minutes. The average is 64.69, a little under 65. Selfish drivers get 80.
 
-The price of anarchy is the selfish average divided by the best average. Tim Roughgarden and Éva Tardos proved in 2002 that when travel times grow in a straight line with traffic, it can never exceed 4/3. Pigou's two roads reach that limit. In the game's version, a broad road always takes 60 minutes, and a narrow road takes 60 minutes if all 4,000 use it and less when fewer do. Selfish drivers all take the narrow road, because it is never slower: 60 minutes each. Send half of them the broad way and the narrow road drops to 30 minutes, so the average falls to 45. That ratio, 60 ÷ 45, is 4/3.
+The price of anarchy is the selfish average divided by the best average. Tim Roughgarden and Éva Tardos proved in 2002 that when travel times grow in a straight line with traffic, and each driver is a tiny share of it, it can never exceed 4/3. Pigou's two roads reach that limit. In the game's version, a broad road always takes 60 minutes, and a narrow road takes 60 minutes if all 4,000 use it and less when fewer do. Selfish drivers all take the narrow road, because it is never slower: 60 minutes each. Send half of them the broad way and the narrow road drops to 30 minutes, so the average falls to 45. That ratio, 60 ÷ 45, is 4/3.
 
 **Beyond roads.** In 1991 Joel Cohen and Paul Horowitz showed the same paradox in springs and string. A weight hangs from a spring, a short string, and a second spring, with two longer safety strings hanging slack beside them. Each spring stretches 10 cm under the full weight. The springs play the clogging roads, the safety strings play the fixed 45-minute roads, and the short middle string plays the shortcut. With the middle string, the springs hang in a chain and each carries the whole weight. Cut it, and they hang side by side, each carrying half, so each stretches only half as far, and the weight rises. In the game's numbers it goes from 25 cm below the beam to 21 cm. Cohen and Horowitz described an electrical circuit that behaves the same way.
 
@@ -55,7 +55,7 @@ The price of anarchy is the selfish average divided by the best average. Tim Rou
 - **65 minutes:** every trip before the shortcut, with 2,000 on each route.
 - **80 minutes:** every trip after the shortcut, with all 4,000 on S→A→B→E.
 - **64.69 minutes:** the planner's best average in Braess's network, with 500 on the shortcut and 1,750 on each outer route.
-- **4/3:** the most the price of anarchy can reach with straight-line delays; Pigou's 60 ÷ 45.
+- **4/3:** the most the price of anarchy can reach with straight-line delays and many small drivers; Pigou's 60 ÷ 45.
 - **10 cm:** how far each spring stretches under the full weight.
 
 ## What you can try in the game
@@ -76,7 +76,7 @@ The price of anarchy is the selfish average divided by the best average. Tim Rou
 
 - **"An extra road can only help."** That was planners' assumption. In Braess's network every driver goes from 65 to 80 minutes when the shortcut opens.
 - **"Drivers are being foolish."** Each one is choosing the quickest route given where everyone else is. The trouble is the settling point, where nobody can gain by switching alone, need not be good for anyone.
-- **"Selfish routing can be made arbitrarily bad by any network."** With travel times that grow in a straight line with traffic, the selfish average is at most 4/3 of the best plan's.
+- **"Selfish routing can be made arbitrarily bad by any network."** With travel times that grow in a straight line with traffic, and many small drivers, the selfish average is at most 4/3 of the best plan's.
 - **"It's only about traffic."** The same pattern appears in springs and circuits, wherever flow picks its own path.
 - **"The city stories prove the paradox."** Stuttgart, 42nd Street and Cheonggyecheon involved many other changes. They are reports that fit the idea, not proofs of it.
 
@@ -86,6 +86,7 @@ The price of anarchy is the selfish average divided by the best average. Tim Rou
 - The numbers (4,000 drivers, 45 minutes, drivers ÷ 100) are a common teaching version, not Braess's own example.
 - Real cases such as Stuttgart, 42nd Street and Cheonggyecheon involve many other changes, and drivers also change when and whether they travel.
 - On the map, the zero-minute shortcut is given a short crossing time so you can see dots on it.
+- The 4/3 limit treats traffic as many tiny drivers. If each driver is a sizeable share of the traffic, the limit with straight-line delays is 5/2.
 - The springs are an ideal set-up: weightless string, springs that stretch in proportion to load, and the small sideways offsets ignored.
 
 ## Sources

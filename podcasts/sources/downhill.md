@@ -13,7 +13,7 @@ In 1847 the French mathematician Augustin-Louis Cauchy published a short note in
 
 His trick was to fold all the equations into one number, the sum of their squares, which is zero exactly when every equation holds. Start from a guess, then move a little in the direction that makes that number fall fastest, and repeat. Today this is called steepest descent, or gradient descent.
 
-The number to shrink already had a history. Legendre in 1805 and Gauss in 1809 fitted orbits to messy observations by choosing the answer with the smallest sum of squared errors.
+The number to shrink already had a history. Legendre in 1805 and Gauss in 1809 tamed messy measurements, of the Earth's shape and of planetary orbits, by choosing the answer with the smallest sum of squared errors.
 
 In 1951 Robbins and Monro showed how to aim at a target when every measurement is noisy, the root of stochastic gradient descent. Backpropagation, a fast way to get the slope for every setting of a neural network, was popularised in 1986. Training today's large networks still uses Cauchy's step.
 

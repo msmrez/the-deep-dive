@@ -44,9 +44,9 @@ The order you drop grains in never changes how the pile ends up. Some people thi
 
 **Avalanches of every size.** Count avalanches by size, meaning the number of topplings, and plot how common each size is with both axes logarithmic. For the sandpile, the points fall along a fairly straight line. That shape, a power law, means there is no typical avalanche: each size is a fixed factor rarer than one a step smaller, all the way up until avalanches reach the size of the table. On a bigger table, the line runs further before it bends down.
 
-Compare a leaky pile: the same rule, except every grain passed in a topple is lost with some chance p. It never reaches the critical state. Small avalanches look similar, then large ones drop away fast, and the leaky pile's cut-off stays put as the table grows.
+Compare a leaky pile: the same rule, except every grain passed in a topple is lost with some chance p. It never reaches the critical state. Small avalanches look similar, then large ones drop away fast, and with p = 0.05 or 0.2 the leaky pile's cut-off stays put as the table grows. At p = 0.01 the leak is so slight that the table edge still matters on the game's small tables, so its cut-off creeps up too.
 
-The game measures the slope of the sandpile's line by a straight-line fit on your run. Published estimates for this model vary, roughly 1.0 to 1.3 depending on method and grid size, and some researchers argue it is not one clean power law at all. Treat the number as approximate.
+The game measures the slope of the sandpile's line by a straight-line fit on your run. The line runs downhill, so the slope shows as negative; published estimates give its size, which varies, roughly 1.0 to 1.3 depending on method and grid size, and some researchers argue it is not one clean power law at all. Treat the number as approximate.
 
 **Patterns from one cell.** Pour a heap of grains, up to 65,536, on one single cell and let it settle. The toppling rule alone draws nested triangles, stripes and patches, symmetric four ways. Nobody designed it.
 
@@ -104,7 +104,7 @@ The game measures the slope of the sandpile's line by a straight-line fit on you
 
 ## Sources
 
-- P. Bak, C. Tang and K. Wiesenfeld, "Self-organized criticality: An explanation of 1/f noise", Physical Review Letters 59, 381 (1987).
+- P. Bak, C. Tang and K. Wiesenfeld, "Self-organized criticality: An explanation of the 1/f noise", Physical Review Letters 59, 381 (1987).
 - D. Dhar, "Self-organized critical state of sandpile automaton models", Physical Review Letters 64, 1613 (1990).
 - P. Bak, How Nature Works: The Science of Self-Organized Criticality, Copernicus (1996).
 - V. Frette, K. Christensen, A. Malthe-Sørenssen, J. Feder, T. Jøssang and P. Meakin, "Avalanche dynamics in a pile of rice", Nature 379, 49 (1996).

@@ -38,9 +38,9 @@ This trick is everywhere. A musical note is a mix of simple waves, which is part
 
 **Circles on circles.** Stack circles so that each one spins on the tip of the one before. Give them speeds 1, 3, 5, 7 and so on, the odd numbers, and sizes 4/π, 4/(3π), 4/(5π) and so on, so each circle's size shrinks in step with its speed. The height of the last tip starts to look like a square wave. Adding more circles sharpens the corners.
 
-Look closely at the jump, though. The curve always overshoots by about 9% of the jump. More circles make that bump narrower, but they never make it lower. This is the Gibbs phenomenon. Away from the jump, the sums settle on the true value. Exactly at the jump, they settle on the midpoint.
+Look closely at the jump, though. The curve overshoots the jump. More circles make that bump narrower, and its height settles at about 9% of the jump. It never shrinks away. This is the Gibbs phenomenon. Away from the jump, the sums settle on the true value. Exactly at the jump, they settle on the midpoint.
 
-**Any closed loop.** Any closed drawing can be rebuilt from spinning circles. When you draw on the board, the game samples your loop at 256 evenly spaced points, treats each point as a complex number, and runs a discrete Fourier transform. Each result is one circle, described by a speed, a size and a starting angle. With 256 samples you get exactly 256 circles. The circles are sorted biggest first, so the first few carry the rough shape and the later ones add finer and finer detail.
+**Any closed loop.** Any closed drawing can be rebuilt from spinning circles. When you draw on the board, the game samples your loop at 256 evenly spaced points, treats each point as a complex number, and runs a discrete Fourier transform. Each result except the fixed centre is one circle, described by a speed, a size and a starting angle. With 256 samples you get 256 terms: one fixed centre and 255 spinning circles. The circles are sorted biggest first, so the first few carry the rough shape and the later ones add finer and finer detail.
 
 **Sound.** A steady note from an instrument is a stack of frequencies: the base pitch plus whole-number multiples of it, called harmonics. The mix of their sizes is much of what makes two instruments sound different on the same pitch. In the game, odd harmonics only sound hollow, close to a clarinet's low notes. All harmonics at size 1/n sound bright and buzzy. The game plays its tones at 220 Hz. Real instruments also change over the length of a note; the game's tone is steady.
 
@@ -53,7 +53,7 @@ Look closely at the jump, though. The curve always overshoots by about 9% of the
 - **1807:** Fourier's memoir on heat goes to Paris. **1822:** his book is published.
 - **Speeds 1, 3, 5, 7…** with sizes **4/π, 4/(3π), 4/(5π)…** build a square wave.
 - **About 9%:** the overshoot at a jump, however many circles you add.
-- **256:** the number of sample points the game takes from your drawing, and so the number of circles it gets back.
+- **256:** the number of sample points the game takes from your drawing; it gets back a fixed centre and 255 circles.
 - **8×8:** the size of the tiles JPEG cuts a photo into.
 - **220 Hz:** the pitch the game uses to play its tones.
 
@@ -61,7 +61,7 @@ Look closely at the jump, though. The curve always overshoots by about 9% of the
 
 **Chapter 1, One circle.** Use the Speed and Radius sliders on a single spinning arrow and watch the wave it traces. A bigger radius makes taller waves; a faster speed packs the waves closer together.
 
-**Chapter 2, Adding circles.** Use the Circles slider to stack more and more circles on top of each other and watch a square wave appear. Keep an eye on the jump: the corners get sharper, the bump gets narrower, but the bump never gets lower.
+**Chapter 2, Adding circles.** Use the Circles slider to stack more and more circles on top of each other and watch a square wave appear. Keep an eye on the jump: the corners get sharper, the bump gets narrower, but the bump never drops below about 9%.
 
 **Chapter 3, Draw anything.** Draw a loop on the board with your finger or mouse, and watch spinning circles redraw it. Slide the "Circles used" control down to see how few you need before the shape is recognisable, or press "Build up from 1". There are two ready-made examples, a musical note and a star.
 
@@ -72,7 +72,7 @@ Look closely at the jump, though. The curve always overshoots by about 9% of the
 ## Common mistakes
 
 - **"More circles will eventually remove the bump at a jump."** They will not. More circles make the Gibbs overshoot narrower, but it stays at about 9% of the jump however many terms you add.
-- **"The circles give an exact copy of the drawing."** Every picture in the game uses a finite number of circles, so every curve is an approximation. In the drawing chapter, the 256 circles match the 256 sample points, and between those samples the curve is a smooth interpolation.
+- **"The circles give an exact copy of the drawing."** Every picture in the game uses a finite number of circles, so every curve is an approximation. In the drawing chapter, the fixed centre and 255 circles match the 256 sample points, and between those samples the curve is a smooth interpolation.
 - **"Fourier proved his claim straight away."** He did not. His claim that any function can be written this way was challenged in his own time, by Lagrange and Laplace among others. Making the conditions precise took later mathematicians, including Dirichlet, Riemann and Lebesgue, most of a century.
 - **"Circles on circles were a modern invention."** The picture is much older than the algebra. Ptolemy used circles riding on circles in the 2nd century CE.
 - **"Fourier was studying sound or music."** His question was about heat: how temperature changes as heat spreads through a solid.
@@ -83,7 +83,7 @@ Look closely at the jump, though. The curve always overshoots by about 9% of the
 - Every picture in the game uses a finite number of circles, so every curve is an approximation.
 - At a jump, the partial sums overshoot by about 9% of the jump height however many terms you add. Away from the jump they settle on the true value; exactly at the jump they settle on the midpoint.
 - Fourier's claim needed conditions. Making them precise took later mathematicians, including Dirichlet, Riemann and Lebesgue, most of a century.
-- The drawing chapter uses the discrete Fourier transform. It works on 256 samples and gives exactly 256 circles. Between samples the curve is a smooth interpolation.
+- The drawing chapter uses the discrete Fourier transform. It works on 256 samples and gives 256 terms: one fixed centre and 255 spinning circles. Between samples the curve is a smooth interpolation.
 - The picture demo only keeps the largest coefficients of a 2D transform. Real image formats also quantize and encode them.
 - The sound demo plays a steady tone; real instruments change over the length of a note.
 

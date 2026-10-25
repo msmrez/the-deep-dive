@@ -50,7 +50,7 @@ A school's yes is only "maybe": it can drop a held student for a better one. Tha
 
 **The Boston rule.** Under immediate acceptance, in round one every student applies to their first choice and schools fill seats for good. Round two uses second choices for the seats left, and so on. Here a sincere first choice can cost you your second. Deferred acceptance removes that trap, which is part of why Boston dropped the rule in 2005.
 
-**A school district.** The game's toy town has 200 students, 10 schools and 190 seats. Schools give priority to students from their own neighbourhood, then use a lottery. A gaming family knows how many students put each school first and where it stands in each school's priority order, and moves to the top the best school that would take it in round one. Under deferred acceptance this trick cannot help. On paper Boston gives more first choices, because it counts first choices as written, but a sincere family that aims high and misses can slide far down its list. A "fair complaint" means a student lost a seat they wanted to someone the school ranks lower, or a seat they wanted was left empty.
+**A school district.** The game's toy town has 200 students, 10 schools and 190 seats. Schools give priority to students from their own neighbourhood, then use a lottery. A gaming family knows how many students put each school first and where it stands in each school's priority order, and moves to the top the best school that would take it in round one. Under deferred acceptance this trick cannot help. Boston really does give more first choices, even judged by true lists. The cost falls elsewhere: a sincere family that aims high and misses can slide far down its list, and many students end up with a fair complaint. A "fair complaint" means a student lost a seat they wanted to someone the school ranks lower, or a seat they wanted was left empty.
 
 **Kidney exchange.** A different matching problem. A patient has a willing donor whose kidney does not suit them. Pairs swap donors in a cycle: pair 1's donor gives to pair 2's patient, pair 2's donor to pair 3's, and pair 3's back to pair 1's. The task is to find cycles and chains of compatible swaps, not stable pairs. The New England Program for Kidney Exchange began in 2004.
 
@@ -83,7 +83,7 @@ A school's yes is only "maybe": it can drop a held student for a better one. Tha
 - **"A stable matching makes everyone happy."** Stability is a modest promise. It only means nobody has both a better option and a willing partner.
 - **"It doesn't matter which side asks."** The asking side gets its best stable outcome and the other side its worst.
 - **"Nobody can ever gain by lying under deferred acceptance."** The asking side cannot, but the receiving side sometimes can. And caps on list length mean truth-telling is no longer always the best move, even for the askers.
-- **"More first choices means a better system."** Boston counts first choices as written; sincere families who aim high and miss can slide far down their lists.
+- **"More first choices means a better system."** Boston does give more first choices, but sincere families who aim high and miss can slide far down their lists, and many students have a fair complaint.
 - **"Kidney exchange is the same problem."** It is a different matching problem: finding cycles and chains of compatible swaps, not stable pairs.
 
 ## What we don't know or simplified

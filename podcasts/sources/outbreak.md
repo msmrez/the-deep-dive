@@ -13,7 +13,7 @@ This episode is educational. The numbers in the game are illustrations, and none
 
 In 1760 Daniel Bernoulli read a paper to the Paris Academy of Sciences. Smallpox killed many children, and inoculation carried its own small risk. Was it worth it? Bernoulli wrote equations for how many people of each age had escaped the disease, and estimated that inoculation would add about three years to life expectancy at birth. The paper was published in 1766.
 
-In 1854, during a cholera outbreak in Soho, London, John Snow marked deaths on a street map. They clustered around one water pump on Broad Street. Many people then blamed bad air. Snow argued that the water carried the disease, and the pump's handle was removed.
+In 1854, during a cholera outbreak in Soho, London, John Snow traced deaths to one water pump on Broad Street. Many people then blamed bad air. Snow argued that the water carried the disease, and the pump's handle was removed. He later marked the deaths on a street map, and they clustered around that pump.
 
 Ronald Ross, who won the 1902 Nobel Prize for work on how malaria is transmitted, went on to argue with equations that mosquitoes need not be wiped out, only reduced below a critical level.
 
@@ -46,7 +46,7 @@ If people meet each other less, the sickness spreads more slowly. Fewer people a
 
 **Herd immunity.** Vaccinate a share v of the town before the first case arrives. Each case now meets fewer people who can catch it, so it causes R₀ × (1 − v) new cases on average. Once that is below 1, an outbreak shrinks from the start. The threshold is v = 1 − 1/R₀. For R₀ = 2.5 that is 60%.
 
-**The peak and overshoot.** Plot the share still susceptible against the share infected now. Every path peaks at the same place, where the susceptible share falls to 1/R₀. After that, each case causes less than one new case. An epidemic stops before everyone is infected, but left alone it runs past the herd immunity level. That extra is overshoot. Fewer contacts lower the peak and push it later, and kept up, they can also shrink the total.
+**The peak and overshoot.** Plot the share still susceptible against the share infected now. Every path peaks by the same rule: when the susceptible share falls to 1/R₀. After that, each case causes less than one new case. An epidemic stops before everyone is infected, but left alone it runs past the herd immunity level. That extra is overshoot. Fewer contacts lower the peak and push it later, and kept up, they can also shrink the total.
 
 ### Key numbers
 

@@ -13,7 +13,7 @@ William of Ockham (c. 1287–1347) was an English Franciscan friar. Around 1320,
 
 The idea was older. Aristotle preferred a proof that needs fewer assumptions, other things being equal, and Ptolemy called it a good principle to explain the heavens by the simplest hypothesis possible.
 
-The famous wording, "entities must not be multiplied beyond necessity", is not found in Ockham's surviving works. It appears in 1639, in John Punch's commentary on Duns Scotus. Newton made a version his first Rule of Reasoning in 1713. In the twentieth century statisticians turned the rule into arithmetic, and that is what the game lets you play with.
+The famous wording, "entities must not be multiplied beyond necessity", is not found in Ockham's surviving works. It appears in 1639, in John Punch's commentary on Duns Scotus. Newton put a version in the Principia in 1687, and in 1713 it became his first Rule of Reasoning. In the twentieth century statisticians turned the rule into arithmetic, and that is what the game lets you play with.
 
 The timeline the game shows:
 
@@ -21,7 +21,7 @@ The timeline the game shows:
 - **c. 150:** Ptolemy's Almagest favours the simplest hypothesis that saves the appearances.
 - **c. 1320:** Ockham, at Oxford: plurality should not be posited without necessity.
 - **1639:** John Punch prints "entities are not to be multiplied without necessity".
-- **1713:** Newton adds his Rules of Reasoning to the Principia.
+- **1713:** The second edition of Newton's Principia names his Rules of Reasoning. The first had appeared in 1687 as a hypothesis.
 - **1973:** Hirotugu Akaike publishes an information criterion that charges for every parameter.
 
 ## The idea, simply
@@ -42,11 +42,11 @@ In real life nobody hands you fresh red dots. So you hide a few of your own, dra
 
 **Cross-validation.** k-fold cross-validation splits the 20 training points at random into k groups, called folds. For each fold in turn it fits every degree to the other points and measures the misses on the held-out fold. Averaging gives an estimate of test error from the data you have. Leave one out is the extreme case: 20 folds of one point each. High degrees do badly because when a held-out point sits at the edge, a wiggly curve fitted without it flies off. With 5 folds the pick is within one degree of the hidden degree for about 88% of seeds 1 to 200, but it can still be wrong. The method was set out by Mervyn Stone in 1974 and Seymour Geisser in 1975. Akaike's criterion, AIC, reaches a similar goal another way: it adds a penalty of 2 for each fitted parameter to a measure of misfit.
 
-**Bias, variance, noise.** Expected test error splits into squared bias, variance and noise. Averaged over 200 training sets from the default hidden cubic, bias falls with degree, variance rises, and their sum is lowest at the true degree.
+**Bias, variance, noise.** Expected test error splits into squared bias, variance and noise. Averaged over 200 training sets from the default hidden cubic, bias falls with degree and drops to almost nothing at the true degree. Its small rise after that is sampling noise from using only 200 sets: past degree 3 the true bias is zero. Variance rises, and the sum is lowest at the true degree.
 
 **Readings of the razor.** Newton's first Rule of Reasoning, in Andrew Motte's 1729 translation, reads: "We are to admit no more causes of natural things than such as are both true and sufficient to explain their appearances." Some take the razor as a claim about nature, that the world is simple. Some take it as a rule of method: simple theories are easier to test and to reject. Some point to statistics, where a model with fewer knobs is less able to fit noise. Philosophers still argue about which reading, if any, is right.
 
-**The epicycles story.** Seen from Earth, Mars sometimes seems to move backwards for a few weeks. Ptolemy made that loop with an epicycle, a small circle riding on a larger one called the deferent. Copernicus' De revolutionibus (1543) put the Sun near the centre, and the loop became a side effect of Earth overtaking Mars. With plain circles the two pictures give exactly the same direction to Mars. Copernicus still needed small epicycles of his own, because real orbits are not circles. Historians who have counted the circles find his system was not much simpler than the Ptolemaic models of his day, and not more accurate. Its gain was in explanation: the loops, and the order and relative sizes of the orbits, all followed from one arrangement. Kepler's ellipses (1609) made the Sun-centred picture both simpler and far more accurate.
+**The epicycles story.** Seen from Earth, Mars sometimes seems to move backwards for about two months. Ptolemy made that loop with an epicycle, a small circle riding on a larger one called the deferent. Copernicus' De revolutionibus (1543) put the Sun near the centre, and the loop became a side effect of Earth overtaking Mars. With plain circles the two pictures give exactly the same direction to Mars. Copernicus still needed small epicycles of his own, because real orbits are not circles. Historians who have counted the circles find his system was not much simpler than the Ptolemaic models of his day, and not more accurate. Its gain was in explanation: the loops, and the order and relative sizes of the orbits, all followed from one arrangement. Kepler's ellipses (1609) made the Sun-centred picture both simpler and far more accurate.
 
 **Where it runs out.** When the true curve is two sine waves, with 20 points cross-validation picks a gentle curve that misses the small ripples; with a few hundred it picks degree 10 or more. "Simple" also depends on your language: two sine waves are short to write with sines and long as a polynomial. And some very large machine-learning models keep improving on test data after they can fit the training data exactly, a pattern called "double descent" (Belkin and colleagues, 2019). It suggests counting parameters is a crude measure of complexity, without settling what simplicity is.
 
@@ -93,7 +93,7 @@ In real life nobody hands you fresh red dots. So you hide a few of your own, dra
 - P. V. Spade and C. Panaccio, "William of Ockham", Stanford Encyclopedia of Philosophy.
 - W. M. Thorburn, "The Myth of Occam's Razor", Mind 27 (1918) 345–353.
 - A. Baker, "Simplicity", Stanford Encyclopedia of Philosophy.
-- I. Newton, Philosophiae Naturalis Principia Mathematica, 2nd ed. 1713, 3rd ed. 1726; trans. A. Motte, 1729.
+- I. Newton, Philosophiae Naturalis Principia Mathematica, 1687; 2nd ed. 1713, 3rd ed. 1726; trans. A. Motte, 1729.
 - T. S. Kuhn, The Copernican Revolution (1957); O. Gingerich, The Book Nobody Read (2004).
 - H. Akaike, "Information theory and an extension of the maximum likelihood principle", 2nd International Symposium on Information Theory (1973).
 - M. Stone, "Cross-validatory choice and assessment of statistical predictions", J. Royal Statistical Society B 36 (1974) 111–147.

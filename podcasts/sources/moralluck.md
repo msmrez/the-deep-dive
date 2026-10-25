@@ -23,7 +23,7 @@ The timeline the game shows:
 - **1785:** Kant's Groundwork: a good will has its full worth whatever it achieves.
 - **1976:** Williams and Nagel, "Moral Luck", a symposium of the Aristotelian Society.
 - **1979:** Nagel's revised essay appears in his book Mortal Questions.
-- **1981:** Williams' revised essay heads his collection Moral Luck.
+- **1981:** Williams' revised essay gives its title to his collection Moral Luck.
 - **1993:** Daniel Statman edits Moral Luck, an anthology of the debate.
 
 ## The idea, simply

@@ -11,14 +11,14 @@
 
 How can a worker bee that never breeds be a product of natural selection? Darwin saw the problem himself. In On the Origin of Species (1859) he called sterile worker insects "one special difficulty, which at first appeared to me insuperable, and actually fatal to my whole theory." If selection favours whoever leaves the most offspring, how does a caste with no offspring keep evolving? He suggested selection could act on the family as well as on the individual.
 
-For a century, many biologists explained self-sacrifice as being for the good of the group or the species. Geneticists looked for something sharper. A quip attributed to J. B. S. Haldane, reported in 1955, holds the seed: he would lay down his life for two brothers or eight cousins.
+For a century, many biologists explained self-sacrifice as being for the good of the group or the species. Geneticists looked for something sharper. In 1955 J. B. S. Haldane wrote down the seed of the idea: the arithmetic of saving drowning relatives. A quip later attributed to him puts it best: he would lay down his life for two brothers or eight cousins.
 
 In 1964 W. D. Hamilton, a young graduate student in London, did the arithmetic in two papers. A gene for helping can spread when the benefit to the one helped, weighted by relatedness, beats the cost to the helper: rB > C.
 
 The timeline the game shows:
 
 - **1859:** Darwin's On the Origin of Species names sterile worker insects as a special difficulty for his theory.
-- **1955:** A quip attributed to J. B. S. Haldane is reported: he would lay down his life for two brothers or eight cousins.
+- **1955:** J. B. S. Haldane works out the arithmetic of saving drowning relatives in an article, "Population genetics". The famous quip, two brothers or eight cousins, is reported later, in 1975, by John Maynard Smith.
 - **1964:** W. D. Hamilton publishes "The genetical evolution of social behaviour I and II" in the Journal of Theoretical Biology.
 - **1970:** George Price publishes "Selection and covariance" in Nature, a general equation for selection that Hamilton went on to use.
 - **1976:** Richard Dawkins's The Selfish Gene brings the gene's-eye view to a wide audience.

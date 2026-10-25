@@ -64,7 +64,7 @@ In 1982 a scientist shone a beam through a metal alloy and saw bright dots in ri
 
 **Chapter 2, Penrose rhombs.** Change the generation with minus and plus, start from the Sun or One thick, zoom with the tiles, show halves, mark 5-fold spots and press Turn 1/5.
 
-**Chapter 3, Laying by hand.** Lay tiles edge by edge with Next edge, Other tile and Place, or press Lay at random and watch it get stuck. Turn the arrow rules off to see a plain repeating floor.
+**Chapter 3, Laying by hand.** Lay tiles edge by edge with Next edge, Other tile and Place, or press Lay at random and watch it get stuck. Turn the arrow rules off to lay tiles freely. Without the arrows the same shapes can also tile in a plain repeating pattern.
 
 **Chapter 4, Quasicrystals.** Compare the diffraction patterns of a Square crystal, Penrose points and Glass.
 

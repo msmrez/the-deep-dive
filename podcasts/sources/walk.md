@@ -11,7 +11,7 @@
 
 In the 1650s Blaise Pascal set Pierre de Fermat a puzzle. Two players bet one coin at a time until one of them holds every coin. What is the chance each ends up broke? Christiaan Huygens printed it in 1657 as the fifth problem at the end of De ratiociniis in ludo aleae. Jacob Bernoulli and Abraham de Moivre later solved it in general. We now call it the gambler's ruin.
 
-The same mathematics turned up far from the gaming table. In 1827 the botanist Robert Brown watched tiny particles released by pollen grains jiggle in water, and nobody could explain why. In 1900 Louis Bachelier modelled stock prices as random steps.
+The same mathematics turned up far from the gaming table. In 1827 the botanist Robert Brown watched tiny particles released by pollen grains jiggle in water, and nobody could explain why. In 1900 Louis Bachelier modelled the prices of French government bonds on the Paris exchange as random steps.
 
 In 1905 Karl Pearson asked readers of Nature where a man walking in random directions is likely to end up, and called it "the problem of the random walk". Lord Rayleigh replied that he had solved an equivalent problem years earlier. The same year Albert Einstein showed that Brown's jiggling is the sum of countless kicks from molecules, and Jean Perrin's careful measurements of 1908–09 confirmed it, settling the long argument over whether atoms are real. In 1921 George Pólya proved that a walker on a street grid is sure to get home, while one in three dimensions may never return.
 
@@ -19,7 +19,7 @@ The timeline the game shows:
 
 - **1657:** Huygens prints the gambler's ruin, a puzzle from Pascal and Fermat, as problem 5 of his book on games of chance.
 - **1827:** Robert Brown sees tiny particles from pollen jiggle in water and cannot say why.
-- **1900:** Louis Bachelier's thesis treats stock prices as random steps.
+- **1900:** Louis Bachelier's thesis treats French government bond prices on the Paris exchange as random steps.
 - **1905:** Karl Pearson names the "random walk" in Nature. Einstein explains Brown's jiggling.
 - **1908–09:** Jean Perrin measures the jiggling and weighs the atom. Nobel Prize, 1926.
 - **1921:** George Pólya proves a walker on a grid always gets home, but not in 3D.

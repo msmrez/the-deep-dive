@@ -13,7 +13,7 @@ In 1948 Claude Shannon, a mathematician at Bell Labs, the telephone company's re
 
 Engineers already had pieces. Samuel Morse's code gave common letters such as E the shortest signals. Harry Nyquist, in 1924, studied how fast a telegraph line can send signals. Ralph Hartley, in 1928, proposed measuring information by the logarithm of the number of possible messages, treating every message as equally likely.
 
-Shannon brought in probability. A message tells you more when it was harder to predict. He counted in binary digits, "bits", a word he credited to John Tukey, and called the average "entropy", a name John von Neumann reportedly suggested because the formula matched one in physics. He proved this number is the limit for compressing a message without loss. In 1952 David Huffman, then a graduate student at MIT, found the best way to build such codes in a term paper.
+Shannon brought in probability. A message tells you more when it was harder to predict. He counted in binary digits, "bits", a word he credited to John Tukey, and called the average "entropy", a name John von Neumann reportedly suggested because the formula matched one in physics. He proved this number is the limit for compressing a message without loss. In 1951 David Huffman, then a graduate student at MIT, found the best way to build such codes in a term paper. He published it in 1952.
 
 The timeline the game shows:
 
@@ -86,7 +86,7 @@ To shorten a message, give common letters short codes and rare letters long ones
 - The coin and die chances are given to you; real sources must be estimated from data.
 - The Huffman trees use counts taken from the message itself and ignore the cost of sending the code table along with it.
 - When counts tie, the game breaks ties by first appearance. Other choices give different trees with the same average length.
-- Your guessing score comes from one person and one short sentence, so it is only a rough upper estimate, not a measurement of English.
+- Your guessing score comes from one person and one short sentence, so it is only a rough illustration of Shannon's method, not a measurement of English.
 - Morse counts use International Morse code, which differs from the code Morse and Vail first used in America.
 - Shannon's other great result, the capacity of a noisy channel, is left out.
 

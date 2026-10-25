@@ -40,13 +40,13 @@ Betting half the best amount still gets you about three quarters of the growth, 
 
 **The game.** You start with $100. Each flip you stake a fixed share f of whatever you have right now. Heads, with chance 60%, adds the stake; tails takes it away. So each flip multiplies your money by 1 + f or 1 − f.
 
-**Why expected profit misleads.** Each bet has a positive expected profit: 0.6 × f − 0.4 × f = 0.2f of your money. That makes "bet it all" look best on average. But the chance of 100 heads in a row is 0.6 to the power 100, about 6 in 10^23. Almost surely one tails comes and you are broke.
+**Why expected profit misleads.** Each bet has a positive expected profit: 0.6 × f − 0.4 × f = 0.2f of your money. That makes "bet it all" look best on average. But the chance of 100 heads in a row is 0.6 to the power 100, about 7 in 10^23. Almost surely one tails comes and you are broke.
 
 **The growth rate.** After many flips your money is multiplied by (1+f) about pn times and (1−f) about qn times, where q = 1 − p. Taking logarithms gives the growth rate per bet: g(f) = p·ln(1+f) + q·ln(1−f). Your money then behaves like e to the power n·g. The peak is at the Kelly fraction f* = p − q = 2p − 1. For a 60% coin that is 20%, with g about 0.0201 per flip: your money doubles roughly every 34 flips. If heads pays b to 1, the peak is at (bp − q)/b, the edge divided by the odds. Past the peak the curve falls and crosses zero near twice f*. At 60% it crosses at about 39%. Bet more than that and you lose money in the long run, on a coin that favours you.
 
 **Median versus mean.** With 300 players, the median, the player in the middle, follows the growth-rate prediction 100·e^(n·g) almost exactly. The mean, 100·(1 + 0.2f)^n, is always higher and keeps rising as you bet more, all the way to betting everything. It is held up by a handful of extreme winners. That gap is why Kelly maximises the growth rate and not the expected profit.
 
-**Half-Kelly.** For small edges, g is close to a parabola, so half the peak bet gives 3/4 of the peak growth. At 60% the exact ratio is 0.747. In the smooth approximation Thorp used, the chance of ever falling to half your money is 1/2 at full Kelly and 1/8 at half-Kelly. If you believe the coin is 70% but it is really 60%, full Kelly says bet 40%, right at the zero crossing, and you stop growing. Half-Kelly on the same mistake still grows. Many practitioners bet a fraction of Kelly for this reason.
+**Half-Kelly.** For small edges, g is close to a parabola, so half the peak bet gives 3/4 of the peak growth. At 60% the exact ratio is 0.747. In the smooth approximation Thorp used, the chance of ever falling to half your money is 1/2 at full Kelly and 1/8 at half-Kelly. If you believe the coin is 70% but it is really 60%, full Kelly says bet 40%, just past the zero crossing, and your money slowly shrinks. Half-Kelly on the same mistake still grows. Many practitioners bet a fraction of Kelly for this reason.
 
 **The 2016 experiment.** Victor Haghani and Richard Dewey gave 61 participants, mostly young people with quantitative training, $25 and a coin they were told came up heads 60% of the time, for 30 minutes. Winnings were capped at $250. The paper reports that 28% went bust and only 21% reached the $250 maximum. The authors note that a constant bet of 10% to 20% of current money would have reached the cap far more often.
 
@@ -56,7 +56,7 @@ Betting half the best amount still gets you about three quarters of the growth, 
 - **20%:** the Kelly bet for a 60% even-money coin, f* = p − q.
 - **0.0201 and 34:** growth per flip at 20%, and flips to double.
 - **About 39%:** where growth turns negative.
-- **6 in 10^23:** the chance of 100 heads in a row.
+- **7 in 10^23:** the chance of 100 heads in a row.
 - **3/4 (0.747):** growth kept by half-Kelly. **1/2 and 1/8:** chance of ever halving at full and half-Kelly.
 - **61 people, $25, $250 cap, 28% bust, 21% at the cap:** the 2016 experiment.
 

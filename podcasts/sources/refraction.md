@@ -42,7 +42,7 @@ White light is a mix of all the colours, and glass bends each a tiny bit differe
 
 **Lenses.** A thin convex lens bends each ray by an amount proportional to how far from the centre it passes. A ray parallel to the axis leaves through the far focal point; one through the centre goes straight on; one through the near focal point leaves parallel. Where they meet is the image. The lens formula is 1/f = 1/d_o + 1/d_i, with magnification m = −d_i/d_o. Beyond f, the image is real and upside down: you could catch it on paper, as a camera or your eye does. Exactly at f, the rays leave parallel and no image forms. Inside f, the rays still spread; traced backwards they meet in an upright, enlarged virtual image. That is a magnifying glass.
 
-**Prisms and dispersion.** The index of glass is a little higher for short wavelengths. Cauchy's formula, n(λ) ≈ A + B/λ², captures that well across visible light. Newton bought a prism in 1666 and found that a narrow beam spread into a long band of colour. He let a single colour through a second prism and it did not split further. He concluded that white light is a mixture and that each colour has its own fixed bending. Flint glass spreads colours more than crown glass, which is why lens makers pair the two to cancel colour fringes. The real fan is narrow, about a degree in crown glass.
+**Prisms and dispersion.** The index of glass is a little higher for short wavelengths. Cauchy's formula, n(λ) ≈ A + B/λ², captures that well across visible light. Newton bought a prism in 1666 and found that a narrow beam spread into a long band of colour. He let a single colour through a second prism and it did not split further. He concluded that white light is a mixture and that each colour has its own fixed bending. Flint glass spreads colours more than crown glass, which is why lens makers pair the two to cancel colour fringes. The real fan is narrow, a little over a degree in crown glass.
 
 **Rainbows.** A ray's exit angle from a drop, measured from the direction straight away from the sun, rises and then falls as the ray moves across the drop. At the turning point, the minimum deviation, nearby rays all leave at almost the same angle, so the light piles up there. For water (n ≈ 1.333) that happens at about 42°; the condition is cos² i = (n² − 1)/3. Red has a slightly lower index than violet, so red sits on the outside of the main bow. Rays that bounce twice turn at about 51°, making the fainter secondary bow with its colours reversed. No light from one or two bounces leaves between 42° and 51°, so the sky between the bows is darker. Every drop at 42° from the shadow of your head sends you the bright light, so the bow is a circle around that point.
 
@@ -52,7 +52,7 @@ White light is a mix of all the colours, and glass bends each a tiny bit differe
 - **n₁ sin θ₁ = n₂ sin θ₂:** Snell's law.
 - **48.8° and 24.4°:** the critical angles for water and diamond.
 - **1/f = 1/d_o + 1/d_i:** the thin-lens formula.
-- **About 1 degree:** the width of the colour fan in crown glass.
+- **A little over 1 degree:** the width of the colour fan in crown glass.
 - **42° and 51°:** the primary and secondary rainbows.
 
 ## What you can try in the game

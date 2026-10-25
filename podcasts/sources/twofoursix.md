@@ -36,7 +36,7 @@ A test where both your guess and the rule say yes feels good but teaches you not
 
 Seeing a thousand white swans cannot prove all swans are white, but one black swan proves they are not. So the smart move is to look for the case that would break your idea.
 
-But trying numbers you expect to fit is not always a mistake. It catches a guess that is too wide, while trying numbers you expect to fail catches a guess that is too narrow. In the 2-4-6 game the natural guesses were all too narrow, so only the second kind could help. Since you usually do not know which mistake you are making, try both.
+But trying numbers you expect to fit is not always a mistake. It catches a guess that is too wide, while trying numbers you expect to fail catches a guess that is too narrow. In the 2-4-6 game the usual guesses were too narrow, so only the second kind could help. Since you usually do not know which mistake you are making, try both.
 
 ## The idea, properly
 
@@ -51,7 +51,7 @@ Only the two middle kinds surprise you, and only surprises can show a guess is w
 
 **Popper's move.** A thousand agreeing cases cannot prove "all swans are white". For centuries Europeans had only seen white swans. In 1697 Willem de Vlamingh's Dutch expedition recorded black swans in Western Australia. No count of white swans could have shown the claim was safe; one sighting settled it. Popper turned this asymmetry into a method: state your idea so it could be wrong, then aim your tests where it would break. A rule that survives hard attempts to break it earns trust. One that only collects agreement has not been tested yet.
 
-**The positive test strategy.** In 1987 Klayman and Ha gave the habit of testing expected yeses this name. A yes-test can expose a guess that is too broad. A no-test can expose a guess that is too narrow. Wason's rule made every natural guess too narrow, so yes-tests could never fail. When your guess is broader than the truth, or a similar size, yes-tests often find the mistake fast. And when the truth is rare, a no-test usually just comes back "doesn't fit" and teaches little. Wason's task punishes yes-tests because the rule was much broader than any natural guess. Many real problems are not built that way.
+**The positive test strategy.** In 1987 Klayman and Ha gave the habit of testing expected yeses this name. A yes-test can expose a guess that is too broad. A no-test can expose a guess that is too narrow. Wason's rule made the usual guesses, like "up by two", too narrow, so yes-tests could never fail. When your guess is broader than the truth, or a similar size, yes-tests often find the mistake fast. And when the truth is rare, a no-test usually just comes back "doesn't fit" and teaches little. Wason's task punishes yes-tests because the rule was much broader than the usual guesses. Many real problems are not built that way.
 
 **The chances.** In chapter 4 the game estimates, for four replays, the chance that one random yes-test or one random no-test exposes the guess. It counts whole-number triples from 0 to 20 and uses 24,000 seeded random draws.
 
@@ -81,7 +81,7 @@ Only the two middle kinds surprise you, and only surprises can show a guess is w
 ## Common mistakes
 
 - **"Every test that fits makes my guess more certain."** A yes-test that fits cannot tell your guess from the rule when your guess sits inside it.
-- **"Testing cases you expect to fit is always a bias."** It catches guesses that are too broad. It failed in Wason's task because every natural guess was too narrow.
+- **"Testing cases you expect to fit is always a bias."** It catches guesses that are too broad. It failed in Wason's task because the usual guesses were too narrow.
 - **"Enough agreeing cases prove a rule."** Agreeing cases can never prove a general rule. One clear counterexample can sink it.
 - **"No-tests are always better."** When the truth is rare, a no-test usually comes back "doesn't fit" and teaches little. Use both.
 - **"People who failed were careless."** Many announced their guess with confidence after every test fit. The task was built so that natural tests could not fail.

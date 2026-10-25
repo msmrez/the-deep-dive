@@ -13,7 +13,7 @@ In 1980 John Searle, a philosopher at the University of California, Berkeley, pu
 
 Searle took aim at a view he called strong AI: that a computer running the right program would literally understand, the way a person does. His question was whether such a program understands the story, or only produces answers that look as if it does. To test it, he imagined a person who knows no Chinese, shut in a room with a rulebook.
 
-The journal printed the paper alongside replies from many researchers, many of them sharply critical. Searle answered several objections in the paper itself, and those are the replies the game presents in chapter 4.
+The journal printed the paper alongside replies from many researchers, many of them sharply critical. Searle answered several objections in the paper itself. Four of them are the replies the game presents in chapter 4, along with a newer debate about language models.
 
 The timeline the game shows:
 

@@ -95,8 +95,9 @@ The old rules said a warm oven should blast out endless blue and ultraviolet lig
 - G. Kirchhoff, "Über das Verhältnis zwischen dem Emissionsvermögen und dem Absorptionsvermögen der Körper für Wärme und Licht", Annalen der Physik 109 (1860).
 - M. Planck, "Zur Theorie des Gesetzes der Energieverteilung im Normalspectrum", Verhandlungen der Deutschen Physikalischen Gesellschaft 2 (1900), 237–245.
 - A. A. Penzias and R. W. Wilson, "A Measurement of Excess Antenna Temperature at 4080 Mc/s", Astrophysical Journal 142 (1965), 419.
-- J. C. Mather et al., "A preliminary measurement of the cosmic microwave background spectrum by COBE", Astrophysical Journal Letters 354 (1990), L37.
+- J. C. Mather et al., "A preliminary measurement of the cosmic microwave background spectrum by the Cosmic Background Explorer (COBE) satellite", Astrophysical Journal Letters 354 (1990), L37.
 - D. J. Fixsen et al., "The Cosmic Microwave Background Spectrum from the Full COBE FIRAS Data Set", Astrophysical Journal 473 (1996), 576.
+- J. C. Mather et al., "Calibrator Design for the COBE Far-Infrared Absolute Spectrophotometer (FIRAS)", Astrophysical Journal 512 (1999), 511 (T = 2.725 K).
 - IAU 2015 Resolution B3 (nominal solar effective temperature 5,772 K). CODATA 2018 values of h, k, c, b and σ.
 - C. Wyman, P.-P. Sloan and P. Shirley, "Simple Analytic Approximations to the CIE XYZ Color Matching Functions", JCGT 2(2) (2013).
 - T. S. Kuhn, Black-Body Theory and the Quantum Discontinuity, 1894–1912 (1978).

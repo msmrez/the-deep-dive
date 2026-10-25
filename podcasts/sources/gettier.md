@@ -57,7 +57,7 @@ Philosophers tried adding one more rule to keep luck out. Each rule fixes some o
 
 Linda Zagzebski (1994) argued that any account that leaves a gap between being well supported and being true will meet a new Gettier case. That worry remains disputed.
 
-**Asking people.** In 2001, Weinberg, Nichols and Stich reported, from small samples of US students, that students of East Asian and South Asian background said "really knows" in a car story more often than students of Western background. Later attempts, including two in 2015, did not find the difference. Nagel, San Juan and Mar (2013) and a large project led by Edouard Machery (2017) found most people across several countries denied knowledge. Answers still move with wording and story type, and agreement does not by itself show that people are right.
+**Asking people.** In 2001, Weinberg, Nichols and Stich reported, from small samples of US students, that students of East Asian and South Asian background said "really knows" in a car story more often than students of Western background. Later attempts, including two in 2015, did not find the difference. Nagel, San Juan and Mar (2013) found most people denied knowledge, with no clear differences by ethnicity or gender. A large project led by Edouard Machery (2017) found the same across several countries. Answers still move with wording and story type, and agreement does not by itself show that people are right.
 
 ### Key numbers
 
@@ -108,7 +108,7 @@ Linda Zagzebski (1994) argued that any account that leaves a gap between being w
 - M. Clark, "Knowledge and Grounds", Analysis 24 (1963).
 - K. Lehrer and T. Paxson, "Knowledge: Undefeated Justified True Belief", Journal of Philosophy 66 (1969).
 - A. I. Goldman, "Discrimination and Perceptual Knowledge", Journal of Philosophy 73 (1976).
-- R. M. Chisholm, Theory of Knowledge.
+- R. M. Chisholm, Theory of Knowledge (1966; 2nd ed. 1977).
 - L. BonJour, "Externalist Theories of Empirical Knowledge", Midwest Studies in Philosophy 5 (1980).
 - R. Nozick, Philosophical Explanations (1981).
 - L. Zagzebski, "The Inescapability of Gettier Problems", Philosophical Quarterly 44 (1994).
@@ -116,7 +116,10 @@ Linda Zagzebski (1994) argued that any account that leaves a gap between being w
 - J. Weinberg, S. Nichols and S. Stich, "Normativity and Epistemic Intuitions", Philosophical Topics 29 (2001).
 - J. Lackey, "Why We Don't Deserve Credit for Everything We Know", Synthese 158 (2007).
 - E. Sosa, A Virtue Epistemology (2007).
+- C. Starmans and O. Friedman, "The Folk Conception of Knowledge", Cognition 124 (2012).
 - J. Nagel, V. San Juan and R. Mar, "Lay Denial of Knowledge for Justified True Beliefs", Cognition 129 (2013).
+- M. Kim and Y. Yuan, "No Cross-Cultural Differences in the Gettier Car Case Intuition", Episteme 12 (2015).
+- H. Seyedsayamdost, "On Normativity and Epistemic Intuitions: Failure of Replication", Episteme 12 (2015).
 - E. Machery et al., "Gettier Across Cultures", Noûs 51 (2017).
 
 ## Customize prompt

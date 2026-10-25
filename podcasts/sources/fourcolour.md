@@ -48,7 +48,7 @@ The proof for four works like a checklist. First show that every map must contai
 
 **Can you trust it?** Some mathematicians felt that a proof no person could check by hand was a different kind of proof. The philosopher Thomas Tymoczko argued in 1979 that accepting it changed what "proof" means. Small errors were later found in the hand-checked part and repaired. In 1997 a simpler proof used 633 patterns, still checked by computer, and gave a fast method for finding a four-colouring. In 2005 Gonthier, with Benjamin Werner, finished a proof in Coq, where every step is verified by a small program that is itself easy to inspect.
 
-**Other surfaces.** On a doughnut shape, a torus, seven regions can all touch each other, so seven colours can be needed, and seven always suffice. Heawood's 1890 formula for surfaces with holes was proved correct for all of them, with one exception, in 1968.
+**Other surfaces.** On a doughnut shape, a torus, seven regions can all touch each other, so seven colours can be needed, and seven always suffice. Heawood's 1890 formula for surfaces with holes was proved correct for every one of them in 1968. The odd one out is the Klein bottle, a one-sided surface: the formula says seven there, but six colours always do.
 
 ### Key numbers
 

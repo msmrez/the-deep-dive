@@ -467,7 +467,7 @@ td.offcol { background: rgba(0, 0, 0, 0.18); }
       <p><b>Small print</b></p>
       <ul class="small-print">
         <li>The examples use small, hand-built electorates chosen to show each effect clearly. They say nothing about how often these effects happen in real elections.</li>
-        <li>Arrow stated his theorem about a group <i>ranking</i>. The switches here use a simpler version about choosing a <i>winner</i>, checked by computer for three options and three or five voters. "No spoilers" is tested by dropping one losing option.</li>
+        <li>Arrow stated his theorem about a group <i>ranking</i>. The switches here use a simpler version about choosing a <i>winner</i>, checked by computer for three options and three or five voters. "No spoilers" is tested two ways: by dropping one losing option, and by checking that a two-way vote depends only on how voters rank that pair.</li>
         <li>Ties are broken by alphabetical order. Real rules break ties in other ways, such as lots.</li>
         <li>Every voter here votes sincerely. Tactical voting, the subject of Gibbard and Satterthwaite, is mentioned but not modelled.</li>
       </ul>
@@ -590,7 +590,7 @@ const SPOILER = [{ r: [0, 1, 3], n: 3 }, { r: [1, 0, 3], n: 2 }, { r: [1, 3, 0],
 /* ---- Arrow's switches, checked by brute force on 3 options ---- */
 const CONDITIONS = [
   { id: "pareto", short: "Unanimity", long: "If every voter prefers X to Y, Y does not win." },
-  { id: "iia", short: "No spoilers", long: "Dropping a losing option never changes the winner (independence of irrelevant alternatives)." },
+  { id: "iia", short: "No spoilers", long: "Who wins between X and Y depends only on how voters rank X against Y. So dropping a losing option never changes the winner." },
   { id: "nodict", short: "No dictator", long: "No single voter always gets their way." },
   { id: "domain", short: "Any ballots", long: "Every voter may rank the options in any order." },
   { id: "trans", short: "No cycles", long: "There is always a clear winner: the group's preferences never go in a circle." },
@@ -619,6 +619,7 @@ const MENUS = [[0, 1, 3], [0, 1], [0, 3], [1, 3]];
 function audit(rule, n) {
   const out = { pareto: null, iia: null, nodict: null, domain: null, trans: null, checked: 0 };
   const dictCandidates = new Set(Array.from({ length: n }, (_, i) => i));
+  const pairSeen = new Map();
   for (const P of profiles(n)) {
     if (rule.accepts && !rule.accepts(P)) { if (!out.domain) out.domain = { P }; continue; }
     out.checked++;
@@ -627,6 +628,7 @@ function audit(rule, n) {
       if (w === null || w === undefined) { if (!out.trans) out.trans = { P, menu: m }; continue; }
       if (!out.pareto) { const x = m.find(x => x !== w && P.every(g => g.r.indexOf(x) < g.r.indexOf(w))); if (x !== undefined) out.pareto = { P, menu: m, winner: w, over: x }; }
       for (const i of [...dictCandidates]) if (restrict(P[i].r, m)[0] !== w) dictCandidates.delete(i);
+      if (m.length === 2 && !out.iia) { const key = m.join() + ":" + P.map(g => g.r.indexOf(m[0]) < g.r.indexOf(m[1]) ? 1 : 0).join(""); const seen = pairSeen.get(key); if (seen === undefined) pairSeen.set(key, { w, P }); else if (seen.w !== w) out.iia = { P, menu: m, winner: w, other: seen.P, otherWinner: seen.w }; }
       if (m.length === 3 && !out.iia) for (const z of m) {
         if (z === w) continue;
         const w2 = rule.pick(P, m.filter(x => x !== z));

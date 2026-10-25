@@ -336,7 +336,7 @@ sup { line-height: 0; }
         <p>Two piles are fed grain after grain. For each, the chart counts avalanches by size (number of topplings) and shows how common each size is. Both axes are logarithmic, so each step is ten times the last.</p>
         <p><span class="k spark"></span><b>Sandpile.</b> The points fall along a fairly straight line. That shape, a power law, means there is no typical avalanche: each size is a fixed factor rarer than one a step smaller, all the way up until avalanches reach the size of the table.</p>
         <p><span class="k clay"></span><b>Leaky pile.</b> The same rule, except every grain passed in a topple is lost with chance <i>p</i>. It never reaches the critical state. Small avalanches look similar, then large ones drop away fast.</p>
-        <p class="note" style="margin-top:12px">Try a bigger table: the sandpile's line runs further before it bends down, while the leaky pile's cut-off stays put. The slope is measured here, on your run, by a straight-line fit. Published estimates for this model vary, roughly 1.0 to 1.3 depending on method and grid size, and some researchers argue it is not one clean power law at all. Treat the number as approximate.</p>
+        <p class="note" style="margin-top:12px">Try a bigger table: the sandpile's line runs further before it bends down. With p = 0.05 or 0.2 the leaky pile's cut-off stays put. At p = 0.01 the leak is so slight that the table edge still matters on these small tables, so its cut-off creeps up too. The slope is measured here, on your run, by a straight-line fit. The line runs downhill, so the slope shows as negative; published estimates give its size, which varies, roughly 1.0 to 1.3 depending on method and grid size, and some researchers argue it is not one clean power law at all. Treat the number as approximate.</p>
       </div>
       <dl class="read" id="r3" aria-live="off">
         <dt>Sandpile avalanches</dt><dd id="r3nC">0</dd>
@@ -439,7 +439,7 @@ sup { line-height: 0; }
         </ul>
         <p><b>Sources</b></p>
         <ol class="sources">
-          <li>P. Bak, C. Tang and K. Wiesenfeld, "Self-organized criticality: An explanation of 1/f noise", <i>Physical Review Letters</i> 59, 381 (1987).</li>
+          <li>P. Bak, C. Tang and K. Wiesenfeld, "Self-organized criticality: An explanation of the 1/f noise", <i>Physical Review Letters</i> 59, 381 (1987).</li>
           <li>D. Dhar, "Self-organized critical state of sandpile automaton models", <i>Physical Review Letters</i> 64, 1613 (1990).</li>
           <li>P. Bak, <i>How Nature Works: The Science of Self-Organized Criticality</i>, Copernicus (1996).</li>
           <li>V. Frette, K. Christensen, A. Malthe-Sørenssen, J. Feder, T. Jøssang and P. Meakin, "Avalanche dynamics in a pile of rice", <i>Nature</i> 379, 49 (1996).</li>
@@ -648,13 +648,15 @@ function criticalPile(w, h, seed, grains) {
   return p;
 }
 
-/* Log-binned histogram of avalanche sizes (topplings), 4 bins per factor of two. */
+/* Log-binned histogram of avalanche sizes (topplings), 4 bins per factor of two.
+   c1, c2, c3 are exact counts of sizes 1-99, 100-999 and 1,000 or more. */
 const BINS_PER_OCTAVE = 4;
-function makeHist() { return { counts: [], n: 0, zeros: 0, max: 0 }; }
+function makeHist() { return { counts: [], n: 0, zeros: 0, max: 0, c1: 0, c2: 0, c3: 0 }; }
 function binOf(s) { return Math.floor(Math.log2(s) * BINS_PER_OCTAVE + 1e-9); }
 function binEdges(b) { return [Math.pow(2, b / BINS_PER_OCTAVE), Math.pow(2, (b + 1) / BINS_PER_OCTAVE)]; }
 function histAdd(hg, s) {
   if (s <= 0) { hg.zeros++; return; }
+  if (s >= 1000) hg.c3++; else if (s >= 100) hg.c2++; else hg.c1++;
   const b = binOf(s);
   while (hg.counts.length <= b) hg.counts.push(0);
   hg.counts[b]++; hg.n++; if (s > hg.max) hg.max = s;
@@ -1186,7 +1188,7 @@ function runDrop(run, mark) {
     let readT = 0, fit = null;
     function read() {
       const warming = crit.warm > 0;
-      $("#r3nC").textContent = warming ? "settling…" : fmt(crit.hist.n + crit.hist.zeros);
+      $("#r3nC").textContent = warming ? "settling…" : fmt(crit.hist.n);
       fit = fitSlope(histPoints(crit.hist), 10, L * L / 10);
       $("#r3Slope").textContent = fit ? `${fit.slope.toFixed(2)} (sizes 10 to ${fmt(L * L / 10)})` : "…";
       $("#r3MaxC").textContent = fmt(crit.hist.max);
@@ -1470,8 +1472,7 @@ function runDrop(run, mark) {
       // shares by size
       const hx = 16 + ps + (narrow ? 18 : 40), hw = w - hx - 16;
       const hg = stats.hist, tot = hg.n + hg.zeros;
-      let c1 = 0, c2 = 0, c3 = 0;
-      histPoints(hg).forEach(q => { if (q.lo >= 1000) c3 += q.count; else if (q.lo >= 100) c2 += q.count; else c1 += q.count; });
+      const c1 = hg.c1, c2 = hg.c2, c3 = hg.c3;
       const rows = [["no topple", hg.zeros], ["1 to 99", c1], ["100 to 999", c2], ["1,000 or more", c3]];
       text(ctx, "What one grain sets off", hx, by + 10, `500 12px ${BODY}`, C.muted);
       if (!narrow) text(ctx, `${fmt(tot)} grains`, hx + hw, by + 10, `400 11px ${MONO}`, C.muted, "right");

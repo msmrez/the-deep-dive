@@ -42,13 +42,13 @@ The slopes you read off match the formulas (x²)′ = 2x, (sin x)′ = cos x and
 
 **Secant to tangent.** A secant, or chord, through P = (a, f(a)) and Q = (a + h, f(a + h)) has slope (f(a + h) − f(a))/h. You cannot set h to zero, because the division would be 0/0. Instead shrink h, and the slope agrees with the tangent to more and more digits. The number it closes in on is the derivative f′(a). For x² the gap is exactly h, since ((a + h)² − a²)/h = 2a + h. That is Fermat's adequality written as a limit. The limit idea answered Berkeley's complaint: nothing has to be "infinitely small", only as small as you like.
 
-**Rounding.** Computers round numbers. Push h much below a millionth and rounding errors start to swamp the answer, so the game's table stops at 0.000001.
+**Rounding.** Computers round numbers. Below about h = 0.00000001 (10⁻⁸), rounding errors start to grow, and near 10⁻¹⁵ they swamp the answer. The game's table stops at 0.000001.
 
 **Where it fails: the corner.** The graph of |x| at 0 looks the same at every zoom: a V. From the left the slope is −1, from the right +1. The two one-sided limits disagree, so there is no derivative at 0. Move away from 0 and the curve is straight at once.
 
 **Where it fails: the monster.** In 1872 Weierstrass presented to the Berlin Academy a function that is continuous everywhere and has a derivative nowhere: W(x) = Σ aⁿ cos(bⁿπx). The game uses a = 1/2 and b = 13, which meets his condition that b is odd and ab > 1 + 3π/2. Each term adds wiggles 13 times narrower and half as tall. Zoom in and fresh wiggles keep appearing, so chord slopes jump about and grow instead of settling. Before this, many mathematicians assumed a continuous curve must be smooth at most points. Some called such functions monsters. Today rough curves like this are used to model coastlines and noisy signals. Continuity does not guarantee a derivative.
 
-**The slope curve and rates.** Record the slope at every point and you draw a second curve. For x² it is the straight line 2x. For sin x it is cos x, the same wave shifted a quarter turn. For eˣ the slope curve is the curve itself. A ball dropped from rest falls about 4.9t² metres in t seconds. The slope of that curve is its speed, 9.8t m/s: a straight line, because gravity adds the same speed every second. Newton called a quantity's rate of change its fluxion; Leibniz wrote it ds/dt. The derivative of position is speed and the derivative of speed is acceleration, which is how Newton wrote his laws of motion.
+**The slope curve and rates.** Record the slope at every point and you draw a second curve. For x² it is the straight line 2x. For sin x it is cos x, the same wave shifted a quarter turn. For eˣ the slope curve is the curve itself. A ball dropped from rest falls about 4.9t² metres in t seconds. The slope of that curve is its speed, 9.8t m/s: a straight line, because gravity adds the same speed every second. Newton called a quantity's rate of change its fluxion; Leibniz wrote it ds/dt. The derivative of position is speed and the derivative of speed is acceleration. That is how Newton's laws of motion are written today.
 
 ### Key numbers
 
@@ -79,14 +79,14 @@ The slopes you read off match the formulas (x²)′ = 2x, (sin x)′ = cos x and
 - **"Calculus needs infinitely small quantities."** The limit idea needs nothing infinitely small, only as small as you like. This answered Berkeley.
 - **"Zoom far enough and a curve becomes exactly straight."** It never does; the gap only becomes smaller than anything you choose.
 - **"A continuous curve must have a slope."** A corner breaks it at a point; Weierstrass's function breaks it everywhere.
-- **"Smaller h on a computer is always better."** Below about a millionth, rounding errors swamp the answer.
+- **"Smaller h on a computer is always better."** Below about 10⁻⁸, rounding errors start to grow, and near 10⁻¹⁵ they swamp the answer.
 - **"Newton alone invented calculus."** Historians credit Newton and Leibniz as independent, and many others worked on tangents.
 
 ## What we don't know or simplified
 
 - "Looks straight" means the gap from a chord is under half a pixel; the maths needs the gap to shrink faster than the window, without end.
 - Slopes are computed with floating-point numbers, using a tiny symmetric gap in chapter 4.
-- The Weierstrass curve is a sum of 12 terms, and the zoom is capped at ×10⁸ so the missing terms stay below one pixel. Its vertical scale is stretched to fit.
+- The Weierstrass curve is a sum of 12 terms, and the zoom is capped at ×10⁸. The missing terms are thinner than a pixel but would add a few percent of extra jitter to the height. Its vertical scale is squeezed to fit.
 - The falling ball has no air resistance and uses g = 9.8 m/s².
 - The history is compressed: many others, including Descartes, Wallis and Huygens, worked on tangents in the same decades.
 

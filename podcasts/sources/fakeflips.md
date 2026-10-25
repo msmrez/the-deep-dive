@@ -44,7 +44,7 @@ And after five heads, a coin is not "due" a tail. It has no memory.
 
 **The classroom trick.** A well-known classroom demonstration, credited to different teachers and authors, has half a class really flip a coin 100 times and the other half make it up. The teacher's rule: no run of 6 or more, so probably fake. The rule is good, not perfect. Computed exactly, a real sheet of 100 flips has a run of 6 or more 81% of the time, so about one honest student in five gets wrongly accused. In the game's model of a faker, only a few percent of fake sheets have such a run.
 
-**The hot hand.** In 1985 Thomas Gilovich, Robert Vallone and Amos Tversky studied basketball shooting, including a controlled shooting experiment with college players. They found players did no better after hits than after misses, and called the belief in a hot hand a misperception of random streaks. In 2018 Joshua Miller and Adam Sanjurjo pointed out a subtle bias. Take a short record of shots, look at every shot that follows a hit, and work out the share that went in. For a shooter with no hot hand at all, that share averages below 50%. With 4 shots it averages 17/42, about 40.5%. So comparing to 50% hides a real effect. Correcting for the bias, they re-analysed the 1985 shooting experiment and found evidence of a modest hot hand. Both papers are careful work, research on real games continues, and the game takes no side on how big the effect is in sport.
+**The hot hand.** In 1985 Thomas Gilovich, Robert Vallone and Amos Tversky studied basketball shooting, including a controlled shooting experiment with college players. They found players did no better after hits than after misses, and called the belief in a hot hand a misperception of random streaks. In 2018 Joshua Miller and Adam Sanjurjo pointed out a subtle bias. Take a short record of shots, look at every shot that follows a hit, and work out the share that went in. For a shooter with no hot hand at all, that share averages below 50%. With 4 shots it averages 17/42, about 40.5%. So comparing to 50% can hide a real effect. Correcting for the bias, they re-analysed the 1985 shooting experiment and found evidence of a hot hand, which they describe as large and which reverses the original conclusion. Both papers are careful work, research on real games continues, and the game takes no side on how big the effect is in sport.
 
 **The gambler's fallacy.** The opposite mistake is to think a streak must end because chance "owes" you the other side. In 200,000 seeded fair flips, after any run of heads, the next flip is heads about half the time, whatever the length of the run. Averages settle down because new flips swamp old ones, not because the coin corrects itself.
 
@@ -70,7 +70,7 @@ And after five heads, a coin is not "due" a tail. It has no memory.
 
 **Chapter 3, The classroom trick.** Mark the sheets you think were invented, use "Show runs of 6+" to circle long runs, then press Check. "New class" deals a fresh set.
 
-**Chapter 4, Streaks in life.** In Hot hand, change the shots per player and see all equally likely records listed. In Gambler's fallacy, look at 200,000 flips and see what follows a run of heads.
+**Chapter 4, Streaks in life.** In Hot hand, see all 16 equally likely records of 4 shots listed, and change the shots per player to see the average share move on a curve. In Gambler's fallacy, look at 200,000 flips and see what follows a run of heads.
 
 **Chapter 5, What it means.** A summary: long runs are normal, counting turns tidiness into a number, and no test can prove one string random.
 
@@ -86,7 +86,7 @@ And after five heads, a coin is not "due" a tail. It has no memory.
 ## What we don't know or simplified
 
 - The real coin is a seeded pseudo-random generator, so a given seed always gives the same flips.
-- The detector runs two tests at roughly the 5% level, so it wrongly flags about one honest sequence in ten.
+- The detector runs two tests, and each wrongly flags a few percent of honest sequences. Together they wrongly flag about one honest 100-flip sequence in thirteen.
 - The fake sheets and the "typical fake" come from a simple switching model, not from data on real people: each made-up flip switches side 60% of the time, rising to 75% after three in a row and 90% after four.
 - The 60% figure for human switching is a typical finding and varies between studies and people.
 - The classroom demonstration is credited to different teachers and authors, so the game does not pin it on one.
@@ -101,7 +101,7 @@ And after five heads, a coin is not "due" a tail. It has no memory.
 - T. Gilovich, R. Vallone and A. Tversky, "The hot hand in basketball: on the misperception of random sequences", Cognitive Psychology 17 (1985).
 - M. F. Schilling, "The longest run of heads", The College Mathematics Journal 21 (1990).
 - M. Bar-Hillel and W. A. Wagenaar, "The perception of randomness", Advances in Applied Mathematics 12 (1991).
-- J. B. Miller and A. Sanjurjo, "Surprised by the hot hand fallacy? A truth in small numbers", Econometrica 86 (2018).
+- J. B. Miller and A. Sanjurjo, "Surprised by the hot hand fallacy? A truth in the law of small numbers", Econometrica 86 (2018).
 
 ## Customize prompt
 

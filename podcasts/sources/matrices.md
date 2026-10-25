@@ -48,7 +48,7 @@ Computers use these notes all the time, to turn and resize pictures in games and
 
 **The determinant.** A unit square starts with area 1. After the move its area is the determinant, ad − bc. Every shape's area is scaled by the same number. If the arrows swap sides, the plane has flipped and the determinant is negative. If it is zero, the plane collapses onto a line or a point, and no move can undo it.
 
-**Eigenvectors.** These are directions that the move only stretches or shrinks, never turns. The stretch factor is the eigenvalue, λ. In the game a grey test arrow sweeps round a circle while its image follows; when the two point along the same line, you have found an eigenvector. A rotation has none in the plane.
+**Eigenvectors.** These are directions that the move only stretches or shrinks, never turns. The stretch factor is the eigenvalue, λ. In the game a grey test arrow sweeps round a circle while its image follows; when the two point along the same line, you have found an eigenvector. A rotation has none in the plane, except a half turn, which flips every direction.
 
 **Where it is used.** In graphics, every corner of every shape in a game or film is multiplied by matrices to turn, scale and project it onto the screen, and graphics chips are built to do this very fast. In data, a table of measurements is a matrix. The eigenvectors of its spread point along the main directions in which the data varies; this is principal component analysis. The layers of a neural network are mostly matrix products with a simple bend between them.
 
@@ -81,7 +81,7 @@ Computers use these notes all the time, to turn and resize pictures in games and
 - **"Order does not matter, like ordinary multiplication."** Usually B·A and A·B differ. Socks then shoes is not shoes then socks.
 - **"A then B is written A·B."** It is written B·A. The move nearest the house acts first.
 - **"A negative determinant means the area is negative."** It means the plane has flipped. The size of the number is the area factor.
-- **"Every move has a direction it only stretches."** A rotation has none in the plane.
+- **"Every move has a direction it only stretches."** Most rotations have none in the plane.
 - **"Sliding a picture sideways is a matrix move."** These moves keep the origin fixed. Graphics software adds an extra coordinate to fit sliding in.
 
 ## What we don't know or simplified
@@ -90,7 +90,7 @@ Computers use these notes all the time, to turn and resize pictures in games and
 - These moves always keep the origin fixed.
 - The animations show one path from start to finish, chosen for looks. Only the final matrix is the move.
 - Numbers on screen are rounded to two decimals.
-- A rotation does have eigenvalues, but they are complex numbers, with no direction in the plane to draw.
+- A rotation that is not a half turn (or no turn at all) still has eigenvalues, but they are complex numbers, with no direction in the plane to draw.
 - The counting board in the origins scene is a sketch. Historical boards and rod layouts varied.
 
 ## Sources

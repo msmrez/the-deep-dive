@@ -48,7 +48,7 @@ Living things change over time partly because some are better at surviving, and 
 
 u(p) = (1 − e^(−4Nsp)) / (1 − e^(−4Ns))
 
-For one new copy, p = 1/(2N), this becomes (1 − e^(−2s)) / (1 − e^(−4Ns)). It is an approximation for small s. The deciding quantity is N × s. When N × s is well below 1, drift rules and the better colour usually loses. When it is well above 1, selection rules. With N = 10 and s = 0.02, N × s is 0.2 and the formula gives amber a 10.8% chance, barely above the 10% it would have with no edge at all.
+For one new copy, p = 1/(2N), this becomes (1 − e^(−2s)) / (1 − e^(−4Ns)). It is an approximation for small s. The deciding quantity is N × s. When N × s is well below 1, drift rules and the better colour usually loses. When it is well above 1, selection rules. With N = 10 and s = 0.02, N × s is 0.2 and the formula gives amber a 14% chance, only a little above the 10% it would have with no edge. It still loses in most jars.
 
 **Bottlenecks and founders.** When a population shrinks to a few, the jar is refilled from a handful of beads. In the game a population of 500 has six colours, equally common. At generation 20 only a few individuals survive, five by default, for 3 generations, then it regrows to 500, while an untouched twin stays at 500. In the founders version, a few founders settle an island and their descendants double each generation up to 500 while the mainland carries on. Regrowing to 500 does not bring lost colours back. In this model only new mutations or migrants could.
 
@@ -63,7 +63,7 @@ Variety is measured as the chance that two random beads differ. With six equal c
 - **2N:** beads in the jar, two gene copies per individual.
 - **Starting share:** the chance a colour takes over when there is no advantage.
 - **N × s:** well below 1, drift rules; well above 1, selection rules.
-- **10% and 10.8%:** amber's chance with no edge, and with s = 0.02 at N = 10.
+- **10% and 14%:** amber's chance with no edge, and with s = 0.02 at N = 10.
 - **107, 16, 19:** Buri's populations, individuals each, and generations.
 - **500 and 6:** the bottleneck population and its starting colours; variety starts at 0.83.
 
@@ -110,4 +110,4 @@ Variety is measured as the chance that two random beads differ. With six equal c
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fisher and Wright arguing for decades over chance in evolution. Explain the simple version (a jar of beads refilled by luck) before the advanced one (Kimura's formula, N × s). Use the key numbers: N × s near 1, 10% vs 10.8%, Buri's 107 jars. Correct the mistakes, especially that the better gene wins. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Drift vs selection.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Fisher and Wright arguing for decades over chance in evolution. Explain the simple version (a jar of beads refilled by luck) before the advanced one (Kimura's formula, N × s). Use the key numbers: N × s near 1, 10% vs 14%, Buri's 107 jars. Correct the mistakes, especially that the better gene wins. Give no verdicts on open questions. Close by inviting listeners to open the game and try chapter 3, Drift vs selection.

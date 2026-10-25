@@ -79,7 +79,7 @@ As far as anyone knows, a paper strip, a reader that sees one square, and a card
 
 - **"The machine understands its task."** It does not. It looks up the row for what it sees and does exactly what the row says.
 - **"Real computers are Turing machines with endless memory."** A real computer has finite memory, so strictly it is a very large finite machine. It acts Turing complete for every problem that fits.
-- **"The Church–Turing thesis has been proved."** It is a thesis, not a theorem. Nobody has found a counterexample, but it cannot be proved.
+- **"The Church–Turing thesis has been proved."** It is a thesis, not a theorem. Nobody has found a counterexample. Most experts think it cannot be proved, because "step-by-step procedure" is an informal idea.
 - **"If a machine runs a long time, it never halts."** No procedure can decide, for every machine, whether it will halt. The game only says "hasn't halted after 200 steps", never "never halts".
 - **"Universal means fast."** The sealed card took dozens of its own steps for each step of your program.
 

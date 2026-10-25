@@ -44,7 +44,7 @@ Keep the recipe the same and change where you start instead, and each point give
 
 **The set.** The points whose orbits stay bounded form the Mandelbrot set. In the game it is drawn as ochre land; escaping points are sea, shaded by how many steps they took, with contours of escape time. Each pixel runs the rule up to a few thousand times, and a pixel that has not escaped by then is counted as land, so the finest filaments are approximations. The game's numbers are 64-bit floating point, good to about 16 digits. Past a zoom of about ×10¹³ neighbouring pixels get the same coordinates and the picture breaks into blocks, so the zoom stops there.
 
-**Julia sets.** Keep c fixed and test every starting point z₀ under the same rule. The starting points that stay bounded form the Julia set of c. Julia and Fatou proved the pattern: when c is in the Mandelbrot set its Julia set is one connected piece. When c is outside, the Julia set shatters into dust, infinitely many separate points. The Mandelbrot set is a map of which Julia sets hold together.
+**Julia sets.** Keep c fixed and test every starting point z₀ under the same rule. The starting points that stay bounded form the filled Julia set of c. Its edge is the Julia set. Julia and Fatou proved the pattern: when c is in the Mandelbrot set its Julia set is one connected piece. When c is outside, the Julia set shatters into dust, infinitely many separate points. The Mandelbrot set is a map of which Julia sets hold together.
 
 **In nature.** The same idea of repeating a rule at smaller scales describes coastlines, ferns, river networks and the branching airways of lungs, over the range of scales where nature keeps it up.
 

@@ -11,7 +11,7 @@
 
 In the 1920s two scientists, working apart, wrote down the same pair of equations for animals that eat other animals.
 
-Alfred Lotka, a chemist and statistician in the United States, had shown in 1910 that a chain of chemical reactions could keep oscillating. In his 1925 book Elements of Physical Biology he used the same mathematics for a species and its predator.
+Alfred Lotka, a chemist and statistician in the United States, had shown in 1910 that a chain of chemical reactions could oscillate, though those swings slowly died away. By 1920 he had found reactions whose swings never die down. In his 1925 book Elements of Physical Biology he used the same mathematics for a species and its predator.
 
 In Italy, the marine biologist Umberto D'Ancona studied fish sold in Adriatic ports. During the First World War, when fishing dropped, the share of predatory fish in the catch went up. He asked his father-in-law, the mathematician Vito Volterra, why. Volterra's answer, published in 1926, was a model in which prey and predators rise and fall in turn.
 
@@ -97,6 +97,7 @@ The reason the path closes is a quantity that stays the same: V = cb·R − d·l
 
 - Lotka, A. J. (1925). Elements of Physical Biology. Williams & Wilkins.
 - Lotka, A. J. (1910). Contribution to the theory of periodic reactions. Journal of Physical Chemistry 14.
+- Lotka, A. J. (1920). Undamped oscillations derived from the law of mass action. Journal of the American Chemical Society 42.
 - Volterra, V. (1926). Fluctuations in the abundance of a species considered mathematically. Nature 118, 558–560.
 - Volterra, V. (1926). Variazioni e fluttuazioni del numero d'individui in specie animali conviventi. Memorie della R. Accademia Nazionale dei Lincei, ser. 6, vol. 2.
 - Hewitt, C. G. (1921). The Conservation of the Wild Life of Canada. Scribner.

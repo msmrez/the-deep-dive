@@ -22,7 +22,8 @@ The timeline the game shows:
 - **1638:** Galileo's Two New Sciences: a heavy pendulum set swinging by timed puffs of breath.
 - **1831:** Broughton Suspension Bridge near Manchester falls as soldiers march across in step.
 - **1940:** The Tacoma Narrows Bridge twists apart in a steady wind, four months after opening.
-- **1946:** Bloch and Purcell detect nuclear magnetic resonance, the basis of MRI.
+- **1938:** Rabi detects nuclear magnetic resonance in beams of molecules.
+- **1946:** Bloch and Purcell detect nuclear magnetic resonance in liquids and solids, the basis of MRI.
 - **2000:** London's Millennium Bridge sways under walkers and closes two days after opening.
 - **2004:** Taipei 101 opens with a 660-tonne steel ball hung near its top to calm sway.
 
@@ -46,11 +47,11 @@ Hang lots of swings of different lengths from one bar and jiggle the bar, and on
 
 **Radio.** A coil (L) and a capacitor (C) form a circuit that rings at f = 1/(2π√(LC)). Every station reaches the aerial at once; turning the dial changes C, and only the station on the circuit's frequency builds up a strong signal.
 
-**NMR and MRI.** In a strong magnet, hydrogen nuclei wobble, or precess, at about 42.58 MHz per tesla. A radio pulse at exactly that frequency tips them over; a pulse at any other frequency does almost nothing. Felix Bloch and Edward Purcell measured this in 1946. In MRI the field varies across the body, so each place answers at its own frequency and an image can be built.
+**NMR and MRI.** In a strong magnet, hydrogen nuclei wobble, or precess, at about 42.58 MHz per tesla. A radio pulse at exactly that frequency tips them over; a pulse at any other frequency does almost nothing. Felix Bloch and Edward Purcell measured this in ordinary matter in 1946. In MRI the field varies across the body, so each place answers at its own frequency and an image can be built.
 
 **Instruments.** A string or an air column resonates at a set of frequencies, and the body of a guitar or violin resonates with it to push more air.
 
-**Fighting it.** Taipei 101 hangs a steel ball of about 660 tonnes near its top, tuned to the tower's own sway, so when wind rocks the tower the ball swings the opposite way and dampers soak up the energy. London's Millennium Bridge opened on 10 June 2000 and swayed sideways as walkers fell into step with the sway; it closed two days later and reopened in 2002 with dampers. After Broughton the British Army told troops to break step on bridges, which spreads the pushes out so they do not add up.
+**Fighting it.** Taipei 101 hangs a steel ball of about 660 tonnes near its top, tuned to the tower's own sway, so when wind rocks the tower the ball swings the opposite way and dampers soak up the energy. London's Millennium Bridge opened on 10 June 2000 and swayed sideways as walkers changed their steps to the sway, and some fell into step with it (how much that matters is still debated); it closed two days later and reopened in 2002 with dampers. After Broughton the British Army told troops to break step on bridges, which spreads the pushes out so they do not add up.
 
 **Tacoma Narrows.** The bridge collapsed on 7 November 1940 in a steady wind of about 40 mph (64 km/h). The wind was not gusting at the bridge's frequency. The deck's twisting motion fed itself energy from the steady wind faster than damping could remove it: aeroelastic flutter, a self-excited instability. K. Y. Billah and R. H. Scanlan set this out for physics teachers in 1991.
 
@@ -97,9 +98,12 @@ Hang lots of swings of different lengths from one bar and jiggle the bar, and on
 
 - G. Galilei, Discorsi e dimostrazioni matematiche intorno a due nuove scienze, Leiden, 1638, First Day. English: Dialogues Concerning Two New Sciences, trans. H. Crew and A. de Salvio, 1914.
 - K. Y. Billah and R. H. Scanlan, "Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks", American Journal of Physics 59 (1991).
+- I. I. Rabi, S. Millman, P. Kusch and J. R. Zacharias, "A New Method of Measuring Nuclear Magnetic Moment", Physical Review 53, 318 (1938).
 - F. Bloch, W. W. Hansen and M. Packard, "Nuclear Induction", Physical Review 69 (1946); E. M. Purcell, H. C. Torrey and R. V. Pound, "Resonance Absorption by Nuclear Magnetic Moments in a Solid", Physical Review 69 (1946).
 - P. C. Lauterbur, "Image Formation by Induced Local Interactions", Nature 242 (1973).
 - P. Dallard et al., "The London Millennium Footbridge", The Structural Engineer 79 (2001).
+- J. H. G. Macdonald, "Lateral excitation of bridges by balancing pedestrians", Proc. R. Soc. A 465 (2009).
+- I. Belykh, R. Jeter, V. Belykh, "Foot force models of crowd dynamics on a wobbly bridge", Science Advances 3 (2017).
 - J. P. Den Hartog, Mechanical Vibrations, 4th ed., 1956.
 - A. P. French, Vibrations and Waves, 1971.
 

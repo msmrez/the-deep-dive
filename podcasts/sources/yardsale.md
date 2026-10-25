@@ -19,7 +19,7 @@ The mathematician Bruce Boghosian, at Tufts University, and his colleagues later
 
 The timeline the game shows:
 
-- **1896:** Vilfredo Pareto publishes the first volume of his Cours d'économie politique in Lausanne. In income records from several countries he finds the same lopsided pattern.
+- **1896:** Vilfredo Pareto publishes his Cours d'économie politique in Lausanne (1896–97). In the second volume, from income records of several countries, he finds the same lopsided pattern.
 - **2000:** Adrian Drăgulescu and Victor Yakovenko, physicists, publish "Statistical mechanics of money". Random trades that conserve money spread it unequally, like energy among molecules of a gas.
 - **2002:** Anirban Chakraborti studies trades that risk a share of the poorer trader's money, and finds the money gathers in one trader's hands.
 - **2002:** Brian Hayes writes about these money-trading models for general readers in "Follow the Money", American Scientist.
@@ -86,7 +86,7 @@ Change the rules, and the outcome changes. Nudging everyone a little toward the 
 
 - It is a toy. Nobody produces, works, saves, spends, inherits, is born or dies. Total wealth never grows.
 - Every person is identical and every trade is a coin flip. Real trades have prices, skills, information and choice.
-- The stake is always exactly 20% of the poorer player's wealth, rounded down to a hundredth of a cent.
+- The stake is always exactly 20% of the poorer player's wealth, rounded down to a whole cent in chapter 1 and to a hundredth of a cent in the town.
 - Redistribution is one costless rule applied once a day. The wealth advantage is a simple version of Boghosian and colleagues' idea.
 - The model shows that fair exchange alone can concentrate wealth. It does not show how much of real inequality comes from this.
 - The flips come from a seed, so the same seed gives the same flips.

@@ -9,7 +9,7 @@
 
 ## Where the idea came from
 
-By 1851 scientists had long accepted that the Earth spins. Copernicus argued it in 1543, and Newton's physics took it for granted. The evidence was indirect, though: the sky, the tides, the bulge at the equator. Nobody had watched the ground turn.
+By 1851 scientists had long accepted that the Earth spins. Copernicus argued it in 1543, and Newton's physics took it for granted. The evidence was indirect, though: the sky, the bulge at the equator, and weights dropped from tall towers and down mine shafts that landed a little to the east. Nobody had watched the ground turn.
 
 Léon Foucault, a Paris physicist, saw a direct test. A swinging pendulum keeps its plane of swing. If the floor turns under it, the swing should seem to creep across the floor.
 

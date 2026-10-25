@@ -78,7 +78,7 @@ Huygens proved this in Horologium Oscillatorium in 1673. An ordinary pendulum sw
 - **"Galileo's circle was the answer."** The arc beats the straight chord, but the cycloid beats the arc.
 - **"The fastest slide never goes below the finish."** On a far, shallow finish the fastest track dips below the finish and climbs back up.
 - **"Pendulum clocks used cycloid cheeks for good."** The cheeks added friction of their own, and later clockmakers mostly kept swings small instead.
-- **"A real marble behaves exactly like the game."** The game uses a frictionless sliding point. A real rolling ball is about 18% slower everywhere.
+- **"A real marble behaves exactly like the game."** The game uses a frictionless sliding point. A real rolling ball moves about 15% slower everywhere, so every time is about 18% longer.
 
 ## What we don't know or simplified
 

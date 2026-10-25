@@ -40,13 +40,13 @@ A crowd is clever because people make different mistakes that cancel out. If the
 
 **Herding.** In the first model, one juror votes on their own, right with chance 0.6. Every other juror copies that leader with chance one minus the independence setting, and otherwise judges alone, also right with chance 0.6. At full copying the whole jury is just the leader, right 60% of the time at any size.
 
-In the second model, 100 people guess the ox in turn. Each has a private estimate with a 55 lb spread, but writes down a blend of the average so far and their own estimate. The first few guesses get copied again and again, so their errors never cancel. Something odd happens: as people copy, each individual gets a little better, but the crowd gets much worse. The crowd's advantage shrinks from both ends.
+In the second model, 100 people guess the ox in turn. Each has a private estimate with a 55 lb spread, but writes down a blend of the average so far and their own estimate. The first few guesses get copied again and again, so their errors never cancel. Something odd happens: with some copying, each person's miss shrinks a lot, but the crowd's miss grows much more, so the crowd's advantage shrinks from both ends. At full copying everyone just repeats the first guess, and the crowd is no better than one person.
 
 **The diversity prediction theorem.** Take a set of guesses, their average, and the truth. Measure error as squared distance. Then, for any numbers at all, the crowd's error equals the average individual error minus the diversity, which is how spread out the guesses are around their own average. Scott Page named it the diversity prediction theorem. It is an algebraic identity, the same one that splits a mean squared error into bias and variance.
 
-Two consequences follow. If every guess is pulled a third of the way to the average, the crowd's error does not change, diversity falls, and each person looks better. That is what herding does: people agree more, and the group learns nothing new. And diversity alone does not help: add a wild guess and diversity rises, but average error rises at least as much.
+Two consequences follow. If every guess is pulled a third of the way to the average, the crowd's error does not change, diversity falls, and each person looks better. That is what herding does: people agree more, and the group learns nothing new. And diversity alone does not help: add a wild guess and diversity rises, but so does average error. The crowd only gains if diversity rises by more.
 
-**What it means.** Condorcet's theorem is a reason to trust majorities, with conditions: voters must do better than chance on the question, and judge independently. Real juries deliberate, which makes votes correlated, and on hard or misleading questions individual accuracy may be below one half. A market price pools what many traders believe, and it can be a good estimate when traders hold different information and act on it. When they start watching each other instead, the price can drift together away from the facts. Averaging several independent forecasts is a standard way to cut error, and the diversity theorem shows why: the average is never worse than the typical forecaster on squared error. Crowds fail with shared bias, copying, a few loud voices setting the anchor, or a question nobody has real information about. Then a bigger crowd adds confidence, not accuracy.
+**What it means.** Condorcet's theorem is a reason to trust majorities, with conditions: voters must do better than chance on the question, and judge independently. Real juries deliberate, which makes votes correlated, and on hard or misleading questions individual accuracy may be below one half. A market price pools what many traders believe, and it can be a good estimate when traders hold different information and act on it. When they start watching each other instead, the price can drift together away from the facts. Averaging several independent forecasts is a standard way to cut error, and the diversity theorem shows why: the average forecast's squared error is never larger than the forecasters' average squared error. Crowds fail with shared bias, copying, a few loud voices setting the anchor, or a question nobody has real information about. Then a bigger crowd adds confidence, not accuracy.
 
 ### Key numbers
 
@@ -76,15 +76,15 @@ Two consequences follow. If every guess is pulled a third of the way to the aver
 
 - **"Bigger crowds are always wiser."** Only when each member does better than chance. With jurors right 45% of the time, a big jury is almost sure to be wrong.
 - **"Averaging removes any error."** Only errors that point different ways cancel. A shared bias survives any amount of averaging.
-- **"Copying good people makes the crowd better."** As people copy, each individual gets a little better, but the crowd gets much worse. At full copying, a jury is only as good as its leader.
-- **"Diversity is good on its own."** The theorem does not say that. Add a wild guess and diversity rises, but average error rises at least as much.
+- **"Copying good people makes the crowd better."** With some copying, each person's miss shrinks, but the crowd's miss grows much more. At full copying the crowd is no better than one person, and a jury is only as good as its leader.
+- **"Diversity is good on its own."** The theorem does not say that. Add a wild guess and diversity rises, but so does average error. The crowd only gains if diversity rises by more.
 - **"The crowd beats every expert."** Beating the crowd median is hard unless you know something the crowd doesn't. Someone with real information can still do better.
-- **"Galton's numbers are beyond question."** Kenneth Wallis re-examined Galton's papers in 2014 and argues the dressed weight was 1197 lb.
+- **"Galton's numbers are beyond question."** Kenneth Wallis re-examined Galton's papers in 2014 and argues the median guess was 1208 lb and the dressed weight 1197 lb.
 
 ## What we don't know or simplified
 
 - The ox crowds are simulated with normal errors and a seeded generator. Real guesses are lumpier and skewed.
-- Galton's figures are as he published them. Kenneth Wallis (2014) re-examined Galton's papers and argues the dressed weight was 1197 lb, which would make the mean of the guesses equal to it.
+- Galton's figures are as he published them. Kenneth Wallis (2014) re-examined Galton's papers and argues the median guess was 1208 lb and the dressed weight 1197 lb. That would make the median 11 lb high and the mean of the guesses equal to the weight.
 - The jury model assumes one right answer, equal competence and independence, or the simple leader-copying rule in chapter 3.
 - The sequential herding rule is one model among many.
 - The diversity identity is exact for squared error and the mean. It does not hold term for term for the median or absolute error.

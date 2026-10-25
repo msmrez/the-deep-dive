@@ -95,7 +95,7 @@ Light, electrons, neutrons, atoms and even large molecules have all shown this p
 ## Sources
 
 - T. Young, Bakerian Lecture, "Experiments and calculations relative to physical optics", read 1803, Philosophical Transactions of the Royal Society (1804).
-- H. Brougham, unsigned reviews of Young's papers, Edinburgh Review (1803).
+- H. Brougham, unsigned reviews of Young's papers, Edinburgh Review (1803–1804).
 - A. Fresnel, prize memoir on the diffraction of light, French Academy of Sciences (1819).
 - C. Davisson & L. H. Germer, "Diffraction of electrons by a crystal of nickel", Physical Review 30, 705 (1927).
 - R. P. Feynman, R. B. Leighton & M. Sands, The Feynman Lectures on Physics, Vol. III, ch. 1, "Quantum Behavior" (1965).

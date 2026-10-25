@@ -53,7 +53,7 @@ The rule only works for numbers that come in many sizes, tiny and huge. Grown-up
 - **log₁₀(1 + 1/d):** the law itself, Newcomb's 1881 rule.
 - **0.30103:** log₁₀2, the turn of the dial each time a number doubles.
 - **301 of 1,000:** powers of 2 that start with 1, among the first 1,000.
-- **302 digits:** the length of 2^999, which the game shows exactly.
+- **301 digits:** the length of 2^999, which the game shows exactly.
 - **11% to 56%:** how far the share of 1s swings when you simply count.
 - **20,229 numbers from 20 sources:** Benford's 1938 test.
 - **0.015:** the mean absolute deviation the game uses to flag a set of books.
@@ -68,7 +68,7 @@ The rule only works for numbers that come in many sizes, tiny and huge. Grown-up
 
 **Chapter 3, Why: the log ruler.** Convert two sets of numbers from metres to feet, km to miles or kg to pounds, or drag any factor. The set spread evenly on the log ruler barely moves. The set picked evenly from 1 to 999 jumps about.
 
-**Chapter 4, When it fails.** Compare simulated adult heights, numbers picked from 1 to 999, phone numbers and invoice numbers, then choose the spread yourself. Wider than about one order of magnitude either side, and the numbers follow the law.
+**Chapter 4, When it fails.** Compare simulated adult heights, numbers picked from 1 to 999, phone numbers and invoice numbers, then choose the spread yourself. Wider than about half an order of magnitude either side, and the numbers follow the law closely.
 
 **Chapter 5, The auditor.** Four sets of books, 1,000 payments each. Some are honest and some were made up. Flag the books you would send for a closer look, then reveal.
 

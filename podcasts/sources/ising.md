@@ -42,7 +42,7 @@ In a single line of magnets, each one has only two neighbours. Even when it is q
 
 **One dimension never freezes.** A single wall in a chain costs a fixed 2J. But it can sit in any of N − 1 places, and at temperature T that freedom is worth T ln(N − 1). That grows without limit as the chain gets longer, so at any T > 0 a long enough chain breaks up. In a grid, a patch of the wrong colour needs a wall all the way round it, and its cost grows with the length of that border. When it is cold enough, the cost wins. That is the heart of Peierls's 1936 argument.
 
-**Universality.** Near a critical point the details barely matter. Read each amber square as a molecule and each cobalt square as empty space and the same model becomes a lattice gas, a point made by T. D. Lee and C. N. Yang in 1952. Near the critical point of a real fluid, where liquid and gas become one, measured quantities follow the same power laws as the three-dimensional Ising model, with the same exponents. In two dimensions Onsager's solution gives the magnetisation exponent exactly: 1/8.
+**Universality.** Near a critical point the details barely matter. Read each amber square as a molecule and each cobalt square as empty space and the same model becomes a lattice gas, a point made by T. D. Lee and C. N. Yang in 1952. Near the critical point of a real fluid, where liquid and gas become one, measured quantities follow the same power laws as the three-dimensional Ising model, with the same exponents. In two dimensions the exact magnetisation curve fixes that exponent at 1/8.
 
 ### Key numbers
 

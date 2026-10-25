@@ -44,7 +44,7 @@ Your eye joins each seed to its nearest neighbours, and those joins make spirals
 
 **Why plants do it.** The game scores every turn from 130° to 145° on a 600-seed head by the closest squeeze between any two seeds, compared with a perfect honeycomb. Near simple fractions the score drops; the golden angle stays high, and a few other turns whose continued fractions end in a long run of 1s score well too. In 1868 Hofmeister observed that each new bud forms in the largest open space next to the tip. Later work found a likely mechanism: the hormone auxin is pumped toward the tip, existing buds drain it from their surroundings, and the next bud forms where it builds up (Reinhardt and colleagues, 2003). In Douady and Couder's dish, slow dripping put each drop 180° from the last; faster dripping gave spirals near 137.5° in Fibonacci numbers.
 
-**Not every plant.** Many plants place leaves in opposite pairs or in rings. Among the heads counted in Turing's Sunflowers, roughly one in five did not show a simple Fibonacci pattern; some showed Lucas numbers such as 4, 7, 11, 18, 29, and some had no clear order. Whether even packing is what natural selection favoured, or a side effect of how buds space themselves at the tip, is still debated.
+**Not every plant.** Many plants place leaves in opposite pairs or in rings. In the most reliable counts from Turing's Sunflowers, about three in four spiral counts were Fibonacci numbers. Some others followed related sequences, such as the Lucas numbers 4, 7, 11, 18, 29, 47. Nearly one in five fit no Fibonacci-type pattern at all, and some heads had no clear order. Whether even packing is what natural selection favoured, or a side effect of how buds space themselves at the tip, is still debated.
 
 ### Key numbers
 
@@ -54,7 +54,7 @@ Your eye joins each seed to its nearest neighbours, and those joins make spirals
 - **r ∝ √n:** the spacing that keeps the crowding even.
 - **21 · 34 · 55:** typical spiral counts, neighbouring Fibonacci numbers.
 - **55/144:** 137.5° exactly, which makes 144 spokes in a big head.
-- **About 1 in 5:** counted heads in Turing's Sunflowers without a simple Fibonacci pattern.
+- **About 1 in 5:** spiral counts in Turing's Sunflowers with no Fibonacci-type pattern.
 
 ## What you can try in the game
 
@@ -75,7 +75,7 @@ Your eye joins each seed to its nearest neighbours, and those joins make spirals
 - **"137.5° is the golden angle."** Close, but 137.5° exactly is 55/144 of a turn and makes 144 spokes in a big head. The golden angle is about 137.508°.
 - **"Plants measure the angle."** A growing tip does not measure angles. Putting each new bud where there is most room tends to find it.
 - **"The spirals are built into each seed."** They are your eye joining nearest neighbours, which sit a Fibonacci number apart.
-- **"Every plant follows Fibonacci."** Many do not. About one in five counted sunflower heads did not show a simple Fibonacci pattern.
+- **"Every plant follows Fibonacci."** Many do not. About one in five spiral counts in Turing's Sunflowers fit no Fibonacci-type pattern.
 - **"We know why plants evolved this."** Whether even packing was selected for, or is a side effect of bud spacing, is still debated.
 
 ## What we don't know or simplified

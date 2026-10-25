@@ -32,7 +32,7 @@ Long ago, people wondered how big the Earth is and how many grains of sand it wo
 
 Numbers with lots of zeros are hard to read, so we count the zeros instead. 1,000 has three zeros, so we write it as 10 with a small 3. Each step up is ten times bigger, and each step down is ten times smaller. Zoom from something far smaller than an atom out to the whole universe we can see, ten times wider at every step, and you cross huge distances fast.
 
-Time has a ladder too, from a moment so short that today's physics stops working there up to the age of the universe. Nobody has stretched a tape measure to a star: near stars jump a tiny bit as Earth goes round the Sun, like a finger jumping when you close one eye and then the other, and the smaller the jump, the farther the star. You sit in between: far bigger than an atom, far smaller than a star.
+Time has a ladder too, from a moment so short that physicists expect today's theories to stop working there up to the age of the universe. Nobody has stretched a tape measure to a star: near stars jump a tiny bit as Earth goes round the Sun, like a finger jumping when you close one eye and then the other, and the smaller the jump, the farther the star. You sit in between: far bigger than an atom, far smaller than a star.
 
 ## The idea, properly
 
@@ -44,7 +44,7 @@ Time has a ladder too, from a moment so short that today's physics stops working
 
 **The distance ladder.** Radar: time an echo and multiply by the speed of light. Radar echoes from planets and laser pulses bounced off mirrors left on the Moon fix distances in the Solar System and the Earth–Sun distance. Parallax: six months apart, Earth is 2 AU from where it was, so a near star shifts against far ones. A shift of one arcsecond each side means 1 parsec, about 3.26 light-years. Spacecraft now measure shifts for stars thousands of light-years away. Cepheids: brighter Cepheids pulse more slowly, so timing the pulse gives the true brightness and the faintness gives the distance. In the mid-1920s Edwin Hubble used Cepheids to show that Andromeda lies far outside the Milky Way. Type Ia supernovae reach a similar peak brightness and outshine whole galaxies, so they reach billions of light-years. Each rung is checked against the one below where their ranges overlap.
 
-**What it means.** A person is about 15 steps above the proton and 27 below the universe. A human life is about 51 steps above the Planck time and 8 below the age of the universe. Thinking in steps of ten turns huge ratios into short counts, but it also hides how big each step is: Earth to the Sun is two steps, and so is a person to a ten-storey building's footprint to a small town.
+**What it means.** A person is about 15 steps above the proton and 27 below the universe. A human life is about 53 steps above the Planck time and 8 below the age of the universe. Thinking in steps of ten turns huge ratios into short counts, but it also hides how big each step is: Earth's width to the Sun's width is two steps, and so is a person to a city block.
 
 ### Key numbers
 

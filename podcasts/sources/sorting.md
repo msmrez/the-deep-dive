@@ -47,7 +47,7 @@ Sorting by comparing is like a guessing game where each question has only two an
 
 Which wins depends on the starting order. On nearly sorted bars, insertion and bubble sort notice there is little to do and finish fast, while selection sort keeps hunting for the smallest bar. Reversed bars are the worst day for insertion and bubble sort. With few unique values, the game's simple quicksort stumbles over all the equal bars.
 
-**Two families of slopes.** The game measures comparisons live, three shuffles per size, from 8 to 1024 cards, on log-log axes. Bubble, insertion and selection sort climb with the steep n² line: double the cards and the work goes up four times. At 1024 cards that is about half a million comparisons. Merge, quick and heap sort follow the gentle n log₂ n line: double the cards and the work goes up a little more than twice. At 1024 cards that is around ten thousand. On nearly sorted cards, insertion sort drops close to one comparison per card.
+**Two families of slopes.** The game measures comparisons live, three shuffles per size, from 8 to 1024 cards, on log-log axes. Bubble, insertion and selection sort climb with the steep n² line: double the cards and the work goes up four times. At 1024 cards bubble and selection sort make about half a million comparisons, and insertion sort about a quarter of a million. Merge, quick and heap sort follow the gentle n log₂ n line: double the cards and the work goes up a little more than twice. At 1024 cards that is about 9,000 to 17,000 comparisons, with heap sort the highest because it checks two cards at each step down its tree. On nearly sorted cards, insertion sort drops close to one comparison per card.
 
 **Why n log₂ n is a floor.** A method that only compares can be drawn as a tree. Each box asks one question with two answers, and each leaf is one finished order. Three cards can arrive in 3 × 2 × 1 = 6 orders, and each needs its own leaf. A tree that asks at most 2 questions has at most 4 leaves, so some deal of three cards always costs 3 questions. With n cards there are n! orders, and d questions give at most 2^d leaves. So the worst deal needs at least log₂(n!) comparisons, about n log₂ n − 1.44n. For 8 cards there are 40,320 possible orders, so 16 comparisons is the least anyone can promise for every deal.
 
@@ -59,7 +59,7 @@ Which wins depends on the starting order. On nearly sorted bars, insertion and b
 
 - **Six methods:** bubble, insertion, selection, merge, quick and heap sort.
 - **n² versus n log₂ n:** the two families; double the cards and the work goes up four times, or a little more than twice.
-- **About half a million and around ten thousand:** comparisons at 1024 cards for the two families.
+- **About half a million, a quarter of a million and about 9,000 to 17,000:** comparisons at 1024 shuffled cards for bubble and selection sort, for insertion sort, and for the fast family.
 - **6 orders, 4 leaves, 3 questions:** the three-card argument.
 - **40,320 and 16:** the orders of 8 cards, and the fewest comparisons anyone can promise for them.
 - **log₂(n!), about n log₂ n − 1.44n:** the floor for comparison sorts.

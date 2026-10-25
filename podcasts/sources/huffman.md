@@ -9,7 +9,7 @@
 
 ## Where the idea came from
 
-Telegraph operators paid for every tap of the key. Morse code, on the line that opened between Washington and Baltimore in 1844, gave E, the most common English letter, a single dot, and rarer letters longer patterns. It was a good guess made by hand.
+Every tap of a telegraph key took time, and time on the line cost money. Morse code, on the line that opened between Washington and Baltimore in 1844, gave E, the most common English letter, a single dot, and rarer letters longer patterns. It was a good guess made by hand.
 
 In 1948 Claude Shannon at Bell Labs turned that guess into mathematics in "A Mathematical Theory of Communication". He showed that a source of messages has an entropy: a number of bits per letter below which no code can go on average. Shannon and Robert Fano at MIT each gave ways to build codes that come close. Fano's method, described in 1949, splits the letters into two groups of nearly equal frequency, then splits again, from the top down. Those methods were good, but nobody had a method that was always the best.
 

@@ -37,7 +37,7 @@ Give the same album to a thousand children. Most finish somewhere near the avera
 
 **The long tail.** Once you hold k − 1 stickers, each pack is new with chance p = (n − k + 1)/n. Waiting for something with chance p each try takes 1/p tries on average, so the wait for the k-th new sticker is n/(n − k + 1) packs. For the last one, k = n, that is exactly n. Add up all the waits and you get E = n(1 + 1/2 + 1/3 + … + 1/n) = n·Hₙ. For 50 stickers that is 224.96 packs, about four and a half times the album. For a die, 6 × 2.45 = 14.7 rolls to see every face. Hₙ grows like ln n + 0.577, so doubling the album slightly more than doubles the packs. The first half of the album is cheap and the second half takes most of the packs.
 
-**Many collectors.** Nobody can finish in fewer than n packs, but there is no upper limit, so the distribution of finishing times leans to the right. The standard deviation is about 1.28n (it tends to πn/√6), so for 50 stickers a spread of about 62 packs either side is ordinary. For 50 stickers, half of collectors are done by about 214 packs and 9 in 10 by about 305. In 1961 Erdős and Rényi showed that for a large album the finishing time, measured as (T − n ln n)/n, settles into a fixed shape now called the Gumbel distribution: the chance of being done by n ln n + cn packs tends to exp(−e^(−c)). It is already close at 50.
+**Many collectors.** Nobody can finish in fewer than n packs, but there is no upper limit, so the distribution of finishing times leans to the right. The standard deviation tends to πn/√6, about 1.28n, for a large album. For 50 stickers it is about 62 packs (1.24n), so a spread that size either side is ordinary. For 50 stickers, half of collectors are done by about 214 packs and 9 in 10 by about 306. In 1961 Erdős and Rényi showed that for a large album the finishing time, measured as (T − n ln n)/n, settles into a fixed shape now called the Gumbel distribution: the chance of being done by n ln n + cn packs tends to exp(−e^(−c)). It is already close at 50.
 
 **Swapping and rarities.** In the game, a group of f + 1 people pools every pack and passes each duplicate to whoever is missing it. The group is done when every sticker has turned up f + 1 times. Newman and Shepp (1960) showed the group total grows like n ln n + f·n ln ln n, so the slow n ln n part is shared out between everyone. With rare stickers, the wait is ruled by the rarest ones: if one sticker has chance p per pack, you need 1/p packs on average just for that one. The game computes the exact average from an integral formula.
 
@@ -49,8 +49,8 @@ Give the same album to a thousand children. Most finish somewhere near the avera
 - **50:** the average packs for the last sticker alone in that album.
 - **2%:** the chance a pack is new when you hold 49 of 50.
 - **14.7:** the average rolls to see every face of a die.
-- **About 214 and 305:** half and 9 in 10 of collectors done, for 50 stickers.
-- **1.28n, about 62 packs:** the standard deviation, for 50 stickers.
+- **About 214 and 306:** half and 9 in 10 of collectors done, for 50 stickers.
+- **About 62 packs (1.24n):** the standard deviation for 50 stickers. It tends to 1.28n for large albums.
 - **ln n + 0.577:** how Hₙ grows.
 - **7,689, 519 and 1,176:** hashing 1,024 buckets, testing 100 branches, completing 200 cards.
 

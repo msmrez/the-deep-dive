@@ -63,7 +63,7 @@ Scholars argue over the details of this matching.
 - **8 shadows:** on the wall in chapter 1. **8 candidates:** in the chapter 2 puzzle.
 - **6 shapes, 12 poses:** the game's catalogue.
 - **3 shadows:** the most the best puzzle strategy ever needs.
-- **2%:** how close outlines must be to count as the same shadow.
+- **2%:** how close outlines must be to count as the same shadow, measured against the object's radius (about 1% of its width).
 
 ## What you can try in the game
 
@@ -90,7 +90,7 @@ Scholars argue over the details of this matching.
 ## What we don't know or simplified
 
 - The game uses parallel light and convex shapes. A real fire casts spreading shadows that grow as an object nears it.
-- "Fits" only counts the 12 poses of 6 shapes in the game's catalogue. "Same shadow" means outlines match to within 2% of the object's size.
+- "Fits" only counts the 12 poses of 6 shapes in the game's catalogue. "Same shadow" means outlines match to within 2% of the object's radius (about 1% of its width), checked in 120 directions around the outline.
 - Plato's Forms are not geometric solids.
 - Matching stages of the climb to the Divided Line is a common reading.
 - References like 514a are Stephanus page numbers, which work in any edition. The game paraphrases; it does not quote.

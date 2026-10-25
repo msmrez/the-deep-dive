@@ -40,7 +40,7 @@ Thinkers have found different ways out. Some say there is an exact line we just 
 2. If a pile is a heap, taking one grain away leaves a heap.
 3. So a single grain is a heap.
 
-Line 2 is really 9,999 small promises: if 10,000 is a heap, so is 9,999; if 9,999 is, so is 9,998; and so on down to 2. Each step uses one rule, modus ponens: from "P" and "if P then Q", conclude "Q". Every step is valid and every promise plausible, yet the conclusion is absurd. In classical logic the three plain-looking claims cannot all be true. The game asks which you give up: the first line, one of the 9,999 promises, the idea that each line is simply true or false, or the idea that "heap" means one fixed thing.
+Line 2 is really 9,999 small promises: if 10,000 is a heap, so is 9,999; if 9,999 is, so is 9,998; and so on down to 2. Each step uses one rule, modus ponens: from "P" and "if P then Q", conclude "Q". Every step is valid and every promise plausible, yet the conclusion is absurd. In classical logic three plain-looking claims cannot all be true: 10,000 grains make a heap, one grain never makes the difference, and a single grain is not a heap. The game asks which you give up: the first line, one of the 9,999 promises, the idea that each line is simply true or false, or the idea that "heap" means one fixed thing.
 
 **The answers the game presents.** The game sets out five views, each with what it keeps and its main cost.
 
@@ -71,7 +71,7 @@ Line 2 is really 9,999 small promises: if 10,000 is a heap, so is 9,999; if 9,99
 
 **Chapter 2, The argument.** Apply modus ponens 1 step, 100 steps, or run to the end, and watch the argument reach a single grain. Then pick which line you would give up.
 
-**Chapter 3, Answers.** Switch between the five views, move the slider from 0 to 1,000 grains, and read each view's verdict on the pile, on each line, and its main cost.
+**Chapter 3, Answers.** Switch between the five views, move the slider from 1 grain to 10,000 grains, and read each view's verdict on the pile, on each line, and its main cost.
 
 **Chapter 4, Vague words everywhere.** Try tall, bald, red and adult, drag the marker to the last case that still counts, and compare your line with an official one where one exists.
 
@@ -79,7 +79,7 @@ Line 2 is really 9,999 small promises: if 10,000 is a heap, so is 9,999; if 9,99
 
 ## Common mistakes
 
-- **"The puzzle is just a word trick."** It was long treated that way, but in the 20th century logicians took it seriously as a question about vague words. In classical logic the three claims cannot all be true.
+- **"The puzzle is just a word trick."** It was long treated that way, but in the 20th century logicians took it seriously as a question about vague words. In classical logic these three cannot all be true: 10,000 grains make a heap, one grain never makes the difference, and one grain is no heap.
 - **"There must be an obvious grain where it changes."** No one can point to it. Each view handles this differently: epistemicism says the line exists but cannot be known; others deny a single sharp line.
 - **"Legal lines show where the word really changes."** Lines like 18 years are decisions about where to act. The vagueness stays in the word, and a chosen line can be moved.
 - **"Your switch point measures where heaps begin."** It is one run by one person. The gap between your two switches hints at an order effect; it measures nothing.

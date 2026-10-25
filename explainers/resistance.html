@@ -490,20 +490,21 @@ const DISH = Object.freeze({
   mu: 1e-8,      // chance a division produces a resistant mutant
   halfLife: 4    // hours for the drug to fall to half
 });
-function killRate(a, mic, p) {
+function killRate(a, mic, p, g) {
   if (!(a > 0)) return 0;
+  const top = g === undefined ? p.gmax : g;
   const x = Math.pow(a / mic, p.kappa);
-  return (p.gmax - p.gmin) * x / (x - p.gmin / p.gmax);
+  return (top - p.gmin) * x / (x - p.gmin / top);
 }
 function netRate(a, resistant, p, crowd) {
   const c = crowd === undefined ? 1 : crowd;
-  return p.gmax * (resistant ? 1 - p.cost : 1) * c - killRate(a, resistant ? p.micR : p.micS, p);
+  return p.gmax * (resistant ? 1 - p.cost : 1) * c - killRate(a, resistant ? p.micR : p.micS, p, resistant ? p.gmax * (1 - p.cost) : p.gmax);
 }
 const STOCH = 2000; // below this many cells a strain is counted cell by cell
 function newDish(S0, R0) { return { t: 0, S: S0, R: R0 || 0, a: 0, mutations: 0 }; }
 function stepDish(st, p, dt, rng) {
   const N = st.S + st.R, crowd = Math.max(0, 1 - N / p.K);
-  const kS = killRate(st.a, p.micS, p), kR = killRate(st.a, p.micR, p);
+  const kS = killRate(st.a, p.micS, p), kR = killRate(st.a, p.micR, p, p.gmax * (1 - p.cost));
   const eBS = p.gmax * crowd * st.S * dt, eDS = Math.min(st.S, kS * st.S * dt);
   const eBR = p.gmax * (1 - p.cost) * crowd * st.R * dt, eDR = Math.min(st.R, kR * st.R * dt);
   let bS = eBS, dS = eDS, bR = eBR, dR = eDR;

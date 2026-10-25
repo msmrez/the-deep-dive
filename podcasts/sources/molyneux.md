@@ -13,14 +13,14 @@ In 1688 William Molyneux, a Dublin scientist who worked on optics, read a French
 
 Locke did not answer that letter. By 1693 the two men were friends and Molyneux asked again. Locke printed the question in the second edition of his Essay Concerning Human Understanding in 1694, Book II, chapter 9, and agreed with Molyneux's own answer: no.
 
-Many thinkers then held that the mind has some ideas before any experience. Locke argued that ideas come from experience, so the question became a test case. George Berkeley built his New Theory of Vision of 1709 around it. In 1728 the surgeon William Cheselden described a boy, born blind or blinded too young to remember seeing, whose cataracts he removed. The question began to move from argument toward observation.
+Many thinkers then held that the mind has some ideas before any experience. Locke argued that ideas come from experience, so the question became a test case. George Berkeley built his New Theory of Vision of 1709 around it. In 1728 the surgeon William Cheselden described a boy, born blind or blinded too young to remember seeing, whose cataracts he pushed out of the line of sight. The question began to move from argument toward observation.
 
 The timeline the game shows:
 
 - **1688:** William Molyneux writes to John Locke from Dublin with his question.
 - **1694:** Locke prints it in the second edition of his Essay and answers no.
 - **1709:** George Berkeley takes it up in An Essay towards a New Theory of Vision.
-- **1728:** William Cheselden reports on a boy who saw after his cataracts were removed.
+- **1728:** William Cheselden reports on a boy who saw after his cataracts were couched, pushed out of the line of sight.
 - **1765:** Leibniz's New Essays, written around 1704, are published. He answers yes, given time to reason.
 - **2011:** Held, Ostrovsky, Sinha and colleagues test newly sighted children in India.
 
@@ -30,7 +30,7 @@ Imagine you have never seen anything, but you know a ball and a block by holding
 
 A picture is made of light and shade, and a touch is made of bumps and pushes. Nothing in one obviously says what the other means. Some thinkers said no: you would have to learn that the pointy feel goes with the pointy look. Others said yes: if you think carefully, you could work out which one has corners.
 
-Doctors in India later helped children who were born unable to see. Right after their eyes were fixed, the children could not pick out by looking the shape they had just felt. A few days later, many of them could. People still argue about what that means, and both sides have good reasons.
+Doctors in India later helped children who were born unable to see. Right after their eyes were fixed, the children could not pick out by looking the shape they had just felt. A few days later, the three who were tested again did much better. People still argue about what that means, and both sides have good reasons.
 
 ## The idea, properly
 
@@ -54,7 +54,7 @@ Doctors in India later helped children who were born unable to see. Right after 
 
 - **1688 and 1694:** Molyneux's first letter, and Locke printing the question.
 - **1709, about 1704 and 1765:** Berkeley's book, and Leibniz's New Essays, written and published.
-- **1728:** Cheselden's report on a boy whose cataracts were removed.
+- **1728:** Cheselden's report on a boy whose cataracts were couched, pushed out of the line of sight.
 - **Eight:** the special points on a cube's surface in Leibniz's argument; a sphere has none.
 - **2011:** the Held, Ostrovsky, Sinha study of newly sighted children.
 - **Close to chance, then much better within days:** the touch-to-sight matching pattern reported.

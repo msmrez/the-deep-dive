@@ -40,7 +40,7 @@ To see the future perfectly, the demon would need to know exactly how everything
 
 **Clockwork.** In chapter 1 you are the demon. The table follows one exact rule. Each tick, every ball moves one square. A ball at the rail turns round. Two balls meeting head-on in a square both turn a quarter turn. All positions are whole numbers, so nothing is ever rounded. Knowing the whole state, you can work out any tick ahead: the game lets you seal a forecast 120 ticks ahead and watch it match. The rule can also be undone step by step, so the demon sees the past as clearly as the future.
 
-**The squint.** In chapter 2 the table has round posts and the ball's position is a real number. The demon still knows the laws perfectly; it only measures the starting position slightly wrong. Each bounce off a curved post multiplies the error. The gap grows by a roughly constant factor per unit of time. So each extra digit of precision buys about the same extra stretch of foresight. Going from 6 digits to 12 is a millionfold sharper measurement, and it only about doubles how far ahead you can see. Foresight grows with the logarithm of precision. This is chaos.
+**The squint.** In chapter 2 the table has round posts and the ball's position is a real number. The demon still knows the laws perfectly; it only measures the starting position slightly wrong. Each bounce off a curved post multiplies the error. The gap grows by a roughly constant factor per unit of time. So each extra digit of precision buys about the same extra stretch of foresight. Going from 6 digits to 12 is a millionfold sharper measurement, and it only lets you see about two and a half times as far ahead. Foresight grows with the logarithm of precision. This is chaos.
 
 **Predict yourself.** In chapter 3 you press Left or Right as randomly as you can. Before each press a small program seals a guess. It remembers what you did after each run of your last one to five choices and bets on your usual next move. That is an n-gram predictor, in the spirit of a demo the computer scientist Scott Aaronson has described. Most people switch sides too often, or fall into rhythms, so the machine often reads them better than chance. The twist comes with an announced guess. When the machine shows its forecast before you choose, a defier who always flips the announced guess beats every predictor, every time. This is a diagonal argument. It applies to forecasts the chooser gets to see. A sealed forecast can, in principle, be right every time.
 
@@ -58,7 +58,7 @@ Each view has serious defenders and serious objections, and the game does not pi
 ### Key numbers
 
 - **120 ticks:** how far ahead you seal a forecast on the clockwork table.
-- **6 digits to 12:** a millionfold sharper measurement that only about doubles foresight.
+- **6 digits to 12:** a millionfold sharper measurement that only stretches foresight about two and a half times.
 - **1 to 5:** how many of your last choices the guessing machine remembers.
 - **200:** the presses each test player makes: a coin, a habit-bound script and a defier.
 - **20:** replays of the rewound choice in chapter 4.
@@ -81,7 +81,7 @@ Each view has serious defenders and serious objections, and the game does not pi
 ## Common mistakes
 
 - **"Determinism means predictability."** Prediction in principle and in practice are different things. Predictability also needs measurement, computing power and silence.
-- **"Measuring a bit better fixes chaos."** Each extra digit buys only a fixed bit more foresight; a millionfold sharper measurement only about doubles it.
+- **"Measuring a bit better fixes chaos."** Each extra digit buys only a fixed bit more foresight; a millionfold sharper measurement only stretches it about two and a half times.
 - **"If a machine can guess my choices, I am not free."** Being guessed shows your choices have patterns. It says nothing either way about whether they are free.
 - **"The defier proves people are unpredictable."** The argument covers announced forecasts only. It does not show people are unpredictable or that determinism is false.
 - **"Quantum randomness gives us free will."** A random jolt in your brain is not you choosing. Randomness is not control.

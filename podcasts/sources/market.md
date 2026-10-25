@@ -13,7 +13,7 @@ Through the 1800s, economists argued over where a thing's value comes from. Some
 
 In 1838 the French mathematician Antoine Augustin Cournot wrote the amount people buy as a mathematical function of its price, so a market could be studied with algebra. In 1870 Fleeming Jenkin, a professor of engineering at Edinburgh, drew demand and supply as two curves on one diagram and read the price where they cross. Alfred Marshall's Principles of Economics (1890) made that diagram the centre of the subject and settled the old argument with a picture: "We might as reasonably dispute whether it is the upper or the under blade of a pair of scissors that cuts a piece of paper, as whether value is governed by utility or cost of production."
 
-For decades the curves stayed a theory. In 1948 Edward Chamberlin at Harvard gave students cards with secret values and costs and let them haggle around the room. The results strayed from the prediction. Vernon Smith, who had taken part as a graduate student, changed the rules so every bid and offer was called out in public. In his 1962 paper, prices moved quickly towards the predicted level. In 2002 he shared the Nobel memorial prize for making the laboratory a tool of economics.
+For decades the curves stayed a theory. In 1948 Edward Chamberlin at Harvard gave students cards with secret values and costs and let them haggle around the room. The results strayed from the prediction. Vernon Smith, who had played in one of these classroom markets as a Harvard graduate student in 1952, changed the rules so every bid and offer was called out in public. In his 1962 paper, prices moved quickly towards the predicted level. In 2002 he shared the Nobel memorial prize for making the laboratory a tool of economics.
 
 The timeline the game shows:
 
@@ -38,7 +38,7 @@ If you would happily pay $80 and the price is $60, you are $20 better off. Add u
 
 **Staircases.** Sort the values from highest to lowest and you get the falling demand curve: at any price, the steps at or above it count the units people want. Sort the costs from lowest to highest and you get the rising supply curve. Above the crossing there is a surplus of goods, so sellers have a reason to cut. Below it there is a shortage, so buyers have a reason to bid up. With single units a whole band of prices can balance the two. The equilibrium quantity is the largest q for which the q-th highest value is still at least the q-th lowest cost.
 
-**Surplus.** Consumer surplus is each trading buyer's value minus the price. Producer surplus is the price minus each trading seller's cost. Their sum is the total gain from trade. Inside the crossing band, price only moves money from one side to the other. Away from it, fewer units trade. The total is largest at the crossing, which puts each unit with the buyers who value it most and the sellers who can make it most cheaply. Economists call this efficient, which says nothing about whether the split is fair.
+**Surplus.** Consumer surplus is each trading buyer's value minus the price. Producer surplus is the price minus each trading seller's cost. Their sum is the total gain from trade. Inside the crossing band, price only moves money from one side to the other. Far enough from it, fewer units trade. The total is largest at the crossing, which puts each unit with the buyers who value it most and the sellers who can make it most cheaply. Economists call this efficient, which says nothing about whether the split is fair.
 
 **Shocks.** A tax of t per unit lifts the supply staircase by t. Buyers pay more, sellers keep less, and the gap goes to the government. Pairs whose gain was smaller than t stop trading; their lost gains are the deadweight loss, which nobody receives and which can never be negative. Who the tax is collected from makes no difference here. A price ceiling below the crossing creates a shortage, and units no longer made are lost; the chart assumes the few units go to the buyers who value them most, the kindest case. Fewer sellers shifts supply left and raises the price, but that loss is not a deadweight loss: it comes from the missing sellers, not a wedge in the price. The model counts gains and losses. It gives no verdict on whether a tax or a price control is a good policy, and when its assumptions fail the counting changes, sometimes in favour of the intervention.
 
@@ -50,7 +50,7 @@ If you would happily pay $80 and the price is $60, you are $20 better off. Add u
 - **10 rounds and 15%:** rounds of haggling a day, and the share of the gap each trader gives up when no deal is made.
 - **$4:** how far below or above the last average each buyer and seller opens the next morning.
 - **$80 and $60:** a buyer's value and the price, giving $20 of surplus.
-- **$15:** the starting tax per unit in chapter 4.
+- **$25:** the starting tax per unit in chapter 4 for market 26. It is set just above the $21 gain of the last good trade, so that trade is lost.
 - **50 markets:** how many you can run at once in chapter 5.
 
 ## What you can try in the game
@@ -97,4 +97,4 @@ If you would happily pay $80 and the price is $60, you are $20 better off. Add u
 
 ## Customize prompt
 
-Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Marshall's 1890 scissors and Chamberlin's 1948 classroom market. Explain the simple version (two staircases cross) before the advanced one (surplus, deadweight loss). Use the key numbers: 12 buyers, 12 sellers, $80 and $60, a $15 tax. Correct the mistakes, especially that efficient means fair. Give no verdicts on policy. Close by inviting listeners to open the game and try chapter 4, Shocks.
+Make an 8–10 minute episode for curious listeners aged 12 and up. Open with Marshall's 1890 scissors and Chamberlin's 1948 classroom market. Explain the simple version (two staircases cross) before the advanced one (surplus, deadweight loss). Use the key numbers: 12 buyers, 12 sellers, $80 and $60, a $25 tax. Correct the mistakes, especially that efficient means fair. Give no verdicts on policy. Close by inviting listeners to open the game and try chapter 4, Shocks.

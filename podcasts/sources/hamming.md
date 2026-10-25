@@ -46,7 +46,7 @@ That quiet repair work happens all around you: in computer memory, music discs, 
 
 **Distance.** The Hamming distance between two words is the number of positions where they differ. Hamming introduced it in his 1950 paper, treating codewords as corners of a cube in many dimensions. Seven bits give 128 corners; 16 are codewords. The distances between codewords are only 0, 3, 4 and 7, so the minimum distance is 3. Around each codeword draw a sphere of radius 1: the word and its 7 one-flip neighbours, 8 words in all. Spheres never overlap, and 16 × 8 = 128, so they cover every 7-bit word exactly once. Such a code is called perfect. With distance 3 you can correct one flip or detect up to two, but not both on the same word. The whole-word check raises the minimum distance to 4, enough to do both.
 
-**In the world.** Server memory usually stores each 64 bits of data with 8 check bits, a code from Hamming's family with an extra overall check, fixing any single flip and flagging any two. The game's 72-bit word puts check bits at positions 1, 2, 4, 8, 16, 32 and 64, with position 0 as the whole-word check. Discs and QR codes face scratches and smudges that wipe out neighbouring bits, so they use Reed–Solomon codes, which work on whole bytes. The highest of a QR code's four levels can rebuild about 30% of the codewords. Discs interleave data so a scratch hits a few bytes in many blocks. NASA missions such as the Voyager probes combine Reed–Solomon with other codes. Modern phones and Wi-Fi use newer codes, such as LDPC and turbo codes, that come close to Shannon's limit.
+**In the world.** For decades, server memory stored each 64 bits of data with 8 check bits, a code from Hamming's family with an extra overall check, fixing any single flip and flagging any two; newer memory splits its words differently and often uses stronger codes. The game's 72-bit word puts check bits at positions 1, 2, 4, 8, 16, 32 and 64, with position 0 as the whole-word check. Discs and QR codes face scratches and smudges that wipe out neighbouring bits, so they use Reed–Solomon codes, which work on whole bytes. The highest of a QR code's four levels can rebuild about 30% of the codewords. Discs interleave data so a scratch hits a few bytes in many blocks. NASA missions such as the Voyager probes combine Reed–Solomon with other codes. Modern phones and Wi-Fi use newer codes, such as LDPC and turbo codes, that come close to Shannon's limit.
 
 ### Key numbers
 
@@ -56,7 +56,7 @@ That quiet repair work happens all around you: in computer memory, music discs, 
 - **101 = 5:** the failed checks spelling out the flipped position.
 - **3 and 4:** the minimum distance of Hamming(7,4), and with the whole-word check.
 - **16 × 8 = 128:** sixteen spheres of eight words filling all 7-bit words exactly.
-- **64 + 8:** data and check bits in a server memory word.
+- **64 + 8:** data and check bits in a classic server memory word.
 - **About 30%:** the share of codewords the highest QR level can rebuild.
 
 ## What you can try in the game

@@ -13,14 +13,14 @@ In 1967 the Oxford philosopher Philippa Foot was writing about abortion. Catholi
 
 In one, the driver of a runaway tram can steer from a track where five men are working onto a track with one. Foot thought he should steer. Yet a judge may not frame and execute an innocent person to stop a riot in which others would die. The numbers look alike. Why the difference? Foot suggested that our duty not to harm people is stronger than our duty to help them.
 
-Judith Jarvis Thomson named this "the trolley problem" in 1976. Later she moved the choice to a bystander at a switch and added a stranger on a footbridge. The numbers stayed the same while people's answers flipped, and no simple rule explained why. Since 2001, psychologists have scanned brains and surveyed millions of people about the same cases.
+Judith Jarvis Thomson named this "the trolley problem" in 1976, in a paper that also added a stranger on a footbridge. In 1985 she moved the choice to a bystander at a switch. The numbers stayed the same while people's answers flipped, and no simple rule explained why. Since 2001, psychologists have scanned brains and surveyed millions of people about the same cases.
 
 The timeline the game shows:
 
 - **1270s:** Thomas Aquinas, discussing killing in self-defence in the Summa Theologiae, separates the effect you intend from one you only accept. Later writers build this into the doctrine of double effect.
 - **1967:** Philippa Foot, "The Problem of Abortion and the Doctrine of the Double Effect" (Oxford Review): a tram driver who can steer from five people to one.
-- **1976:** Judith Jarvis Thomson, "Killing, Letting Die, and the Trolley Problem" (The Monist), gives the puzzle its name.
-- **1985:** Thomson, "The Trolley Problem" (Yale Law Journal): the bystander at the switch, the footbridge and the loop.
+- **1976:** Judith Jarvis Thomson, "Killing, Letting Die, and the Trolley Problem" (The Monist), gives the puzzle its name and adds the footbridge.
+- **1985:** Thomson, "The Trolley Problem" (Yale Law Journal): the bystander at the switch and the loop.
 - **2001:** Joshua Greene and colleagues (Science) scan people's brains while they judge cases like these.
 - **2018:** The Moral Machine study (Nature) reports about 40 million decisions from people in 233 countries and territories.
 
@@ -39,7 +39,7 @@ The game sets your answers beside six different rules people use to decide what 
 **The seven cases.** All assume certainty: the outcomes are known, and no one can run, shout or brake.
 
 - **The switch.** Pull a lever and a runaway trolley turns from five people onto a side track with one.
-- **The footbridge.** You are on a footbridge above the track, next to a large stranger. If you push him off, his body will stop the trolley. You are too light to stop it yourself. This is Thomson's 1985 case, often called the "fat man" case.
+- **The footbridge.** You are on a footbridge above the track, next to a large stranger. If you push him off, his body will stop the trolley. You are too light to stop it yourself. This is Thomson's 1976 case, often called the "fat man" case.
 - **The loop.** As in the switch, but the side track loops back and rejoins the main line before the five. The trolley stops only because it hits the one person on the loop.
 - **The surgeon.** Five patients will die without transplants. A healthy visitor is a match for all five. Operating without consent would kill him and save the five, and no one would ever find out.
 - **The driver.** You are driving the trolley and the brakes have failed. You can steer from five people onto a side track with one.

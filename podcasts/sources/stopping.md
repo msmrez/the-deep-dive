@@ -42,7 +42,7 @@ Even the best plan fails more often than it wins, so a miss doesn't mean you cho
 
 Two things are worth noticing. Only a "best so far" candidate can be the overall best, so hiring anyone else is a sure loss. And the first few best-so-fars are cheap: early on, almost anyone is the best so far.
 
-**The cutoff rule.** Skip the first r candidates, then take the first one better than all before. You win exactly when the overall best comes after the skip and nobody between the skip and the best beat the early group. That gives P(win) = (r/n) · Σ 1/(i−1), summed for i from r+1 to n, for r ≥ 1. Skipping nobody means hiring the first candidate, a chance of 1/n. With 10 candidates the best cutoff is 3, which wins with chance 0.3987. The best cutoffs are 1 of 5, 3 of 10 and 7 of 20.
+**The cutoff rule.** Skip the first r candidates, then take the first one better than all before. You win exactly when the overall best comes after the skip and nobody between the skip and the best beat the early group. That gives P(win) = (r/n) · Σ 1/(i−1), summed for i from r+1 to n, for r ≥ 1. Skipping nobody means hiring the first candidate, a chance of 1/n. With 10 candidates the best cutoff is 3, which wins with chance 0.3987. The best cutoffs are 2 of 5, 3 of 10 and 7 of 20.
 
 **Why 37%.** For large n, with x = r/n, the chance becomes −x·ln x. Its peak is at x = 1/e ≈ 0.368, and the peak height is also 1/e. So skip about 37% and win about 37% of the time, even for a million candidates. Checking all strategies that use only relative ranks, by working backwards from the last candidate, gives the same answer: a cutoff rule of this kind is optimal.
 
@@ -58,7 +58,7 @@ Two things are worth noticing. Only a "best so far" candidate can be the overall
 
 - **1 in n:** your chance hiring at random; 1% with 100 candidates.
 - **37%, or 1/e ≈ 0.368:** the share to skip, and the chance of winning, for long lists.
-- **3 of 10, winning 0.3987:** the best cutoff for 10 candidates; 1 of 5 and 7 of 20 for the others.
+- **3 of 10, winning 0.3987:** the best cutoff for 10 candidates; 2 of 5 and 7 of 20 for the others.
 - **−x·ln x:** the win chance for large lists, with x the share skipped.
 - **About 58%:** the win chance with known scores; bars of 0.5 with one left and about 0.69 with two.
 - **35% and 67%, winning 57–58%:** the phase switches when the top two count.

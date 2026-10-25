@@ -87,7 +87,7 @@ How much slips through depends on how tall and how thick the wall is. Each extra
 
 - The game uses one particle in one dimension, with a perfectly rectangular barrier. Real barriers are 3D and curved, and real electrons interact.
 - Units have ħ = m = 1, so energies and widths are in simulation units, not electronvolts and metres.
-- The simulation conserves total probability to about one part in a trillion, but the grid slightly changes the wave's speed (under 1%). An absorbing strip at each edge removes the wave as it leaves the picture.
+- The simulation conserves total probability to about one part in a trillion, but the grid slightly changes the wave's speed (about 1% at most). An absorbing strip at each edge removes the wave as it leaves the picture. At the lowest energies it bounces a little of the slow wave back, so "Through" can read up to about a tenth above the formula.
 - The applications in chapter 4 use rounded data and simple formulas. They show the trend, not precise values. The alpha-decay fit lands within a factor of about five of each of its eight nuclei.
 
 ## Sources

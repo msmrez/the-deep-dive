@@ -15,7 +15,7 @@ The principle was right. The star colours were not. Stars move far too slowly co
 
 In 1845 the Dutch scientist Christophorus Buys Ballot had musicians play steady notes from an open wagon on a train running between Utrecht and Maarssen, while listeners with a trained ear stood by the track. The note sounded higher as the train came and lower as it went.
 
-In 1848 Hippolyte Fizeau pointed out that for light the shift should show in the sharp lines of a spectrum. Astronomers took that route, and it led to Edwin Hubble's expanding universe in 1929.
+In 1848 Hippolyte Fizeau pointed out that for light the shift should show in the sharp lines of a spectrum. Astronomers took that route, and in 1929 it led Edwin Hubble to find that the farther a galaxy is, the faster it seems to move away: a key clue that the universe is expanding.
 
 The timeline the game shows:
 

@@ -72,7 +72,7 @@ With erasing, the books balance: kT ln 2 out as work, at least kT ln 2 back as h
 
 **Chapter 2, An automatic demon.** Watch the slide sort by itself with no push on any disc. Fast forward and see the right side warm and the left side cool.
 
-**Chapter 3, The demon's notebook.** Watch the tape fill one square per decision. Compare the bits taken from the gas with the least heat that erasing must release, for your own run from chapter 1 and for the automatic demon, then press "Erase the notebook".
+**Chapter 3, The demon's notebook.** Watch the tape fill one square per decision. Compare the entropy the sorting takes from the gas with the least entropy that erasing the notebook must add, both in units of k, for your own run from chapter 1 and for the automatic demon, then press "Erase the notebook".
 
 **Chapter 4, Szilárd's engine.** Run the one-molecule cycle. Turn "Erase the memory each cycle" on and off to see the books balance, or the engine appear to win until its memory fills.
 

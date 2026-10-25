@@ -40,7 +40,7 @@ When the Sun is low, its light has to cross much more air to reach you. On that 
 
 **Tiny scatterers.** Air molecules are about a thousand times smaller than a wavelength of light. When a light wave passes, it shakes each molecule's electrons, and they send out a little light of their own in all directions. Rayleigh found that for such tiny scatterers the strength goes as 1/λ⁴. Halving the wavelength gives 16 times more scattering. Blue at 450 nm against red at 700 nm gives (700/450)⁴ = 5.855, so blue scatters nearly six times more.
 
-**Why not violet?** The game builds the answer in three steps. First, the Sun's light, modelled as a body glowing at 5772 K, peaks near 500 nm and has less violet than blue. Second, multiplying by the λ⁻⁴ rule makes the scattered light rise all the way to the violet end: by power, 44% of it lies below 450 nm. Third, your eyes add it up with three kinds of colour sensors, which respond weakly below 450 nm, so that light makes up only about 1% of the brightness you see. The result is a light blue, not violet, and paler than a pure spectral blue because the sky's light is a broad mix. Some writers add that violet is absorbed high in the air. Ozone does absorb strongly, but mostly in the ultraviolet just beyond violet.
+**Why not violet?** The game builds the answer in three steps. First, the Sun's light, modelled as a body glowing at 5772 K, peaks near 500 nm and has less violet than blue. Second, multiplying by the λ⁻⁴ rule makes the scattered light rise all the way to the violet end: by power, 44% of it lies below 450 nm. Third, your eyes add it up with three kinds of colour sensors, which respond weakly below 450 nm, so that light makes up only about 1% of the brightness you see. The result is a light blue, not violet, and paler than a pure spectral blue because the sky's light is a broad mix. Some writers add that violet is absorbed high in the air. Ozone does absorb strongly, but in the ultraviolet well below violet, mostly below about 320 nm.
 
 **Sunsets.** Air mass measures the path: 1 when the Sun is straight overhead. For moderate angles it is close to 1/cos z, where z is the Sun's angle from overhead. Near the horizon that formula blows up, so the model uses Kasten and Young's 1989 fit, which reaches about 38 at the horizon. Each colour fades along the way by the Beer–Lambert law, T = e^(−τ·m), where τ is about 0.097 at 550 nm for clean air, scaled by λ⁻⁴. Blue fades first, so the blue-to-red ratio of the direct sunlight falls as the Sun sinks. Haze makes sunsets duller and redder near the horizon. Ozone high up also absorbs a little orange light, the Chappuis band, which at twilight helps keep the sky overhead blue.
 
@@ -63,7 +63,7 @@ When the Sun is low, its light has to cross much more air to reach you. On that 
 
 **Chapter 1, Many colours.** Switch the six colour bands on and off, and take out blue and violet to see the rest turn yellow.
 
-**Chapter 2, Tiny scatterers.** Set a shorter and a longer wavelength, send 400 photons through the air, and compare how many of each scatter.
+**Chapter 2, Tiny scatterers.** Set a shorter and a longer wavelength to see how much more strongly the shorter one scatters, then send 400 photons in eight colours through the air and see how many of each colour scatter.
 
 **Chapter 3, Why not violet?** Step through sunlight, scattering and your eyes, and watch a violet-heavy spectrum turn into sky blue.
 
@@ -79,7 +79,7 @@ When the Sun is low, its light has to cross much more air to reach you. On that 
 - **"Dust or water droplets colour the sky."** Many people thought so before Rayleigh. Bigger particles actually weaken the colour preference and make haze pale.
 - **"Air scatters only blue."** It scatters every colour, just short waves much more: blue nearly six times more than red.
 - **"If short waves scatter most, the sky should be violet."** The Sun sends less violet, and your eyes respond weakly below 450 nm, so the mix looks light blue.
-- **"Ozone absorbing violet is why the sky isn't violet."** Ozone absorbs mostly in the ultraviolet just beyond violet; the game leaves that out.
+- **"Ozone absorbing violet is why the sky isn't violet."** Ozone absorbs mostly in the ultraviolet, well below violet; the game leaves that out.
 - **"Clouds are white because they are made of something different."** They are made of drops big enough to scatter all colours nearly equally.
 
 ## What we don't know or simplified

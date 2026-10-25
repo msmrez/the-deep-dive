@@ -53,7 +53,7 @@ Ties go to the option earlier in the alphabet.
 **Arrow's switches.** The game lists five conditions that each sound like plain fairness, for a choice among three options:
 
 - **Unanimity:** if every voter prefers X to Y, Y does not win.
-- **No spoilers:** dropping a losing option never changes the winner.
+- **No spoilers:** who wins between X and Y depends only on how voters rank X against Y, so dropping a losing option never changes the winner.
 - **No dictator:** no single voter always gets their way.
 - **Any ballots:** every voter may rank the options in any order.
 - **No cycles:** there is always a clear winner; the group's preferences never go in a circle.
@@ -98,7 +98,7 @@ Rated ballots, such as giving each option marks out of five, use more than ranki
 ## What we don't know or simplified
 
 - The examples use small, hand-built electorates chosen to show each effect clearly. They say nothing about how often these effects happen in real elections.
-- Arrow stated his theorem about a group ranking. The switches use a simpler version about choosing a winner, checked by computer for three options and three or five voters. "No spoilers" is tested by dropping one losing option.
+- Arrow stated his theorem about a group ranking. The switches use a simpler version about choosing a winner, checked by computer for three options and three or five voters. "No spoilers" is tested two ways: by dropping one losing option, and by checking that a two-way vote depends only on how voters rank that pair.
 - Ties are broken by alphabetical order. Real rules break ties in other ways, such as lots.
 - Every voter votes sincerely. Tactical voting, the subject of Gibbard and Satterthwaite, is mentioned but not modelled.
 

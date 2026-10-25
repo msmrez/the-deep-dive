@@ -28,7 +28,7 @@ The timeline the game shows:
 
 ## The idea, simply
 
-Take a triangle with one square corner, like the corner of a book. Draw a square on each side. However you stretch it, the two smaller squares cover exactly as much space as the biggest one. People in Babylon, India and China used this long before the Greeks, and later people found ways to show it is always true, some with pictures alone.
+Take a triangle with one square corner, like the corner of a book. Draw a square on each side. However you stretch it, the two smaller squares cover exactly as much space as the biggest one. People in Babylon used this long before the Greeks, builders in India knew it too, old Chinese books record it, and later people found ways to show it is always true, some with pictures alone.
 
 One way: put four copies of the same triangle inside a square frame. Slide them around and the empty space changes shape, first one tilted square, then two smaller squares. The frame and the triangles stay the same, so the empty space is the same size both times.
 
@@ -44,7 +44,7 @@ A picture can be a proof if you can check every piece of it. Maps, screens and b
 
 **Perigal's five pieces.** Henry Perigal, an English amateur mathematician, published this dissection in 1873, after finding it decades earlier. Through the centre of the square on the longer leg b, draw one line parallel to the hypotenuse and one at right angles to it. They cut b² into four matching pieces. Slide them into the square on c, and the small square a² fills the hole in the middle. No piece ever turns. Why it fits: each cut runs across b² in a segment exactly c long, so the pieces line the four sides of c² with no gap. What remains in the middle has area c² − b², and its edges are the old edges of b², making it a square that a² fills.
 
-**Euclid's windmill.** Euclid's figure for I.47 is often called the windmill. Drop a line from the right angle straight across the square on the hypotenuse. It splits c² into two rectangles, and Euclid shows that the square on each leg has the same area as the rectangle on its side. The game shows this with shears. A shear slides every point parallel to one line, by an amount that grows with its distance from that line. Base and height do not change, so area does not change. Each leg square leans, then slides into its rectangle. Euclid himself argues with pairs of matching triangles and the rule that a triangle is half of a parallelogram with the same base and height; the shears are a common modern retelling.
+**Euclid's windmill.** Euclid's figure for I.47 is often called the windmill. Drop a line from the right angle straight across the square on the hypotenuse. It splits c² into two rectangles, and Euclid shows that the square on each leg has the same area as the rectangle on its side. The game shows this with shears. A shear slides every point parallel to one line, by an amount that grows with its distance from that line. Base and height do not change, so area does not change. Each leg square leans, then leans again, straight down, into its rectangle. Euclid himself argues with pairs of matching triangles and the rule that a triangle is half of a parallelogram with the same base and height; the shears are a common modern retelling.
 
 **Whole-number triples.** Pick whole numbers m > n. Then m² − n², 2mn and m² + n² always form a right triangle. Plimpton 322, now at Columbia University, has columns that match the short side and the diagonal of such triangles, for example 119 and 169, with the other side 120. Scholars still disagree about why it was made: as a teacher's aid for setting problems, as a kind of table of angles, or for something else.
 
@@ -70,7 +70,7 @@ A picture can be a proof if you can check every piece of it. Maps, screens and b
 
 **Chapter 3, Perigal's pieces.** Show the slots, then drag each piece into the square on c, place them one at a time, or slide them all in.
 
-**Chapter 4, Euclid's windmill.** Press "Play" or step through the shears and watch the areas stay fixed as each square leans and slides into its rectangle.
+**Chapter 4, Euclid's windmill.** Press "Play" or step through the shears and watch the areas stay fixed as each square leans twice, the second time straight down, into its rectangle.
 
 **Chapter 5, Beyond.** Explore whole-number triples, open and close the angle for the converse, build squares, half circles or triangles on the sides, and see Garfield's trapezoid.
 

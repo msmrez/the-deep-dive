@@ -28,7 +28,7 @@ The timeline the game shows:
 
 Two clocks hanging from the same beam started ticking together, all by themselves. Fireflies in a tree can do the same with their flashes. Scientists later found simple maths for how lots of things that each keep their own beat can end up keeping one beat.
 
-Each firefly has its own favourite speed for flashing. Let each one hurry or wait a little to match the others. If the pull between them is weak, the crowd stays a jumble. Once the pull is stronger than how different they are, they start falling into step, and quickly. It is like water that stays liquid as it cools and then freezes at one temperature.
+Each firefly has its own favourite speed for flashing. Let each one hurry or wait a little to match the others. If the pull between them is weak, the crowd stays a jumble. Once the pull is stronger than how different they are, they start falling into step, and quickly. It is like iron, which only becomes a magnet once it cools below a certain temperature.
 
 The same thing happens with metronomes on a board that can roll: every swing pushes the board a tiny bit, and the board's wobble pushes every metronome, until they all tick together. And on a bridge, when it sways a little, people change their steps to keep their balance. That makes them step together, which pushes the bridge harder, which makes it sway more. With enough people this loop takes off.
 
@@ -80,7 +80,7 @@ In the threshold chapter, 400 oscillators use fixed frequencies, the 400 evenly 
 ## Common mistakes
 
 - **"Something must be leading the beat."** Sync needs no leader. Each oscillator only adjusts to the average of the others.
-- **"Sync builds up gradually as the pull increases."** Below the threshold nothing happens; above it, they suddenly join up.
+- **"Past the threshold, they all snap into step at once."** Sync starts at the threshold and then climbs steeply: about a third of the way at 10% past it, over half at 50% past it.
 - **"Any pull is enough."** Coupling must beat diversity. Widen the spread and you need more pull.
 - **"The metronomes sync through the air."** They sync through the board. Flat on the table, they never do.
 - **"The bridge swayed because it was badly built for weight."** Arup traced it to walkers falling into step with the sway, a feedback loop that only starts above a certain crowd size.

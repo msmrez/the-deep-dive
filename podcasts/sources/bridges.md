@@ -46,7 +46,7 @@ The same rule works on any drawing that is all one piece. Count the dots with an
 
 **Why the odd dots come in pairs.** Add up every dot's lines and you get twice the number of lines, because each line has two ends. So any graph has an even number of odd dots.
 
-**The Chinese postman.** A sweeper must clean every street and come back to the depot. Odd corners force it to drive some streets twice. In 1962 the mathematician Kwan Mei-Ko asked how to keep the repeats as short as possible: pair up the odd corners so the extra driving is least. It is now called the Chinese postman problem.
+**The Chinese postman.** A sweeper must clean every street and come back to the depot. Odd corners force it to drive some streets twice. In 1960 the Chinese mathematician Kwan Mei-Ko asked how to keep the repeats as short as possible: pair up the odd corners so the extra driving is least. It is now called the Chinese postman problem.
 
 **Molecules.** Atoms are dots and bonds are lines. A double bond is two lines between the same pair, like Königsberg's twin bridges. The number of lines at an atom is its valence: carbon 4, nitrogen 3, oxygen 2, hydrogen 1. The chemist's diagrams gave the subject its name: J. J. Sylvester used the word graph in 1878.
 
@@ -74,7 +74,7 @@ The same rule works on any drawing that is all one piece. Count the dots with an
 
 **Chapter 3, Build your own.** Tap to add dots, join them with lines, and drag them around. The game counts the odd dots and tells you whether a round trip, a one-way walk or neither is possible. "Walk it" traces a route with Hierholzer's method. Two puzzles: draw the envelope in one stroke, and build one more bridge so that a walk becomes possible in Königsberg.
 
-**Chapter 4, Graphs everywhere.** Four views. In Street sweeper, close and open streets and watch which ones the sweeper must drive twice. In Molecules, see valence as the number of lines at an atom. In The internet, pick the ends of a trip and cut cables to watch the route go around. In Every dot once, try Hamilton's round trip on the flattened dodecahedron, or let the computer search.
+**Chapter 4, Graphs everywhere.** Four views. In Street sweeper, close and open streets and watch which ones the sweeper must drive twice. In Molecules, see valence as the number of lines at an atom. In The internet, pick the ends of a trip and cut cables to watch the route go around. In Every dot once, try to visit all 20 corners of the flattened dodecahedron exactly once, or let the computer search.
 
 **Chapter 5, What it means.** A set of graphs on one stage, each labelled by its count of odd dots. Press "Draw six more" to see new ones obey the same rule.
 
@@ -102,6 +102,7 @@ The same rule works on any drawing that is all one piece. Count the dots with an
 - C. Hierholzer and C. Wiener, "Über die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren", Mathematische Annalen 6 (1873).
 - N. L. Biggs, E. K. Lloyd and R. J. Wilson, Graph Theory 1736–1936, Oxford University Press (1976).
 - B. Hopkins and R. J. Wilson, "The Truth about Königsberg", The College Mathematics Journal (2004).
+- Kwan Mei-Ko, Acta Mathematica Sinica 10 (1960), 263–266.
 - Kwan Mei-Ko, "Graphic programming using odd or even points", Chinese Mathematics 1 (1962).
 - R. M. Karp, "Reducibility among combinatorial problems", in Complexity of Computer Computations, Plenum (1972).
 

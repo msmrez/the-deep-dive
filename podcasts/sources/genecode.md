@@ -96,7 +96,7 @@ Change one letter and sometimes the word still means the same block, sometimes a
 - Real genes in plants and animals are interrupted by introns, which are cut out of the RNA before it is read.
 - The two DNA strands run in opposite directions, and the real molecule is a twisted helix about 2 nanometres wide, not a flat ladder. Copying and transcription are done by enzymes.
 - Translation needs transfer RNAs and many proteins, not shown. Real ribosomes also use the letters around the AUG to choose where to start, and the first methionine is often trimmed off later.
-- Numbering of beta-globin follows the usual convention: the first methionine is not counted. Only the first 15 codons are shown, so frameshifts run off the end of the fragment instead of reaching a real stop.
+- Numbering of beta-globin follows the usual convention: the first methionine is not counted. Only the first 15 codons are shown. A frameshift often hits a stop within a few codons; if it does not, it runs off the end of the fragment before reaching one.
 
 ## Sources
 

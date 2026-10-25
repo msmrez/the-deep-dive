@@ -78,7 +78,7 @@ The net work is the area inside the loop, and energy is conserved: W = Qh − Qc
 - **"A bigger engine is more efficient."** A longer stroke means more work, but the share of heat turned into work depends only on the temperatures.
 - **"You can use Celsius in the formula."** Temperatures must be in kelvin.
 - **"Energy is lost in an engine."** Energy is never lost. Heat at a high temperature can do more work than the same amount at a low one, and processes that let heat cross gaps waste that ability.
-- **"Carnot understood heat as energy."** He thought heat was a fluid called caloric. His limit survived when Clausius and Thomson rebuilt the theory.
+- **"Carnot understood heat as energy."** His 1824 book treated heat as a fluid called caloric. Only his private notes, published in 1878, long after his death, began to treat heat as motion. His limit survived when Clausius and Thomson rebuilt the theory.
 
 ## What we don't know or simplified
 

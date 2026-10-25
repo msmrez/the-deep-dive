@@ -44,7 +44,7 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 
 **The rising-price auction.** In an English auction an asking price climbs and bidders drop out when it passes their value. The last one left pays about the price where the second-to-last gave up, which is the second-highest value. With private values this is the second-price auction played out loud.
 
-**The winner's curse.** Now a jar of coins is worth the same to everyone, a common value, but nobody knows it. Each of six bidders gets an honest estimate that can be up to $30 off either way. Each estimate is right on average, but the winning estimate is not, because the sale picks out the highest one. If you win, you learn that five other people guessed lower than you, which is bad news about the jar. When everybody bids their estimate, the winner loses about $13 a jar on average. Engineers at Atlantic Richfield described this in 1971 for oil leases in the Gulf of Mexico, where companies kept winning tracts that turned out poorer than they had estimated. A sensible bidder asks: what is the jar worth, given that I won?
+**The winner's curse.** Now a jar of coins is worth the same to everyone, a common value, but nobody knows it. Each of six bidders gets an honest estimate that can be up to $30 off either way. Each estimate is right on average, but the winning estimate is not, because the sale picks out the highest one. If you win, you learn that five other people guessed lower than you, which is bad news about the jar. The sale uses the second-price rule. When everybody bids their estimate, the winner pays the second-highest estimate and loses about $13 a jar on average. Engineers at Atlantic Richfield described this in 1971 for oil leases in the Gulf of Mexico, where companies kept winning tracts that turned out poorer than they had estimated. A sensible bidder asks: what is the jar worth, given that I won?
 
 **Spectrum.** Radio licences are worth similar amounts to each phone company, so the winner's curse is a real risk, and licences fit together in groups. For the FCC's first auctions in 1994, Milgrom and Wilson, with Preston McAfee, proposed the simultaneous multiple-round auction: all licences open at once, with prices rising round by round, so bidders can correct their estimates as the sale goes on.
 
@@ -75,7 +75,7 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 - **"Bidding your full value is always honest and safe."** Under first price, bidding your value wins you nothing. You shade, and guess how far.
 - **"In a second-price auction you should still bid a bit below your value."** Your bid only decides whether you win, never what you pay. Bidding lower can only lose you a profitable sale; truth is never worse.
 - **"The second-price rule must cost the seller money."** Under the textbook conditions both rules raise the same money on average: (n−1)/(n+1) of the top value, $60 with four bidders.
-- **"If everyone's estimate is right on average, the winner's is too."** The sale picks out the highest estimate, so the winner's is biased upward. Bidding your guess loses about $13 a jar.
+- **"If everyone's estimate is right on average, the winner's is too."** The sale picks out the highest estimate, so the winner's is biased upward. Bidding your guess at second price loses about $13 a jar.
 - **"Truth-telling is always best in any second-price sale."** It holds for one item with private values. It can break with several items, with budgets, or when the seller can cheat by inventing a bid.
 
 ## What we don't know or simplified
@@ -83,7 +83,7 @@ In the game the rivals follow the textbook strategy for four bidders whose value
 - The bots bid by formula. Real bidders shade inconsistently, bid in round numbers, and sometimes overbid in second-price auctions in lab experiments.
 - Revenue equivalence needs alike, risk-neutral bidders with independent private values. With risk-averse bidders first price tends to raise more. With linked values, Milgrom and Weber showed in 1982 that rising and second-price auctions tend to raise more than first price.
 - Ad auctions use a generalised second-price rule for several slots at once, which does not make truthful bidding dominant.
-- Values are drawn evenly from $0 to $100, rounded to whole dollars in chapters 1 and 2. The jar estimates have evenly spread errors up to $30.
+- In chapters 1 and 2, values are whole dollars drawn evenly: the rivals' from $0 to $100, and yours from $30 to $90. The jar estimates have evenly spread errors up to $30.
 
 ## Sources
 

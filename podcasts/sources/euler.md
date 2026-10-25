@@ -69,7 +69,7 @@ Growing at an ordinary rate makes things bigger. Growing at an imaginary rate ma
 
 **Chapter 4, The whole circle.** Slide θ or jump to π/2, π, 3π/2 or 2π, and watch the cos and sin shadows rise and fall. Try θ = π.
 
-**Chapter 5, What it means.** See three turning arrows, e^(iθ) at three speeds, added tip to tip, and read where turning arrows are used.
+**Chapter 5, What it means.** See three turning arrows of different lengths and speeds, added tip to tip, and read where turning arrows are used.
 
 ## Common mistakes
 

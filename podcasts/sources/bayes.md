@@ -9,7 +9,7 @@
 
 ## Where the idea came from
 
-In the 1750s Thomas Bayes, a Presbyterian minister in Tunbridge Wells, England, worked on a question that ran backwards. Probability then ran forwards: from a known cause, how likely is each outcome? Bayes asked the reverse. Seeing only outcomes, what can you say about the cause?
+In the late 1740s Thomas Bayes, a Presbyterian minister in Tunbridge Wells, England, worked on a question that ran backwards. Probability then ran forwards: from a known cause, how likely is each outcome? Bayes asked the reverse. Seeing only outcomes, what can you say about the cause?
 
 He imagined a ball resting at an unknown spot on a level table, and asked what counting later balls that land to its left or right tells you about where the first ball lies. He died in 1761 without publishing. His friend Richard Price found the essay, edited it, and presented it to the Royal Society, which published it in 1763.
 

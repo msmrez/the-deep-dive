@@ -215,7 +215,7 @@ sup, sub { line-height: 0; }
     <div class="tool"><button type="button" class="btn small" id="playBtn" aria-pressed="false">Pause</button></div>
 
     <div class="scene s0" data-scene="0">
-      <div class="cv"><canvas id="originCanvas" role="img" aria-label="An abstract street map of Soho in 1854, after John Snow. Small bars stack up along the streets, thickest around one water pump on Broad Street. Then the pump handle is taken away. The marks are illustrative, not Snow's records."></canvas></div>
+      <div class="cv"><canvas id="originCanvas" role="img" aria-label="An abstract street map of Soho in 1854, after John Snow. Small bars stack up along the streets, thickest around one water pump on Broad Street. The pump handle, removed before Snow drew his map, is shown taken away. The marks are illustrative, not Snow's records."></canvas></div>
       <ol class="timeline" aria-label="Timeline">
         <li><b>1760</b><span>Daniel Bernoulli reads his smallpox inoculation model to the Paris Academy of Sciences.</span></li>
         <li><b>1766</b><span>Bernoulli's paper is published in the Academy's <i>Mémoires</i>.</span></li>
@@ -260,11 +260,11 @@ sup, sub { line-height: 0; }
     <article data-brief="0">
       <p class="kicker">Chapter 0</p>
       <h2>Origins</h2>
-      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, people faced diseases like smallpox and cholera without knowing how they spread. One doctor marked deaths on a street map and traced them to a single water pump. Later, scientists showed that an outbreak grows only while enough people can still catch it, so it stops before everyone gets sick.</p></div>
+      <div class="eli5"><span class="eli5-label">Simply put</span><p>Long ago, people faced diseases like smallpox and cholera without knowing how they spread. One doctor traced deaths to a single water pump, then showed them on a street map. Later, scientists showed that an outbreak grows only while enough people can still catch it, so it stops before everyone gets sick.</p></div>
       <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
       <div class="more" hidden>
         <p>In 1760 Daniel Bernoulli read a paper to the Paris Academy of Sciences. Smallpox killed many children, and inoculation carried its own small risk. Was it worth it? Bernoulli wrote equations for how many people of each age had escaped the disease, and estimated that inoculation would add about three years to life expectancy at birth. It was published in 1766.</p>
-        <p>In 1854, during a cholera outbreak in Soho, London, John Snow marked deaths on a street map. They clustered around one water pump on Broad Street. Many people then blamed bad air. Snow argued the water carried the disease, and the pump's handle was removed.</p>
+        <p>In 1854, during a cholera outbreak in Soho, London, John Snow traced deaths to one water pump on Broad Street. Many people then blamed bad air. Snow argued the water carried the disease, and the pump's handle was removed. He later marked the deaths on a street map, and they clustered around that pump.</p>
         <p>Ronald Ross, who won the 1902 Nobel Prize for work on malaria, went on to argue with equations that mosquitoes need not be wiped out, only reduced below a critical level.</p>
         <p>In 1927 William Ogilvy Kermack and Anderson McKendrick made that idea general. An epidemic grows only if enough people can still catch it. It ends before everyone has been infected.</p>
       </div>
@@ -298,7 +298,7 @@ sup, sub { line-height: 0; }
       <div class="more" hidden>
         <p>Say each infected person passes the infection on <i>β</i> times a day while everyone around them can still catch it, and stays infectious for <i>D</i> days. Then one case in a fresh town causes, on average,</p>
         <p class="eq">R₀ = β × D = β / γ   (γ = 1/D, the recovery rate)</p>
-        <p class="note">The smooth curve solves the SIR equations step by step (fourth-order Runge–Kutta, 0.1-day steps). The dots only meet neighbours, roll real dice and stay sick for exactly D days, so their curve is lumpier and its size and timing differ a little.</p>
+        <p class="note">The smooth curve solves the SIR equations step by step (fourth-order Runge–Kutta, 0.1-day steps). The dots only meet neighbours, roll real dice and stay sick for exactly D days, so their curve is lumpier. They also tend to infect fewer people than the equations say, because a sick dot keeps meeting the same neighbours, and many of them have already caught it.</p>
       </div>
       <div class="ctl">
         <label for="beta2">Infecting contacts per day, β <output id="beta2Out" for="beta2"></output></label>
@@ -366,7 +366,7 @@ sup, sub { line-height: 0; }
       <div class="eli5"><span class="eli5-label">Simply put</span><p>An outbreak grows only while each sick person passes it to more than one other. It always stops before everyone is sick, but left alone it runs on past the point where it starts to shrink. Meeting fewer people makes the peak lower and later.</p></div>
       <button type="button" class="more-toggle" aria-expanded="false">Read the full explanation</button>
       <div class="more" hidden>
-        <p>The stage plots each epidemic as a path: the share still susceptible against the share infected now. Every path peaks at the same place, where the susceptible share falls to 1/R₀. After that, each case causes less than one new case.</p>
+        <p>The stage plots each epidemic as a path: the share still susceptible against the share infected now. Every path peaks by the same rule: when the susceptible share falls to 1/R₀. After that, each case causes less than one new case.</p>
         <ul>
           <li>An outbreak grows only while each case causes more than one more. That is the threshold Kermack and McKendrick found in 1927.</li>
           <li>An epidemic stops before everyone is infected. Left alone, it runs past the herd immunity level. That extra is overshoot.</li>
@@ -1036,14 +1036,16 @@ function createTown(opts) {
     $("#v4Out").textContent = Math.round(p4.v * 100) + "%";
     ode4 = runSIR({ beta: p4.R0 / D4, gamma: 1 / D4, I0: 1 / 300, v: p4.v, days: 400, h: 0.1 });
     const Re = p4.R0 * (1 - p4.v);
-    $("#verdict4").textContent = p4.v >= th
-      ? `At or above the threshold (${pct(th)}): each case now causes ${Re.toFixed(2)} new cases. Outbreaks shrink from the start.`
+    $("#verdict4").textContent = Re < 0.97
+      ? `Above the threshold (${pct(th)}): each case now causes ${Re.toFixed(2)} new cases. Outbreaks shrink from the start.`
+      : Re <= 1.03
+      ? `Right at the threshold (${pct(th)}): each case causes about 1 new case. It neither takes off nor quite dies.`
       : `Below the threshold (${pct(th)}): each case still causes ${Re.toFixed(2)} new cases, so it can grow.`;
     const a = finalSize(p4.R0, 1 - p4.v);
     $("#text4").innerHTML = p4.v >= th
       ? `The equations give almost no further infections. The ${pct(1 - p4.v)} who were not vaccinated are protected too, because the infection cannot find enough people to keep going.`
       : `If it takes off, about <b>${pct(a)}</b> of the town is infected. Vaccinating more lowers that sharply, long before everyone is vaccinated.`;
-    $("#over4").innerHTML = `<b>Overshoot.</b> With nobody vaccinated, growth stops once ${pct(th)} are immune, at the peak. But the people infected at the peak still pass it on, so the epidemic runs on to ${pct(z0)}. The extra ${pct(z0 - th)} is overshoot.`;
+    $("#over4").innerHTML = `<b>Overshoot.</b> With nobody vaccinated, growth stops once ${pct(th)} have caught it, at the peak. But the people infected at the peak still pass it on, so the epidemic runs on to ${pct(z0)}. The extra ${pct(z0 - th)} is overshoot.`;
     run4.reset(); dirty = true;
   }
   let t4 = null;
