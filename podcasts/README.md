@@ -9,7 +9,10 @@ written from the published game page, using the facts already checked there.
 2. **Add source → Copied text**, and paste the whole of `sources/<game>.md`.
 3. In the **Audio Overview** panel, click **Customize**, and paste the prompt from
    the "Customize prompt" section at the bottom of that source file.
-4. Choose **Deep Dive**, length **Default**, then **Generate**.
+4. Choose **Deep Dive**, length **Shorter**, then **Generate**. Every episode's
+   transcript is fact-checked against its page and regenerated until it has no
+   error or misleading statement. Games whose Deep Dive kept failing use the
+   **Brief** format instead, asked to cover every point in the Customize prompt.
 5. Download the audio, and name it `<game>.m4a` (the file name of the game, for example `schrodinger.m4a`).
 
 ## Getting the audio onto the game page
