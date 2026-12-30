@@ -111,7 +111,11 @@ builds it into `site/dist/`: the atlas becomes `/`, each game `/<game>.html`, an
 The Unwritten `/unwritten/`. Every claude.ai game link is rewritten to its page
 on the site, so visitors stay on the domain, and each page gets its doctype,
 charset and viewport. The build stops if a claude.ai link has no page.
-`site/deploy.sh` builds and uploads it.
+`site/deploy.sh` builds and uploads it, using two environment variables:
+
+```
+DEPLOY_HOST=user@host SSH_KEY=/path/to/key site/deploy.sh
+```
 
 ## Contributing
 
