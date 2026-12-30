@@ -56,6 +56,9 @@ source file per game, written from the checked facts on its page, with a ready
 Customize prompt. `podcasts/README.md` explains how to turn one into an episode
 and attach it to the game.
 
+The episodes, including the voices, are AI-generated with Google's NotebookLM
+and may contain mistakes.
+
 ## Two flagship pieces
 
 - **The Unwritten** (`index.html`, `src/`): a deterministic emergent world
@@ -124,4 +127,6 @@ the values first, and base every claim on a source you can cite.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except the podcast audio. The episodes in `podcasts/audio/` and
+on the site are AI-generated with NotebookLM and are not covered by the MIT
+license. The source texts in `podcasts/sources/` are.
